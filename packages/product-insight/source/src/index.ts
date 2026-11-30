@@ -7,6 +7,8 @@ import type { WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepse
 import { productQuestionTerms } from './page-content.ts'
 import { candidateKey, parseCandidateUrl, ProductCandidatePool, queryKey, screenNavigation, withinDomain } from './candidate-pool.ts'
 import type { OfficialFeedResult, OfficialLink } from './official-feed.ts'
+import type { TopicReviewLink, TopicSourceLink, TopicSourceResult, TopicSourceScan } from './topic-sources.ts'
+import { topicSourceTerms } from './topic-sources.ts'
 
 export { name, inject, Config, apply } from './web-provider.ts'
 export type { SearchObservation } from './search-recovery.ts'
@@ -24,6 +26,9 @@ export type { OfficialFeedOptions, OfficialFeedResult, OfficialLink } from './of
 export { MINIMUM_QUESTION_TERM_HITS, relevanceSignals, scoreCandidateRelevance } from './relevance.ts'
 export type { RelevanceCandidate, RelevanceSignals, RelevanceVerdict } from './relevance.ts'
 export { BING_NEWS_MARKET, BING_NEWS_RSS, discoverNewsLinks, newsFeedUrl } from './news-feed.ts'
+export { arxivUrl, discoverTopicLinks, githubUrl, hackerNewsUrl, parseArxivItems, parseGithubItems,
+  parseHackerNewsItems, topicSourceQuery, topicSourceTerms, GITHUB_MINIMUM_STARS, TOPIC_SOURCE_LINKS } from './topic-sources.ts'
+export type { TopicReviewLink, TopicSource, TopicSourceLink, TopicSourceOptions, TopicSourceResult, TopicSourceScan } from './topic-sources.ts'
 export { rotationOf, SearchEngineHealth, searchMultiple } from './multi-search.ts'
 export type { SearchHealthOptions } from './multi-search.ts'
 export type { NewsFeedOptions, NewsFeedResult } from './news-feed.ts'
@@ -44,7 +49,31 @@ export interface ProductSearchAttempt {
 export interface ProductDiscoveryResult {
   readonly candidates: ProductBatchResult<CandidatePage>
   readonly searches: readonly ProductSearchAttempt[]
+  /** Per-question structured-source results retained in durable investigation checkpoints. */
+  readonly topicSourceAttempts?: readonly ProductTopicSourceAttempt[]
+  /** Accepted source metadata retained alongside screened candidates for diagnosis. */
+  readonly topicSourceLinks?: readonly { readonly questionId: ProductQuestionId; readonly link: TopicSourceLink }[]
+  /** Metadata-only judgments, including rejected links, for audit and recovery. */
+  readonly topicRelevanceReviews?: readonly ProductTopicRelevanceReview[]
   readonly cancelled: boolean
+}
+
+/** A topic-neutral assessment of one discovered record against an approved question. */
+export interface ProductTopicRelevanceReview {
+  readonly questionId: ProductQuestionId
+  readonly query: string
+  readonly url: string
+  readonly judgment: 'direct' | 'possible' | 'unrelated'
+  readonly reason: string
+}
+
+/** One structured-source outcome through candidate allocation. */
+export interface ProductTopicSourceAttempt extends TopicSourceScan {
+  readonly questionId: ProductQuestionId
+  readonly query: string
+  readonly acceptedCount: number
+  readonly pooledCount: number
+  readonly selectedCount: number
 }
 
 /** Approved plan input and deployment-owned per-request result bound. */
@@ -105,6 +134,11 @@ export interface ProductDiscoveryAdapters {
   /** Reads one keyless news feed for the product name; omission leaves only search and the official source. */
   readonly newsFeed?: (query: string, accept: (link: OfficialLink) => boolean,
     signal?: AbortSignal) => Promise<readonly OfficialLink[]>
+  /** Reads the structured record (papers, repositories, discussions) for a subject without a site. */
+  readonly topicFeed?: (query: string, signal?: AbortSignal) => Promise<TopicSourceResult>
+  /** Optional metadata-only relevance review; failure keeps the established lexical screening. */
+  readonly reviewTopicLinks?: (question: string, query: string, links: readonly TopicReviewLink[],
+    signal?: AbortSignal) => Promise<readonly { readonly url: string; readonly judgment: 'direct' | 'possible' | 'unrelated'; readonly reason: string }[]>
 }
 
 /**
@@ -202,7 +236,18 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   let candidates = new Map(input.existing?.candidates.items.map(page => [candidateKey(page.url), page]))
   const failures: ProductFailure[] = [...input.existing?.candidates.failures ?? []]
   const searches: ProductSearchAttempt[] = [...input.existing?.searches ?? []]
+  const topicSourceAttempts: ProductTopicSourceAttempt[] = [...input.existing?.topicSourceAttempts ?? []]
+  const topicSourceLinks = [...input.existing?.topicSourceLinks ?? []]
+  const topicRelevanceReviews: ProductTopicRelevanceReview[] = [...input.existing?.topicRelevanceReviews ?? []]
+  const topicAttemptKeys = new Map<number, Set<string>>()
+  const topicSourceCache = new Map<string, Promise<TopicSourceResult>>()
+  const topicLinkKeys = new Set(topicSourceLinks.map(({ questionId, link }) => `${questionId}:${candidateKey(link.url)}`))
   const pool = new ProductCandidatePool(product, plan, adapters.now)
+  const webReviewContexts = new Map<string, {
+    question: ProductPlan['questions'][number]
+    query: string
+    source: WebSearchSource
+  }>()
   const batches: { search: { recordedCount: number; truncated: boolean }; keys: Set<string> }[] = []
   const official = product.officialUrl === undefined ? undefined : new URL(product.officialUrl)
   const startedAt = Date.parse(adapters.now())
@@ -242,7 +287,12 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         ? [{ url: product.officialUrl }] : [],
       ...input.initialSources ?? [],
     ]
-    seeds.forEach((seed, rank) => pool.observe(seed, rank, 'web'))
+    seeds.forEach((seed, rank) => {
+      const key = pool.observe(seed, rank, 'web')
+      const question = plan.questions[0]
+      if (question) webReviewContexts.set(key, { question, query: question.searchQueries?.join(' | ') ?? question.text,
+        source: seed })
+    })
   }
   // Skip unrelated entries when a provider reads a bounded feed. Retained links still compete in the common pool.
   const acceptFeedLink = (link: OfficialLink): boolean => pool.matchesFeed(link)
@@ -262,6 +312,71 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       links.filter(acceptFeedLink).forEach((link, rank) => pool.observe(link, rank, 'news-feed'))
     } catch (error: unknown) {
       failures.push(productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now()))
+    }
+  }
+  // A subject with no site has no host to crawl, so the record supplies what the
+  // engines only rank: published papers, released code, and what practitioners said.
+  if (gap === undefined && !signal?.aborted && adapters.topicFeed !== undefined
+    && product.officialUrl === undefined) {
+    /** Two distinct phrases per question keep unauthenticated source APIs within a bounded request budget. */
+    const maximumTopicQueriesPerQuestion = 2
+    for (const question of plan.questions) {
+      const seenPhrases = new Set<string>()
+      for (const term of question.searchQueries ?? question.searchTerms ?? []) {
+        const phrase = topicSourceTerms(term)
+        const year = /\b(20\d{2})\b/u.exec(term)?.[1] ?? ''
+        const requestKey = `${phrase.toLowerCase()}:${year}`
+        if (!phrase || seenPhrases.has(requestKey)) continue
+        if (seenPhrases.size >= maximumTopicQueriesPerQuestion) break
+        seenPhrases.add(requestKey)
+        try {
+          const accept = (link: OfficialLink): boolean => pool.matchesFeed(link, [term])
+          let request = topicSourceCache.get(requestKey)
+          if (request === undefined) {
+            request = adapters.topicFeed(term, signal)
+            topicSourceCache.set(requestKey, request)
+          }
+          const result = await request
+          let reviews: ReadonlyMap<string, ProductTopicRelevanceReview> | undefined
+          if (adapters.reviewTopicLinks && result.links.length) {
+            try {
+              const proposed = await adapters.reviewTopicLinks(question.text, term, result.links, signal)
+              const known = new Set(result.links.map(link => candidateKey(link.url)))
+              const valid = proposed.filter(item => known.has(candidateKey(item.url)))
+                .map(item => ({ ...item, questionId: question.questionId, query: term }))
+              topicRelevanceReviews.push(...valid)
+              reviews = new Map(valid.map(item => [candidateKey(item.url), item]))
+            } catch (error: unknown) {
+              failures.push(productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now()))
+            }
+          }
+          for (const scan of result.scans) {
+            const accepted = result.links.filter((link) => {
+              if (link.source !== scan.source) return false
+              const review = reviews?.get(candidateKey(link.url))
+              return review === undefined ? accept(link)
+                : review.judgment !== 'unrelated' && pool.matchesFeed(link, [term], true)
+            })
+            const keys = new Set<string>()
+            accepted.forEach((link, rank) => {
+              const key = pool.observe(link, rank, `topic-feed:${link.source}`, [question.questionId],
+                reviews?.get(candidateKey(link.url))?.judgment)
+              keys.add(key)
+              const linkKey = `${question.questionId}:${key}`
+              if (topicLinkKeys.has(linkKey)) return
+              topicLinkKeys.add(linkKey)
+              topicSourceLinks.push({ questionId: question.questionId, link })
+            })
+            topicAttemptKeys.set(topicSourceAttempts.length, keys)
+            topicSourceAttempts.push({ ...scan, questionId: question.questionId, query: phrase,
+              acceptedCount: accepted.length, pooledCount: keys.size, selectedCount: 0 })
+            if (scan.status === 'failed') failures.push(productFailure('discovery', 'upstream_error',
+              `${scan.source} topic source failed: ${scan.error ?? 'Unknown error'}`, adapters.now()))
+          }
+        } catch (error: unknown) {
+          failures.push(productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now()))
+        }
+      }
     }
   }
   const queryGroups = new Map<string, { query: string; question: ProductPlan['questions'][number]; ids: Set<ProductQuestionId> }>()
@@ -309,7 +424,11 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         returnedCount: result.sources.length, recordedCount: 0, truncated: result.truncated,
         ...gap === undefined ? {} : { reason } }
       if (gap === undefined) {
-        const keys = new Set(result.sources.map((source, rank) => pool.observe(source, rank, searchChannel(source), ids)))
+        const keys = new Set(result.sources.map((source, rank) => {
+          const key = pool.observe(source, rank, searchChannel(source), ids)
+          if (!webReviewContexts.has(key)) webReviewContexts.set(key, { question, query, source })
+          return key
+        }))
         batches.push({ search, keys })
       } else {
         const pages = result.sources.map(source => pool.screen(source, ids, searchChannel(source)).page)
@@ -337,7 +456,49 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     }
   }
   if (gap === undefined) {
+    if (product.officialUrl === undefined && adapters.reviewTopicLinks) {
+      const reviewedWeb = new Set<string>()
+      const reviewLimit = Math.min(Number.isFinite(candidateLimit) ? candidateLimit * 2 : 24, 24)
+      while (reviewedWeb.size < reviewLimit) {
+        const provisional = pool.allocate(candidateLimit)
+        const pending = [...provisional.values()].filter(page => page.screening.status === 'selected'
+          && webReviewContexts.has(candidateKey(page.url)) && !reviewedWeb.has(candidateKey(page.url)))
+          .slice(0, reviewLimit - reviewedWeb.size)
+        if (!pending.length) break
+        const groups = new Map<ProductQuestionId, CandidatePage[]>()
+        for (const page of pending) {
+          const context = webReviewContexts.get(candidateKey(page.url))
+          if (!context) continue
+          groups.set(context.question.questionId, [...groups.get(context.question.questionId) ?? [], page])
+          reviewedWeb.add(candidateKey(page.url))
+        }
+        for (const pages of groups.values()) {
+          const context = webReviewContexts.get(candidateKey(pages[0]?.url ?? ''))
+          if (!context) continue
+          const links = pages.map((page) => {
+            const source = webReviewContexts.get(candidateKey(page.url))?.source
+            return { url: page.url, ...(source?.title && { title: source.title }),
+              ...(source?.snippet && { snippet: source.snippet }) }
+          })
+          try {
+            const proposed = await adapters.reviewTopicLinks(context.question.text, context.query, links, signal)
+            const known = new Set(links.map(link => candidateKey(link.url)))
+            for (const item of proposed.filter(item => known.has(candidateKey(item.url)))) {
+              topicRelevanceReviews.push({ ...item, questionId: context.question.questionId, query: context.query })
+              pool.judge(item.url, item.judgment)
+            }
+          } catch (error: unknown) {
+            failures.push(productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now()))
+          }
+        }
+      }
+    }
     candidates = pool.allocate(candidateLimit)
+    for (const [index, keys] of topicAttemptKeys) {
+      const attempt = topicSourceAttempts[index]
+      if (attempt) topicSourceAttempts[index] = { ...attempt,
+        selectedCount: [...keys].filter(key => candidates.get(key)?.screening.status === 'selected').length }
+    }
     const counted = new Set<string>()
     for (const { search, keys } of batches) for (const key of keys) {
       if (!candidates.has(key)) search.truncated = true
@@ -346,6 +507,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   }
   const pages = [...candidates.values()]
   return { candidates: createProductBatchResult(gap === undefined ? pages : pages.map(screenNavigation(pages)), failures), searches,
+    ...(topicSourceAttempts.length ? { topicSourceAttempts, topicSourceLinks } : {}),
+    ...(topicRelevanceReviews.length ? { topicRelevanceReviews } : {}),
     cancelled: input.existing?.cancelled || signal?.aborted || false }
 }
 

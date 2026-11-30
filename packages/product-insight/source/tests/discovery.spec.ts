@@ -1,6 +1,7 @@
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Product, ProductId, ProductPlan, ProductPlanId, ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
+import { candidateKey, ProductCandidatePool } from '../src/candidate-pool.ts'
 import { discoverCandidatePages, productSearchQuery, searchAppliesToProductQuestion } from '../src/index.ts'
 
 const productId = brandString<ProductId>('product')
@@ -13,6 +14,49 @@ const plan: ProductPlan = { schemaVersion: 1, planId, productId, version: 1, sco
   questions: [{ questionId: first, text: 'Features?' }, { questionId: second, text: 'Price?' }],
   approval: { status: 'approved', approvedPlanVersion: 1, reviewedBy: 'user', reviewedAt: '2026-11-05T00:00:00Z', comment: null } }
 const now = () => '2026-11-05T00:00:00Z'
+
+describe('arXiv candidate identity', () => {
+  const paper = 'Reverse engineering methods in 2026'
+  const version = 'https://arxiv.org/abs/2608.27889v1'
+  const pdf = 'https://arxiv.org/pdf/2608.27889v1'
+  const unversioned = 'https://arxiv.org/abs/2608.27889'
+  const other = 'https://arxiv.org/abs/2607.07738v3'
+
+  function selected(sources: readonly { url: string; title: string; ids?: ProductQuestionId[] }[]) {
+    const { officialUrl: _site, ...subject } = product
+    const pool = new ProductCandidatePool(subject, { ...plan,
+      focus: { categories: [], custom: ['Methods'] }, limits: { maximumCandidatePages: 2 } }, now)
+    for (const [rank, source] of sources.entries()) {
+      pool.observe(source, rank, 'topic-feed:arxiv', source.ids ?? [first], 'direct')
+    }
+    return [...pool.allocate(2).values()].filter(page => page.screening.status === 'selected')
+  }
+
+  it('shares one slot across matching paper forms and preserves a separate paper', () => {
+    expect(candidateKey(pdf)).toBe(candidateKey(version))
+    const pages = selected([{ url: version, title: paper }, { url: pdf, title: paper },
+      { url: unversioned, title: paper, ids: [second] }, { url: other, title: 'Another method' }])
+    expect(pages.map(page => page.url)).toEqual([version, other])
+    expect(pages[0]?.questionIds).toEqual([first, second])
+  })
+
+  it('retains the original PDF address when it arrived first', () => {
+    expect(selected([{ url: pdf, title: paper }, { url: version, title: paper }])[0]?.url).toBe(pdf)
+  })
+
+  it('keeps distinct versions, changed titles and unrelated hosts separate', () => {
+    expect(candidateKey('https://arxiv.org/abs/2608.27889v2')).not.toBe(candidateKey(version))
+    expect(selected([{ url: version, title: paper },
+      { url: unversioned, title: 'Revised title' }])).toHaveLength(2)
+    expect(selected([{ url: version, title: paper },
+      { url: 'https://arxiv.org/abs/2608.27889v2', title: paper },
+      { url: unversioned, title: paper }]).map(page => page.url)).toEqual([
+      version, 'https://arxiv.org/abs/2608.27889v2',
+    ])
+    expect(candidateKey('https://example.org/abs/2608.27889v1'))
+      .not.toBe(candidateKey('https://example.org/pdf/2608.27889v1'))
+  })
+})
 
 describe('product search query', () => {
   it('stays under the engine limit and drops the scope prose', () => {
@@ -36,6 +80,257 @@ describe('product search query', () => {
 })
 
 describe('product page discovery', () => {
+  it('reads the structured record when the subject has no site', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, text: 'Ghidra releases', searchQueries: ['ghidra release notes'] }] }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan, maxResultsPerQuery: 5 }, {
+      now,
+      web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [{ url: 'https://github.com/NationalSecurityAgency/ghidra/releases',
+        source: 'github', sourceId: 'NationalSecurityAgency/ghidra', title: 'ghidra release notes' }],
+      scans: [{ source: 'github', status: 'success', returnedCount: 1, parsedCount: 1 }] }),
+    })
+    expect(result.candidates.items.map(page => [page.url, page.discoveryChannel])).toEqual([
+      ['https://github.com/NationalSecurityAgency/ghidra/releases', 'topic-feed:github'],
+    ])
+    expect(result.topicSourceAttempts).toEqual([{ questionId: first, query: 'ghidra',
+      source: 'github', status: 'success', returnedCount: 1, parsedCount: 1,
+      acceptedCount: 1, pooledCount: 1, selectedCount: 1 }])
+  })
+
+  it('gives another arXiv paper the slot freed by equivalent addresses', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const title = 'Reverse engineering methods in 2026'
+    const links = [
+      { url: 'https://arxiv.org/abs/2608.27889v1', source: 'arxiv' as const, sourceId: '2608.27889v1', title },
+      { url: 'https://arxiv.org/pdf/2608.27889v1', source: 'arxiv' as const, sourceId: '2608.27889v1', title },
+      { url: 'https://arxiv.org/abs/2608.27889', source: 'arxiv' as const, sourceId: '2608.27889', title },
+      { url: 'https://arxiv.org/abs/2607.07738v3', source: 'arxiv' as const, sourceId: '2607.07738v3',
+        title: 'Another reverse engineering method in 2026' },
+    ]
+    const result = await discoverCandidatePages({ product: subjectWithoutSite,
+      plan: { ...plan, focus: { categories: [], custom: ['Methods'] },
+        questions: [{ questionId: first, text: 'Which reverse engineering methods appeared in 2026?',
+          searchQueries: ['reverse engineering methods 2026'] }],
+        limits: { maximumCandidatePages: 2 } }, maxResultsPerQuery: 5 }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links, scans: [
+        { source: 'arxiv', status: 'success', returnedCount: 4, parsedCount: 4 },
+      ] }), reviewTopicLinks: async () => links.map(link => ({ url: link.url, judgment: 'direct' as const,
+        reason: 'Directly relevant to the approved question.' })),
+    })
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+      .toEqual([links[0]!.url, links[3]!.url])
+  })
+
+  it('keeps a feed link that only the planned words can explain', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, text: 'Ghidra 发布了哪些版本', searchQueries: ['ghidra release notes'] }] }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan, maxResultsPerQuery: 5 }, {
+      now,
+      web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [
+        { url: 'https://github.com/NationalSecurityAgency/ghidra/releases', source: 'github',
+          sourceId: 'NationalSecurityAgency/ghidra', title: 'ghidra release notes' },
+        { url: 'https://calendar.test/2026', source: 'github', sourceId: 'calendar/test', title: 'Singapore Calendar 2026' },
+      ], scans: [{ source: 'github', status: 'success', returnedCount: 2, parsedCount: 2 }] }),
+    })
+    expect(result.candidates.items.map(page => page.url)).toEqual([
+      'https://github.com/NationalSecurityAgency/ghidra/releases',
+    ])
+    expect(result.topicSourceAttempts?.[0]).toMatchObject({ returnedCount: 2, acceptedCount: 1, selectedCount: 1 })
+  })
+
+  it('screens source descriptions and records independent source failures', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, searchQueries: ['binary deobfuscation 2026'] }] }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan, maxResultsPerQuery: 5 }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [{ url: 'https://arxiv.org/abs/2608.20628', source: 'arxiv',
+        sourceId: '2608.20628', title: 'A program analysis method', snippet: 'Binary deobfuscation evaluation' }],
+      scans: [{ source: 'arxiv', status: 'success', returnedCount: 1, parsedCount: 1 },
+        { source: 'github', status: 'failed', returnedCount: 0, parsedCount: 0, error: 'rate limited' }] }),
+    })
+    expect(result.candidates.items[0]?.discoveryChannel).toBe('topic-feed:arxiv')
+    expect(result.topicSourceAttempts).toEqual([
+      { questionId: first, query: 'binary deobfuscation', source: 'arxiv', status: 'success',
+        returnedCount: 1, parsedCount: 1, acceptedCount: 1, pooledCount: 1, selectedCount: 1 },
+      { questionId: first, query: 'binary deobfuscation', source: 'github', status: 'failed',
+        returnedCount: 0, parsedCount: 0, error: 'rate limited', acceptedCount: 0, pooledCount: 0, selectedCount: 0 },
+    ])
+    expect(result.topicSourceLinks?.[0]?.link.snippet).toBe('Binary deobfuscation evaluation')
+    expect(result.candidates.failures.some(failure => failure.message.includes('github topic source failed'))).toBe(true)
+  })
+
+  it('keeps a focused topic source while excluding a broad decompilation story', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const query = '2026 binary decompiler new tool deobfuscation'
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, searchQueries: [query] }] }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan, maxResultsPerQuery: 5 }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [
+        { url: 'https://example.test/simtower', source: 'hacker-news', sourceId: '1',
+          title: 'SimTower, Decompiled and Rewritten', snippet: 'Rebuilt from a binary' },
+        { url: 'https://arxiv.org/abs/2608.20628', source: 'arxiv', sourceId: '2608.20628',
+          title: 'Binary Deobfuscation', snippet: 'A decompiler-based approach to reverse engineering' },
+      ], scans: [
+        { source: 'hacker-news', status: 'success', returnedCount: 1, parsedCount: 1 },
+        { source: 'arxiv', status: 'success', returnedCount: 1, parsedCount: 1 },
+      ] }),
+    })
+    expect(result.candidates.items.map(page => page.url)).toEqual(['https://arxiv.org/abs/2608.20628'])
+    expect(result.topicSourceAttempts?.map(attempt => [attempt.source, attempt.acceptedCount]))
+      .toEqual([['hacker-news', 0], ['arxiv', 1]])
+  })
+
+  it('reads two planned topic searches per question and reuses only the same time window', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const firstQuery = 'binary decompiler deobfuscation 2026'
+    const secondQuery = 'LLM decompilation symbol recovery 2026'
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] }, questions: [
+      { ...plan.questions[0]!, searchQueries: [firstQuery, secondQuery, 'firmware reverse engineering'] },
+      { ...plan.questions[1]!, searchQueries: [firstQuery, firstQuery.replace('2026', '2025')] },
+    ] }
+    const topicFeed = vi.fn(async (query: string) => ({ links: query.startsWith('binary decompiler')
+      ? [{ url: 'https://arxiv.org/abs/deobfuscation', source: 'arxiv' as const,
+        sourceId: 'deobfuscation', title: 'Binary decompiler and deobfuscation' }]
+      : [{ url: 'https://arxiv.org/abs/symbols', source: 'arxiv' as const,
+        sourceId: 'symbols', title: 'LLM decompilation and symbol recovery' }],
+    scans: [{ source: 'arxiv' as const, status: 'success' as const, returnedCount: 1, parsedCount: 1 }] }))
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) }, topicFeed })
+    expect(topicFeed.mock.calls.map(([query]) => query)).toEqual([firstQuery, secondQuery, firstQuery.replace('2026', '2025')])
+    expect(result.topicSourceAttempts?.map(attempt => [attempt.questionId, attempt.query, attempt.acceptedCount]))
+      .toEqual([[first, 'binary decompiler deobfuscation', 1], [first, 'LLM decompilation symbol recovery', 1],
+        [second, 'binary decompiler deobfuscation', 1], [second, 'binary decompiler deobfuscation', 1]])
+    expect(result.topicSourceLinks).toHaveLength(3)
+  })
+
+  it('keeps uncertain metadata, rejects clear cross-topic matches, and records each judgment', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const query = 'binary symbol recovery 2025'
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] }, questions: [
+      { ...plan.questions[0]!, searchQueries: [query] },
+    ] }
+    const links = [
+      { url: 'https://arxiv.org/abs/other', source: 'arxiv' as const, sourceId: 'other',
+        title: 'Binary symbol recovery in communication' },
+      { url: 'https://github.com/example/tool', source: 'github' as const, sourceId: 'example/tool',
+        title: 'Binary symbol recovery tool' },
+      { url: 'https://arxiv.org/abs/method', source: 'arxiv' as const, sourceId: 'method',
+        title: 'ExeBench-FHD' },
+    ]
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links, scans: [
+        { source: 'arxiv', status: 'success', returnedCount: 2, parsedCount: 2 },
+        { source: 'github', status: 'success', returnedCount: 1, parsedCount: 1 },
+      ] }),
+      reviewTopicLinks: async () => [
+        { url: links[0]!.url, judgment: 'unrelated', reason: 'The question concerns software, this record concerns communication.' },
+        { url: links[1]!.url, judgment: 'possible', reason: 'The metadata is sparse but matches the requested task.' },
+        { url: links[2]!.url, judgment: 'direct', reason: 'The benchmark directly evaluates the requested method.' },
+      ] })
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+      .toEqual([links[2]!.url, links[1]!.url])
+    expect(result.topicRelevanceReviews?.map(review => review.judgment)).toEqual(['unrelated', 'possible', 'direct'])
+    expect(result.topicSourceAttempts?.map(attempt => attempt.acceptedCount)).toEqual([1, 1])
+  })
+
+  it('continues lexical topic screening if metadata review fails', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] }, questions: [
+      { ...plan.questions[0]!, searchQueries: ['lithium battery degradation'] },
+    ] }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [{ url: 'https://arxiv.org/abs/battery', source: 'arxiv',
+        sourceId: 'battery', title: 'Lithium battery degradation' }], scans: [
+        { source: 'arxiv', status: 'success', returnedCount: 1, parsedCount: 1 },
+      ] }), reviewTopicLinks: async () => { throw new Error('review unavailable') } })
+    expect(result.candidates.items[0]?.screening.status).toBe('selected')
+    expect(result.candidates.failures.some(failure => failure.message.includes('review unavailable'))).toBe(true)
+  })
+
+  it('uses a direct topic judgment before a possible lead when reading capacity is scarce', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, searchQueries: ['protein folding graph learning'] }],
+      limits: { maximumCandidatePages: 1 } }
+    const possible = { url: 'https://example.test/possible', source: 'hacker-news' as const,
+      sourceId: 'possible', title: 'Protein folding graph learning discussion' }
+    const direct = { url: 'https://arxiv.org/abs/direct', source: 'arxiv' as const,
+      sourceId: 'direct', title: 'Graph learning for protein folding' }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [possible, direct], scans: [
+        { source: 'hacker-news', status: 'success', returnedCount: 1, parsedCount: 1 },
+        { source: 'arxiv', status: 'success', returnedCount: 1, parsedCount: 1 },
+      ] }), reviewTopicLinks: async () => [
+        { url: possible.url, judgment: 'possible', reason: 'Needs the full page.' },
+        { url: direct.url, judgment: 'direct', reason: 'Directly studies the approved topic.' },
+      ] })
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+      .toEqual([direct.url])
+  })
+
+  it('prefers a directly relevant source from the requested year when slots are scarce', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, text: 'What protein folding methods appeared in 2025?',
+        searchQueries: ['graph neural network protein folding 2025'] }], limits: { maximumCandidatePages: 1 } }
+    const newer = { url: 'https://arxiv.org/abs/2601.05388', source: 'arxiv' as const,
+      sourceId: '2601.05388', title: 'Graph neural network for protein folding', publishedAt: '2026-01-08' }
+    const requested = { url: 'https://arxiv.org/abs/2512.06752', source: 'arxiv' as const,
+      sourceId: '2512.06752', title: 'Graph neural network for protein folding', publishedAt: '2025-12-08' }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [newer, requested], scans: [
+        { source: 'arxiv', status: 'success', returnedCount: 2, parsedCount: 2 },
+      ] }), reviewTopicLinks: async () => [newer, requested].map(link => ({ url: link.url,
+        judgment: 'direct' as const, reason: 'Directly relevant to the approved method.' })) })
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+      .toEqual([requested.url])
+  })
+
+  it('reviews shortlisted web pages and refills a reading slot after an unrelated judgment', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const query = 'graph neural network protein folding 2025'
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] },
+      questions: [{ ...plan.questions[0]!, text: 'How do graph neural networks model protein folding?',
+        searchQueries: [query] }], limits: { maximumCandidatePages: 1 } }
+    const noise = 'https://example.test/graph-neural-network-protein-folding-marketing'
+    const relevant = 'https://example.test/protein-folding-graph-neural-method'
+    const reviewed: string[][] = []
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now,
+      web: { search: async () => ({ sources: [
+        { url: noise, title: 'Graph neural network protein folding marketing claims' },
+        { url: relevant, title: 'Protein folding with graph neural models' },
+      ], truncated: false }) },
+      reviewTopicLinks: async (_question, _query, links) => {
+        reviewed.push(links.map(link => link.url))
+        return links.map(link => ({ url: link.url, judgment: link.url === noise ? 'unrelated' as const : 'direct' as const,
+          reason: link.url === noise ? 'Only a marketing comparison.' : 'Describes the requested method.' }))
+      } })
+    expect(reviewed).toEqual([[noise], [relevant]])
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+      .toEqual([relevant])
+    expect(result.topicRelevanceReviews?.map(review => review.judgment)).toEqual(['unrelated', 'direct'])
+  })
+
+  it('does not apply no-site web review to a product with an official site', async () => {
+    const reviewTopicLinks = vi.fn(async () => [])
+    await discoverCandidatePages({ product, plan, maxResultsPerQuery: 5 }, { now,
+      web: { search: async () => ({ sources: [{ url: 'https://example.com/product', title: 'Example product' }],
+        truncated: false }) }, reviewTopicLinks })
+    expect(reviewTopicLinks).not.toHaveBeenCalled()
+  })
+
   it('attributes each search result to the engine that returned it', async () => {
     const result = await discoverCandidatePages({ product, plan, maxResultsPerQuery: 5 }, {
       now, web: { search: async () => ({ sources: [

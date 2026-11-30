@@ -1,6 +1,7 @@
 /** Reject discovery metadata that names nothing the investigation is about. */
 import type { Product } from '@deepseek-ai/dsh-product-insight-model'
 import { productQuestionTerms } from './page-content.ts'
+import { TOPIC_QUERY_MODIFIERS } from './topic-sources.ts'
 
 /** Distinct approved question terms that make unmatched metadata relevant on their own. */
 export const MINIMUM_QUESTION_TERM_HITS = 2
@@ -111,4 +112,70 @@ export function scoreCandidateRelevance(candidate: RelevanceCandidate, signals: 
   }
   return { relevant: false, score: 0,
     reason: `Metadata names neither the product nor ${MINIMUM_QUESTION_TERM_HITS} approved question terms (matched ${hits.length}).` }
+}
+
+/** Planned search words a page about a subject without a site must name when available. */
+export const MINIMUM_TOPIC_WORD_HITS = 3
+
+/** Small, explicit word families seen in technical topic searches. */
+const TOPIC_WORD_FAMILIES: readonly (readonly string[])[] = [
+  ['binary', 'binaries'],
+  ['decompile', 'decompiler', 'decompilers', 'decompiled', 'decompiling', 'decompilation', 'decompilations'],
+  ['deobfuscate', 'deobfuscator', 'deobfuscators', 'deobfuscated', 'deobfuscating', 'deobfuscation'],
+  ['llm', 'llms'],
+  ['recover', 'recovers', 'recovered', 'recovering', 'recovery'],
+  ['symbol', 'symbols'],
+]
+
+function topicFamily(word: string): readonly string[] {
+  return TOPIC_WORD_FAMILIES.find(family => family.includes(word)) ?? [word]
+}
+
+function topicWords(searchWords: readonly string[]): readonly string[] {
+  const tokens = searchWords.flatMap(query => query.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter(word => word.length > 1 && !/^20\d{2}$/u.test(word) && !TOPIC_QUERY_MODIFIERS.has(word))
+  return [...new Set(tokens.map(word => topicFamily(word)[0] ?? word))]
+}
+
+/**
+ * Decide whether a discovered page belongs to a subject that has no official
+ * site.
+ *
+ * A conference, a trend or a research topic has no host of its own, so the
+ * product identity carries no weight. Planned topic words are the signal that
+ * survives. Calendar years and generic search modifiers cannot make a page
+ * relevant; common technical word forms count as one signal.
+ * @param candidate - Link metadata plus the optional search snippet.
+ * @param searchWords - Queries the planner wrote for the question that found this page.
+ * @returns Whether the page names enough of those words.
+ */
+export function scoreTopicRelevance(candidate: RelevanceCandidate,
+  searchWords: readonly string[]): RelevanceVerdict {
+  // A question the planner left without words cannot be gated; admitting it
+  // keeps the earlier behaviour instead of emptying the pool.
+  if (searchWords.length === 0) return { relevant: true, score: 0,
+    reason: 'The question planned no search words; the page is admitted.' }
+  const haystack = candidateText(candidate)
+  const verdicts = searchWords.map((query) => {
+    const words = topicWords([query])
+    if (words.length === 0) return { relevant: false, score: 0,
+      reason: 'The planned query contains no topic words after removing search modifiers.' }
+    const hits = words.filter(word => topicFamily(word).some(variant => contains(haystack, variant)))
+    const required = Math.min(MINIMUM_TOPIC_WORD_HITS, words.length)
+    const coversBothEnds = words.length < 4 || words.slice(0, 2).some(word => hits.includes(word))
+      && words.slice(-2).some(word => hits.includes(word))
+    if (hits.length >= required && coversBothEnds) {
+      return { relevant: true, score: 20 + hits.join(' ').length,
+        reason: `Page metadata matches ${hits.length} of the planned search words: ${hits.join(', ')}.` }
+    }
+    return { relevant: false, score: 0,
+      reason: !coversBothEnds ? `Page metadata misses one end of the planned search direction: ${words.join(', ')}.`
+        : `Page metadata matches ${hits.length} of the required ${required} planned search words: ${words.join(', ')}.` }
+  })
+  const relevant = verdicts.filter(verdict => verdict.relevant).toSorted((a, b) => b.score - a.score)[0]
+  if (relevant) return relevant
+  const missedFocus = verdicts.find(verdict => verdict.reason.includes('planned search direction'))
+  if (missedFocus) return missedFocus
+  return verdicts[0] ?? { relevant: false, score: 0,
+    reason: 'The planned query contains no topic words after removing search modifiers.' }
 }
