@@ -242,7 +242,7 @@ export const productChatDefinition: ConversationNodeDefinition<ProductChatRun> =
 }
 
 const zh = {
-  title: '产品洞察调查', waiting: '计划已批准，等待调查启动', running: '调查进行中', completed: '调查已完成',
+  title: '洞察调查', waiting: '计划已批准，等待调查启动', running: '调查进行中', completed: '调查已完成',
   failed: '调查失败', cancelled: '调查已取消', final: '正式报告', draft: '调查草稿', blocked: '报告受阻',
   pages: '来源发现与网页抓取', evidence: '证据提取', review: '语义审核', verification: '独立佐证', report: '报告生成',
   summaryStage: '逐篇提要与全文审核', readingPhase: '逐篇提要', reviewPhase: '全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
@@ -259,7 +259,7 @@ const zh = {
 } as const
 type ProductRunKey = keyof typeof zh
 const en: Record<ProductRunKey, string> = {
-  title: 'Product investigation', waiting: 'Plan approved; waiting to start', running: 'Investigation running', completed: 'Investigation completed',
+  title: 'Insight investigation', waiting: 'Plan approved; waiting to start', running: 'Investigation running', completed: 'Investigation completed',
   failed: 'Investigation failed', cancelled: 'Investigation cancelled', final: 'Final report', draft: 'Investigation draft', blocked: 'Report blocked',
   pages: 'Source discovery and page capture', evidence: 'Evidence extraction', review: 'Semantic review', verification: 'Independent corroboration', report: 'Report synthesis',
   summaryStage: 'Page summaries and full-text review', readingPhase: 'Page summary', reviewPhase: 'Full-text review', summariesRead: 'Pages summarized', summariesReviewed: 'Pages reviewed',

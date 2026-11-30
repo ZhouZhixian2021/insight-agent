@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/product-insight/bundle/README.md
 /:
-  en: f99cf11a93d2cf69
-  zh: d4fa0472c5f9d8be
+  en: ded074b991a7639a
+  zh: b9f9c87913d117a2
 /deepseek-ai-dsh-product-insight-bundle:
   en: 9fe3b8e179c307c2
   zh: 017f84d217c5ec88
 /deepseek-ai-dsh-product-insight-bundle/summary:
-  en: 1f9573e38360494c
-  zh: db8ed3b7c9e64af3
+  en: 107e865124b7515c
+  zh: d24f343a8b7613f1
 /deepseek-ai-dsh-product-insight-bundle/table-of-contents:
   en: d152484eb41ac6b4
   zh: f0f7f88fe2f53b05
 /deepseek-ai-dsh-product-insight-bundle/use-this-package:
-  en: 4426dde140521078
-  zh: 08bdd36966ea4bc1
+  en: f3eccc8aec902429
+  zh: 36e75888befecf23
 /deepseek-ai-dsh-product-insight-bundle/understand-the-implementation:
   en: 47110fbc24842734
   zh: 4b4e9e902582b294

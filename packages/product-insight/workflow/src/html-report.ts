@@ -230,7 +230,14 @@ export function inspectProductHtml(raw: string, input: ProductSynthesisInput): H
   const list = '<ol' + (bibliography ? attributes(bibliography) : '') + '>' + [...used.values()].map(({ source,imageIds }) =>
     '<li><a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title) + '</a>'
     + (imageIds.size ? '（图 ' + [...imageIds].map(esc).join('、') + '）' : '') + '</li>').join('') + '</ol>'
-  const content = bibliography ? bodyHtml.replace('<!--dsh-report-sources-->', () => list) : bodyHtml + (used.size ? list : '')
+  const coverage = input.coverage
+  const unread = coverage?.pagesUnread ? '<section class="dsh-source-coverage"><h2>未读来源与报告边界</h2><p>本轮入选 '
+    + String(coverage.selectedPages) + ' 页，成功读取正文 ' + String(coverage.pagesRead) + ' 页，未读到 '
+    + String(coverage.pagesUnread) + ' 页。以下页面未作为正文证据，相关结论可能因此缺少来源。</p><ul>'
+    + coverage.unreadReasons.map(item => '<li>' + esc(item.title) + '：' + esc(item.reason) + '</li>').join('')
+    + '</ul></section>' : ''
+  const content = bibliography ? bodyHtml.replace('<!--dsh-report-sources-->', () => unread + list)
+    : bodyHtml + unread + (used.size ? list : '')
   const styles = matches(head, 'style').map(textOf).map(cleanCss).filter(Boolean).join('\n')
   const html = '<!doctype html><html' + attributes(root) + '><head><meta charset="utf-8">'
     + '<meta http-equiv="Content-Security-Policy" content="' + contentPolicy + '"><meta name="viewport" content="width=device-width,initial-scale=1">'

@@ -56,12 +56,22 @@ export interface ProductSynthesisInput {
   readonly sources?: readonly WritingSource[]
   readonly scope: string
   readonly sourceCriteria?: NonNullable<ProductPlan['sourceCriteria']>
+  /** Acquisition coverage, derived from settled snapshots rather than model prose. */
+  readonly coverage?: ProductSourceCoverage
   readonly questions: readonly {
     readonly questionId: string
     readonly question: string
     readonly limitations?: readonly string[]
     readonly evidence: readonly WritingEvidence[]
   }[]
+}
+
+/** Selected pages that could and could not support the final report. */
+export interface ProductSourceCoverage {
+  readonly selectedPages: number
+  readonly pagesRead: number
+  readonly pagesUnread: number
+  readonly unreadReasons: readonly { readonly title: string; readonly reason: string }[]
 }
 
 type WritingSource = Pick<CandidatePage, 'url' | 'title' | 'sourceType'>
@@ -109,11 +119,12 @@ function reviewedPageMaterials(input: ProductReportInput) {
 
 /** Build source-supported writing material independently of final delivery status. */
 export function productSynthesisInput(input: ProductReportInput): ProductSynthesisInput {
+  const coverage = productSourceCoverage(input)
   if (input.pageSummaries !== undefined) {
     const pageSummaries = reviewedPageMaterials(input).map(({ page, snapshot, sourceId, note, limitation }) => ({
       source: { sourceId, ...pageSource(page, snapshot) }, summary: note.paragraphs.join('\n\n'), ...(limitation ? { limitation } : {}),
     }))
-    return { scope: input.plan.scope, pageSummaries,
+    return { scope: input.plan.scope, pageSummaries, coverage,
       ...(input.images?.length ? { images: input.images } : {}),
       ...(input.plan.sourceCriteria ? { sourceCriteria: input.plan.sourceCriteria } : {}),
       questions: input.plan.questions.map(q => ({ questionId: q.questionId, question: q.text, evidence: [] })) }
@@ -155,7 +166,26 @@ export function productSynthesisInput(input: ProductReportInput): ProductSynthes
       evidence: writing.evidence }
   })
   return { ...(input.images?.length ? { images: input.images } : {}), scope: input.plan.scope, questions, sources: writing.sources,
+    coverage,
     ...input.plan.sourceCriteria === undefined ? {} : { sourceCriteria: input.plan.sourceCriteria } }
+}
+
+/** Explain unread selected pages without treating their search metadata as evidence. */
+function productSourceCoverage(input: ProductReportInput): ProductSourceCoverage {
+  const selected = input.discovery.candidates.items.filter(page => page.screening.status === 'selected')
+  const snapshots = new Map(input.pages.snapshots.items.map(item => [item.candidatePageId, item]))
+  const failures = new Map(input.failures.map(failure => [failure.failureId, failure]))
+  const unreadReasons = selected.flatMap((page) => {
+    const snapshot = snapshots.get(page.candidatePageId)
+    if (snapshot?.status === 'available') return []
+    const failure = snapshot?.status === 'failed' ? failures.get(snapshot.failureId) : undefined
+    const reason = failure?.message.includes('HTTP 403') ? 'HTTP 403，访问受限'
+      : failure?.message.includes('跳转到其他来源') ? '跳转到其他来源，网址待复核'
+        : snapshot?.status === 'failed' ? '正文获取失败' : '正文获取未完成'
+    return [{ title: page.title ?? page.url, reason }]
+  })
+  return { selectedPages: selected.length, pagesRead: selected.length - unreadReasons.length,
+    pagesUnread: unreadReasons.length, unreadReasons }
 }
 
 /** Disclose source limitations without changing the report delivery state. */

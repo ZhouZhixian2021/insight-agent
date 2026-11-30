@@ -120,15 +120,56 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
  * @returns Validated product, questions, scope, limits, focus, named sites, and source criteria.
  */
 export function parseProductPlanMarkdown(markdown: string): ReviewedProductPlan {
-  const matches = [...markdown.matchAll(/(?:^|\n)```product-insight-plan-json\s*\n([\s\S]*?)\n```(?=\n|$)/gu)]
-  if (matches.length !== 1) throw new RangeError(`Plan must contain exactly one ${PLAN_FENCE} block`)
   let value: unknown
-  try { value = JSON.parse(matches[0]?.[1] ?? '') }
-  catch { throw new RangeError('Product plan block must contain valid JSON') }
+  try { value = JSON.parse(readPlanBlock(markdown)) }
+  catch (error: unknown) {
+    if (error instanceof RangeError && error.message.startsWith('Plan must')) throw error
+    throw new RangeError('Product plan block must contain valid JSON')
+  }
   if (!isRecord(value)) throw new RangeError('Product plan must be an object')
   if (value.schemaVersion === 1) return parseLegacyPlan(value)
   if (value.schemaVersion === 2) return parseFocusPlan(value)
   throw new RangeError('Product plan schemaVersion must be 1 or 2')
+}
+
+
+/**
+ * Read the one plan block a proposal carries.
+ *
+ * A planner writes the fence by hand, so it sometimes labels it \`json\`, closes
+ * it with trailing text (\`\`\`</plan>\`), indents it, or forgets it entirely. Every
+ * recoverable shape below is still validated by JSON.parse and the schema
+ * checks that follow, so a lenient fence cannot admit a bad plan; rejecting
+ * these shapes only costs a retry loop, and the failure message says how many
+ * blocks were found so the model can correct itself.
+ * @param markdown - Proposed plan text.
+ * @returns The block body to parse.
+ */
+function readPlanBlock(markdown: string): string {
+  const blocks = [...markdown.matchAll(/^(?:\uFEFF)?[ \t]*```([^\n`]*)\r?\n([\s\S]*?)\r?\n[ \t]*```[^\n]*(?:\n|$)/gmu)]
+  const label = (block: RegExpMatchArray): string => (block[1] ?? '').trim()
+  const planShaped = (body: string): boolean => {
+    try {
+      const parsed: unknown = JSON.parse(body)
+      return isRecord(parsed) && 'schemaVersion' in parsed && 'questions' in parsed
+    } catch { return false }
+  }
+  const named = blocks.filter(block => label(block) === PLAN_FENCE)
+  if (named.length === 1) return named[0]?.[2] ?? ''
+  const labelled = blocks.filter(block => label(block).startsWith(PLAN_FENCE))
+  if (named.length === 0 && labelled.length === 1) return labelled[0]?.[2] ?? ''
+  const plans = blocks.filter(block => planShaped(block[2] ?? ''))
+  if (named.length === 0 && plans.length === 1) return plans[0]?.[2] ?? ''
+  if (named.length === 0) {
+    // Last resort: a planner that forgot the fence but wrote the object still
+    // stated the plan, so read the outermost object that looks like one.
+    const loose = /\{[\s\S]*"schemaVersion"[\s\S]*\}/u.exec(markdown)
+    if (loose !== null && planShaped(loose[0])) return loose[0]
+  }
+  const labels = blocks.map(block => JSON.stringify(label(block))).join(', ')
+  throw new RangeError(`Plan must contain exactly one ${PLAN_FENCE} block. Found ${named.length} named, `
+    + `${plans.length} plan-shaped of ${blocks.length} fence(s) [${labels}]. Put the opening fence alone on its line, `
+    + 'then the JSON, then a closing fence alone on its line with nothing after it.')
 }
 
 function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | 'developer' | 'officialUrl'> & { official?: URL } {
@@ -275,8 +316,8 @@ function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
 function parseFocus(value: unknown): ProductPlanFocus {
   if (!isRecord(value)) throw new RangeError('Product plan focus must be an object')
   exactKeys(value, ['categories', 'custom'], 'Product plan focus')
-  if (!Array.isArray(value.categories) || value.categories.length === 0 || value.categories.length > 8) {
-    throw new RangeError('Product plan focus requires one to eight categories')
+  if (!Array.isArray(value.categories) || value.categories.length > 8) {
+    throw new RangeError('Product plan focus requires zero to eight categories')
   }
   const categories: ProductFocusCategoryId[] = []
   for (const category of value.categories) {
@@ -298,6 +339,9 @@ function parseFocus(value: unknown): ProductPlanFocus {
       throw new RangeError('Product focus custom entries must be at most 200 characters')
     }
     if (new Set(custom).size !== custom.length) throw new RangeError('Product focus custom entries must be distinct')
+  }
+  if (categories.length === 0 && custom === undefined) {
+    throw new RangeError('Product plan focus requires at least one category or custom direction')
   }
   return { categories, ...custom === undefined ? {} : { custom } }
 }

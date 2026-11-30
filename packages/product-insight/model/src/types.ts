@@ -87,6 +87,7 @@ export type ProductFocusCategoryId =
 
 /** Directions the user confirmed from preset categories, plus any wording they added. */
 export interface ProductPlanFocus {
+  /** Selected preset ids; empty when every confirmed direction is custom. */
   readonly categories: readonly ProductFocusCategoryId[]
   readonly custom?: readonly string[]
 }

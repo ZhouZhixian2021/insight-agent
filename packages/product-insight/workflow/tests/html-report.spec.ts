@@ -29,6 +29,18 @@ it('binds citations and originals to the supplied materials inside the authored 
   expect(view.unanswered).toEqual(['a'])
 })
 
+it('adds unread-page coverage to the finished HTML and Markdown without citing unread text', async () => {
+  const input: ProductSynthesisInput = { ...material, coverage: { selectedPages: 2, pagesRead: 1,
+    pagesUnread: 1, unreadReasons: [{ title: '会议议程', reason: 'HTTP 403，访问受限' }] } }
+  const reference = await readProductWritingReference()
+  expect(JSON.parse(htmlWritingRequest(input, reference))).toMatchObject({ coverage: {
+    selectedPages: 2, pagesRead: 1, pagesUnread: 1 } })
+  const report = inspectProductHtml(doc('<p>已读资料。[[cite:P1]]</p>'), input).report!
+  expect(report.html).toContain('成功读取正文 1 页，未读到 1 页')
+  expect(report.markdown).toContain('会议议程：HTTP 403，访问受限')
+  expect(report.html).not.toContain('href="https://example.com/unread"')
+})
+
 it('sorts each sentence’s citations by their bibliography numbers and links duplicate aliases once', () => {
   const sources = Array.from({ length: 11 }, (_, i) => ({
     sourceId: 'P' + String(11 - i), title: '来源 ' + String(i + 1), url: url + '/' + String(i + 1),

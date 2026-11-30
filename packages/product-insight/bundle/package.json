@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-product-insight-bundle",
-  "description": "Selectable product insight agent preset over the shared Web tools",
+  "description": "Selectable insight agent preset for products, conferences and technology topics over the shared Web tools",
   "version": "0.2.1-rc.2",
   "publishConfig": {
     "access": "public"
