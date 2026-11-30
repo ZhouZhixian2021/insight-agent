@@ -1,0 +1,377 @@
+{
+  "id": "ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4",
+  "rows": 47,
+  "types": {
+    "product/background-run-v1": 2,
+    "product/topic-review-request-v1": 2,
+    "product/topic-review-result-v1": 2,
+    "product/source-text-v1": 1,
+    "product/pages-v1": 1,
+    "product/page-summary-request-v1": 3,
+    "product/checkpoint-v1": 3,
+    "product/page-summary-result-v1": 3,
+    "product/synthesis-request-v1": 1,
+    "product/synthesis-result-v1": 1,
+    "product/report-v1": 1,
+    "product/run-settlement-v1": 1
+  },
+  "reviews": [
+    {
+      "url": "https://academic.oup.com/bib/article/26/2/bbaf156/8109671",
+      "judgment": "unrelated",
+      "reason": "ScFold 研究的是蛋白质逆折叠/序列设计，即给定结构设计序列，与当前问题要求的给定序列预测折叠结构任务不同，不属于折叠预测。",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "2025 graph neural network protein folding prediction"
+    },
+    {
+      "url": "https://deepgraphlearning.github.io/ProteinTutorial_AAAI2025/",
+      "judgment": "unrelated",
+      "reason": "该条目是 AAAI 2025 蛋白质设计教程，摘要提及蛋白质生成与抗体设计等工作，未显示直接以 GNN 做蛋白质折叠预测，且不属于折叠预测任务。",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "2025 graph neural network protein folding prediction"
+    },
+    {
+      "url": "https://link.springer.com/protocol/10.1007/978-1-0716-4662-5_3",
+      "judgment": "unrelated",
+      "reason": "研究的是蛋白质功能预测，不是蛋白质折叠预测任务，不属于整体范围。",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "2025 graph neural network protein folding prediction"
+    },
+    {
+      "url": "https://www.nature.com/articles/s42256-025-01042-6",
+      "judgment": "unrelated",
+      "reason": "研究任务是反向蛋白质折叠（从结构预测序列/序列设计），并非从序列预测结构的蛋白质折叠预测；虽使用GNN，但任务不同，不能作为折叠预测的直接证据。",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "2025 graph neural network protein folding prediction"
+    }
+  ],
+  "searches": [
+    {
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "2025 graph neural network protein folding prediction",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 1,
+      "truncated": true
+    },
+    {
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "protein structure prediction GNN 2025 folding",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "arXiv GNN protein folding 2025",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "GNN protein folding AlphaFold comparison",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "graph neural network folding accuracy 2025",
+      "status": "success",
+      "returnedCount": 12,
+      "recordedCount": 1,
+      "truncated": true
+    }
+  ],
+  "topicSources": [
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "graph neural network protein folding prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "graph neural network protein folding prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "graph neural network protein folding prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "protein structure prediction GNN folding",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "protein structure prediction GNN folding",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+      "query": "protein structure prediction GNN folding",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "GNN protein folding AlphaFold comparison",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "GNN protein folding AlphaFold comparison",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "GNN protein folding AlphaFold comparison",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "graph neural network folding accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 1,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "graph neural network folding accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+      "query": "graph neural network folding accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    }
+  ],
+  "candidates": [
+    {
+      "title": "PDF Protein Folding: Recent Advances and Analysis in Computing",
+      "url": "https://www.bio-conferences.org/articles/bioconf/pdf/2026/07/bioconf_icbbs2025_01012.pdf",
+      "source": "web:duckduckgo",
+      "screening": {
+        "status": "selected",
+        "reason": "Page metadata matches 4 of the planned search words: protein, structure, prediction, folding. Reading lead for previously unrepresented material (2025 graph neural network protein folding prediction / protein structure prediction GNN 2025 folding).",
+        "screenedAt": "2026-11-27T07:44:23.721Z"
+      }
+    },
+    {
+      "title": "PDF Identifying and Analyzing Pitfalls in GNN Systems",
+      "url": "https://www.usenix.org/system/files/atc25-gong.pdf",
+      "source": "web:duckduckgo",
+      "screening": {
+        "status": "selected",
+        "reason": "Page metadata matches 4 of the planned search words: graph, neural, network, accuracy.",
+        "screenedAt": "2026-11-27T07:44:23.724Z"
+      }
+    }
+  ],
+  "snapshots": [
+    {
+      "schemaVersion": 1,
+      "sourceSnapshotId": "d82d657a-394e-44d1-a494-522c2ac8ebbc",
+      "candidatePageId": "bd29bbb9-4455-4360-89fe-365e22e1cbb3",
+      "observedAt": "2026-11-27T07:44:26.827Z",
+      "status": "failed",
+      "failureId": "d2a852c2-add5-49da-b3d5-8d8b033f3a72"
+    },
+    {
+      "schemaVersion": 1,
+      "sourceSnapshotId": "033985e7-113d-4295-ab10-b1447db9b681",
+      "candidatePageId": "f633cc09-116a-4eba-b601-92737355ca81",
+      "observedAt": "2026-11-27T07:44:27.087Z",
+      "status": "available",
+      "contentRef": "f633cc09-116a-4eba-b601-92737355ca81:text:sha256:0f0669a4879b7a5e65cdec7e07565f216f8630bf36b9e66d74ce2f6e29db5e59",
+      "contentHash": "sha256:0f0669a4879b7a5e65cdec7e07565f216f8630bf36b9e66d74ce2f6e29db5e59"
+    }
+  ],
+  "evidence": [],
+  "stage": "evidence",
+  "pageSummaries": [
+    {
+      "keys": [
+        "candidatePageId",
+        "sourceSnapshotId",
+        "contentHash",
+        "paragraphs"
+      ],
+      "candidatePageId": "f633cc09-116a-4eba-b601-92737355ca81"
+    }
+  ],
+  "summaryResults": [
+    {
+      "seq": 34,
+      "status": "completed",
+      "error": null,
+      "length": 4779
+    },
+    {
+      "seq": 36,
+      "status": "failed",
+      "error": "第 8 段，引文定位需要修订：P14 找不到可用的引文「its kernel is slower by over 3× and 54× on OGBN-Products and Reddit, respectively, for feature-lengt」、P14 找不到可用的引文「for two widely used mid-size datasets」。第 10 段，引文定位需要修订：P11 找不到可用的引文「Smaller datasets alone cannot be used to conclude a better runtime if the system is not specifically」、P11 找不到可用的引文「For non-sampled GNN, if available labeled datasets are not of mid-size or larger, we recommend relyi」",
+      "length": 2813
+    },
+    {
+      "seq": 38,
+      "status": "completed",
+      "error": null,
+      "length": 1951
+    }
+  ],
+  "summaryRequests": [
+    {
+      "seq": 31,
+      "time": 1795765467090,
+      "length": 101132
+    },
+    {
+      "seq": 35,
+      "time": 1795765564883,
+      "length": 106000
+    },
+    {
+      "seq": 37,
+      "time": 1795765809194,
+      "length": 103916
+    }
+  ],
+  "failures": [
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "fetch",
+      "message": "Product page fetch returned HTTP 403"
+    }
+  ],
+  "settlement": {
+    "planId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k",
+    "runId": "ce78dcb4-d2ae-4e80-b4c5-3b41fe85ff3f",
+    "status": "final",
+    "reportRef": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:report",
+    "reasons": [],
+    "unansweredQuestions": [
+      {
+        "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:1",
+        "text": "2025 年是否已有直接以 GNN 做蛋白质折叠预测的论文？代表工作有哪些（模型/机构/发表渠道）？"
+      },
+      {
+        "questionId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:question:2",
+        "text": "这些 2025 方法的技术路线与结果如何？是否与 AlphaFold 等基线做过对比？"
+      }
+    ]
+  },
+  "report": {
+    "keys": [
+      "contentRef",
+      "planId",
+      "markdown",
+      "html"
+    ],
+    "markdown": "[跳至报告正文](<#summary>) \n\n方法进展调查 · GNN × 蛋白质折叠\n\n2026 年 11 月 27 日\n\n方法进展核验 · 2025\n\n# 2025 年的 GNN 折叠预测已核对资料里，没有代表性工作可列\n\n按严格限定，本轮只采信直接以图神经网络完成蛋白质折叠预测的 2025 年工作。可读的 1 个来源是 GNN 系统论文，不落在折叠预测任务上；因此 Q1 与 Q2 均未得到直接回答[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n本轮资料缺口\n\n1 / 2\n\n可读页面\n\n**未读页面**：PDF Protein Folding: Recent Advances and Analysis in Computing（HTTP 403 访问受限）\n\n报告目录\n\n [摘要](<#summary>)[调查范围](<#scope>)[Q1：有没有论文](<#q1>)[Q2：路线与对比](<#q2>)[旁证：GNN 系统陷阱](<#adjacent>)[资料来源](<#sources>)  \n\n## 摘要：两个研究问题均无法直接回答\n\nQ1 需要 2025 年直接以 GNN 做蛋白质折叠预测的代表论文，Q2 需要这些论文的技术路线、结果及与 AlphaFold 等基线对比。本轮已核对的可读材料只有一篇 USENIX ATC 2025 的 GNN 系统研究，不包含任何符合条件的折叠预测工作，因此两项请求都停在证据缺口[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n这意味着本次报告不能给出模型名、机构、发表渠道或精度对比，只能说明缺口的位置，并把唯一已读来源中与 GNN 评估相关的警示单独列出。\n\n## 调查范围与已核对边界\n\n本轮范围是 2025 年图神经网络用于蛋白质折叠预测的方法进展。检索时允许用 protein structure prediction 扩大召回，但纳入判定仍严格限制在折叠预测任务；结构分类、接触/距离预测等非折叠任务不作为直接证据。发表时间下限为 2025 年。\n\n纳入2025 年发表、直接以 GNN 做蛋白质折叠预测的方法\n\n排除结构分类、接触/距离预测等非折叠任务；2025 年以前的工作\n\n已核对1/2 个所选页面可读，即 USENIX ATC 2025 论文《Identifying and Analyzing Pitfalls in GNN Systems》[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)\n\n未读PDF《Protein Folding: Recent Advances and Analysis in Computing》，返回 HTTP 403，访问受限\n\n未读页面只记录为资料缺口，不进入正文证据。其内容未核实，不能据此推断是否命中。\n\n## Q1：2025 年是否已有直接以 GNN 做蛋白质折叠预测的论文？\n\n**在本次已核对材料中，未发现可列出的代表工作。**唯一已读来源《Identifying and Analyzing Pitfalls in GNN Systems》研究的是单 GPU GNN 训练系统的设计、实现与评估陷阱，实验数据为 Cora、Reddit、OGBN-Products 等非蛋白质网络，任务不是蛋白质折叠预测[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n因此，Q1 的“是否已有”不能在现有证据上做肯定或否定判断；能确定的是本次材料没有提供任何 2025 年折叠预测 GNN 的模型名称、机构或发表渠道。未读的蛋白质折叠近期进展 PDF 可能相关，但在访问恢复前不能用来补清单。\n\n## Q2：技术路线、结果，以及与 AlphaFold 等基线的对比？\n\n**无法回答。**要讨论技术路线与基线对比，至少需要一篇可核实的直接论文；当前材料没有。唯一已读来源没有报告蛋白质折叠预测的输入、结构预测精度、训练目标，也没有与 AlphaFold 等基线对比[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n因此，本轮不能判断 2025 年方法是否优于或接近 AlphaFold，不能描述其编码器、几何约束、蛋白质图构建方式或损失函数。上述内容只能在补到直接论文后重新回答。\n\n## 唯一已读来源的旁证：GNN 系统评估的三个陷阱\n\n该论文虽不回答折叠预测，但给出了 GNN 系统层面可核对的检查点：如果只报框架训练速度、只在小图上评估、或只和默认框架基线比较，就可能把系统开销或实现误差误读为模型效果[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n来自 USENIX ATC 2025 的 GNN 系统论文，不构成蛋白质折叠预测证据[1]。\n\n| 陷阱 | 论文中的观测 | 对评估 GNN 方法的含义 |\n| --- | --- | --- |\n| 准确率测量缺失 | Seastar 在 GAT 上准确率下降 4.5%–26.9%；FuseGNN 在 Reddit 的 GAT 出现 NaN 且仅 58%，DGL 基线为 92.4%；省略反向转置带来约 1.34× 加速时，GAT 准确率下降 11.96%–26.8%[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。 | 速度提升不能替代预测精度；任何终端指标都要和准确率一起报告。 |\n| 框架运行时开销 | DGL 在边数少于 400 万时，框架开销占训练时间 100%；Reddit 上降至 5.42%。采样式 GNN 训练的开销接近 100%[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。 | 小图与采样图上的训练耗时更多来自框架，而不是 GNN 模型核。 |\n| 框架内存开销 | DGL 在 Reddit GCN 训练中占 23.2GB，作者认定约 12,046MB 为框架额外开销；PyG 在 Reddit、OGBN-Products 上 OOM[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。 | 内存占用结论应区分算法需求和框架实现；默认基线可能夸大节省。 |\n\n上述结果均为作者在 Nvidia A100 40GB、CUDA 11.3、DGL 1.1.0 环境下的实测。作者随后给出 GraphPy 原型：在 GCN、GIN、GAT 上与 DGL 做到一致的正常准确率；Reddit 上 GCN 训练加速 2.30×、GIN 1.36×、GAT-1 2.37×，内存分别降至 2.1GB、4.0GB、13.3GB，而 DGL 分别为 23.2GB、23.7GB、30.3GB。GraphPy 还可在单卡上训练 Kron-25（约 10.7 亿边）GCN，占用 29.8GB[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n这对本调查的意义是：当后续补到直接论文时，先检查它是否报告结构预测精度、是否在足够大的图上评估、是否把框架开销与模型开销分开，再谈与 AlphaFold 的可比性[\\[1\\]](<https://www.usenix.org/system/files/atc25-gong.pdf>)。\n\n## 资料来源\n\n正文引用的资料由系统根据实际使用的编号生成；本轮没有展示原图的资料。\n\n## 未读来源与报告边界\n\n本轮入选 2 页，成功读取正文 1 页，未读到 1 页。以下页面未作为正文证据，相关结论可能因此缺少来源。\n\n- PDF Protein Folding: Recent Advances and Analysis in Computing：HTTP 403，访问受限\n\n1. [PDF Identifying and Analyzing Pitfalls in GNN Systems](<https://www.usenix.org/system/files/atc25-gong.pdf>)\n\n2025 GNN 蛋白质折叠预测核验[返回顶部 ↑](<#top>)\n"
+  },
+  "background": {
+    "planId": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k",
+    "jobId": "product-insight-75b85066456e4c04",
+    "state": "completed",
+    "startedAt": "2026-11-27T07:42:57.182Z",
+    "updatedAt": "2026-11-27T07:58:24.032Z",
+    "reportRef": "session-ff21af01-46fe-4cc9-a9f3-d85e2d4aebb4:approved-product-plan:call_4jw583nv21n87vnakehklc7k:report",
+    "deliveryStatus": "final",
+    "error": null
+  }
+}

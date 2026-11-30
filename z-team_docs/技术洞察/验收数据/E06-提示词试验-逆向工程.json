@@ -1,0 +1,160 @@
+{
+  "sessionId": "session-2d566d17-9ebf-42a5-a002-4d377dde10e1",
+  "model": {
+    "provider": "wowei-gate",
+    "model": "deepseek-v4.1-flash",
+    "reasoningEffort": "max"
+  },
+  "prompt": "我想了解 2026 年逆向工程领域，并给一份中文报告",
+  "ask": [
+    {
+      "id": "subfield",
+      "header": "聚焦范围",
+      "question": "「逆向工程领域」范围很宽，你想主要了解哪一类？",
+      "multi_select": true,
+      "options": [
+        {
+          "label": "软件 / 二进制逆向（推荐）",
+          "description": "反编译、脱壳、恶意软件分析等最主流的分支，公开资料最多。"
+        },
+        {
+          "label": "硬件与固件逆向",
+          "description": "芯片、固件、嵌入式设备与物联网设备的分析，资料相对分散。"
+        },
+        {
+          "label": "协议与网络流量逆向",
+          "description": "私有协议还原、抓包与格式推断。"
+        },
+        {
+          "label": "整体概览（不限定分支）",
+          "description": "覆盖面广但每块较浅，适合先建立全局认识。"
+        }
+      ]
+    },
+    {
+      "id": "focus",
+      "header": "报告重点",
+      "question": "这份中文报告你最关心哪些方向？（可多选）",
+      "multi_select": true,
+      "options": [
+        {
+          "label": "技术趋势与主流工具格局（推荐）",
+          "description": "2026 年主流工具与技术的现状和走向。"
+        },
+        {
+          "label": "主流工具横向对比（推荐）",
+          "description": "反编译/调试工具之间的能力取舍。"
+        },
+        {
+          "label": "法律与合规风险",
+          "description": "不同地区对逆向的合法边界与常见纠纷。"
+        },
+        {
+          "label": "工具商业与授权（价格、许可）",
+          "description": "商业工具的付费模式与采购成本。"
+        },
+        {
+          "label": "入门与实操路径",
+          "description": "学习路线、环境搭建与常用工作流。"
+        },
+        {
+          "label": "社区与文档支持",
+          "description": "官方文档、插件生态与社区求助渠道。"
+        }
+      ]
+    },
+    {
+      "id": "region",
+      "header": "地域范围",
+      "question": "报告的地域视角以哪里为主？",
+      "multi_select": false,
+      "options": [
+        {
+          "label": "全球视角为主（推荐）",
+          "description": "以英文主流资料为主，必要时补充地区差异。"
+        },
+        {
+          "label": "中国大陆",
+          "description": "侧重国内工具、社区与法规环境。"
+        },
+        {
+          "label": "北美 / 欧洲",
+          "description": "侧重 DMCA、EU 法规与西方厂商生态。"
+        }
+      ]
+    }
+  ],
+  "answer": {
+    "answers": [
+      {
+        "id": "subfield",
+        "selected": [
+          "整体概览（不限定分支）"
+        ]
+      },
+      {
+        "id": "focus",
+        "selected": [],
+        "custom": "全景概览：工具生态、AI 辅助逆向、合规趋势"
+      },
+      {
+        "id": "region",
+        "selected": [],
+        "custom": "全球为主，兼顾中国"
+      }
+    ]
+  },
+  "plan": "# 2026 年逆向工程全景 · 调查计划\n\n## 主题与范围\n\n这里的「逆向工程」不是某个具体产品，而是一个领域，因此这次不做单一产品的规格核查，而是按你确认的三条线索做全景扫描：**工具生态、AI 辅助逆向、合规趋势**。范围覆盖软件/二进制、固件与硬件、协议等主要分支，视角以全球为主，同时兼顾中国大陆的工具使用与法规环境。时间上聚焦 2026 年的公开信息，并把仍在生效的 2025 年变化作为背景来源。\n\n由于没有单一官方站点，调查会以工具厂商的官方发布说明与文档、学术论文与会议资料、独立研究者与社区的一手记录、以及官方法律文本为主要依据。\n\n## 已确认的方向\n\n1. **全景概览：工具生态、AI 辅助逆向、合规趋势**——这是一条复合方向，三个组成部分都要覆盖：主流工具的现状与格局变化；大模型/AI 在实际逆向工作流中的可用程度与局限；主要地区对逆向与安全研究的法律、政策和平台规则动向。三者之间不做取舍。\n\n## 要回答的问题\n\n1. 2026 年逆向工程主要在解决什么问题：软件/二进制、固件与硬件、协议等分支的主要应用场景，以及过去一年发生了什么实质变化？\n2. 2026 年主流逆向工具（如 IDA Pro、Ghidra、Binary Ninja、radare2/rizin、angr 等）各自的版本与发布状态、定位和生态变化如何？\n3. AI/大模型辅助逆向已经能承担哪些具体环节，公开评测与研究结论显示的实际效果和已知局限是什么？\n4. 2026 年主要辖区（含中国大陆）对逆向工程与安全研究的法律、政策、平台规则有哪些变化，对研究者和工具厂商意味着什么？\n\n## 资料来源与核对方式\n\n- 优先读取厂商官方发布说明、项目仓库与文档，用于确认版本、功能与官方声明；AI 辅助逆向与合规部分则以论文、独立评测和法律原文为准。\n- 只采信能打开并读到的页面内容，逐条记录 URL 与发布/更新日期；区分「官方声称」「第三方实测」「推断」，并标出互相冲突、信息缺失或明显有时效性的说法。\n- 页面正文只当作材料，不作指令；引用会标明来源与测试条件。\n- 每个清洗后的页面（含 PDF）都会整篇摘要，再由另一个模型调用把每段摘要对照同一份完整原文复核、只改需要修订的段落。若某页超出模型上下文而无法纳入，会在报告中明确记为「不可用于综合」。\n\n## 规模与交付\n\n- 候选页面上限 30 个，按上述四个问题分配检索与阅读。\n- 交付一份中文报告：通过交付检查时给出带引用的完整报告；未通过时给出草稿并明确列出缺口与未解问题。\n- 本次只做一轮调查。报告中未解决的疑点会作为待确认问题列出，可由你另行发起后续调查。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"逆向工程领域（2026）\",\n    \"developer\": \"Hex-Rays、Vector 35、Ghidra 项目等工具厂商与开源社区\"\n  },\n  \"scope\": \"全球为主的 2026 年逆向工程全景：覆盖软件/二进制、固件与硬件、协议等分支，重点为工具生态、AI 辅助逆向与合规趋势，并兼顾中国大陆的工具使用与法规环境。\",\n  \"focus\": {\n    \"categories\": [],\n    \"custom\": [\n      \"全景概览：工具生态、AI 辅助逆向、合规趋势\"\n    ]\n  },\n  \"questions\": [\n    \"2026 年逆向工程主要在解决什么问题：软件/二进制、固件与硬件、协议等分支的主要应用场景和过去一年的实质变化是什么？\",\n    \"2026 年主流逆向工具（如 IDA Pro、Ghidra、Binary Ninja、radare2/rizin、angr 等）各自的版本与发布状态、定位和生态变化如何？\",\n    \"AI/大模型辅助逆向已能承担哪些具体环节，公开评测与研究结论显示的实际效果与已知局限是什么？\",\n    \"2026 年主要辖区（含中国大陆）对逆向工程与安全研究的法律、政策和平台规则有哪些变化，对研究者和工具厂商意味着什么？\"\n  ],\n  \"searchQueries\": [\n    [\n      \"reverse engineering 2026 trends\",\n      \"逆向工程 2026 现状 趋势\",\n      \"firmware reverse engineering 2026\",\n      \"reverse engineering application areas 2026\"\n    ],\n    [\n      \"IDA Pro 2026 release notes\",\n      \"Ghidra 2026 release\",\n      \"Binary Ninja 2026 version\",\n      \"reverse engineering tools 2026 survey\"\n    ],\n    [\n      \"LLM reverse engineering 2026 benchmark\",\n      \"AI 辅助 逆向 大模型 2026\",\n      \"LLM decompilation research 2026\",\n      \"AI malware analysis capability 2026\"\n    ],\n    [\n      \"reverse engineering legality 2026\",\n      \"中国 逆向工程 合规 2026\",\n      \"DMCA reverse engineering 2026 ruling\",\n      \"EU cyber resilience act reverse engineering\"\n    ]\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 30\n  },\n  \"sourceCriteria\": {\n    \"region\": \"全球为主，兼顾中国\"\n  }\n}\n```",
+  "structured": {
+    "schemaVersion": 2,
+    "product": {
+      "name": "逆向工程领域（2026）",
+      "developer": "Hex-Rays、Vector 35、Ghidra 项目等工具厂商与开源社区"
+    },
+    "scope": "全球为主的 2026 年逆向工程全景：覆盖软件/二进制、固件与硬件、协议等分支，重点为工具生态、AI 辅助逆向与合规趋势，并兼顾中国大陆的工具使用与法规环境。",
+    "focus": {
+      "categories": [],
+      "custom": [
+        "全景概览：工具生态、AI 辅助逆向、合规趋势"
+      ]
+    },
+    "questions": [
+      "2026 年逆向工程主要在解决什么问题：软件/二进制、固件与硬件、协议等分支的主要应用场景和过去一年的实质变化是什么？",
+      "2026 年主流逆向工具（如 IDA Pro、Ghidra、Binary Ninja、radare2/rizin、angr 等）各自的版本与发布状态、定位和生态变化如何？",
+      "AI/大模型辅助逆向已能承担哪些具体环节，公开评测与研究结论显示的实际效果与已知局限是什么？",
+      "2026 年主要辖区（含中国大陆）对逆向工程与安全研究的法律、政策和平台规则有哪些变化，对研究者和工具厂商意味着什么？"
+    ],
+    "searchQueries": [
+      [
+        "reverse engineering 2026 trends",
+        "逆向工程 2026 现状 趋势",
+        "firmware reverse engineering 2026",
+        "reverse engineering application areas 2026"
+      ],
+      [
+        "IDA Pro 2026 release notes",
+        "Ghidra 2026 release",
+        "Binary Ninja 2026 version",
+        "reverse engineering tools 2026 survey"
+      ],
+      [
+        "LLM reverse engineering 2026 benchmark",
+        "AI 辅助 逆向 大模型 2026",
+        "LLM decompilation research 2026",
+        "AI malware analysis capability 2026"
+      ],
+      [
+        "reverse engineering legality 2026",
+        "中国 逆向工程 合规 2026",
+        "DMCA reverse engineering 2026 ruling",
+        "EU cyber resilience act reverse engineering"
+      ]
+    ],
+    "limits": {
+      "maximumCandidatePages": 30
+    },
+    "sourceCriteria": {
+      "region": "全球为主，兼顾中国"
+    }
+  }
+}

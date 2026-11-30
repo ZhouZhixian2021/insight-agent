@@ -1,0 +1,148 @@
+[
+  {
+    "phase": "before",
+    "query": "graph neural network protein folding 2025",
+    "links": [
+      {
+        "title": "Multi-Scale Protein Structure Modelling with Geometric Graph U-Nets",
+        "url": "https://arxiv.org/abs/2512.06752v1",
+        "publishedAt": "2025-12-07T09:31:34Z"
+      },
+      {
+        "title": "Protein Representation Learning with Secondary-Structure and Energy-Filtered Hydrogen-Bond Graphs",
+        "url": "https://arxiv.org/abs/2606.19374v1",
+        "publishedAt": "2026-06-12T07:33:44Z"
+      },
+      {
+        "title": "Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model",
+        "url": "https://arxiv.org/abs/2601.05388v2",
+        "publishedAt": "2026-01-08T21:30:30Z"
+      },
+      {
+        "title": "Topotein: Topological Deep Learning for Protein Representation Learning",
+        "url": "https://arxiv.org/abs/2509.03885v1",
+        "publishedAt": "2025-09-04T04:58:20Z"
+      }
+    ]
+  },
+  {
+    "phase": "before",
+    "query": "GNN protein structure prediction 2025 method",
+    "links": [
+      {
+        "title": "Protein Secondary Structure Prediction Using 3D Graphs and Relation-Aware Message Passing Transformers",
+        "url": "https://arxiv.org/abs/2511.13685v1",
+        "publishedAt": "2025-11-17T18:39:13Z"
+      },
+      {
+        "title": "Structure-Aware Prediction of PROTAC-Mediated Protein Degradability via Graph Neural Networks",
+        "url": "https://arxiv.org/abs/2606.04021v1",
+        "publishedAt": "2026-06-01T09:39:22Z"
+      },
+      {
+        "title": "Inferred global dense residue transition graphs from primary structure sequences enable protein interaction prediction via directed graph convolutional neural networks",
+        "url": "https://arxiv.org/abs/2510.14139v1",
+        "publishedAt": "2025-10-15T22:15:31Z"
+      },
+      {
+        "title": "Towards Multiscale Graph-based Protein Learning with Geometric Secondary Structural Motifs",
+        "url": "https://arxiv.org/abs/2602.00862v1",
+        "publishedAt": "2026-01-31T18:50:24Z"
+      }
+    ]
+  },
+  {
+    "phase": "before",
+    "query": "图神经网络 蛋白质折叠预测 2025",
+    "links": []
+  },
+  {
+    "phase": "before",
+    "query": "GNN protein folding AlphaFold3 benchmark 2025",
+    "links": []
+  },
+  {
+    "phase": "before",
+    "query": "graph neural network folding accuracy comparison 2025",
+    "links": [
+      {
+        "title": "Hierarchical Graph Neural Network for Probabilistic Power Flow with Grid Topology Contingencies",
+        "url": "https://arxiv.org/abs/2610.13495v1",
+        "publishedAt": "2026-10-09T12:27:41Z"
+      },
+      {
+        "title": "Topological Signatures of Cyber-Attack Classes in Natural Visibility Graph Representations of Network Traffic",
+        "url": "https://arxiv.org/abs/2609.26990v2",
+        "publishedAt": "2026-09-22T19:31:11Z"
+      },
+      {
+        "title": "Fragment-Level Graph Encoding for Interpretable Molecular Property Prediction",
+        "url": "https://arxiv.org/abs/2610.29589v1",
+        "publishedAt": "2026-10-21T11:29:50Z"
+      },
+      {
+        "title": "Does Graph Structure Earn Its Place in Microservice Root-Cause Analysis? A Controlled Study on RCAEval, and What the Benchmark Was Really Measuring",
+        "url": "https://arxiv.org/abs/2609.27069v1",
+        "publishedAt": "2026-09-22T21:05:08Z"
+      }
+    ]
+  },
+  {
+    "phase": "after",
+    "query": "2025 GNN protein folding prediction methods",
+    "links": [
+      {
+        "title": "RIGA-Fold: A General Framework for Protein Inverse Folding via Recurrent Interaction and Geometric Awareness",
+        "url": "https://arxiv.org/abs/2602.04637v1",
+        "publishedAt": "2026-02-04T15:07:13Z"
+      },
+      {
+        "title": "PRIME: Protein Representation via Physics-Informed Multiscale Equivariant Hierarchies",
+        "url": "https://arxiv.org/abs/2605.01625v3",
+        "publishedAt": "2026-05-02T22:31:50Z"
+      }
+    ]
+  },
+  {
+    "phase": "after",
+    "query": "graph neural network protein folding prediction 2025",
+    "links": [
+      {
+        "title": "Frequency-Space Mechanics: A Sequence and Coordinate-Free Representation for Protein Function Prediction",
+        "url": "https://arxiv.org/abs/2605.13899v1",
+        "publishedAt": "2026-05-12T14:29:20Z"
+      },
+      {
+        "title": "Predicting Transmembrane Protein Topology from 3D Structure",
+        "url": "https://arxiv.org/abs/2609.30446v1",
+        "publishedAt": "2026-09-24T18:38:33Z"
+      },
+      {
+        "title": "STELLAR-koff: A Transfer Learning Model for Protein-Ligand Dissociation Rate Constant Prediction Based on Interaction Landscape",
+        "url": "https://arxiv.org/abs/2511.01171v1",
+        "publishedAt": "2025-11-03T02:42:42Z"
+      },
+      {
+        "title": "Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model",
+        "url": "https://arxiv.org/abs/2601.05388v2",
+        "publishedAt": "2026-01-08T21:30:30Z"
+      }
+    ]
+  },
+  {
+    "phase": "after",
+    "query": "GNN protein folding accuracy vs AlphaFold 2025",
+    "links": []
+  },
+  {
+    "phase": "after",
+    "query": "2025 GNN protein folding benchmark accuracy",
+    "links": [
+      {
+        "title": "PRIME: Protein Representation via Physics-Informed Multiscale Equivariant Hierarchies",
+        "url": "https://arxiv.org/abs/2605.01625v3",
+        "publishedAt": "2026-05-02T22:31:50Z"
+      }
+    ]
+  }
+]

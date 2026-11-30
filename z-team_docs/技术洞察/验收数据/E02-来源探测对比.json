@@ -1,0 +1,260 @@
+[
+  {
+    "topic": 1,
+    "phase": "before",
+    "query": "graph neural network protein folding 2025",
+    "scans": [
+      {
+        "source": "arxiv",
+        "status": "success",
+        "returnedCount": 4,
+        "parsedCount": 4
+      },
+      {
+        "source": "github",
+        "status": "success",
+        "returnedCount": 3,
+        "parsedCount": 0
+      },
+      {
+        "source": "hacker-news",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      }
+    ],
+    "links": [
+      {
+        "source": "arxiv",
+        "title": "Multi-Scale Protein Structure Modelling with Geometric Graph U-Nets",
+        "url": "https://arxiv.org/abs/2512.06752v1",
+        "publishedAt": "2025-12-07T09:31:34Z",
+        "snippet": "Geometric Graph Neural Networks (GNNs) and Transformers have become state-of-the-art for learning from 3D protein structures. However, their reliance on message passing prevents them from capturing the hierarchical interactions that govern protein function, such as global domains and long-range allosteric regulation. In this work, we argue that the network architecture itself should mirror this biological hierarchy. We introduce Geometric Graph U-Nets, a new class of models that learn multi-scale representations by recursively coarsening and refining the protein graph. We prove that this hierarchical design can theoretically more expressive than standard Geometric GNNs. Empirically, on the task of protein fold classification, Geometric U-Nets substantially outperform invariant and equivariant baselines, demonstrating their ability to learn the global structural patterns that define protein folds. Our work provides a principled foundation for designing geometric deep learning architectures that can learn the multi-scale structure of biomolecules."
+      },
+      {
+        "source": "arxiv",
+        "title": "Protein Representation Learning with Secondary-Structure and Energy-Filtered Hydrogen-Bond Graphs",
+        "url": "https://arxiv.org/abs/2606.19374v1",
+        "publishedAt": "2026-06-12T07:33:44Z",
+        "snippet": "Graph-based representations are widely used in protein modeling, yet many existing approaches rely primarily on sequence adjacency or geometric proximity, which only partially reflect the principles governing protein folding. Proteins instead adopt complex three-dimensional conformations organized around secondary structure elements, such as $α$-helices and $β$-sheets, which encode recurring local motifs and stabilizing hydrogen-bond interactions. In this work, we introduce a secondary-structure-aware graph neural network for protein representation learning. Residue-level node representations are augmented with secondary structure assignments, and graph edges are constructed from hydrogen-bond interactions filtered by their energetic strength. This design enables the model to capture both local structural context and long-range couplings that are central to protein stability and function. We evaluate the proposed approach on commonly used protein benchmarks and observe consistent improvements over existing graph-based methods. In addition, the resulting graph representations offer enhanced biological interpretability, as the learned connectivity aligns with established structural motifs. These findings suggest that incorporating secondary structure and energy-filtered hydrogen-bond topology provides an effective inductive bias for protein representation learning. The code is released at https://github.com/mohamedmohamed2021/SSProNet"
+      },
+      {
+        "source": "arxiv",
+        "title": "Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model",
+        "url": "https://arxiv.org/abs/2601.05388v2",
+        "publishedAt": "2026-01-08T21:30:30Z",
+        "snippet": "Implicit solvent models (ISMs) promise to deliver the accuracy of explicit solvent simulations at a fraction of the computational cost. However, despite decades of development, their accuracy has remained insufficient for many critical applications, particularly for simulating protein folding and the behavior of intrinsically disordered proteins. Developing a transferable, data-driven ISM that overcomes the limitations of traditional analytical formulas remains a central challenge in computational chemistry. Here we address this challenge by introducing a novel strategy that distills the evolutionary information learned by a protein language model, ESM3, into a computationally efficient graph neural network (GNN). We show that this GNN potential, trained on effective energies from ESM3, is robust enough to drive stable, long-timescale molecular dynamics simulations. When combined with a standard electrostatics term, our hybrid model accurately reproduces protein folding free-energy landscapes and predicts the structural ensembles of intrinsically disordered proteins. This approach yields a single, unified model that is transferable across both folded and disordered protein states, resolving a long-standing limitation of conventional ISMs. By successfully distilling evolutionary knowledge into a physical potential, our work delivers a foundational implicit solvent model poised to accelerate the development of predictive, large-scale simulation tools."
+      },
+      {
+        "source": "arxiv",
+        "title": "Topotein: Topological Deep Learning for Protein Representation Learning",
+        "url": "https://arxiv.org/abs/2509.03885v1",
+        "publishedAt": "2025-09-04T04:58:20Z",
+        "snippet": "Protein representation learning (PRL) is crucial for understanding structure-function relationships, yet current sequence- and graph-based methods fail to capture the hierarchical organization inherent in protein structures. We introduce Topotein, a comprehensive framework that applies topological deep learning to PRL through the novel Protein Combinatorial Complex (PCC) and Topology-Complete Perceptron Network (TCPNet). Our PCC represents proteins at multiple hierarchical levels -- from residues to secondary structures to complete proteins -- while preserving geometric information at each level. TCPNet employs SE(3)-equivariant message passing across these hierarchical structures, enabling more effective capture of multi-scale structural patterns. Through extensive experiments on four PRL tasks, TCPNet consistently outperforms state-of-the-art geometric graph neural networks. Our approach demonstrates particular strength in tasks such as fold classification which require understanding of secondary structure arrangements, validating the importance of hierarchical topological features for protein analysis."
+      }
+    ]
+  },
+  {
+    "topic": 1,
+    "phase": "after",
+    "query": "2025 GNN protein folding prediction methods",
+    "scans": [
+      {
+        "source": "arxiv",
+        "status": "success",
+        "returnedCount": 2,
+        "parsedCount": 2
+      },
+      {
+        "source": "github",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      {
+        "source": "hacker-news",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      }
+    ],
+    "links": [
+      {
+        "source": "arxiv",
+        "title": "RIGA-Fold: A General Framework for Protein Inverse Folding via Recurrent Interaction and Geometric Awareness",
+        "url": "https://arxiv.org/abs/2602.04637v1",
+        "publishedAt": "2026-02-04T15:07:13Z",
+        "snippet": "Protein inverse folding, the task of predicting amino acid sequences for desired structures, is pivotal for de novo protein design. However, existing GNN-based methods typically suffer from restricted receptive fields that miss long-range dependencies and a \"single-pass\" inference paradigm that leads to error accumulation. To address these bottlenecks, we propose RIGA-Fold, a framework that synergizes Recurrent Interaction with Geometric Awareness. At the micro-level, we introduce a Geometric Attention Update (GAU) module where edge features explicitly serve as attention keys, ensuring strictly SE(3)-invariant local encoding. At the macro-level, we design an attention-based Global Context Bridge that acts as a soft gating mechanism to dynamically inject global topological information. Furthermore, to bridge the gap between structural and sequence modalities, we introduce an enhanced variant, RIGA-Fold*, which integrates trainable geometric features with frozen evolutionary priors from ESM-2 and ESM-IF via a dual-stream architecture. Finally, a biologically inspired ``predict-recycle-refine'' strategy is implemented to iteratively denoise sequence distributions. Extensive experiments on CATH 4.2, TS50, and TS500 benchmarks demonstrate that our geometric framework is highly competitive, while RIGA-Fold* significantly outperforms state-of-the-art baselines in both sequence recovery and structural consistency."
+      },
+      {
+        "source": "arxiv",
+        "title": "PRIME: Protein Representation via Physics-Informed Multiscale Equivariant Hierarchies",
+        "url": "https://arxiv.org/abs/2605.01625v3",
+        "publishedAt": "2026-05-02T22:31:50Z",
+        "snippet": "Proteins are inherently multiscale physical systems whose functional properties emerge from coordinated structural organization across multiple spatial resolutions, ranging from atomic interactions to global fold topology. However, existing protein representation learning methods typically operate at a single structural level or treat different sources of structural information as parallel modalities, without explicitly modeling their hierarchical relationships. We introduce PRIME (Protein Representation via Physics-Informed Multiscale Equivariant Hierarchies), a unified framework that models proteins as a nested family of five physically grounded structural graphs spanning surface, atomic, residue, secondary-structure, and protein levels. Adjacent levels are connected through deterministic, physics-informed assignment operators, enabling bidirectional information exchange via bottom-up aggregation and top-down contextual refinement. Experiments on standard protein representation learning benchmarks demonstrate strong and competitive performance across diverse tasks, with particularly notable gains on the Fold Classification benchmark, where PRIME outperforms the strongest geometric GNN baseline by margins of 13.80 and 18.30 points on the harder Superfamily and Fold splits, and achieves a state-of-the-art accuracy of 84.10\\% on Reaction Class prediction, surpassing all baseline methods, including ESM. Ablation studies confirm that each structural level contributes complementary and non-redundant information, and adaptive cross-attention analysis reveals that PRIME autonomously identifies the most task-relevant structural resolutions at prediction time. Our source code is publicly available at https://github.com/HySonLab/PRIME"
+      }
+    ]
+  },
+  {
+    "topic": 2,
+    "phase": "before",
+    "query": "2025 固态钠电池电解质 离子电导率",
+    "scans": [
+      {
+        "source": "arxiv",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      {
+        "source": "github",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      {
+        "source": "hacker-news",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      }
+    ],
+    "links": []
+  },
+  {
+    "topic": 2,
+    "phase": "after",
+    "query": "固态钠电池 电解质 2025 离子电导率",
+    "scans": [
+      {
+        "source": "arxiv",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      {
+        "source": "github",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      {
+        "source": "hacker-news",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      }
+    ],
+    "links": []
+  },
+  {
+    "topic": 3,
+    "phase": "before",
+    "query": "binary decompilation 2026 LLM new method",
+    "scans": [
+      {
+        "source": "arxiv",
+        "status": "success",
+        "returnedCount": 4,
+        "parsedCount": 4
+      },
+      {
+        "source": "github",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      {
+        "source": "hacker-news",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      }
+    ],
+    "links": [
+      {
+        "source": "arxiv",
+        "title": "Binary Decompilation LLM with Feedback-Driven Multi-Turn Refinement",
+        "url": "https://arxiv.org/abs/2606.16162v2",
+        "publishedAt": "2026-06-15T03:25:05Z",
+        "snippet": "Binary decompilation is fundamental to security tasks such as vulnerability discovery, malware inspection, and executable-only program understanding. Recent LLM-based decompilation methods have shown promising results, but most still follow a single-turn generation paradigm: given assembly code or decompiler-produced pseudo-code, the model generates one output and stops. Consequently, the generated code may appear readable or even compile successfully, yet still deviate from the behavior of the original binary and mislead downstream analysis. This paper presents AutoDecompiler, a decompilation-specialized LLM trained with reinforcement learning for feedback-driven multi-turn binary decompilation. Instead of treating decompilation as one-shot code generation, AutoDecompiler formulates it as an iterative refinement process, where the model revises generated code based on compilation, execution, and input/output testing feedback. To enable this process, we design decompilation-specific rewards that capture code validity, recompilability, execution consistency, and semantic fidelity. We further construct stage-aware diagnostic feedback from compiler errors, execution failures, and failed test cases, and introduce progress-aware trajectory rewarding and turn-aware advantage reweighting to encourage beneficial revisions while suppressing regressions. We train the AutoDecompiler family and evaluate it across different input settings, model scales, and benchmarks. Experimental results show that AutoDecompiler consistently outperforms its single-turn counterparts under the same model size and input setting, achieving clear improvements in behavioral re-executability. These results demonstrate that learning to exploit program feedback with reinforcement learning is an effective direction for improving the functional correctness of LLM-based binary decompilation."
+      },
+      {
+        "source": "arxiv",
+        "title": "Constraint-Guided Multi-Agent Decompilation for Executable Binary Recovery",
+        "url": "https://arxiv.org/abs/2604.23940v2",
+        "publishedAt": "2026-04-27T01:28:11Z",
+        "snippet": "Decompilation -- recovering source code from compiled binaries -- is essential for security analysis, malware reverse engineering, and legacy software maintenance. However, existing decompilers produce code that often fails to compile or execute correctly, limiting their practical utility. We present a multi-agent framework that transforms decompiled code into re-executable source through Multi-level Constraint-Guided Decompilation (MCGD). Our approach employs a hierarchical validation pipeline with three constraint levels: (1) syntactic correctness via parsing, (2) compilability via GCC, and (3) behavioral equivalence via LLM-generated test cases. When validation fails, specialized LLM agents iteratively refine the code using structured error feedback. We evaluate our framework on 1,641 real-world binaries from ExeBench across three decompilers (RetDec, Ghidra, and Angr). Our framework achieves 84-97% re-executability, improving baseline decompiler output by 28-89 percentage points. In comparison with state-of-the-art LLM-based decompilation methods using the same GPT-4o backbone, our approach (84.1%) outperforms LLM4Decompile (80.3%), SK2Decompile (73.9%), and SALT4Decompile (61.8%). Our ablation study reveals that execution-based validation is critical: compile-only approaches achieve 0% behavioral correctness despite 91-99% compilation rates. The system converges efficiently, with 90%+ binaries reaching correctness within 2 iterations at an average cost of $0.03-0.05 per binary. Our results demonstrate that constraint-guided agentic refinement can bridge the gap between raw decompiler output and practically useful source code."
+      },
+      {
+        "source": "arxiv",
+        "title": "REFORGE: A Method for Benchmarking LLMs' Reverse Engineering Capabilities in Decompiled Binary Function Naming",
+        "url": "https://arxiv.org/abs/2607.07738v3",
+        "publishedAt": "2026-07-07T23:17:03Z",
+        "snippet": "Large language models (LLMs) are increasingly applied to reverse-engineering tasks, and recent threat-intelligence reporting shows them operating inside live offensive-security workflows. Claims about their capability, however, outpace our ability to measure it. Existing benchmarks for LLM-assisted binary analysis treat the construction of function-level ground truth as a solved pre-processing step and report accuracy without disclosing how many functions were reliably evaluable. We argue that the principal obstacle to fair evaluation is not model capability but the reliability of binary-to-source alignment under compiler optimization. This paper presents Reforge, a provenance-tracked pipeline that constructs function-level ground truth from C source through compilation, DWARF and syntactic extraction, alignment, and decompilation, and that operationalizes alignment uncertainty as an eight-gate confidence funnel with three-tier stratification. On a controlled micro-benchmark, high-confidence yield falls from 87.2% to 65.9% across optimization levels, and unpaired comparisons overstate optimization-induced performance decay through survivorship bias. A proof-of-concept evaluation of seven contemporary LLMs on function naming demonstrates the validity of the concept and generally motivates an uncertainty-aware benchmarking practice."
+      },
+      {
+        "source": "arxiv",
+        "title": "Statistical Analysis of Executability and Program Equivalence in Decompilation for IoT Vulnerability Detection",
+        "url": "https://arxiv.org/abs/2608.06960v1",
+        "publishedAt": "2026-08-07T08:36:35Z",
+        "snippet": "Internet of Things (IoT) devices handle sensitive privacy-related information such as user audio, video, and authentication data, making it essential to detect vulnerabilities in their firmware. Decompilation, a key detection technique, has recently attracted attention because Large Language Models (LLMs) enable high readability and high recompilation success rates. However, because LLM outputs depend on probabilistic token prediction, they tend to prioritize syntactic correctness and may generate plausible-looking code that is semantically different from the original binary. Vulnerabilities often arise in details that are easily lost in this process, such as error-handling flows and boundary checks. Existing evaluation metrics focus mainly on passing test cases and cannot sufficiently identify code whose internal structure has been altered despite appearing behaviorally valid, so a metric that quantifies the internal structure of decompiled code from multiple perspectives is needed. We propose a nine-dimensional quality evaluation metric consisting of three categories: structural, behavioral, and semantic similarity. Targeting 318 programs from OpenWrt, an open-source router platform underlying many commercial routers, we generated 19,625 decompilation results using five methods (one rule-based and four LLM-based) and analyzed them statistically. The recompilation-success group achieved significantly higher overall scores than the failure group (Cohen's d=0.92); behavioral similarity showed d=0.96 and structural similarity d=0.69, demonstrating that these metrics are important predictors of decompilation quality. This study provides a statistical evaluation foundation for quantifying implementation defects in IoT devices and a framework that generalizes to quality evaluation of black-box generative models."
+      }
+    ]
+  },
+  {
+    "topic": 3,
+    "phase": "after",
+    "query": "2026 binary decompilation new method",
+    "scans": [
+      {
+        "source": "arxiv",
+        "status": "success",
+        "returnedCount": 4,
+        "parsedCount": 4
+      },
+      {
+        "source": "github",
+        "status": "success",
+        "returnedCount": 1,
+        "parsedCount": 0
+      },
+      {
+        "source": "hacker-news",
+        "status": "success",
+        "returnedCount": 0,
+        "parsedCount": 0
+      }
+    ],
+    "links": [
+      {
+        "source": "arxiv",
+        "title": "Binary Decompilation LLM with Feedback-Driven Multi-Turn Refinement",
+        "url": "https://arxiv.org/abs/2606.16162v2",
+        "publishedAt": "2026-06-15T03:25:05Z",
+        "snippet": "Binary decompilation is fundamental to security tasks such as vulnerability discovery, malware inspection, and executable-only program understanding. Recent LLM-based decompilation methods have shown promising results, but most still follow a single-turn generation paradigm: given assembly code or decompiler-produced pseudo-code, the model generates one output and stops. Consequently, the generated code may appear readable or even compile successfully, yet still deviate from the behavior of the original binary and mislead downstream analysis. This paper presents AutoDecompiler, a decompilation-specialized LLM trained with reinforcement learning for feedback-driven multi-turn binary decompilation. Instead of treating decompilation as one-shot code generation, AutoDecompiler formulates it as an iterative refinement process, where the model revises generated code based on compilation, execution, and input/output testing feedback. To enable this process, we design decompilation-specific rewards that capture code validity, recompilability, execution consistency, and semantic fidelity. We further construct stage-aware diagnostic feedback from compiler errors, execution failures, and failed test cases, and introduce progress-aware trajectory rewarding and turn-aware advantage reweighting to encourage beneficial revisions while suppressing regressions. We train the AutoDecompiler family and evaluate it across different input settings, model scales, and benchmarks. Experimental results show that AutoDecompiler consistently outperforms its single-turn counterparts under the same model size and input setting, achieving clear improvements in behavioral re-executability. These results demonstrate that learning to exploit program feedback with reinforcement learning is an effective direction for improving the functional correctness of LLM-based binary decompilation."
+      },
+      {
+        "source": "arxiv",
+        "title": "Constraint-Guided Multi-Agent Decompilation for Executable Binary Recovery",
+        "url": "https://arxiv.org/abs/2604.23940v2",
+        "publishedAt": "2026-04-27T01:28:11Z",
+        "snippet": "Decompilation -- recovering source code from compiled binaries -- is essential for security analysis, malware reverse engineering, and legacy software maintenance. However, existing decompilers produce code that often fails to compile or execute correctly, limiting their practical utility. We present a multi-agent framework that transforms decompiled code into re-executable source through Multi-level Constraint-Guided Decompilation (MCGD). Our approach employs a hierarchical validation pipeline with three constraint levels: (1) syntactic correctness via parsing, (2) compilability via GCC, and (3) behavioral equivalence via LLM-generated test cases. When validation fails, specialized LLM agents iteratively refine the code using structured error feedback. We evaluate our framework on 1,641 real-world binaries from ExeBench across three decompilers (RetDec, Ghidra, and Angr). Our framework achieves 84-97% re-executability, improving baseline decompiler output by 28-89 percentage points. In comparison with state-of-the-art LLM-based decompilation methods using the same GPT-4o backbone, our approach (84.1%) outperforms LLM4Decompile (80.3%), SK2Decompile (73.9%), and SALT4Decompile (61.8%). Our ablation study reveals that execution-based validation is critical: compile-only approaches achieve 0% behavioral correctness despite 91-99% compilation rates. The system converges efficiently, with 90%+ binaries reaching correctness within 2 iterations at an average cost of $0.03-0.05 per binary. Our results demonstrate that constraint-guided agentic refinement can bridge the gap between raw decompiler output and practically useful source code."
+      },
+      {
+        "source": "arxiv",
+        "title": "A Systematic Survey of Decompilation: Mapping Classical and Machine-Learning Approaches",
+        "url": "https://arxiv.org/abs/2611.21612v1",
+        "publishedAt": "2026-07-31T06:46:50Z",
+        "snippet": "Context: Decompilers reconstruct source-level code from compiled binaries, and analysts rely on them whenever source code is unavailable. Many recent studies apply machine learning (ML), including large language models, to parts of this task. From the primary literature alone, it is unclear where these methods sit in the classical decompilation pipeline and how well their claims are supported. Objectives: We map decompilation research onto a pipeline-centered taxonomy and ask two questions: where classical, ML-trained, and ML-prompted approaches are positioned (RQ1), and how ML-based studies vary in technical design and evaluation evidence (RQ2). Methods: We surveyed 405 decompilation studies from 1973 to 2026, collected through database search and citation tracing. We classified 394 primary studies into eight pipeline stages and two complementary categories. For the 116 ML-based studies that propose or modify decompilation methods, we extracted the model-use strategy, reusable backbones, target platform, and the evidence behind each evaluation. Results: Classical techniques still dominate front-end recovery, IR lifting, and control-flow structuring (277 of 394 primary studies are classical). ML-based work (117 studies) clusters instead around symbol and name recovery, output refinement, and end-to-end translation. Type recovery is the clearest mixed region. Most ML-based studies target native binaries (97 of 116), and most evidence is item-level matching against references (89 of 116); execution-based tests, human or LLM judgment, and downstream-task evidence are much rarer. Conclusion: ML has not displaced the classical pipeline. It has been taken up where a recovered artifact can be posed as a prediction, translation, or refinement problem, and reported gains only make sense when read against the pipeline position and the evidence used to support them."
+      },
+      {
+        "source": "arxiv",
+        "title": "REFORGE: A Method for Benchmarking LLMs' Reverse Engineering Capabilities in Decompiled Binary Function Naming",
+        "url": "https://arxiv.org/abs/2607.07738v3",
+        "publishedAt": "2026-07-07T23:17:03Z",
+        "snippet": "Large language models (LLMs) are increasingly applied to reverse-engineering tasks, and recent threat-intelligence reporting shows them operating inside live offensive-security workflows. Claims about their capability, however, outpace our ability to measure it. Existing benchmarks for LLM-assisted binary analysis treat the construction of function-level ground truth as a solved pre-processing step and report accuracy without disclosing how many functions were reliably evaluable. We argue that the principal obstacle to fair evaluation is not model capability but the reliability of binary-to-source alignment under compiler optimization. This paper presents Reforge, a provenance-tracked pipeline that constructs function-level ground truth from C source through compilation, DWARF and syntactic extraction, alignment, and decompilation, and that operationalizes alignment uncertainty as an eight-gate confidence funnel with three-tier stratification. On a controlled micro-benchmark, high-confidence yield falls from 87.2% to 65.9% across optimization levels, and unpaired comparisons overstate optimization-induced performance decay through survivorship bias. A proof-of-concept evaluation of seven contemporary LLMs on function naming demonstrates the validity of the concept and generally motivates an uncertainty-aware benchmarking practice."
+      }
+    ]
+  }
+]

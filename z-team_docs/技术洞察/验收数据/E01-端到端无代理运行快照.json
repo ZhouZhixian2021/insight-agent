@@ -1,0 +1,276 @@
+{
+  "id": "8aaa10cd-49c3-44de-b440-48b52a08d6e1",
+  "rows": 55,
+  "types": {
+    "product/background-run-v1": 2,
+    "product/topic-review-request-v1": 1,
+    "product/topic-review-result-v1": 1,
+    "product/pages-v1": 1,
+    "product/checkpoint-v1": 2,
+    "product/run-settlement-v1": 1
+  },
+  "reviews": [
+    {
+      "url": "https://arxiv.org/abs/2601.05388v2",
+      "judgment": "direct",
+      "reason": "该研究用GNN构建隐式溶剂模型，并明确用于模拟蛋白质折叠、复现折叠自由能景观和预测无序蛋白结构系综，属于GNN在蛋白质折叠预测中的方法进展。",
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "GNN protein folding prediction accuracy 2025"
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.01625v3",
+      "judgment": "unrelated",
+      "reason": "该研究是蛋白质多尺度表示学习，评估任务为Fold Classification、Reaction Class等，不是蛋白质折叠预测；Fold Classification只是折叠类型分类，不能等同于折叠预测。",
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "GNN protein folding prediction accuracy 2025"
+    }
+  ],
+  "searches": [
+    {
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "2025 graph neural network protein folding prediction",
+      "status": "failed",
+      "truncated": false,
+      "failureId": "8f9f99c3-0a3c-4f2c-9891-f8ffdcee44f9"
+    },
+    {
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "2025 GNN protein structure prediction paper",
+      "status": "failed",
+      "truncated": false,
+      "failureId": "5b05a42e-22cf-4e2a-b5fa-d42bef277e87"
+    },
+    {
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "graph neural network protein folding 2025 method",
+      "status": "failed",
+      "truncated": false,
+      "failureId": "0cb6eca0-8b79-41ce-86c8-dede16c69eb6"
+    },
+    {
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "GNN protein folding prediction accuracy 2025",
+      "status": "failed",
+      "truncated": false,
+      "failureId": "1c1de8be-28c3-4eae-867c-a281d5067cce"
+    }
+  ],
+  "topicSources": [
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "graph neural network protein folding prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "graph neural network protein folding prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "graph neural network protein folding prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "GNN protein structure prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "GNN protein structure prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:1",
+      "query": "GNN protein structure prediction",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv response has no Atom feed",
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "graph neural network protein folding method",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "graph neural network protein folding method",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "graph neural network protein folding method",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 2,
+      "parsedCount": 2,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "GNN protein folding prediction accuracy",
+      "acceptedCount": 1,
+      "pooledCount": 1,
+      "selectedCount": 1
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "GNN protein folding prediction accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d:question:2",
+      "query": "GNN protein folding prediction accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    }
+  ],
+  "candidates": [
+    {
+      "title": "Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model",
+      "url": "https://arxiv.org/abs/2601.05388v2",
+      "source": "topic-feed:arxiv",
+      "screening": {
+        "status": "selected",
+        "reason": "Metadata review retained this source for page inspection. Reading lead for previously unrepresented material (2025 graph neural network protein folding prediction / 2025 GNN protein structure prediction paper).",
+        "screenedAt": "2026-11-27T07:37:47.343Z"
+      }
+    }
+  ],
+  "snapshots": [
+    {
+      "schemaVersion": 1,
+      "sourceSnapshotId": "d703d467-55e1-4eab-9648-b06e38b0f647",
+      "candidatePageId": "dd1a750b-f636-4be3-8c4c-1e779e716c82",
+      "observedAt": "2026-11-27T07:37:57.987Z",
+      "status": "failed",
+      "failureId": "4f487c71-599c-4eaa-a40f-8b846afd165f"
+    }
+  ],
+  "evidence": [],
+  "stage": "evidence",
+  "pageSummaries": [],
+  "summaryResults": [],
+  "summaryRequests": [],
+  "failures": [
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "discovery",
+      "message": "arxiv topic source failed: arXiv response has no Atom feed"
+    },
+    {
+      "stage": "discovery",
+      "message": "搜索来源均失败：duckduckgo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)；bing: WEB_REDIRECT_BLOCKED (cross-origin redirect to https://cn.bing.com is not followed automatically; retry against that URL directly)；yahoo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)"
+    },
+    {
+      "stage": "discovery",
+      "message": "搜索来源均失败：duckduckgo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)；bing: WEB_REDIRECT_BLOCKED (cross-origin redirect to https://cn.bing.com is not followed automatically; retry against that URL directly)；yahoo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)"
+    },
+    {
+      "stage": "discovery",
+      "message": "搜索来源均失败：duckduckgo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)；bing: WEB_REDIRECT_BLOCKED (cross-origin redirect to https://cn.bing.com is not followed automatically; retry against that URL directly)；yahoo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)"
+    },
+    {
+      "stage": "discovery",
+      "message": "搜索来源均失败：duckduckgo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)；bing: WEB_REDIRECT_BLOCKED (cross-origin redirect to https://cn.bing.com is not followed automatically; retry against that URL directly)；yahoo: WEB_PROVIDER_ERROR (web fetch failed: TypeError: fetch failed)"
+    },
+    {
+      "stage": "fetch",
+      "message": "web fetch failed: TypeError: fetch failed"
+    }
+  ],
+  "settlement": {
+    "planId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d",
+    "runId": "1928a4fd-5a6d-44a2-a8e3-fb09087ce630",
+    "status": "blocked",
+    "reportRef": null,
+    "reasons": [
+      "没有取得可用于报告的已审核网页提要或图片材料。"
+    ],
+    "unansweredQuestions": []
+  },
+  "background": {
+    "planId": "session-8aaa10cd-49c3-44de-b440-48b52a08d6e1:approved-product-plan:call_674b23e864e245b6867d1f6d",
+    "jobId": "product-insight-ff1d6baf0b1c48d7",
+    "state": "completed",
+    "startedAt": "2026-11-27T07:35:26.085Z",
+    "updatedAt": "2026-11-27T07:37:58.001Z",
+    "reportRef": null,
+    "deliveryStatus": "blocked",
+    "error": null
+  }
+}
