@@ -17,6 +17,9 @@ import { parseFocusedEvidence, parseScopeDecision } from './parse-evidence.ts'
 import { parseCoverageEvidence } from './coverage-extraction.ts'
 import { reportPaperEvidenceProgress } from './evidence-progress.ts'
 import { reviewPaperScope } from './model.ts'
+import type { PaperMaterialReaders } from './paper-figures.ts'
+import { generateReviewedPaper } from './paper-summary-model.ts'
+import type { CoverageModelBudget } from './coverage-types.ts'
 import { reviewPaperScopeInFragments, screeningConditions } from './scope-fragments.ts'
 import type { QuestionEvidenceLedger } from './question-ledger.ts'
 import type { EvidenceExtractionModelPolicy, EvidenceModelSource, PaperScopeDecision,
@@ -41,13 +44,18 @@ class FragmentModelFailure extends Error {
  * @param policy Existing scope policy plus optional fragment controls.
  * @param traceObserver Optional safe diagnostic sink.
  * @param ledger Optional run-wide evidence counts that weight dispatch toward under-covered questions.
+ * @param supplemental Scoped candidate read with its remaining approved model budget.
+ * @param materials Shared text and figure request slots and optional original-image transport.
  * @returns A scope reviewer and incrementally verified evidence generator.
  */
 export function createModelFragmentEvidenceGenerator(
   ctx: Context, session: Session, config: LlmCallConfig, policy: EvidenceExtractionModelPolicy, traceObserver?: AcademicTraceObserver,
   ledger?: QuestionEvidenceLedger,
+  supplemental?: { readonly budget: CoverageModelBudget },
+  materials?: PaperMaterialReaders,
 ): PaperVerifiedEvidenceGenerator {
-  const runScope = createLoggedModelRunner<PaperScopeDecision>(ctx, session, config, policy, traceObserver)
+  const runScope = createLoggedModelRunner<PaperScopeDecision>(ctx, session, config, policy, traceObserver,
+    materials && (s => materials.queue.reserve('text', s)))
   const meter = ctx.get('tokenMeter')
   if (!meter) throw new Error('Academic fragment extraction requires tokenMeter.')
 
@@ -73,8 +81,10 @@ export function createModelFragmentEvidenceGenerator(
     }
     const review = (screening: ScopeScreeningRecord | undefined) =>
       (scopeRequest: EvidenceGenerationRequest, complete: boolean) => runScope({
+        fitOutputToContext: policy.reviewedSummary === true,
+        ...supplemental ? { dispatchBudget: supplemental.budget } : {},
         trace: { stage: 'extraction', operation: 'scope_review', academicWorkId: source.academicWorkId, workVersionId: source.workVersionId },
-        messages: scopeMessages(scopeRequest, scope, source, complete),
+        messages: scopeMessages(scopeRequest, scope, source, complete && !supplemental),
         ...signal === undefined ? {} : { signal }, parse: text => parseScopeDecision(text, scope),
         appendRequest: data => session.append('academic/evidence-request', { source, phase: 'scope',
           ...screening === undefined ? {} : { screening }, ...data }),
@@ -82,16 +92,26 @@ export function createModelFragmentEvidenceGenerator(
       })
     const screening = policy.scopeScreening
     const topicTerms = policy.questionTerms?.flat() ?? []
-    const decision = screening === undefined
-      ? await reviewPaperScope(baseRequest, policy,
-        messages => messages.reduce((sum, message) => sum + meter.estimateMessage(message), 0), review(undefined))
-      : (await reviewPaperScopeInFragments(baseRequest, screeningConditions(scope, topicTerms), screening,
-        (scopeRequest, complete, record) => review(record)(scopeRequest, complete))).decision
+    const decision: PaperScopeDecision = scope.onReadingList && policy.reviewedSummary && !supplemental
+      ? { status: 'included', reason: '已选入本轮精读名单，直接阅读全文。' }
+      : screening === undefined
+        ? await reviewPaperScope(baseRequest, policy,
+          messages => messages.reduce((sum, message) => sum + meter.estimateMessage(message), 0), review(undefined))
+        : (await reviewPaperScopeInFragments(baseRequest, screeningConditions(scope, topicTerms), screening,
+          (scopeRequest, complete, record) => review(record)(scopeRequest, complete))).decision
     if (decision.status !== 'included') {
       return { scope: decision, evidence: await extractEvidenceFromContent(extractionInput, () => Promise.resolve([]), signal),
         incompleteFragmentCount: 0 }
     }
 
+    if (policy.reviewedSummary) {
+      const evidence = await generateReviewedPaper(ctx, session, config, policy, extractionInput, signal,
+        onProgress, traceObserver, supplemental?.budget, supplemental !== undefined, materials)
+        .finally(() => reportPaperEvidenceProgress(onProgress, { operation: 'paper_summary_review', textFinished: true,
+          batchIndex: null, batchCount: null, attempt: null, maximumAttempts: null, lastFailure: null,
+          validatedEvidenceRecords: 0, rejectedEvidenceDrafts: 0 }))
+      return { scope: decision, evidence, incompleteFragmentCount: 0 }
+    }
     const result = await extractEvidenceInFragments(extractionInput,
       fragmentOptions(ctx, session, config, policy, extractionInput, onProgress, undefined, traceObserver,
         undefined, undefined, ledger), signal)

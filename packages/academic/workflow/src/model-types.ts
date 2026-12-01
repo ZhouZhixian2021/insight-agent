@@ -18,6 +18,8 @@ declare module '@deepseek-ai/dsh-llm' {
 
 /** Approved natural-language rules applied to one fetched paper. */
 export interface PaperScopeRules {
+  /** The paper is on the frozen reading list and can go straight to a full-text summary. */
+  readonly onReadingList?: true
   readonly inclusionRules: readonly string[]
   readonly exclusionRules: readonly string[]
   /** Present for explicit policies; only these stable content rule IDs may justify exclusion. */
@@ -74,7 +76,9 @@ export interface EvidenceFragmentVerifiedRecord {
 
 /** Complete paper-local extraction activity observed by A's workflow adapter. */
 export interface PaperEvidenceProgressObservation {
-  readonly operation: 'evidence_extract' | 'evidence_validate' | 'waiting_retry'
+  /** The text branch released this paper while its outstanding figures continue. */
+  readonly textFinished?: boolean
+  readonly operation: 'evidence_extract' | 'evidence_validate' | 'paper_summary' | 'paper_summary_review' | 'waiting_retry'
   readonly batchIndex: number | null
   readonly batchCount: number | null
   readonly attempt: number | null
@@ -139,6 +143,8 @@ export interface ScopeScreeningRecord {
 
 /** Evidence extraction policy with deterministic batching and one bounded local-timeout split when maxAttempts exceeds one. */
 export interface EvidenceExtractionModelPolicy extends EvidenceModelPolicy {
+  /** Read the admitted paper and independently review its summary before synthesis. */
+  readonly reviewedSummary?: boolean
   /** Whole-paper extraction dispatch limit, including retries; omitted leaves only per-fragment limits. */
   readonly fragmentMaximumCalls?: number
   /** Dispatches a paper receives at least when it packs that many ranges; omitted keeps one. */
@@ -183,7 +189,7 @@ export type EvidenceModelSource = Pick<EvidenceExtractionInput,
 export interface EvidenceModelRequest {
   readonly source: EvidenceModelSource
   /** Omitted historical records are combined scope-and-evidence requests. */
-  readonly phase?: 'scope' | 'evidence'
+  readonly phase?: 'scope' | 'evidence' | 'paper_summary' | 'paper_summary_review' | 'paper_figure'
   readonly fragment?: EvidenceFragmentAttempt
   /** Present when this scope request came from condition-targeted fragment review. */
   readonly screening?: ScopeScreeningRecord
@@ -201,7 +207,7 @@ export interface EvidenceModelRequest {
 export interface EvidenceModelResult {
   readonly source: EvidenceModelSource
   /** Omitted historical records are combined scope-and-evidence results. */
-  readonly phase?: 'scope' | 'evidence'
+  readonly phase?: EvidenceModelRequest['phase']
   readonly fragment?: EvidenceFragmentAttempt
   /** Null when preparation failed before an exact request could be recorded. */
   readonly requestSeq: SessionSeq | null

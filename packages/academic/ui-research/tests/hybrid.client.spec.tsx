@@ -9,6 +9,7 @@ import { RunPanel, type RunPanelProps } from '../src/client/RunPanel.tsx'
 import { reportWithRetrieval } from '../src/client/retrieval-report.ts'
 import { zh, type RunKey } from '../src/client/run-locales.ts'
 import { sampleRun } from './run-sample.ts'
+import { openDisclosure } from './disclosures.client.ts'
 
 const sample = JSON.parse(readFileSync('z-team_docs/学术洞察/interface-samples/academic-model-v1/hybrid-retrieval-v1.sample.json', 'utf8')) as {
   planView: AcademicResearchPlanView
@@ -57,7 +58,7 @@ describe('approved hybrid discovery presentation', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByText(zh.verified)).toBeNull()
   })
-  it('retains academic success when Web fails, discloses coverage and preserves report quality', () => {
+  it('retains academic success when Web fails, discloses coverage and preserves report quality', async () => {
     const value = { ...sampleRun(), hybridRetrieval: { ...sample.hybridRetrieval,
       stages: { ...sample.hybridRetrieval.stages, academicSearch: 'success' as const, webDiscovery: 'failed' as const },
     } }
@@ -68,16 +69,18 @@ describe('approved hybrid discovery presentation', () => {
     expect(report.markdown).not.toContain('https://example.org/synthetic-commentary')
     expect(report.evaluation).toBe(value.report.evaluation)
     render(<RunPanel view={{ phase: 'settled', value }} onCancel={vi.fn()} t={t} />)
+    await openDisclosure(zh.resultPreview)
     expect(screen.getByText((_text, element) => element?.tagName === 'PRE' && element.textContent === report.markdown)).toBeTruthy()
     expect(screen.getByRole('button', { name: zh.download })).toBeTruthy()
     expect(reportWithRetrieval({ ...value, report: null }, t)).toBeNull()
   })
-  it('keeps a server-disclosed report unchanged for both preview and download', () => {
+  it('keeps a server-disclosed report unchanged for both preview and download', async () => {
     const original = sampleRun()
     const value = { ...original, report: { ...original.report, retrievalDisclosureIncluded: true as const,
       markdown: `${original.report.markdown}\n\n## 检索渠道与覆盖说明\n\n实际纳入: 2` } }
     expect(reportWithRetrieval(value, t, sample.planView.searches)).toBe(value.report)
     render(<RunPanel view={{ phase: 'settled', value }} onCancel={vi.fn()} t={t} />)
+    await openDisclosure(zh.resultPreview)
     expect(screen.getByText((_text, element) => element?.tagName === 'PRE'
       && element.textContent === value.report.markdown)).toBeTruthy()
   })

@@ -62,15 +62,30 @@ export function prepareSynthesisInput(input: AcademicSynthesisInput): SynthesisA
     const version = work.versions.find(item => item.version.workVersionId === work.work.canonicalVersionId)
       ?? (work.versions.length === 1 ? work.versions[0] : undefined)
     if (!version || (!input.brief.evidenceRequirements.allowPreprints && version.version.versionType === 'preprint')) return []
-    const records = version.evidenceRecords.filter(record => record.verbatimExcerpt.status === 'available'
+    const candidates = version.evidenceRecords.filter(record => record.verbatimExcerpt.status === 'available'
       && record.contentHash.status === 'available' && version.version.contentHash.status === 'available'
-      && version.sourceLocators.some(locator => locator.sourceLocatorId === record.sourceLocatorId && locator.contentHash !== null)
+      && version.sourceLocators.some(locator => locator.sourceLocatorId === record.sourceLocatorId && locator.contentHash !== null
+        && (record.extractionMethod.method !== 'paper-figure-reading' || locator.kind === 'figure'))
       && (input.brief.evidenceRequirements.minimumEvidenceLevel !== 'fulltext' || record.level === 'fulltext'))
-    if (records.length === 0) return []
+    const byId = new Map(candidates.map(record => [record.evidenceId, record]))
+    const summaries = version.cards.flatMap(card => card.reviewedParagraphs ?? []).filter(p => p.text.trim() &&
+      p.evidenceIds.length && p.evidenceIds.every((id) => {
+      const record = byId.get(id)
+      return record?.extractionMethod.method === 'reviewed-paper-summary' && record.sourcedStatement === p.text
+        || record?.extractionMethod.method === 'paper-figure-reading' && record.extractionMethod.methodVersion === '2' && ('\n' + record.sourcedStatement + '\n').includes('\n' + p.text + '\n')
+    }))
+    const summaryIds = new Set(summaries.flatMap(p => p.evidenceIds))
+    const records = candidates.filter((r) => {
+      const { method, methodVersion } = r.extractionMethod
+      return (method !== 'reviewed-paper-summary' && !(method === 'paper-figure-reading' && methodVersion === '2')) || summaryIds.has(r.evidenceId)
+    })
+    if (!records.length) return []
     const ids = new Set(records.map(record => record.evidenceId))
     const filter = <T extends EvidenceCardItem>(items: readonly T[]): readonly T[] =>
       items.filter(item => item.evidenceIds.length > 0 && item.evidenceIds.every(id => ids.has(id)))
-    const cards = version.cards.map(card => ({ ...card, researchQuestions: filter(card.researchQuestions),
+    const cards = version.cards.map(card => ({ ...card,
+      ...card.reviewedParagraphs ? { reviewedParagraphs: card.reviewedParagraphs.filter(p => summaries.includes(p)) } : {},
+      researchQuestions: filter(card.researchQuestions),
       methods: filter(card.methods), datasets: filter(card.datasets), metrics: filter(card.metrics),
       findings: filter(card.findings), limitations: filter(card.limitations) }))
     return [{ work: work.work, version: version.version, records, cards,

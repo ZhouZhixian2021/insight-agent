@@ -1379,6 +1379,13 @@ describe('product plan approval handoff', () => {
       .toEqual([{ name: 'Vendor docs', domain: 'docs.review.test' }])
   })
 
+  it('treats omitted and empty custom directions as the same preset-only focus', () => {
+    const presetOnly = { categories: focusPayload.focus.categories }
+    for (const focus of [presetOnly, { ...presetOnly, custom: [] }]) {
+      expect(parseProductPlanMarkdown(markdown({ ...focusPayload, focus })).focus).toEqual(presetOnly)
+    }
+  })
+
   it('rejects a version 2 plan without a known direction or with a site allowlist', () => {
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: undefined })))
       .toThrow(/focus must be an object/u)

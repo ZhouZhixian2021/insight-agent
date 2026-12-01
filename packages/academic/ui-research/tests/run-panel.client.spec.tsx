@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { openDisclosure } from './disclosures.client.ts'
 import { readFileSync } from 'node:fs'
 import { Blob as NodeBlob } from 'node:buffer'
 import { RunPanel, downloadMarkdown, type RunPanelProps } from '../src/client/RunPanel.tsx'
@@ -11,6 +12,11 @@ import { zh, en, type RunKey } from '../src/client/run-locales.ts'
 const t: RunPanelProps['t'] = key => zh[key as RunKey]
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
+async function openDiagnostics() {
+  await openDisclosure(zh.runTrace)
+  return openDisclosure(zh.processDetails)
+}
+
 describe('fixed research result presentation', () => {
   it('keeps report downloads outside collapsed process details and mounts one Trace across updates', async () => {
     const value = sampleRun()
@@ -20,31 +26,34 @@ describe('fixed research result presentation', () => {
     const ui = render(<RunPanel view={view} trace={trace} onCancel={vi.fn()} t={t} />)
     expect(screen.getByRole('button', { name: zh.download })).toBeTruthy()
     expect(screen.getByRole('button', { name: zh.downloadHtml })).toBeTruthy()
-    const process = screen.getByText(zh.processDetails).closest('details')!
+    const process = screen.getByText(zh.runTrace).closest('details')!
     expect(process.open).toBe(false)
     expect(screen.getByRole('button', { name: zh.download }).closest('details')).toBeNull()
-    expect(screen.getByRole('button', { name: zh.traceLoad }).closest('details')).toBe(process)
+    expect(screen.queryByRole('button', { name: zh.traceLoad })).toBeNull()
+    expect(screen.getByText(zh.resultPreview).nextElementSibling).toBeNull()
+    for (const name of [zh.paperProgress, zh.searchDetails]) expect(screen.getByText(name).closest('details')?.open).toBe(false)
     await expect(JSON.stringify({
       downloads: screen.getAllByRole('button').filter(button => button.closest('details') === null).map(button => button.textContent),
       processOpen: process.open,
       traceControls: ui.container.querySelectorAll('section[aria-label="研究调用追踪"]').length,
     }, null, 2) + '\n').toMatchFileSnapshot('./expected/report-delivery-controls.json')
-    fireEvent.click(screen.getByText(zh.processDetails))
+    await openDisclosure(zh.runTrace)
     expect(screen.getByRole('button', { name: zh.traceLoad })).toBeTruthy()
     ui.rerender(<RunPanel view={{ ...view }} trace={trace} onCancel={vi.fn()} t={t} />)
     expect(screen.getAllByRole('button', { name: zh.traceLoad })).toHaveLength(1)
     expect(trace.traceList).not.toHaveBeenCalled()
   })
-  it('keeps the draft download and rejection reasons for partial synthesis without granting approval', () => {
+  it('keeps the draft download and rejection reasons for partial synthesis without granting approval', async () => {
     const value = sampleRun()
     render(<RunPanel view={{ phase: 'settled', value: { ...value,
       synthesis: { status: 'partial_success', reasons: ['模型候选段落 4 未纳入报告。'] } } }} onCancel={vi.fn()} t={t} />)
+    await openDiagnostics()
     expect(screen.getByText('模型候选段落 4 未纳入报告。')).toBeTruthy()
     expect(screen.getByRole('button', { name: '下载 Markdown' })).toBeTruthy()
     expect(screen.getAllByText('部分成功').length).toBeGreaterThan(0)
     expect(screen.queryByText('人工审核通过')).toBeNull()
   })
-  it('separates delivery failures from nonblocking question gaps', () => {
+  it('separates delivery failures from nonblocking question gaps', async () => {
     const value = sampleRun()
     if (value.report === null) throw new Error('report fixture missing')
     render(<RunPanel view={{ phase: 'settled', value: { ...value, report: { ...value.report, limitations: [],
@@ -53,7 +62,8 @@ describe('fixed research result presentation', () => {
         { claimId: null, category: 'delivery', code: 'unmet_plan', message: '正文篇幅不足。' },
         { claimId: null, category: 'content', code: 'content_limitation', message: '缺少 CLOCK 比较。' },
       ] } } } }} onCancel={vi.fn()} t={t} />)
-    const blockers = screen.getByRole('heading', { name: '交付未达标原因' }).nextElementSibling!
+    const blockers = await openDisclosure(/^交付未达标原因/)
+    await openDisclosure(zh.runDetails)
     const limits = screen.getByRole('heading', { name: zh.keyLimits }).nextElementSibling!
     expect(blockers.textContent).toContain('正文篇幅不足')
     expect(blockers.textContent).not.toContain('缺少 CLOCK')
@@ -65,16 +75,25 @@ describe('fixed research result presentation', () => {
     render(<RunPanel view={{ phase: 'settled', value: { ...value, report: null,
       synthesis: { status: 'blocked', reasons: ['可用全文证据未达到 Plan 下限。'] } } }} onCancel={vi.fn()} t={t} />)
     expect(screen.getByText('可用全文证据未达到 Plan 下限。')).toBeTruthy()
-    expect(screen.getAllByText('洞察分析')).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: zh.noReport })).toBeTruthy()
     expect(screen.queryByText('下载 Markdown')).toBeNull()
   })
-  it.each(['partially_extracted', 'extraction_failed'] as const)('shows %s with accepted counts and rejected draft reasons', (status) => {
+  it('shows the recorded failed stage when no synthesis reason or report was returned', () => {
+    const value = sampleRun()
+    render(<RunPanel view={{ phase: 'settled', value: { ...value, report: null,
+      stages: { ...value.stages, search: 'failed', fulltext: 'not_run' }, synthesis: { status: 'not_run', reasons: [] } } }}
+    onCancel={vi.fn()} t={t} />)
+    expect(screen.getByText(zh.searchPreventedReading).closest('details')).toBeNull()
+    expect(screen.queryByRole('button', { name: zh.downloadHtml })).toBeNull()
+  })
+  it.each(['partially_extracted', 'extraction_failed'] as const)('shows %s with accepted counts and rejected draft reasons', async (status) => {
     const value = sampleRun()
     const first = value.papers[0]!
     const paper = { status, workVersionId: first.workVersionId, evidenceCount: status === 'partially_extracted' ? 2 : 0,
       rejectedDrafts: [{ draftIndex: 1, segmentIndex: 39, code: 'EVIDENCE_EXCERPT_NOT_FOUND' as const, reason: 'Exact quote missing.' }] }
     render(<RunPanel view={{ phase: 'settled', value: { ...value, papers: [paper],
       stages: { ...value.stages, extraction: status === 'partially_extracted' ? 'partial_success' : 'failed' } } }} onCancel={vi.fn()} t={t} />)
+    await openDiagnostics()
     expect(screen.getByText(zh[status])).toBeTruthy()
     expect(screen.getByText(`证据数量: ${paper.evidenceCount}`)).toBeTruthy()
     expect(screen.getByText('被拒证据: 1')).toBeTruthy()
@@ -88,19 +107,21 @@ describe('fixed research result presentation', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort())
   })
 
-  it('separates run, processing, pipeline stages and pending report review', () => {
+  it('separates run, processing, pipeline stages and pending report review', async () => {
     render(<RunPanel view={scenarioView('partial_success')} onCancel={vi.fn()} t={t} />)
-    expect(screen.getAllByRole('definition').slice(0, 7).map(node => node.textContent))
+    const details = await openDiagnostics()
+    expect(within(details).getAllByRole('definition').slice(0, 7).map(node => node.textContent))
       .toEqual(['已完成', '部分成功', '部分成功', '成功', '成功', '已完成', '待审核'])
   })
 
-  it('shows producer counts and source failure even when paper failures are empty', () => {
+  it('shows producer counts and source failure even when paper failures are empty', async () => {
     const { container } = render(<RunPanel view={scenarioView('partial_success')} onCancel={vi.fn()} t={t} />)
-    expect(screen.getAllByText('已完成')).toHaveLength(2)
-    expect(screen.getAllByText('部分成功')).toHaveLength(2)
+    const diagnostics = within(await openDiagnostics())
+    expect(diagnostics.getAllByText('已完成')).toHaveLength(2)
+    expect(diagnostics.getAllByText('部分成功')).toHaveLength(2)
     expect(screen.getAllByText(/待审核/).length).toBeGreaterThan(0)
     for (const [label, count] of [['发现记录', '5'], ['去重后论文', '2'], ['实际纳入', '1']]) {
-      expect(screen.getByText(label!).parentElement?.querySelector('dd')?.textContent).toBe(count)
+      expect(diagnostics.getByText(label!).parentElement?.querySelector('dd')?.textContent).toBe(count)
     }
     expect(screen.getByText('pmlr')).toBeTruthy()
     expect(screen.getByText('未提供逐来源统计。')).toBeTruthy()
@@ -119,10 +140,11 @@ describe('fixed research result presentation', () => {
     expect(cancel).toHaveBeenCalledOnce()
   })
 
-  it.each(['cancelled', 'failed'] as const)('%s retains facts and does not invent a report', (scenario) => {
+  it.each(['cancelled', 'failed'] as const)('%s retains facts and does not invent a report', async (scenario) => {
     render(<RunPanel view={scenarioView(scenario)} onCancel={vi.fn()} t={t} />)
     expect(screen.getAllByText('未返回报告').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: '下载 Markdown' })).toBeNull()
+    await openDiagnostics()
     if (scenario === 'cancelled') expect(screen.getByText('已提取')).toBeTruthy()
     else expect(screen.getByText('未返回论文处理结果')).toBeTruthy()
   })
@@ -138,12 +160,13 @@ describe('fixed research result presentation', () => {
     expect(screen.queryByText('覆盖统计')).toBeNull()
   })
 
-  it('filters content, opens referenced evidence and renders source text without HTML execution', () => {
+  it('filters content, opens referenced evidence and renders source text without HTML execution', async () => {
     const value = sampleRun()
     const report = value.report
     render(<RunPanel view={{ phase: 'settled', value: { ...value, report: { ...report,
       claims: report.claims.map(claim => ({ ...claim, text: '<script>attack()</script>' })),
     } } }} onCancel={vi.fn()} t={t} />)
+    await openDisclosure(zh.runDetails)
     expect(screen.getByText('<script>attack()</script>')).toBeTruthy()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'unmatched-input' } })
     expect(screen.getByText('没有匹配的结论或证据')).toBeTruthy()
@@ -170,7 +193,7 @@ describe('fixed research result presentation', () => {
     expect(revoke).toHaveBeenCalledWith('blob:test')
   })
 
-  it('preserves missing evidence, absent excerpts, non-retryable failures and paper-level failures', () => {
+  it('preserves missing evidence, absent excerpts, non-retryable failures and paper-level failures', async () => {
     const value = sampleRun()
     const record = value.report.evidence[0]!
     const view = { ...value, failures: [{ workVersionId: record.workVersionId, stage: 'fulltext' as const }],
@@ -187,6 +210,8 @@ describe('fixed research result presentation', () => {
       },
     }
     render(<RunPanel view={{ phase: 'settled', value: view }} onCancel={vi.fn()} t={t} />)
+    await openDisclosure(zh.runDetails)
+    await openDiagnostics()
     expect(screen.getByText(/返回结果中缺少对应证据/)).toBeTruthy()
     expect(screen.getByText('未提供可用原文摘录')).toBeTruthy()
     expect(screen.getByText('不可重试')).toBeTruthy()
@@ -197,12 +222,13 @@ describe('fixed research result presentation', () => {
     expect(screen.getAllByText(/可交付/).length).toBeGreaterThan(0)
   })
 
-  it('handles an empty report, localized English copy and download from the visible report', () => {
+  it('handles an empty report, localized English copy and download from the visible report', async () => {
     const value = sampleRun()
     const tEnglish: RunPanelProps['t'] = key => en[key as RunKey]
     const display = render(<RunPanel view={{ phase: 'settled', value: { ...value,
       report: { ...value.report, claims: [], evidence: [] },
     } }} onCancel={vi.fn()} t={tEnglish} />)
+    await openDisclosure(en.runDetails)
     expect(screen.getByText('No claims returned')).toBeTruthy()
     expect(screen.getByText('No evidence returned')).toBeTruthy()
     display.rerender(<RunPanel view={scenarioView('partial_success')} onCancel={vi.fn()} t={t} />)

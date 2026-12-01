@@ -1,11 +1,12 @@
 /** Bind one research pass to the caller's live DSH Session and explicit model route. */
 import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
-import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
+import { MaterialWorkQueue, type LlmCallConfig } from '@deepseek-ai/dsh-llm'
 import { createModelEvidenceGenerator } from './model.ts'
 import { createModelFragmentEvidenceGenerator } from './fragment-model.ts'
 import { createQuestionEvidenceLedger } from './question-ledger.ts'
 import { createModelSynthesisGenerator } from './synthesis-model.ts'
+import { hasFixedReadingList } from './fixed-reading-list.ts'
 import { createModelCoverageAssessor } from './coverage-model.ts'
 import { runResearchDraft } from './pipeline.ts'
 import type { AcademicModelPolicies } from './model-types.ts'
@@ -37,24 +38,31 @@ export function runModelResearchDraft(
   signal?: AbortSignal,
   synthesisConfig: LlmCallConfig = config,
 ): Promise<DraftPipelineResult> {
-  const coverage = input.recovery?.coverageRepairState?.policy ?? input.coverageRepairPolicy
-  if (input.brief.coverageRequirements !== undefined && (coverage === undefined || policies.coverage === undefined)) {
+  const fixed = input.recovery ? hasFixedReadingList(input.recovery) : input.fixedReadingList === true
+  const coverage = fixed ? undefined : input.recovery?.coverageRepairState?.policy ?? input.coverageRepairPolicy
+  if (!fixed && input.brief.coverageRequirements !== undefined && (coverage === undefined || policies.coverage === undefined)) {
     throw new Error('Aspect coverage requires an explicit repair and model policy.')
   }
+  const lifetime = signal ?? new AbortController().signal
+  const capacity = input.paperConcurrency ?? 12
+  const evidencePolicy = fixed ? { ...policies.evidence, reviewedSummary: true } : policies.evidence
+  const materials = evidencePolicy.reviewedSummary
+    ? { queue: new MaterialWorkQueue(capacity, lifetime), fetch: adapters.fetchFigure } : undefined
   const coverageAdapters = coverage === undefined || policies.coverage === undefined ? {} : {
     reviewCoverage: createModelCoverageReviewer(ctx, session,
       { ...config, maxTokens: Math.min(config.maxTokens ?? policies.coverage.maxTokens, policies.coverage.maxTokens) },
       policies.coverage, coverage),
     repairCoverageEvidence: async (request: import('./coverage-types.ts').CoverageEvidenceRepairInput, repairSignal?: AbortSignal,
       budget?: import('./coverage-types.ts').CoverageModelBudget) => {
-      const evidence = await createModelCoverageRepair(ctx, session, config, policies.evidence, coverage)(request, repairSignal, budget)
+      const repair = createModelCoverageRepair(ctx, session, config, policies.evidence, coverage, materials)
+      const evidence = await repair(request, repairSignal, budget)
       await persistAcademicEvent(ctx, session, () => session.append('academic/coverage-repair-paper-v1', {
         retrievalRunId: request.retrievalRunId, workVersionId: request.source.workVersionId, evidence,
       }))
       return evidence
     },
     ...coverage.targeting === undefined ? {} : {
-      extractCoverageCandidate: createModelCoverageCandidateReader(ctx, session, config, policies.evidence, coverage),
+      extractCoverageCandidate: createModelCoverageCandidateReader(ctx, session, config, policies.evidence, coverage, materials),
     } satisfies Pick<DraftPipelineAdapters, 'extractCoverageCandidate'>,
     onCoverageRepairState: async (state: import('./coverage-types.ts').CoverageRepairState,
       retrievalRunId: import('@deepseek-ai/dsh-academic-model').RetrievalRunId) => {
@@ -62,15 +70,15 @@ export function runModelResearchDraft(
       await adapters.onCoverageRepairState?.(state, retrievalRunId)
     },
   }
-  return runResearchDraft(input, {
+  return runResearchDraft(materials ? { ...input, paperConcurrency: capacity } : input, {
     ...adapters, generator: createModelEvidenceGenerator(ctx, session, config, policies.evidence, adapters.onTrace),
     onPublicationDateContext: (context, retrievalRunId) => {
       session.append('academic/publication-date-context-v1', { retrievalRunId, context })
       adapters.onPublicationDateContext?.(context, retrievalRunId)
     },
-    verifiedGenerator: createModelFragmentEvidenceGenerator(ctx, session, config, policies.evidence, adapters.onTrace,
-      createQuestionEvidenceLedger(input.brief.questions)),
-    assessQuestionCoverage: createModelCoverageAssessor(ctx, session, config, policies.evidence, adapters.onTrace),
+    verifiedGenerator: createModelFragmentEvidenceGenerator(ctx, session, config, evidencePolicy, adapters.onTrace,
+      fixed ? undefined : createQuestionEvidenceLedger(input.brief.questions), undefined, materials),
+    ...fixed ? {} : { assessQuestionCoverage: createModelCoverageAssessor(ctx, session, config, policies.evidence, adapters.onTrace) },
     synthesize: createModelSynthesisGenerator(ctx, session, synthesisConfig, policies.synthesis, adapters.onTrace),
     ...coverageAdapters,
   }, signal)

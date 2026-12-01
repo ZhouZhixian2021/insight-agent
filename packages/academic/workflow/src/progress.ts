@@ -124,7 +124,7 @@ export type AcademicWorkflowProgressActivity =
     readonly academicWorkId: AcademicWorkId
     readonly workVersionId: WorkVersionId
     readonly title: string | null
-    readonly operation: 'fulltext_fetch' | 'fulltext_parse' | 'evidence_extract' | 'evidence_validate' | 'waiting_retry'
+    readonly operation: 'fulltext_fetch' | 'fulltext_parse' | 'evidence_extract' | 'evidence_validate' | 'paper_summary' | 'paper_summary_review' | 'waiting_retry'
     readonly batchIndex: number | null
     readonly batchCount: number | null
     readonly attempt: number | null

@@ -4,10 +4,8 @@ import type { ResearchEntryInjected } from '../src/client/ResearchEntry.tsx'
 import { sampleRun } from './run-sample.ts'
 
 /** Existing deep-research fixtures must fail if they unexpectedly request a domain survey. */
-export const unusedDomainSurvey: Pick<ResearchEntryInjected, 'domainSurveyPlan' | 'getDomainSurvey' | 'runDomainSurvey'> = {
-  domainSurveyPlan: async () => { throw new Error('Domain survey is not used by this fixture') },
+export const unusedDomainSurvey: Pick<ResearchEntryInjected, 'getDomainSurvey'> = {
   getDomainSurvey: async () => { throw new Error('Domain survey is not used by this fixture') },
-  runDomainSurvey: async () => { throw new Error('Domain survey is not used by this fixture') },
 }
 
 export type TestStream = (request: AcademicResearchRunRequest, signal: AbortSignal) => AsyncIterable<AcademicResearchRunFrame>

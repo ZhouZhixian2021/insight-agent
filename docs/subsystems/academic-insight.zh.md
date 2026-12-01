@@ -7,6 +7,8 @@ kind: "subsystem"
 
 [English](academic-insight.md) | 中文
 
+已取得论文审核后提要或读图观察的调查在最终写作时附上完整的默认学术样稿。模型决定 HTML 成稿的论述和布局，程序绑定论文版本角标及选用的原图。运行诊断保存在调查卡中。历史 Markdown 报告仍可打开。
+
 分析本地 `AnalysisInput` 和报告本地 `ReportInput` 通过可选的 `questionLinks` 接收生产方问题与证据关联，不改变 Academic Model 或 Remote 字段。卡片分区为空时仍保留逐条有效的最小证据；未提供问题关联时明确披露而非推断。工作流集成负责人负责转发这些可选关联。
 
 Trace v1 通过模型的仅类型 trace 子路径共享品牌操作与事件身份。当前 Controller 适配器保存安全观察记录，标准化后交给不依赖基座的分页；Web 面板只读取限定范围的 Remote 页面。报告 HTML 导出使用现有 Markdown 渲染器与惰性允许列表序列化，保留质量和证据链接，不引入外部资源。查询与导出细节见 [Controller](../../packages/academic/research-controller/README.zh.md)和[查看器](../../packages/academic/ui-research/README.zh.md)。
@@ -15,15 +17,15 @@ Academic Model 负责 `PublicationDatePolicy`、`PublicationDateContext` 和共�
 
 ## 概述
 
-Academic Model 持有获批的分方面要求；Workflow 负责停止时的映射、冻结补强额度及恢复已提交证据。Controller 生成第 8 版计划，保持可见问题简洁，并提供机器可读要求及核查、补强预算。新要求不会自动附加到历史计划。Retrieval 使用对应问题获批的核心查询和方面检索词扩展缺口查询。Analysis 接收最终核查，报告保留缺口。见[工作流约定](../../packages/academic/workflow/README.zh.md)。
+研究问题用于设计查询和筛选候选论文。每次新调查在一轮内执行获批的多组查询，汇总结果并按论文去重，一次选定最多 12 篇。见[工作流说明](../../packages/academic/workflow/README.zh.md)。
 
-新计划还保留已审核的 `ResearchScopeDecision`，记录声明的原请求广度、深入与概览方向，以及不作系统覆盖的已知方向。Controller 在审核前核对可读计划，报告重复这些取舍。该记录用于披露范围，不证明已选方向穷尽整个领域；校验见[Controller](../../packages/academic/research-controller/README.zh.md)。
+新计划还保留已审核的 `ResearchScopeDecision`，记录声明的原请求广度、深入与概览方向，以及不作系统覆盖的已知方向。Controller 在审核前核对可读计划。该记录用于披露范围，不证明已选方向穷尽整个领域；校验见[Controller](../../packages/academic/research-controller/README.zh.md)。
 
-领域级请求可先执行单独批准的元数据勘察。`DomainSurveyResult` 保存有界的方向发现与遗漏复查查询、所选论文版本及来源记录、经原文核对的标题或摘要摘录、未分类论文和限制。后续 `DomainResearchPlan` 绑定准确的已保存勘察，并为每个已发现方向指定深入、概览或不作系统覆盖，以及逐方向证据与查询目标。既有证据工作流执行已审核轮次，报告逐方向披露已引用的全文证据。勘察图谱仍属候选判断，不证明领域方向已经穷尽。
+领域和专题请求均使用一份研究计划。之前保存的领域勘察可从历史调查记录打开。
 
 学术洞察是建立在 Harness 扩展点上的可选业务子系统。共享模型不依赖具体提供方；检索、证据生产、跨论文分析、工作流编排与界面分别由独立消费者负责。
 
-正式研究默认选择最小深度证据抽取，把已核验记录和对应的批准问题送入已评测报告，由 auto 模式按交付检查选择正式报告或草稿；未覆盖的问题继续列为缺口，零有效证据不生成报告。用户可在一级报告结束后选择一篇已有有效证据的论文进行完整深度增强。现有 `AcademicEvidenceEnhancementRequest` 使用 `sessionId`、`retrievalRunId` 和 `workVersionId` 标识这次增强。`AcademicEvidenceEnhancementView` 返回相同身份、`completed` 或 `partial_success`，以及 `initialEvidenceRecords`、`addedEvidenceRecords` 和 `incompleteFragments`。选择及终态事实独立持久化；失败或取消可保留先前已核验片段，不授予语义审核通过状态，也不替换原报告。客户端通过既有 Session 日志读取新增摘录，不根据数量生成内容。
+工作流逐篇阅读全文并生成提要，再对照同一版本原文核对。写作使用已核对的论文材料及实际取得的图表。获取失败的论文直接跳过，继续处理名单中的其他论文。整份名单都没有可用材料时，调查记录说明结果。
 
 ## 依赖方向
 
@@ -53,7 +55,7 @@ Academic Model 持有获批的分方面要求；Workflow 负责停止时的映�
 
 本模型定义不透明 ID、五态 `Availability<T>`、学术成果、不可变版本、部分日期、提供方记录、精确外部标识符去重键、必须获得当前版本批准的版本化研究简报、可追溯证据、六分区证据卡和不可变证据快照。不依赖提供方的失败、批处理结果和实际覆盖统计定义在[模型包](../../packages/academic/model/README.zh.md)。正常的空搜索结果仍是成功；部分失败保留成功项，截断覆盖必须说明原因。RetrievalRun 将按顺序执行的查询、提供方、覆盖统计和失败绑定到 Brief 版本。六阶段 ResearchStage 将生命周期与最终批处理结果区分；未结束的阶段不携带最终状态或结束时间。工作流消费者负责批准校验和阶段流转。ClaimRecord、ClaimEvidenceLink 和 ClaimAssessment 保存结论、支持或反对证据及审核方法及已评估证据身份。checkClaimFreshness 将分析快照与当前 Brief 和证据比较，不修改记录。已知变化为 stale，缺失证据或哈希为 unverifiable；current 不代表语义审核通过。持久化解析和执行仍不属于这些共享记录。
 
-[workflow 库](../../packages/academic/workflow/README.zh.md)补齐首次取得的版本哈希，并执行一次有界的明确查询到草稿流程。它在已批准 Brief 轮数限制内按顺序执行最多三条由调用方规划的查询，按轮转顺序合并查询批次，按精确身份去重，再应用一个全局候选上限。它返回包含实际 Provider、实际开始的查询、覆盖、截断及来源或论文操作失败的终态 RetrievalRun；Remote 控制器把该 JSON 安全运行记录提供给 Web 客户端。排序调度还发布完整的查询工作流观察；Controller 把其中的计划、候选、轮次、批次、逐题覆盖和停止决定投影为序号单调递增的 `AcademicQ6Projection` 帧，并在终态结果中重复最后一帧。运行内进度快照分别记录合并的论文身份、合并的版本记录、保留版本和疑似重复；论文活动同时携带论文与版本 ID，共享格式接受 Provider 活动。显式启用的模型适配器接收程序维护的来源元数据，保留证据生成器请求接口。PaperEvidenceGenerator、PaperScopeDecision、EvidenceModelSource、EvidenceModelRequest 和 EvidenceModelResult 定义在[工作流类型](../../packages/academic/workflow/src/model-types.ts)中。模型先用首个证据批次和获批规则判断论文准入；排除论文跳过抽取，材料不足则暂停。纳入论文使用简化的证据回答处理有序且受 token 限制的批次，在逐字来源核验前恢复原始定位序号。每次尝试可设置独立超时和有界瞬时故障重试；一个批次失败时保留其他已校验批次。请求事件包含来源身份、阶段、准确的模型配置/消息、输入估算、上下文/输出上限及准入决定；结果引用请求序号，保留压缩流、状态及可选的结束原因、用量、错误代码和本机耗时诊断。没有阶段字段的历史事件仍可读取。存储失败停止整轮。当前不提供自动查询规划。这些 Session 记录支持模型调用复查，不代表完整工作流恢复或语义审核。
+[workflow 库](../../packages/academic/workflow/README.zh.md)补齐首次取得的版本哈希，并执行一次有界的明确查询到草稿流程。它在一轮内执行所有不同的获批查询，按轮转顺序合并查询批次，按精确身份去重，再应用一个全局候选上限。它返回包含实际 Provider、实际开始的查询、覆盖、截断及来源或论文操作失败的终态 RetrievalRun；Remote 控制器把该 JSON 安全运行记录提供给 Web 客户端。排序调度还发布完整的查询工作流观察；Controller 把其中的计划、候选、轮次、批次、逐题覆盖和停止决定投影为序号单调递增的 `AcademicQ6Projection` 帧，并在终态结果中重复最后一帧。运行内进度快照分别记录合并的论文身份、合并的版本记录、保留版本和疑似重复；论文活动同时携带论文与版本 ID，共享格式接受 Provider 活动。显式启用的模型适配器接收程序维护的来源元数据，保留证据生成器请求接口。PaperEvidenceGenerator、PaperScopeDecision、EvidenceModelSource、EvidenceModelRequest 和 EvidenceModelResult 定义在[工作流类型](../../packages/academic/workflow/src/model-types.ts)中。模型先用首个证据批次和获批规则判断论文准入；排除论文跳过抽取，材料不足则暂停。纳入论文使用简化的证据回答处理有序且受 token 限制的批次，在逐字来源核验前恢复原始定位序号。每次尝试可设置独立超时和有界瞬时故障重试；一个批次失败时保留其他已校验批次。请求事件包含来源身份、阶段、准确的模型配置/消息、输入估算、上下文/输出上限及准入决定；结果引用请求序号，保留压缩流、状态及可选的结束原因、用量、错误代码和本机耗时诊断。没有阶段字段的历史事件仍可读取。存储失败停止整轮。当前不提供自动查询规划。这些 Session 记录支持模型调用复查，不代表完整工作流恢复或语义审核。
 
 候选选择在有界模型审核前调用 Retrieval 覆盖选择器，部署审核预算独立于 Plan 候选上限。Controller 的[审核策略](../../packages/academic/research-controller/README.zh.md#model-experience)限制最多两个并发，以版本化 Session 事件记录最小请求和已验证判断，并通过 Q6 投影明确的 `CandidateAssessment.semanticReview` 结算。筛选进度分别报告审核数量与去重论文总数，跳过的论文保留词项评估。
 
@@ -80,17 +82,17 @@ Host service backing the generated `ctx.remote.academicResearch` namespace.
 @Remote('plan') async plan(sessionId: AcademicResearchRunRequest['sessionId']): Promise<AcademicResearchPlanView>
 
 /**
- * Preview the latest approved metadata-only domain reconnaissance plan.
+ * Preview a historical metadata-only survey approval.
  * @param sessionId Session whose approval owns the exact survey expressions.
  * @returns Reviewed topic, scope, query rounds and limits without starting work.
  */
 @Remote('domainSurveyPlan') async domainSurveyPlan(sessionId: AcademicDomainSurveyRequest['sessionId']): Promise<AcademicDomainSurveyPlanView>
 
 /**
- * Execute reviewed scholarly-metadata queries and save a source-grounded direction map.
- * @param request Session and approval identity returned by domainSurveyPlan.
- * @param signal Caller cancellation checked before admission; admitted work uses maintenance and elapsed-time signals.
- * @returns Durable map; a repeated call for the same approval returns its saved result.
+ * Read a previously completed survey for clients using the former execution endpoint.
+ * @param request Session and historical approval identity.
+ * @param signal Cancellation of the historical lookup.
+ * @returns The saved map. A plan without a saved result requires a new Research Brief.
  */
 @Remote('runDomainSurvey') async runDomainSurvey(request: AcademicDomainSurveyRequest, signal: AbortSignal): Promise<AcademicDomainSurveyView>
 

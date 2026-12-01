@@ -100,10 +100,10 @@ export interface DraftPipelineAdapters {
   ) => Promise<DraftSearchResult>
   /**
    * Screen every deduplicated work and report bounded semantic-review attempts when supported.
-   * Cap eligible candidates at maximumCandidateWorks after ranking; maximumIncludedWorks applies later.
+     * A fixed reading list reviews prospective papers before freezing at maximumIncludedWorks.
    */
   readonly selectPapers: (ingested: IngestOutcome, brief: ResearchBrief,
-    signal?: AbortSignal, onCandidateReview?: (observation: CandidateReviewProgressObservation) => void,
+    signal?: AbortSignal, onCandidateReview?: (observation: CandidateReviewProgressObservation) => void, fixedReadingList?: boolean,
   ) => PaperSelectionResult | Promise<PaperSelectionResult>
   /** Review another bounded batch against current evidence gaps without repeating retrieval. */
   readonly reviewCandidates?: (
@@ -126,6 +126,8 @@ export interface DraftPipelineAdapters {
     signal?: AbortSignal,
   ) => Promise<ReplenishedCandidates>
   readonly fetcher: AcademicWebFetcher
+  /** Retrieve HTML figures through the transport selected for the original paper. */
+  readonly fetchFigure?: (url: string, signal?: AbortSignal) => Promise<{ data: Uint8Array; mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' }>
   /** Optional reusable source acquisition; every task still performs its own scope and evidence review. */
   readonly acquireFulltext?: (input: import('@deepseek-ai/dsh-academic-evidence').AcademicFullTextFetchInput,
     version: import('@deepseek-ai/dsh-academic-model').WorkVersion, fetcher: AcademicWebFetcher,
@@ -162,10 +164,12 @@ export interface DraftPipelineAdapters {
 
 /** Ordered explicit searches followed by one merged paper-processing pass and an evaluated report. */
 export interface DraftPipelineInput {
+  /** Select one roster after all approved searches. Historical adaptive runs resume their committed strategy. */
+  readonly fixedReadingList?: boolean
   /** Caller-allocated run identity for diagnostics; recovery must use the same identity. */
   readonly retrievalRunId?: RetrievalRunId
 
-  /** Maximum concurrent paper acquisitions/extractions; omitted means serial execution. */
+  /** Per-branch slots for model summary runs (default three). The low-level paper executor takes a total and defaults to one. */
   readonly paperConcurrency?: number
   readonly brief: ResearchBrief
   /** Frozen once by the application before constructing search adapters. */

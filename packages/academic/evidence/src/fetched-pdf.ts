@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 import { EvidenceError } from './types.ts'
-import type { EvidenceContentSegment, EvidenceExtractionInput, FetchedAcademicFullTextInput } from './types.ts'
+import { pdfFigureLayout } from './pdf-figure-layout.ts'
+import type { EvidenceContentSegment, EvidenceExtractionInput, FetchedAcademicFullTextInput, PaperFigure } from './types.ts'
 
 /**
  * Convert one complete PDF response into page-located extraction input.
@@ -34,19 +35,24 @@ export async function prepareFetchedAcademicPdf(
   try {
     const document = await loading.promise
     const segments: EvidenceContentSegment[] = []
+    const pagesWithoutText: number[] = []
+    const figures: PaperFigure[] = []
     for (let pdfPage = 1; pdfPage <= document.numPages; pdfPage++) {
       signal?.throwIfAborted()
       const page = await document.getPage(pdfPage)
       // includeMarkedContent defaults false, so every returned item is a text item.
-      const items = (await page.getTextContent()).items as readonly { readonly str: string }[]
+      const items = (await page.getTextContent()).items
       const text = items
-        .map(item => item.str)
-        .join(' ')
-        .replace(/\s+/gu, ' ')
+        .map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '')
+        .join('')
+        .replace(/[^\S\n]+/gu, ' ')
+        .replace(/ *\n */gu, '\n')
         .trim()
+      const { captions } = pdfFigureLayout(items, page.getViewport({ scale: 1 }))
+      for (const c of captions) figures.push({ kind: 'pdf', page: pdfPage, number: c.number, caption: c.text })
       if (text.length > 0) {
         segments.push({ text, locator: { kind: 'page_section', sectionTitle: `PDF page ${pdfPage}`, pdfPage } })
-      }
+      } else pagesWithoutText.push(pdfPage)
     }
     if (segments.length === 0) invalid('PDF contains no extractable text', 'EVIDENCE_FULLTEXT_UNCONFIRMED')
     const { fetched: _, ...sourceMetadata } = input
@@ -54,6 +60,8 @@ export async function prepareFetchedAcademicPdf(
       ...sourceMetadata,
       sourceUrl: fetched.url,
       contentHash,
+      ...figures.length ? { figures, figurePdfBytes: fetched.body.content } : {},
+      ...pagesWithoutText.length ? { pagesWithoutText } : {},
       segments,
     }
   } catch (error: unknown) {

@@ -33,7 +33,8 @@ export type AcademicTraceStage = 'retrieval' | 'screening' | 'fulltext' | 'extra
 /** Allowlisted operation vocabulary; titles do not determine operation identity. */
 export type AcademicTraceOperation = 'research' | 'stage' | 'paper_processing' | 'academic_search'
   | 'web_discovery' | 'reference_verification' | 'candidate_review' | 'fulltext_fetch' | 'fulltext_parse'
-  | 'scope_review' | 'evidence_extract' | 'evidence_validate' | 'synthesis' | 'report_render' | 'tool_call' | 'unknown'
+  | 'scope_review' | 'evidence_extract' | 'evidence_validate' | 'paper_summary' | 'paper_summary_review' | 'paper_figure_load' | 'paper_figure'
+  | 'synthesis' | 'report_render' | 'tool_call' | 'unknown'
 /** A measured interval; missing measurements are null rather than zero. */
 export interface AcademicTraceDuration {
   readonly value: number | null

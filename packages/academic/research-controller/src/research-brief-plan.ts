@@ -3,7 +3,7 @@ import type { DomainResearchPlan, PublicationDatePolicy, PublicationWindow, Rese
 import { isValidPublicationDate, publicationDateBounds } from '@deepseek-ai/dsh-academic-model'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-tools/types'
-import { MAX_DRAFT_SEARCH_QUERIES, validateResearchBriefRequirements } from '@deepseek-ai/dsh-academic-workflow'
+import { MAX_DRAFT_SEARCH_QUERIES, MAX_READING_LIST_PAPERS, validateResearchBriefRequirements } from '@deepseek-ai/dsh-academic-workflow'
 import type {
   AcademicDirectSearchProvider,
   AcademicPlannedRetrieval,
@@ -103,9 +103,31 @@ export function researchPlanFromApproval(
  * @returns Nothing when the plan can be executed; approval remains a separate user action.
  */
 export function validateAcademicPlan(markdown: string): void {
-  const payload = parseBriefPayload(markdown)
+  const payload = parseBriefPayload(markdown, true)
+  if (payload.domainResearchPlan !== undefined) {
+    throw new Error('请直接提交版本 10 的 academic-research-brief-json，在同一份研究计划中列出方向和检索方案。')
+  }
+  if (payload.searchPlan === undefined) throw new Error('请在研究计划执行块的 searchPlan 中填写批准后要执行的查询。')
+  if (payload.searchPlan.some(search => search.retrieval?.channels.includes('web_discovery'))) {
+    throw new Error('学术洞察只按学术数据库检索。请将 channels 设为 ["academic"]，列出学术来源，verificationProviders 填 []，两项网页检索与核验上限填 0。')
+  }
   validateResearchBriefRequirements(payload)
   if (payload.candidateScreening !== undefined) validateProposedScreeningAliases(payload.candidateScreening)
+}
+
+/**
+ * Restrict a fresh run of an older approved plan to the academic sources it authorized.
+ * @param searches Search directions as stored in the approval. A policy-less legacy direction uses the academic runtime.
+ * @returns Approved direct searches. A Web-only approval requires a new plan.
+ */
+export function academicSearchesForNewRun(searches: readonly AcademicPlannedSearch[]): readonly AcademicPlannedSearch[] {
+  const direct = searches.filter(search => !search.retrieval || search.retrieval.channels.includes('academic'))
+    .map(search => search.retrieval?.channels.includes('web_discovery') ? { ...search, retrieval: {
+      channels: ['academic'] as const, academicProviders: search.retrieval.academicProviders,
+      verificationProviders: [], maximumWebDiscoveryResults: 0, maximumReferenceVerifications: 0,
+    } } : search)
+  if (!direct.length) throw new Error('这份旧计划只批准了普通网页搜索。请重新确认含学术数据库的研究计划。')
+  return direct
 }
 
 function validateProposedScreeningAliases(screening: AcademicCandidateScreening): void {
@@ -181,7 +203,7 @@ function planFromUnknownArguments(value: unknown): string | undefined {
   return typeof value.plan === 'string' ? value.plan : undefined
 }
 
-function parseBriefPayload(markdown: string): Omit<ResearchBrief, 'researchBriefId' | 'version' | 'approval'> & {
+function parseBriefPayload(markdown: string, proposed = false): Omit<ResearchBrief, 'researchBriefId' | 'version' | 'approval'> & {
   searchPlan?: readonly AcademicPlannedSearch[]
   candidateScreening?: AcademicCandidateScreening
 } {
@@ -199,38 +221,58 @@ function parseBriefPayload(markdown: string): Omit<ResearchBrief, 'researchBrief
   const root = record(value, 'Research Brief')
   if (root.schemaVersion !== 1 && root.schemaVersion !== 2 && root.schemaVersion !== 3
     && root.schemaVersion !== 4 && root.schemaVersion !== 5 && root.schemaVersion !== 6 && root.schemaVersion !== 7
-    && root.schemaVersion !== 8 && root.schemaVersion !== 9) {
-    throw new Error('schemaVersion must be 1 through 9')
+    && root.schemaVersion !== 8 && root.schemaVersion !== 9 && root.schemaVersion !== 10) {
+    throw new Error('schemaVersion must be 1 through 10')
+  }
+  const fixed = root.schemaVersion === 10
+  const readable = markdown.slice(0, matches[0]?.index ?? 0)
+  const deliverableLabel = /(?:^|[。；])[ \t]*(?:(?:#{1,6}|[-*])[ \t]+)?(?:\*\*)?(?:交付要求|交付结果|交付物|报告大纲|报告结构|报告格式)(?:\*\*)?[ \t]*(?:[：:]|$)/mu
+  if (proposed && fixed && ('reportRequirements' in root
+    || deliverableLabel.test(markdown.replace(pattern, '\n')))) {
+    throw new Error('请从研究计划中删去交付要求和报告栏目。计划说明研究和选文，写作模型根据实际论文决定报告结构。')
   }
   exactKeys(root, [
     'schemaVersion', 'topic', 'aliases', 'questions', 'publicationWindow', 'includedWorkTypes',
-    'inclusionRules', 'exclusionRules', 'evidenceRequirements', 'targetAudience', 'reportRequirements',
+    'inclusionRules', 'exclusionRules', 'evidenceRequirements', 'targetAudience',
+    ...!fixed || 'reportRequirements' in root ? ['reportRequirements'] : [],
     'stopConditions', 'assumptions', ...(root.schemaVersion >= 2 || 'searchPlan' in root) ? ['searchPlan'] : [],
     ...root.schemaVersion >= 5 ? ['candidateScreening'] : [],
     ...root.schemaVersion >= 6 || 'publicationDatePolicy' in root ? ['publicationDatePolicy'] : [],
-    ...root.schemaVersion >= 7 || 'coverageRequirements' in root ? ['coverageRequirements'] : [],
+    ...!fixed && (root.schemaVersion >= 7 || 'coverageRequirements' in root) ? ['coverageRequirements'] : [],
     ...root.schemaVersion >= 8 || 'scopeDecision' in root ? ['scopeDecision'] : [],
-    ...root.schemaVersion >= 9 ? ['domainResearchPlan'] : [],
+    ...root.schemaVersion === 9 ? ['domainResearchPlan'] : [],
   ], 'Research Brief')
   const questions = nonEmptyStringArray(root.questions, 'questions')
-  const domainPlan = root.schemaVersion >= 9 ? domainResearchPlan(root.domainResearchPlan, questions) : undefined
+  const domainPlan = root.schemaVersion === 9 ? domainResearchPlan(root.domainResearchPlan, questions) : undefined
   const scope = root.schemaVersion >= 8 || 'scopeDecision' in root
     ? scopeDecision(root.scopeDecision, domainPlan !== undefined) : undefined
-  if (scope !== undefined) validateReadableScope(markdown.slice(0, matches[0]?.index ?? 0), root.topic,
-    scope, domainPlan !== undefined)
+  if (scope !== undefined) validateReadableScope(readable, root.topic, scope, domainPlan !== undefined)
   if (domainPlan !== undefined && scope !== undefined) validateDomainScope(domainPlan, scope)
-  const limits = stopConditions(root.stopConditions)
+  const limits = stopConditions(fixed ? { saturationRounds: 1, stopWhenEvidenceRequirementsMet: false,
+    ...record(root.stopConditions, 'stopConditions') } : root.stopConditions)
+  if (fixed && (limits.maximumSearchRounds !== 1 || limits.maximumIncludedWorks > MAX_READING_LIST_PAPERS
+    || limits.stopWhenEvidenceRequirementsMet || limits.saturationRounds !== 1)) {
+    throw new Error('研究计划采用一轮检索，一次选定最多 12 篇论文。请调整检索轮次和选文上限。')
+  }
   if (domainPlan !== undefined) validateReadableDomainBudget(markdown.slice(0, matches[0]?.index ?? 0),
     domainPlan, limits.maximumCandidateWorks, limits.maximumIncludedWorks, limits.maximumElapsedMinutes)
-  const requirements = evidenceRequirements(root.evidenceRequirements, root.schemaVersion >= 4,
-    limits.maximumIncludedWorks)
+  const requirements = evidenceRequirements(fixed ? { minimumIncludedWorks: 1, minimumFulltextWorks: 1,
+    targetIncludedWorks: Math.min(limits.maximumCandidateWorks, limits.maximumIncludedWorks), insufficientEvidencePolicy: 'continue_with_warning',
+    ...record(root.evidenceRequirements, 'evidenceRequirements') } : root.evidenceRequirements, root.schemaVersion >= 4,
+  limits.maximumIncludedWorks)
+  if (fixed && (requirements.minimumIncludedWorks !== 1 || requirements.minimumFulltextWorks !== 1
+    || requirements.targetIncludedWorks !== Math.min(limits.maximumCandidateWorks, limits.maximumIncludedWorks)
+    || requirements.minimumEvidenceLevel !== 'fulltext' || !requirements.requireLocatableEvidence
+    || requirements.insufficientEvidencePolicy !== 'continue_with_warning')) {
+    throw new Error('按实际取得的可定位全文材料写作，无需另设最低论文数量或覆盖目标。')
+  }
   if (domainPlan !== undefined && (requirements.minimumEvidenceLevel !== 'fulltext'
     || !requirements.requireLocatableEvidence
     || domainPlan.directions.some(direction => direction.targetSupportingWorks > limits.maximumIncludedWorks))) {
     throw new Error('领域深入研究须要求可定位全文证据，且方向目标不得超过全局纳入上限。')
   }
   const searches = 'searchPlan' in root ? parseSearchPlan(root.searchPlan, questions,
-    limits.maximumSearchRounds, root.schemaVersion >= 3, domainPlan) : undefined
+    limits.maximumSearchRounds, root.schemaVersion >= 3, domainPlan, fixed) : undefined
   if (domainPlan !== undefined && searches !== undefined) validateDomainSearches(domainPlan, searches)
   if (scope !== undefined && searches !== undefined && scope.deepDiveDirections.some(direction =>
     !searches.some(search => search.purpose.includes(direction)))) {
@@ -252,7 +294,7 @@ function parseBriefPayload(markdown: string): Omit<ResearchBrief, 'researchBrief
     questions,
     ...scope === undefined ? {} : { scopeDecision: scope },
     ...domainPlan === undefined ? {} : { domainResearchPlan: domainPlan },
-    ...root.schemaVersion >= 7 || 'coverageRequirements' in root
+    ...!fixed && (root.schemaVersion >= 7 || 'coverageRequirements' in root)
       ? { coverageRequirements: coverageRequirements(root.coverageRequirements, questions) } : {},
     publicationWindow: publicationWindow(root.publicationWindow),
     ...root.schemaVersion >= 6 || 'publicationDatePolicy' in root ? { publicationDatePolicy: publicationDatePolicy(root.publicationDatePolicy,
@@ -263,7 +305,11 @@ function parseBriefPayload(markdown: string): Omit<ResearchBrief, 'researchBrief
     exclusionRules: stringArray(root.exclusionRules, 'exclusionRules'),
     evidenceRequirements: requirements,
     targetAudience: nonEmptyString(root.targetAudience, 'targetAudience'),
-    reportRequirements: reportRequirements(root.reportRequirements),
+    reportRequirements: fixed && !('reportRequirements' in root)
+      ? { language: 'zh-CN', citationStyle: 'numeric', targetLength: { unit: 'characters', minimum: null, maximum: null },
+        requiredSections: [], includeMethodology: false, includeLimitations: false,
+        includeResearchGaps: false, includeEvidenceAppendix: false }
+      : reportRequirements(root.reportRequirements),
     stopConditions: limits,
     assumptions: stringArray(root.assumptions, 'assumptions'),
     ...root.schemaVersion >= 5 ? { candidateScreening: parseCandidateScreening(root.candidateScreening, questions) } : {},
@@ -478,6 +524,7 @@ function parseSearchPlan(
   rounds: number,
   requireRetrieval: boolean,
   domainPlan?: DomainResearchPlan,
+  fixed = false,
 ): readonly AcademicPlannedSearch[] {
   if (!Array.isArray(value) || value.length === 0) throw new Error('检索方案必须包含至少一条查询，请重新整理研究计划。')
   const searches = value.map((entry, index) => {
@@ -517,7 +564,7 @@ function parseSearchPlan(
   }
   const maximum = domainPlan === undefined ? Math.min(MAX_DRAFT_SEARCH_QUERIES, rounds)
     : Math.min(12, (rounds - 1) * 3)
-  if (distinct.size > maximum) throw new Error(`检索方案超过已批准的 ${maximum} 条查询上限，请缩小方案后重新审核。`)
+  if (!fixed && distinct.size > maximum) throw new Error(`检索方案超过已批准的 ${maximum} 条查询上限，请缩小方案后重新审核。`)
   if (questions.some(question => !searches.some(search => search.questions.includes(question)))) {
     throw new Error('检索方案未覆盖全部研究问题，请补齐后重新审核。')
   }
@@ -640,7 +687,7 @@ function reportRequirements(value: unknown): ResearchBrief['reportRequirements']
 }
 
 function stopConditions(value: unknown): ResearchBrief['stopConditions'] {
-  const item = record(value, 'stopConditions')
+  const item: Record<string, unknown> = { maximumElapsedMinutes: null, ...record(value, 'stopConditions') }
   exactKeys(item, ['maximumSearchRounds', 'maximumCandidateWorks', 'maximumIncludedWorks', 'maximumElapsedMinutes',
     'saturationRounds', 'stopWhenEvidenceRequirementsMet'], 'stopConditions')
   return {

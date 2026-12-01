@@ -2,11 +2,13 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { createUserMessage, type LlmCallConfig } from '@deepseek-ai/dsh-llm'
-import { EvidenceError, selectScreeningFragments } from '@deepseek-ai/dsh-academic-evidence'
+import { appendVerifiedEvidence, EvidenceError, selectScreeningFragments } from '@deepseek-ai/dsh-academic-evidence'
 import type { EvidenceExtractionResult } from '@deepseek-ai/dsh-academic-evidence'
 import { createLoggedModelRunner } from './model-call.ts'
 import { parseCoverageReview } from './coverage.ts'
-import { createModelFragmentEvidenceEnhancer } from './fragment-model.ts'
+import { createModelFragmentEvidenceEnhancer, createModelFragmentEvidenceGenerator } from './fragment-model.ts'
+import type { PaperMaterialReaders } from './paper-figures.ts'
+import { generateReviewedPaper } from './paper-summary-model.ts'
 import { coverageWindowSegments, selectCoverageWindows } from './coverage-targeting.ts'
 import { createModelEvidenceGenerator } from './model.ts'
 import { extractPaperEvidence } from './paper.ts'
@@ -126,7 +128,7 @@ Do not silently retain a covered baseline aspect if new evidence contradicts it.
  * @returns Repair operation retaining the initial evidence and source hash.
  */
 export function createModelCoverageRepair(ctx: Context, session: Session, config: LlmCallConfig,
-  policy: EvidenceExtractionModelPolicy, limits: CoverageRepairPolicy):
+  policy: EvidenceExtractionModelPolicy, limits: CoverageRepairPolicy, materials?: PaperMaterialReaders):
 (input: CoverageEvidenceRepairInput, signal?: AbortSignal, budget?: CoverageModelBudget) => Promise<EvidenceExtractionResult> {
   return async (input: CoverageEvidenceRepairInput, signal?: AbortSignal, budget?: CoverageModelBudget) => {
     const conditions = input.requirements.flatMap(requirement => requirement.aspects.map(aspect =>
@@ -144,6 +146,11 @@ export function createModelCoverageRepair(ctx: Context, session: Session, config
     const model = limits.targeting === undefined ? config : { ...config,
       maxTokens: Math.min(config.maxTokens ?? limits.targeting.repairMaxTokens, limits.targeting.repairMaxTokens) }
     const characters = windows.reduce((n, s) => n + s.text.length, 0)
+    if (policy.reviewedSummary) {
+      const addition = await generateReviewedPaper(ctx, session, model, policy, { ...input.source,
+        focusQuestions: input.requirements.map(r => r.question), segments: windows }, signal, undefined, undefined, budget, true, materials)
+      return appendVerifiedEvidence(input.initial, addition)
+    }
     const enhance = createModelFragmentEvidenceEnhancer(ctx, session, model, { ...policy,
       fragmentMaximumCalls: 1, fragmentPolicy: { maximumCharacters: Math.max(characters, limits.maximumRepairCharacters),
         minimumCharacters: Math.max(characters, limits.maximumRepairCharacters), overlapCharacters: 0, maximumAttempts: 1,
@@ -173,14 +180,17 @@ export { coverageRepairInstruction } from './coverage-extraction.ts'
  * @returns A reader retaining ordinary date, scope and source verification rules.
  */
 export function createModelCoverageCandidateReader(ctx: Context, session: Session, config: LlmCallConfig,
-  policy: EvidenceExtractionModelPolicy, limits: CoverageRepairPolicy):
+  policy: EvidenceExtractionModelPolicy, limits: CoverageRepairPolicy, materials?: PaperMaterialReaders):
 NonNullable<import('./pipeline-types.ts').DraftPipelineAdapters['extractCoverageCandidate']> {
   if (limits.targeting === undefined) throw new Error('A coverage candidate reader requires targeted repair limits.')
   const output = limits.targeting.candidateMaxTokens
+  const model = { ...config, maxTokens: Math.min(config.maxTokens ?? output, output) }
   return (version, source, scope, requirements, budget, signal) => extractPaperEvidence(version, source, false,
     createModelEvidenceGenerator(ctx, session, { ...config, maxTokens: Math.min(config.maxTokens ?? output, output) },
       { ...policy, maxAttempts: 1, scopeReviewMaximumBatches: 1, retryOutputLimit: false }, undefined,
-      { budget, requirements, sourceComplete: false }), scope, signal)
+      { budget, requirements, sourceComplete: false }), scope, signal, undefined,
+    policy.reviewedSummary ? createModelFragmentEvidenceGenerator(ctx, session, model,
+      { ...policy, maxAttempts: 1 }, undefined, undefined, { budget }, materials) : undefined)
 }
 
 /** Exact question links and accepted excerpts available at one batch settlement. */
@@ -247,7 +257,8 @@ export function createModelCoverageAssessor(ctx: Context, session: Session, conf
           statement: record.sourcedStatement, excerpt: record.verbatimExcerpt,
         })),
       })}` }] })]
-    return run({ messages, trace: { stage: 'extraction', operation: 'evidence_validate' },
+    return run({ messages, fitOutputToContext: input.evidence.some(r => r.extractionMethod.method === 'reviewed-paper-summary'),
+      trace: { stage: 'extraction', operation: 'evidence_validate' },
       ...signal === undefined ? {} : { signal },
       invalidOutputRetryMessages: () => messages,
       parse: text => parseQuestionCoverage(text, input),

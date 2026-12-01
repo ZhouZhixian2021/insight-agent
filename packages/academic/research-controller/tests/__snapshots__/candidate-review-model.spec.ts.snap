@@ -12,6 +12,8 @@ matchedQuestions contains at most one item per approved question: {"question":"e
 Add "quote":{"source":"abstract","text":"short exact contiguous passage"} only when you can copy one passage
 unchanged; omit the quote instead of paraphrasing, joining sentences, or reconstructing text.
 Credit substantive research relevance, not keyword overlap. Consider negation and the paper's actual purpose.
+Identify what system or phenomenon the authors study. A relevant paper may reserve experimental details,
+baselines and measurements for the full text; their absence from an abstract is not grounds for exclusion.
 potentially_relevant requires at least one question match; unknown and off_topic require matchedQuestions: [].
 Off-topic requires a quote; an exclusion whose passage cannot be found verbatim is treated as undecided.
 Missing abstracts or uncertain relevance mean unknown, not exclusion.

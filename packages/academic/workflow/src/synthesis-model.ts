@@ -1,3 +1,5 @@
+import { academicWritingMaterials, capturedPaperImages, isReadingRun } from './authored-material.ts'
+import { writeAcademicDocument } from './authored-document.ts'
 import type { AcademicTraceObserver } from './trace.ts'
 /** Session-backed question synthesis, reusing the extraction transport's durability and budgets. */
 import type { Context } from '@deepseek-ai/cordis'
@@ -31,6 +33,31 @@ declare module '@deepseek-ai/dsh-session/types' {
   }
 }
 
+async function prepareReadingReport(ctx: Context, session: Session, input: AcademicSynthesisInput, signal?: AbortSignal) {
+  const store = ctx.get('attachments')
+  let captured: ReturnType<typeof capturedPaperImages> = new Map()
+  if (store && input.analysisInput.evidenceRecords.some(e => e.extractionMethod.method === 'paper-figure-reading')) {
+    try {
+      const persistence = ctx.get('sessionPersistence')
+      if (!persistence) throw new Error('Session persistence is unavailable.')
+      await using reader = await persistence.open(session.id, 'read')
+      const { events } = await reader.read(undefined, undefined, signal ? { signal } : undefined)
+      captured = capturedPaperImages(events, input)
+    } catch (cause) {
+      signal?.throwIfAborted()
+      throw new SynthesisError('读取本轮论文的原图记录失败，写作请求尚未发出。已保存的提要和读图记录可用于重试。',
+        'SYNTHESIS_FIGURE_RECORD_READ_FAILED', { cause })
+    }
+  }
+  try {
+    return { store, prepared: await academicWritingMaterials(input, captured) }
+  } catch (cause) {
+    signal?.throwIfAborted()
+    throw new SynthesisError('组装论文材料、写作要求和参考报告时失败，写作请求尚未发出。已保存的论文材料可用于重试。',
+      'SYNTHESIS_MATERIAL_PREPARATION_FAILED', { cause })
+  }
+}
+
 /**
  * Bind question synthesis to the selected Session model without a provider-specific API.
  * @param ctx DSH model and durable Session services.
@@ -43,13 +70,41 @@ declare module '@deepseek-ai/dsh-session/types' {
 export function createModelSynthesisGenerator(ctx: Context, session: Session, config: LlmCallConfig,
   policy: EvidenceModelPolicy, traceObserver?: AcademicTraceObserver):
 (input: AcademicSynthesisInput, signal?: AbortSignal) => Promise<AcademicSynthesisDraft> {
-  const run = createLoggedModelRunner<AcademicSynthesisDraft>(ctx, session, config, policy, traceObserver)
   return async (input: AcademicSynthesisInput, signal?: AbortSignal): Promise<AcademicSynthesisDraft> => {
     let draft: AcademicSynthesisDraft | undefined
     const message = (text: string) => createUserMessage({ source: { kind: 'academic-workflow' },
       content: [{ type: 'text', text }] })
+    if (isReadingRun(input)) {
+      const { store, prepared } = await prepareReadingReport(ctx, session, input, signal)
+      const htmlRun = createLoggedModelRunner<string>(ctx, session, config,
+        { ...policy, retryInvalidOutput: false, retryOutputLimit: false }, traceObserver)
+      return writeAcademicDocument(input, prepared, async (user, _attempt, correction, validate) => {
+        let received = ''
+        try {
+          const raw = await htmlRun({ trace: { stage: 'analysis', operation: 'synthesis' }, fitOutputToContext: true,
+            messages: [message((correction ? '只修订 repair 数组列出的 HTML 片段。返回 JSON 数组 [{"id":"R1","html":"与原片段同根标签的修订片段"}]。\n' : '') + user)],
+            ...(signal && { signal }), parse(text) {
+              received = text
+              const issues = validate(text)
+              if (issues.length) throw new SynthesisError(issues.join(' '), 'SYNTHESIS_INVALID_MODEL_OUTPUT')
+              return text
+            }, appendRequest: data => session.append('academic/synthesis-request', { input, ...data }),
+            appendResult: data => session.append('academic/synthesis-result', { retrievalRunId: input.retrievalRunId, ...data }) })
+          return { text: raw, error: null }
+        } catch (error) {
+          if (error instanceof SynthesisError && error.code === 'SYNTHESIS_INVALID_MODEL_OUTPUT') return { text: received, error: 'invalid_output' }
+          if (error instanceof ModelOutputLimitError && !correction) return { text: '', error: 'output_limit' }
+          throw error
+        }
+      }, async (ref, active) => {
+        if (!store) throw Error('原图附件服务不可用。')
+        return (await store.readImage(ref, active)).data
+      }, signal)
+    }
+    const run = createLoggedModelRunner<AcademicSynthesisDraft>(ctx, session, config, policy, traceObserver)
     try {
       return await run({
+        fitOutputToContext: input.analysisInput.evidenceCards.some(card => card.reviewedParagraphs !== undefined),
         trace: { stage: 'analysis', operation: 'synthesis' }, messages: [message(synthesisPrompt(input))],
         outputLimitRetryMessages: [message(compactSynthesisPrompt(input))],
         invalidOutputRetryMessages: (error, compact) => [message(synthesisRepairPrompt(input,

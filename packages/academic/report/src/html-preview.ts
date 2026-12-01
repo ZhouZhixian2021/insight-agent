@@ -14,6 +14,7 @@ function escapeHtml(value: string): string {
  * @returns HTML with escaped content and no external assets or network calls.
  */
 export function renderResearchPage(report: ResearchReport, language: keyof typeof labels): string {
+  if (report.html) return report.html
   const t = labels[language]
   const organized = summarizeReportLimitations([...report.limitations,
     ...report.evaluation.issues.filter(issue => issue.category === 'content').map(issue => issue.message)])

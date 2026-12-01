@@ -25,6 +25,15 @@ const kit: Omit<QuestionComposerProps, 'matched'> = {
 }
 
 describe('Academic plan presentation', () => {
+  it('separates the compact plan fields without requiring a report deliverable', () => {
+    const plan = '研究目标：比较存储系统。核心问题：如何减少写入？研究范围：近三年。执行方式：检索并选文。待确认事项：无。\n\n```academic-research-brief-json\n{"schemaVersion":10}\n```'
+    const { carrier } = wait(questions().map(item => ({ ...item, detail: plan })))
+    render(<QuestionComposer matched={carrier} {...kit} />)
+    expect(screen.getByText('执行方式：检索并选文。')).toBeTruthy()
+    expect(screen.getByText('待确认事项：无。')).toBeTruthy()
+    expect(screen.queryByText(/交付结果/u)).toBeNull()
+  })
+
   it('folds the academic handoff while preserving readable scope and the original approval', () => {
     const plan = '# RAG 研究计划\n\n## 研究范围\n\n纳入预印本、录用稿、正式发表版本。\n\n```academic-research-brief-json\n{"schemaVersion":1}\n```\n\n证据不足时披露限制。'
     const items = questions().map(item => ({ ...item, detail: plan }))

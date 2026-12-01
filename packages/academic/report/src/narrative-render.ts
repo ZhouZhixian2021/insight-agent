@@ -1,5 +1,5 @@
 /** B-style prose and results tables over the existing validated statement model. */
-import type { AcademicSynthesisDraft } from '@deepseek-ai/dsh-academic-analysis'
+import { isPaperReadingEvidence, type AcademicSynthesisDraft } from '@deepseek-ai/dsh-academic-analysis'
 import type { AcademicWorkId, EvidenceRecord, ResearchBrief } from '@deepseek-ai/dsh-academic-model'
 import { escapeMarkdown } from './markdown.ts'
 
@@ -17,8 +17,18 @@ export function renderEvidenceNarrative(brief: ResearchBrief, draft: AcademicSyn
   const used = new Set<number>()
   const citations = (index: number) => {
     const ids = new Set(draft.statements[index]?.evidenceLinks.map(link => link.evidenceId))
-    return [...new Set(evidence.filter(record => ids.has(record.evidenceId)).map(record => references.get(record.academicWorkId)))]
-      .map(number => `[${number}]`).join('')
+    const works = new Map(evidence.filter(record => ids.has(record.evidenceId)).map(record => [record.academicWorkId, record]))
+    return [...works.values()].map((record) => {
+      const number = references.get(record.academicWorkId)
+      if (number === undefined) return ''
+      if (isPaperReadingEvidence(record) && URL.canParse(record.sourceUrl)) {
+        const url = new URL(record.sourceUrl)
+        if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) {
+          return `[\\[${number}\\]](<${url.href.replace(/[<>\s]/gu, encodeURIComponent)}>)`
+        }
+      }
+      return `[${number}]`
+    }).join('')
   }
   const caveat = (index: number) => {
     const statement = draft.statements[index]

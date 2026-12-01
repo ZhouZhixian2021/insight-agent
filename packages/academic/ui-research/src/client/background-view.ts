@@ -1,5 +1,5 @@
 /** Preserve producer identity and monotonically observed background snapshots. */
-import type { AcademicBackgroundRunView } from '@deepseek-ai/dsh-api-academic-research-controller/types'
+import type { AcademicBackgroundRunDisplay } from '@deepseek-ai/dsh-api-academic-research-controller/types'
 import type { RunView } from './run-types.ts'
 
 /**
@@ -12,7 +12,7 @@ import type { RunView } from './run-types.ts'
  * @param failed Localized failure without diagnostic explanation.
  * @returns Presentation retaining bounded, increasing progress and Q6 observations.
  */
-export function backgroundView(task: AcademicBackgroundRunView, previous: RunView | null,
+export function backgroundView(task: AcademicBackgroundRunDisplay, previous: RunView | null,
   mismatch: string, interrupted: string, cancelled: string, failed: string): RunView {
   const ids = [task.progress?.retrievalRunId, task.q6?.retrievalRunId, task.result?.retrievalRun.retrievalRunId,
     previous?.progress?.retrievalRunId, previous?.q6?.retrievalRunId].filter(id => id != null)
@@ -32,7 +32,12 @@ export function backgroundView(task: AcademicBackgroundRunView, previous: RunVie
     && nextQ6.researchBriefVersion !== previous.q6.researchBriefVersion) throw new Error(mismatch)
   const q6 = task.result !== null && task.result.q6 == null ? undefined
     : nextQ6 != null && (previous?.q6 === undefined || nextQ6.sequence > previous.q6.sequence) ? nextQ6 : previous?.q6
-  const facts = { ...progress === undefined ? {} : { progress },
+  const current = previous?.progress === undefined || task.progress != null && task.progress.sequence >= previous.progress.sequence
+  const reading = (current ? task.reading : undefined) ?? previous?.reading
+  const fulltextFinishedAt = previous?.fulltextFinishedAt ?? task.fulltextFinishedAt
+  const facts = { startedAt: task.startedAt, updatedAt: current ? task.updatedAt : previous?.updatedAt ?? task.updatedAt,
+    ...(reading && !task.result ? { reading } : {}), ...(fulltextFinishedAt ? { fulltextFinishedAt } : {}),
+    ...progress === undefined ? {} : { progress },
     ...recent === undefined ? {} : { recent }, ...q6 === undefined ? {} : { q6 } }
   if (task.result !== null) return { phase: 'settled', value: task.result, ...facts }
   if (task.state === 'running') return { phase: 'running', cancelling: task.cancelReason === 'user_requested', ...facts }

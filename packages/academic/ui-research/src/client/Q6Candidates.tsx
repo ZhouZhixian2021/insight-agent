@@ -6,6 +6,7 @@ import type { Q6CandidateData } from './q6-types.ts'
 import css from './RunPanel.module.css'
 
 const priorities = ['p0', 'p1', 'p2', 'excluded'] as const
+const pageSize = 20
 const scores = ['topicRelevance', 'questionMatch', 'evidencePotential', 'methodMatch', 'workTypeFit', 'sourceQuality', 'recency', 'fulltextAvailability'] as const
 
 /**
@@ -16,21 +17,24 @@ const scores = ['topicRelevance', 'questionMatch', 'evidencePotential', 'methodM
 export function Q6Candidates({ data, t }: PropsLocale<'academicRun'> & { readonly data: Q6CandidateData }) {
   const [query, setQuery] = useState('')
   const [priority, setPriority] = useState('all')
+  const [limit, setLimit] = useState(pageSize)
   const ranking = data.rankingResult
   const evaluations = new Map(ranking.evaluations.map(item => [item.workVersionId, item]))
+  const works = new Map(data.works?.map(work => [work.academicWorkId, work]))
   const matches = (item: AcademicQ6CandidateEvaluationView) => [item.academicWorkId, item.workVersionId,
-    data.works?.find(work => work.academicWorkId === item.academicWorkId)?.title ?? '', t(`q6_${item.classification}`),
+    works.get(item.academicWorkId)?.title ?? '', t(`q6_${item.classification}`),
     ...item.decisionReasons, ...item.matchedQuestions].join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const visible = priorities.filter(key => priority === 'all' || priority === key)
-  const noMatches = visible.every(key => ranking.queues[key].every((id) => {
+  const results = visible.flatMap(key => ranking.queues[key].flatMap((id, index) => {
     const item = evaluations.get(id)
-    return item !== undefined && !matches(item)
+    return !item || matches(item) ? [{ key, id, index }] : []
   }))
+  const shown = results.slice(0, limit)
   return <section aria-label={t('q6_candidates')}>
     <h3>{t('q6_candidates')}</h3><p className={css.notice}>{t('q6_candidateNotice')}</p>
     <div className={css.controls}>
-      <label>{t('q6_candidateSearch')}<input type="search" value={query} onChange={(e) => { setQuery(e.target.value) }} /></label>
-      <label>{t('q6_priorityFilter')}<select value={priority} onChange={(e) => { setPriority(e.target.value) }}>
+      <label>{t('q6_candidateSearch')}<input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(pageSize) }} /></label>
+      <label>{t('q6_priorityFilter')}<select value={priority} onChange={(e) => { setPriority(e.target.value); setLimit(pageSize) }}>
         <option value="all">{t('q6_allQueues')}</option>{priorities.map(key => <option key={key} value={key}>{t(`q6_${key}`)}</option>)}
       </select></label>
     </div>
@@ -38,12 +42,11 @@ export function Q6Candidates({ data, t }: PropsLocale<'academicRun'> & { readonl
     {visible.map(key => <section key={key} aria-label={t(`q6_${key}`)}>
       <h4>{t(`q6_${key}`)} · {ranking.queues[key].length}</h4>
       {ranking.queues[key].length === 0 && <p>{t('q6_emptyQueue')}</p>}
-      <ol>{ranking.queues[key].map((id, index) => {
+      <ol>{shown.filter(row => row.key === key).map(({ id, index }) => {
         const item = evaluations.get(id)
         if (item === undefined) return <li key={id}>{id} · {t('q6_missingEvaluation')}</li>
-        if (!matches(item)) return null
         const assessment = data.assessments.find(a => a.academicWorkId === item.academicWorkId)
-        const work = data.works?.find(w => w.academicWorkId === item.academicWorkId)
+        const work = works.get(item.academicWorkId)
         const version = data.versions?.find(v => v.workVersionId === item.workVersionId)
         return <li className={css.card} key={id} value={index + 1}>
           <h5>{work?.title ?? item.workVersionId}</h5><p>{item.academicWorkId} · {item.workVersionId} · {t(`q6_${item.classification}`)}</p>
@@ -73,7 +76,9 @@ export function Q6Candidates({ data, t }: PropsLocale<'academicRun'> & { readonl
         </li>
       })}</ol>
     </section>)}
-    {noMatches && <p role="status">{t('q6_noMatches')}</p>}
+    {results.length === 0 && <p role="status">{t('q6_noMatches')}</p>}
+    {results.length > limit && <button type="button" onClick={() => setLimit(n => n + pageSize)}>
+      {t('moreCandidates')} · {shown.length} / {results.length}</button>}
     <h4>{t('limits')}</h4><ul>{ranking.limitations.map((limit, i) => <li key={i}>{limit}</li>)}</ul>
   </section>
 }

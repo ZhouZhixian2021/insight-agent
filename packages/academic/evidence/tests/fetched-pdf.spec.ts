@@ -6,6 +6,7 @@ import { createAcademicWorkId, createWorkVersionId } from '@deepseek-ai/dsh-acad
 
 import {
   fetchAcademicFullText,
+  openPaperFigurePdf,
   prepareFetchedAcademicPdf,
   type FetchedAcademicFullTextInput,
 } from '../src/index.ts'
@@ -18,9 +19,9 @@ const base: Omit<FetchedAcademicFullTextInput, 'fetched'> = {
   extractionMethod: { method: 'pdfjs', methodVersion: '6.3.289' },
 }
 
-function onePagePdf(text: string): Uint8Array {
+function onePagePdf(text: string, plotCommands = ''): Uint8Array {
   const escaped = text.replaceAll('\\', '\\\\').replaceAll('(', '\\(').replaceAll(')', '\\)')
-  const stream = `BT /F1 12 Tf 72 720 Td (${escaped}) Tj ET`
+  const stream = `BT /F1 12 Tf 72 720 Td (${escaped}) Tj ET\n${plotCommands}`
   const objects = [
     '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
     '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
@@ -67,6 +68,36 @@ describe('academic PDF full text', () => {
     ])
     expect(result.segments).toEqual(direct.segments)
     expect(result.contentHash).toBe(direct.contentHash)
+  })
+
+  it('renders actual pixels for a captioned figure page and preserves the original bytes', async () => {
+    const pdf = onePagePdf('Figure 2: Measured latency.')
+    const parsed = await prepareFetchedAcademicPdf({ ...base, fetched: fetched(pdf) })
+    expect(parsed.figures).toEqual([{ kind: 'pdf', page: 1, number: '2', caption: 'Figure 2: Measured latency.' }])
+    const reader = await openPaperFigurePdf(parsed.figurePdfBytes!)
+    try {
+      const image = await reader.render(1)
+      expect(image.data.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+      expect(image.data.byteLength).toBeGreaterThan(500)
+      expect(parsed.figurePdfBytes?.length).toBe(pdf.length)
+    } finally { await reader.close() }
+  })
+
+  it('renders distinct right-column plots by caption and leaves ambiguous boundaries unset', async () => {
+    const pdf = onePagePdf('Left-column prose stays outside the figures.', [
+      '1 0 0 rg 336 600 170 85 re f', '0 0 0 rg BT /F1 11 Tf 330 578 Td (Figure 1. Red plot.) Tj ET',
+      '0 0 1 rg 336 420 170 85 re f', '0 0 0 rg BT /F1 11 Tf 330 398 Td (Figure 2. Blue plot.) Tj ET',
+      'BT /F1 11 Tf 330 120 Td (Figure 3. Caption only.) Tj ET',
+    ].join('\n'))
+    const file = await openPaperFigurePdf(pdf)
+    try {
+      const first = await file.renderFigure(1, '1'), second = await file.renderFigure(1, '2')
+      expect(first?.data.readUInt32BE(16)).toBeGreaterThan(300)
+      expect(first?.data.readUInt32BE(20)).toBeLessThan(first!.data.readUInt32BE(16))
+      expect(second?.data.readUInt32BE(16)).toBeGreaterThan(300)
+      expect(first?.data.equals(second!.data)).toBe(false)
+      expect(await file.renderFigure(1, '3')).toBeUndefined()
+    } finally { await file.close() }
   })
 
   it('rejects invalid, truncated, and textless PDFs', async () => {

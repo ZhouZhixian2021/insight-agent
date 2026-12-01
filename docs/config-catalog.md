@@ -380,7 +380,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-api-academic-research-controller`
 
-- `inject`: `academicSource` · `agents` · `sessionController` · `sessionProjections` · `sessionQuery` · `systemPrompt` · `typert` · `web`
+- `inject`: `academicSource` · `agents` · `sessionController` · `sessionProjections` · `sessionQuery` · `typert` · `web`
 - `source`: [`packages/academic/research-controller/src/index.ts:72`](../packages/academic/research-controller/src/index.ts)
 
 ```ts config-catalog
@@ -400,8 +400,8 @@ export interface Config {
   readonly extractionEmptyDispatchStopAfter?: number
   /** Complete-depth source ranges dispatched at once within one paper; minimal depth stays serial. Defaults to 2. */
   readonly extractionMaxConcurrentDispatches?: number
-  /** Complete extraction retains evidence across the bounded source fragments; minimal stops at five records. Defaults to complete. */
-  readonly extractionDepth?: 'minimal' | 'complete'
+  /** Read and review coherent paper summaries by default. Explicit complete/minimal select historical fragment extraction. */
+  readonly extractionDepth?: 'summary' | 'minimal' | 'complete'
   /** Optional source-cache directory; shipped Web profiles select a directory under DSH home. */
   readonly fulltextCacheDirectory?: string
   /** Freshness bound for cached source bytes. Defaults to 86,400,000 ms. */
@@ -410,11 +410,11 @@ export interface Config {
   readonly fulltextCacheMaximumBytes?: number
   /** Maximum serialized cache entry bytes. Defaults to 33,554,432. */
   readonly fulltextCacheMaximumEntryBytes?: number
-  /** Maximum concurrent papers per research run. Defaults to 3. */
+  /** Concurrent papers and shared reading/review requests. Defaults to 12. */
   readonly paperConcurrency?: number
   /** Web fetch provider used for raw Academic full text. Defaults to `http`. */
   readonly fulltextFetchProvider?: string
-  /** Web search provider for formal paper discovery; omitted uses the shared Web selection. */
+  /** Legacy Web discovery provider setting, retained for compatibility with older profiles. New runs use academic databases. */
   readonly webDiscoverySearchProvider?: string
   /** Output-token reserve used when the Session model selection omits one. Defaults to 16,384. */
   readonly extractionMaxTokens?: number
@@ -428,7 +428,7 @@ export interface Config {
   readonly extractionBatchMaxInputTokens?: number
   /** Repeated source characters at adjacent long-segment boundaries. Defaults to 512. */
   readonly extractionBatchOverlapCharacters?: number
-  /** Maximum elapsed time for one scope or evidence model attempt. Defaults to 150,000 ms. */
+  /** Maximum elapsed time for scope screening or fragment extraction. Defaults to 150,000 ms. */
   readonly extractionAttemptTimeoutMs?: number
   /** Output-token reserve for one candidate metadata review. Defaults to 8,192. */
   readonly candidateReviewMaxTokens?: number
@@ -448,7 +448,7 @@ export interface Config {
   readonly scopeScreeningFragmentCharacters?: number
   /** Characters kept before a term hit in one scope window. Defaults to 200. */
   readonly scopeScreeningLeadCharacters?: number
-  /** Simultaneous candidate model reviews; choose 1 or 2. Defaults to 1. */
+  /** Simultaneous candidate title/abstract reviews, from 1 to 12. Defaults to 12. */
   readonly candidateReviewConcurrency?: number
   /** Raw Academic records retained per initial query before eligibility screening. Defaults to 100. */
   readonly initialSearchMaximumAcademicResultsPerQuery?: number
@@ -4657,7 +4657,7 @@ export type ApprovalPolicy = 'ask' | 'never'
 ## `@deepseek-ai/dsh-web`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web/src/index.ts:57`](../packages/web/web/src/index.ts)
+- `source`: [`packages/web/web/src/index.ts:59`](../packages/web/web/src/index.ts)
 
 ```ts config-catalog
 /**
@@ -5102,6 +5102,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@deepseek-ai/dsh-anonymous-user-id` | — | [`packages/identity/anonymous-user-id/src/index.ts`](../packages/identity/anonymous-user-id/src/index.ts) |
 | `@deepseek-ai/dsh-app-boot` | — | [`packages/boot/app-boot/src/index.ts`](../packages/boot/app-boot/src/index.ts) |
 | `@deepseek-ai/dsh-atomic-write` | — | [`packages/util/atomic-write/src/index.ts`](../packages/util/atomic-write/src/index.ts) |
+| `@deepseek-ai/dsh-authored-report` | — | [`packages/deliverables/authored-report/src/index.ts`](../packages/deliverables/authored-report/src/index.ts) |
 | `@deepseek-ai/dsh-base` | — | [`packages/bundle/base/src/index.ts`](../packages/bundle/base/src/index.ts) |
 | `@deepseek-ai/dsh-brand` | — | [`packages/util/brand/src/index.ts`](../packages/util/brand/src/index.ts) |
 | `@deepseek-ai/dsh-chunked-list` | — | [`packages/util/chunked-list/src/index.ts`](../packages/util/chunked-list/src/index.ts) |

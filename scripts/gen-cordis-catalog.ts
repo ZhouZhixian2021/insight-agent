@@ -813,6 +813,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   WebSearchExecutionOptions: 'web.md',
   WebFetchRequest: 'web.md',
   WebFetchResult: 'web.md',
+  WebRasterImage: 'web.md',
   WebSearchProvider: 'web.md',
   WebSearchRequest: 'web.md',
   WebSearchResult: 'web.md',

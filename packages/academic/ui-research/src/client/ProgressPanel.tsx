@@ -16,7 +16,7 @@ export function ProgressPanel({ progress, recent = [], t }: PropsLocale<'academi
 }) {
   const number = (value: number | null) => value === null ? t('progressUnknown') : String(value)
   const pair = (done: number | null, total: number | null) => `${number(done)} / ${number(total)}`
-  return <section aria-label={t('liveProgress')}>
+  return <section aria-label={t('processDetails')}>
     <h3>{t('liveProgress')}: {progress.primaryStage === null ? t('progressSettled') : t(`progress_${progress.primaryStage}`)}</h3>
     <p>{t('observedElapsed')}: {Math.floor(progress.elapsedMs / 1000)} {t('seconds')} · {t('observedAt')}: {progress.updatedAt}</p>
     <p>{t('activeStages')}: {progress.activeStages.map(stage => t(`progress_${stage}`)).join(' / ') || t('noActiveWork')}</p>
@@ -41,7 +41,7 @@ export function ProgressPanel({ progress, recent = [], t }: PropsLocale<'academi
       <div><dt>{t('progressQueries')}</dt><dd>{pair(progress.counts.completedQueries, progress.counts.totalQueries)}</dd></div>
       <div><dt>{t('progressPapers')}</dt><dd>{pair(progress.counts.completedPapers, progress.counts.totalPapers)}</dd></div>
       <div><dt>{t('rejectedEvidence')}</dt><dd>{progress.counts.rejectedEvidenceDrafts}</dd></div>
-      <div><dt>{t('progressQuestions')}</dt><dd>{pair(progress.counts.completedQuestions, progress.counts.totalQuestions)}</dd></div>
+      {progress.counts.totalQuestions > 0 && <div><dt>{t('progressQuestions')}</dt><dd>{pair(progress.counts.completedQuestions, progress.counts.totalQuestions)}</dd></div>}
     </dl>
     <h4>{t('currentWork')}</h4>
     {progress.activities.length === 0 ? <p>{t('noActiveWork')}</p> : <ul>{progress.activities.map((activity, index) => <li key={index} className={css.card}>

@@ -25,6 +25,8 @@ Use `dsh-web` to search the web or fetch a URL without tying callers to a specif
 <a id="use-this-package"></a>
 ## Use this package
 
+`fetchImage(url, signal, options)` reads a raster from the selected fetch provider. Providers may opt into this capability. If the provider lacks image support, the call returns `WEB_UNSUPPORTED_CONTENT_TYPE`.
+
 A composition that needs web access loads the `dsh-web` service and mounts at least one backend — a search provider and/or a fetch provider — and plugin or tool authors then call `ctx.web.search()` and `ctx.web.fetch()` directly. The service resolves the backend for each call. Most callers use the deployment default; a consumer with distinct search or fetch requirements can supply a call-scoped provider id without changing that default.
 
 ### When to choose it

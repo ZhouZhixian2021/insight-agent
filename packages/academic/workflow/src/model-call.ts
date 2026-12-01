@@ -4,7 +4,7 @@ import { academicTraceSpanId, type AcademicTraceSpan } from '@deepseek-ai/dsh-ac
 import type { Context } from '@deepseek-ai/cordis'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
-import { AssistantStreamAccumulator, BlockAssembler, type LlmCallConfig, type Message } from '@deepseek-ai/dsh-llm'
+import { AssistantStreamAccumulator, BlockAssembler, LlmError, IMAGE_OFFLOAD_REQUIRED_CODE, CONTEXT_WINDOW_EXCEEDED_CODE, type LlmCallConfig, type Message } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-token-meter'
 import type {} from '@deepseek-ai/dsh-session-persistence'
@@ -42,8 +42,17 @@ export class ModelOutputLimitError extends EvidenceError {
   constructor() { super('Model did not complete a text response.', 'EVIDENCE_MODEL_INCOMPLETE') }
 }
 
+/** The adapter refused the attached images before a usable answer was produced. */
+export class ModelImageLimitError extends EvidenceError {
+  constructor() { super('本次配图超过模型线路接收容量。', 'EVIDENCE_INPUT_TOO_LARGE') }
+}
+
 /** Operation-owned callbacks keep evidence and synthesis request-result records separate. */
 export interface LoggedModelRequest<T> {
+  /** For full-paper reads, use the actual remaining context up to the configured output maximum. */
+  readonly fitOutputToContext?: boolean
+  /** Match the admission estimate to the routed visual input used for this request. */
+  readonly estimateMessage?: (message: Message) => number
   /** Optional run-owned admission; interrupted calls retain their full reservation. */
   readonly dispatchBudget?: CoverageModelBudget
   readonly trace?: AcademicTraceOperationIdentity
@@ -79,10 +88,12 @@ export interface LoggedModelAttemptObservation {
  * @param config Selected route and output-token reserve.
  * @param policy Total attempts plus optional output-limit, invalid-response and transient-failure recovery.
  * @param traceObserver Optional safe diagnostic sink; callback failures do not change model results.
+ * @param reserveSlot Optional run-owned scheduler for each individual attempt, including retries.
  * @returns A tool-free model runner using the exact persisted messages.
  */
 export function createLoggedModelRunner<T>(ctx: Context, session: Session, config: LlmCallConfig,
-  policy: EvidenceModelPolicy, traceObserver?: AcademicTraceObserver): (request: LoggedModelRequest<T>) => Promise<T> {
+  policy: EvidenceModelPolicy, traceObserver?: AcademicTraceObserver,
+  reserveSlot?: (signal?: AbortSignal) => Promise<() => void>): (request: LoggedModelRequest<T>) => Promise<T> {
   const llm = ctx.get('llm'), sessions = ctx.get('sessions'), meter = ctx.get('tokenMeter')
   const persistence = ctx.get('sessionPersistence')
   if (!llm || !sessions || !meter || !persistence) {
@@ -130,6 +141,16 @@ export function createLoggedModelRunner<T>(ctx: Context, session: Session, confi
     let useOutputLimitRecovery = false
     let validationRecoveryMessages: Message[] | undefined
     for (let attempt = 1; attempt <= policy.maxAttempts; attempt++) {
+      const queued = performance.now()
+      let releaseSlot: (() => void) | undefined
+      try {
+        request.signal?.throwIfAborted()
+        releaseSlot = await reserveSlot?.(request.signal)
+      } catch (cause) {
+        observe({ ...call, status: request.signal?.aborted ? 'cancelled' : 'failed', endedAt: new Date().toISOString(),
+          timing: { ...call.timing, totalMs: { value: Math.round(performance.now() - callStarted), basis: 'monotonic' } } })
+        throw cause
+      }
       const started = performance.now()
       const attemptSpan: AcademicTraceSpan = { ...call, spanId: academicTraceSpanId(`${callKey}:attempt:${attempt}`),
         parentSpanId: call.spanId, kind: 'attempt', attemptIndex: attempt, startedAt: new Date().toISOString() }
@@ -156,19 +177,25 @@ export function createLoggedModelRunner<T>(ctx: Context, session: Session, confi
       let failurePhase: EvidenceModelResult['failurePhase']
       let budgetReservation: number | undefined
       try {
-        const prepared = await llm.prepareCall(selectedConfig, attemptSignal)
+        let prepared = await llm.prepareCall(selectedConfig, attemptSignal)
         stage = 'admission'
         attemptSignal?.throwIfAborted()
         const contextWindow = prepared.context?.contextWindow
-        const outputTokens = prepared.config.maxTokens
-        if (contextWindow === undefined || outputTokens === undefined
-          || !Number.isSafeInteger(outputTokens) || outputTokens <= 0) {
+        const maximumOutput = prepared.config.maxTokens
+        if (contextWindow === undefined || maximumOutput === undefined
+          || !Number.isSafeInteger(maximumOutput) || maximumOutput <= 0) {
           throw new EvidenceError('Model context window and output-token cap are required.', 'EVIDENCE_MODEL_BUDGET_UNKNOWN')
         }
         const messages = validationRecoveryMessages
           ?? (useOutputLimitRecovery ? request.outputLimitRetryMessages ?? request.messages : request.messages)
-        const estimatedInputTokens = messages.reduce((sum, message) => sum + meter.estimateMessage(message), 0)
+        const estimatedInputTokens = messages.reduce((sum, message) =>
+          sum + (request.estimateMessage?.(message) ?? meter.estimateMessage(message)), 0)
+        const outputTokens = request.fitOutputToContext
+          ? Math.min(maximumOutput, Math.max(1, contextWindow - estimatedInputTokens)) : maximumOutput
         const oversized = estimatedInputTokens + outputTokens > contextWindow
+        if (!oversized && outputTokens !== maximumOutput) {
+          prepared = await llm.prepareCall({ ...selectedConfig, maxTokens: outputTokens }, attemptSignal)
+        }
         const logged = await record(() => request.appendRequest({ config: prepared.config,
           messages, estimatedInputTokens, contextWindow, outputTokens, attempt, maxAttempts: policy.maxAttempts,
           decision: oversized ? 'skip_input_limit' : 'dispatch' }))
@@ -205,6 +232,13 @@ export function createLoggedModelRunner<T>(ctx: Context, session: Session, confi
         stage = 'parse'
         attemptSignal?.throwIfAborted()
         if (finish?.kind !== 'stop') {
+          if (finish?.kind === 'error' && request.fitOutputToContext) {
+            const { code, status } = finish.failure
+            if (code === IMAGE_OFFLOAD_REQUIRED_CODE) throw new ModelImageLimitError()
+            if (code === CONTEXT_WINDOW_EXCEEDED_CODE || status === 413) {
+              throw new EvidenceError('本次图文请求超过模型容量。', 'EVIDENCE_INPUT_TOO_LARGE')
+            }
+          }
           if (finish?.kind === 'max-tokens') throw new ModelOutputLimitError()
           throw new EvidenceError('Model did not complete a text response.', 'EVIDENCE_MODEL_INCOMPLETE')
         }
@@ -229,10 +263,15 @@ export function createLoggedModelRunner<T>(ctx: Context, session: Session, confi
           errorCode = 'EVIDENCE_MODEL_TIMEOUT'
         } else {
           failure = error
+          if (request.fitOutputToContext && error instanceof LlmError) {
+            if (error.code === IMAGE_OFFLOAD_REQUIRED_CODE) failure = new ModelImageLimitError()
+            else if (error.code === CONTEXT_WINDOW_EXCEEDED_CODE) failure = new EvidenceError('本次材料超过模型上下文。', 'EVIDENCE_INPUT_TOO_LARGE')
+          }
           if (request.signal?.aborted || finish?.kind === 'aborted') status = 'cancelled'
-          errorCode = error instanceof EvidenceError || error instanceof SynthesisError ? error.code : 'EVIDENCE_MODEL_CALL_FAILED'
+          errorCode = failure instanceof EvidenceError || failure instanceof SynthesisError ? failure.code : 'EVIDENCE_MODEL_CALL_FAILED'
         }
       } finally {
+        releaseSlot?.()
         if (timeout !== undefined) clearTimeout(timeout)
       }
       const resultRecord = await record(() => request.appendResult({ requestSeq, attempt,
@@ -253,7 +292,9 @@ export function createLoggedModelRunner<T>(ctx: Context, session: Session, confi
         phase: failurePhase ?? 'unknown', message: 'Model attempt did not produce a validated result.' }
       const settledSpan: AcademicTraceSpan = { ...attemptSpan, status: spanStatus, businessStatus: observedStatus,
         endedAt: new Date().toISOString(), failure: status === 'cancelled' ? null : safeFailure,
-        timing: { ...attemptSpan.timing, totalMs: { value: Math.round(performance.now() - started), basis: 'monotonic' },
+        timing: { ...attemptSpan.timing,
+          ...(reserveSlot && { queueMs: { value: Math.round(started - queued), basis: 'monotonic' as const } }),
+          totalMs: { value: Math.round(performance.now() - (reserveSlot ? queued : started)), basis: 'monotonic' },
           executionMs: executionMs === undefined ? { value: null, basis: 'unknown' } : { value: executionMs, basis: 'monotonic' } } }
       observe(settledSpan)
       const finishCall = (state: AcademicTraceSpan['status']) =>{  observe({ ...call, status: state,

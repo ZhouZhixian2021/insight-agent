@@ -211,6 +211,24 @@ describe('WebRuntime fetch capability', () => {
     expect(result.statusCode).toBe(200)
   })
 
+  it('sends figure transport to the selected provider and preserves cancellation', async () => {
+    const { web } = await mountWeb({ fetchProvider: 'text' })
+    const image = { data: new Uint8Array([1, 2, 3]), mediaType: 'image/png' as const }
+    const url = 'https://example.com/figures/1.png'
+    const signal = new AbortController().signal
+    web.registerFetchProvider(makeFetchProvider('text', available, fetchResult('text')))
+    web.registerFetchProvider({
+      ...makeFetchProvider('raster', available, fetchResult('raster')),
+      async fetchImage(address, requestSignal) {
+        expect(address).toBe(url)
+        expect(requestSignal).toBe(signal)
+        return image
+      },
+    })
+    await expect(web.fetchImage(url, signal, { providerId: 'raster' })).resolves.toEqual(image)
+    await expect(web.fetchImage(url)).rejects.toMatchObject({ code: 'WEB_UNSUPPORTED_CONTENT_TYPE' })
+  })
+
   it('throws WEB_PROVIDER_UNAVAILABLE for fetch when no fetch provider is registered', async () => {
     const { web } = await mountWeb()
     web.registerSearchProvider(makeSearchProvider('exa', available, () => Promise.resolve(searchResult('exa'))))

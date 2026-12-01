@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AcademicBackgroundRunId, AcademicBackgroundRunView, AcademicBackgroundRunProgress,
+  AcademicBackgroundRunId, AcademicBackgroundRunView, AcademicBackgroundRunDisplay, AcademicBackgroundRunProgress,
   AcademicBackgroundRunQ6Metadata, AcademicBackgroundRunQ6Update, AcademicQ6Projection, AcademicResearchRunValue,
 } from './types.ts'
 
@@ -33,6 +33,7 @@ const q6IdentityFields = {
 const q6CheckpointIdentitySchema = z.object({ ...q6IdentityFields, plan: planIdentitySchema }).loose()
 const q6MetadataSchema = z.object({
   ...q6IdentityFields, updatedAt: z.string(), status: z.enum(['running', 'settled', 'cancelled']),
+  fixedReadingList: z.literal(true).optional(),
   plan: planIdentitySchema.and(z.json()), rounds: z.json(), batches: z.json(), coverage: z.json(),
   stopDecision: z.json(), limitations: z.array(z.string()),
 }).strict()
@@ -46,6 +47,7 @@ function validateDurableRecord(value: unknown, schema: z.ZodType, message: strin
 type Observer = (view: AcademicBackgroundRunView) => void
 type ActiveRun = {
   view: AcademicBackgroundRunView
+  present: (view: AcademicBackgroundRunView) => AcademicBackgroundRunDisplay
   abort: AbortController
   persist: Observer
   settled: Promise<void>
@@ -201,9 +203,9 @@ export class AcademicBackgroundRuns {
    * @param backgroundRunId Host task identity.
    * @returns Active state, or undefined when not active or not owned by the Session.
    */
-  get(sessionId: SessionId, backgroundRunId: AcademicBackgroundRunId): AcademicBackgroundRunView | undefined {
+  get(sessionId: SessionId, backgroundRunId: AcademicBackgroundRunId): AcademicBackgroundRunDisplay | undefined {
     const entry = this.active.get(backgroundRunId)
-    return entry?.view.sessionId === sessionId ? entry.view : undefined
+    return entry?.view.sessionId === sessionId ? entry.present(entry.view) : undefined
   }
 
   /**
@@ -218,6 +220,7 @@ export class AcademicBackgroundRuns {
    * @param input Session identity, approved Brief identity, and wall-clock start time.
    * @param persist Write every state transition to the owning Session.
    * @param execute Invoke the existing workflow with an explicit task signal and two progress observers.
+   * @param present Attach read-only Session observations when a caller views the task.
    * @returns Durable initial state with the new background run ID.
    */
   start(
@@ -227,6 +230,7 @@ export class AcademicBackgroundRuns {
       signal: AbortSignal,
       update: (change: Partial<Pick<AcademicBackgroundRunView, 'retrievalRunId' | 'progress' | 'q6'>>) => void,
     ) => Promise<AcademicResearchRunValue>,
+    present: (view: AcademicBackgroundRunView) => AcademicBackgroundRunDisplay = view => view,
   ): AcademicBackgroundRunView {
     if (this.bySession.has(input.sessionId)) throw new Error('academic research already has an active background run')
     const backgroundRunId = randomUUID()
@@ -235,7 +239,7 @@ export class AcademicBackgroundRuns {
       retrievalRunId: null, progress: null, q6: null, result: null, error: null, cancelReason: null,
     }
     persist(initial)
-    const entry: ActiveRun = { view: initial, abort: new AbortController(), persist, settled: Promise.resolve() }
+    const entry: ActiveRun = { view: initial, abort: new AbortController(), persist, present, settled: Promise.resolve() }
     this.active.set(backgroundRunId, entry)
     this.bySession.set(input.sessionId, backgroundRunId)
     const update = (change: Partial<Pick<AcademicBackgroundRunView, 'retrievalRunId' | 'progress' | 'q6'>>) => {
@@ -300,7 +304,7 @@ export class AcademicBackgroundRuns {
    */
   async *watch(
     sessionId: SessionId, backgroundRunId: AcademicBackgroundRunId, signal: AbortSignal,
-  ): AsyncIterable<AcademicBackgroundRunView> {
+  ): AsyncIterable<AcademicBackgroundRunDisplay> {
     if (signal.aborted) return
     const entry = this.active.get(backgroundRunId)
     if (entry?.view.sessionId !== sessionId) return
@@ -335,7 +339,7 @@ export class AcademicBackgroundRuns {
         const next = pending
         pending = undefined
         if (next !== undefined) {
-          yield next
+          yield entry.present(next)
           if (next.state !== 'running') return
         } else await new Promise<void>((resolve) => { wake = resolve })
       }

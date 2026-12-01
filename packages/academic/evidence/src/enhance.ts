@@ -47,7 +47,12 @@ export function appendVerifiedEvidence(initial: EvidenceExtractionResult, additi
     evidenceRecords: unique([...initial.evidenceRecords, ...addition.evidenceRecords], value => value.evidenceId),
     questionLinks: unique([...initial.questionLinks, ...addition.questionLinks], value =>
       JSON.stringify([value.evidenceId, value.question])),
-    rejectedDrafts: [...initial.rejectedDrafts, ...addition.rejectedDrafts], evidenceCard: { ...initial.evidenceCard,
+    rejectedDrafts: unique([...initial.rejectedDrafts, ...addition.rejectedDrafts],
+      item => JSON.stringify([item.segmentIndex, item.draftIndex, item.code, item.reason])), evidenceCard: { ...initial.evidenceCard,
+      ...initial.evidenceCard.reviewedParagraphs === undefined && addition.evidenceCard.reviewedParagraphs === undefined ? {} : {
+        reviewedParagraphs: unique([
+          ...(initial.evidenceCard.reviewedParagraphs ?? []), ...(addition.evidenceCard.reviewedParagraphs ?? []),
+        ], paragraph => JSON.stringify(paragraph.evidenceIds)) },
       researchQuestions: items(initial.evidenceCard.researchQuestions, addition.evidenceCard.researchQuestions),
       methods: items(initial.evidenceCard.methods, addition.evidenceCard.methods),
       datasets: items(initial.evidenceCard.datasets, addition.evidenceCard.datasets),

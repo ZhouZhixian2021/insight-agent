@@ -33,7 +33,7 @@ kind: "package-reference"
 
 要更换样稿，在产品预设的 `product-plan-validation` 工作流插件上设置 `writingReferenceFile`。可填绝对路径，或相对于包内 `references` 目录的文件名。UTF-8 HTML 保留原始标签和样式。PDF 按页保留可选文字、行位置及字号，Word（DOC、DOCX）通过宿主的 `office-to-pdf` 服务转换后按相同方式读取。纯扫描件需要先做 OCR。每次写作请求都会将完整样稿计入上下文预算。
 
-通过 `latestApprovedProductPlan()` 从持久化 Session 事件读取最新的原生或 PTC 明确批准结果，再用 `productPlanFromApproval()` 重建准确身份与获批计划；解析本身不授予执行权限。结构化区块接受版本 1（逐站发布方白名单，历史计划继续生效）和版本 2（`focus` 必填，记录用户从固定词表确认的关注方向与自定义补充，站点只能作为用户点名的 `additionalSites`；版本 2 拒绝 `sourcePublishers`）。新计划允许最多 30 个候选网页，不填写总耗时与规范正文字符上限。历史计划中明确批准的额度继续生效。
+通过 `latestApprovedProductPlan()` 从持久化 Session 事件读取最新的原生或 PTC 明确批准结果，再用 `productPlanFromApproval()` 重建准确身份与获批计划。解析本身不授予执行权限。结构化区块接受版本 1（历史计划使用逐站发布方白名单）和版本 2（必须记录用户确认的预设关注方向）。省略 `focus.custom` 或传入空列表都表示用户没有补充方向。用户明确补充的要求会纳入相应的研究问题及其搜索词。版本 2 拒绝 `sourcePublishers`，仅通过 `additionalSites` 接收用户点名的站点。新计划允许最多 30 个候选网页，不填写总耗时与规范正文字符上限。历史计划中明确批准的额度继续生效。
 
 -----
 

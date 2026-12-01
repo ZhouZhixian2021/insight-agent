@@ -458,6 +458,7 @@
     { "path": "./packages/shell/bash-sandbox" },
     { "path": "./packages/shell/tool-bash" },
     { "path": "./packages/deliverables/tool-present" },
+    { "path": "./packages/deliverables/authored-report" },
     { "path": "./packages/deliverables/workspace-changes" },
     { "path": "./packages/fs/fs" },
     { "path": "./packages/fs/fs-local" },

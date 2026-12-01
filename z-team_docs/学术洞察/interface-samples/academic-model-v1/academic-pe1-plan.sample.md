@@ -22,11 +22,11 @@
       "purpose": "发现幻觉与忠实性评测论文",
       "questions": ["现有论文如何衡量幻觉或回答忠实性？", "不同方法的结果有什么共同点和分歧？"],
       "retrieval": {
-        "channels": ["academic", "web_discovery"],
+        "channels": ["academic"],
         "academicProviders": ["openalex", "arxiv"],
-        "verificationProviders": ["openalex", "arxiv"],
-        "maximumWebDiscoveryResults": 5,
-        "maximumReferenceVerifications": 5
+        "verificationProviders": [],
+        "maximumWebDiscoveryResults": 0,
+        "maximumReferenceVerifications": 0
       }
     },
     {

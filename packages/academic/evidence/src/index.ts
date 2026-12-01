@@ -23,6 +23,7 @@ export type {
   EvidenceFragmentFailureCategory, EvidenceFragmentFailure, EvidenceFragmentOptions, EvidenceFragmentResult,
 } from './fragment-types.ts'
 export { prepareFetchedAcademicFullText } from './fetched-fulltext.ts'
+export { openPaperFigurePdf } from './paper-figure-pdf.ts'
 export { prepareFetchedAcademicPdf } from './fetched-pdf.ts'
 export { fetchAcademicFullText } from './fetch-fulltext.ts'
 export { EvidenceError } from './types.ts'
@@ -31,6 +32,7 @@ export type {
   EvidenceCardItemDraft,
   EvidenceContentLocatorInput,
   EvidenceContentSegment,
+  PaperFigure,
   EvidenceDraft,
   EvidenceDraftRejection,
   EvidenceQuestionLink,

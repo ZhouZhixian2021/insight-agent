@@ -4,8 +4,8 @@ import type { ZodType } from 'zod'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { SessionSeq } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
-import type { AcademicSearchPlanEvent } from '@deepseek-ai/dsh-academic-workflow'
-import type { AcademicBackgroundRunView, AcademicDomainSurveyView } from './types.ts'
+import type { AcademicResearchDraftResult, AcademicSearchPlanEvent } from '@deepseek-ai/dsh-academic-workflow'
+import type { AcademicBackgroundRunDisplay, AcademicBackgroundRunView, AcademicDomainSurveyView, AcademicPaperResultView } from './types.ts'
 import { applyBackgroundRunProgress, applyBackgroundRunQ6Update } from './background-run.ts'
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
@@ -44,7 +44,7 @@ export interface AcademicResearchProjectionState {
   readonly recoveryRuns: Readonly<Record<string, RecoveryRunProjection>>
   readonly enhancedRunIds: readonly string[]
   readonly backgroundRunOrder: readonly string[]
-  readonly backgroundRuns: Readonly<Record<string, AcademicBackgroundRunView>>
+  readonly backgroundRuns: Readonly<Record<string, AcademicBackgroundRunDisplay>>
   readonly domainSurveys: Readonly<Record<string, AcademicDomainSurveyView>>
 }
 
@@ -62,7 +62,7 @@ const stateSchema: ZodType<AcademicResearchProjectionState> = z.object({
   }).strict()),
   enhancedRunIds: z.array(z.string()),
   backgroundRunOrder: z.array(z.string()),
-  backgroundRuns: z.record(z.string(), opaqueJson<AcademicBackgroundRunView>()),
+  backgroundRuns: z.record(z.string(), opaqueJson<AcademicBackgroundRunDisplay>()),
   domainSurveys: z.record(z.string(), opaqueJson<AcademicDomainSurveyView>()),
 }).strict()
 
@@ -75,7 +75,7 @@ const EMPTY_STATE: AcademicResearchProjectionState = {
 /** The Academic Research host projection registered by its controller plugin. */
 export const academicResearchProjectionDefinition: ProjectionDefinition<'academicResearch'> = {
   key: 'academicResearch',
-  stateVersion: 4,
+  stateVersion: 5,
   stateSchema,
   init: header => ({ ...EMPTY_STATE, sessionId: String(header.id) }),
   apply: (state, event) => {
@@ -141,22 +141,70 @@ export const academicResearchProjectionDefinition: ProjectionDefinition<'academi
         const backgroundRunOrder = state.backgroundRuns[key] === undefined
           ? [...state.backgroundRunOrder, key] : state.backgroundRunOrder
         return { ...state, backgroundRunOrder,
-          backgroundRuns: { ...state.backgroundRuns, [key]: event.data } }
+          backgroundRuns: { ...state.backgroundRuns, [key]: observeAcquisitionEnd(state.backgroundRuns[key], event.data) } }
       }
       case 'academic/background-run-progress': {
         const key = event.data.backgroundRunId
         const view = applyBackgroundRunProgress(state.backgroundRuns[key], event.data)
-        return { ...state, backgroundRuns: { ...state.backgroundRuns, [key]: view } }
+        return { ...state, backgroundRuns: { ...state.backgroundRuns, [key]: observeAcquisitionEnd(state.backgroundRuns[key], view) } }
       }
       case 'academic/background-run-q6-update': {
         const key = event.data.backgroundRunId
         const view = applyBackgroundRunQ6Update(state.backgroundRuns[key], event.data)
-        return { ...state, backgroundRuns: { ...state.backgroundRuns, [key]: view } }
+        return { ...state, backgroundRuns: { ...state.backgroundRuns, [key]: observeAcquisitionEnd(state.backgroundRuns[key], view) } }
       }
       default:
         return state
     }
   },
+}
+
+/**
+ * Read the observed download finish and per-paper outcomes for a background task.
+ * @param view Current task snapshot.
+ * @param state Committed observations from its owning Session.
+ * @returns The task with compact, read-only display facts.
+ */
+export function displayBackgroundRun(view: AcademicBackgroundRunView,
+  state: AcademicResearchProjectionState): AcademicBackgroundRunDisplay {
+  if (!view.retrievalRunId || !view.q6?.fixedReadingList) return view
+  const saved = state.backgroundRuns[view.backgroundRunId]
+  const fulltextFinishedAt = saved?.retrievalRunId === view.retrievalRunId ? saved.fulltextFinishedAt : undefined
+  const display = fulltextFinishedAt ? { ...view, fulltextFinishedAt } : view
+  if (view.result) return display
+  const checkpoint = state.recoveryRuns[view.retrievalRunId]?.events.findLast(e => e.type === 'academic/recovery-checkpoint')?.data
+  if (!checkpoint || checkpoint.plan.researchBriefId !== view.researchBriefId
+    || checkpoint.plan.researchBriefVersion !== view.q6.researchBriefVersion) return display
+  return { ...display, reading: { papers: checkpoint.papers.map(paperResultView), failures: checkpoint.paperFailures.map((failure) => {
+    const message = checkpoint.providerFailures.find(f => f.affectedWorkVersionId === failure.workVersionId)?.message
+    return message ? { ...failure, message } : failure
+  }) } }
+}
+
+/**
+ * Project a settled paper for both live checkpoints and final results.
+ * @param paper The workflow's paper outcome.
+ * @returns Its status, failure reason or quantities ready for display.
+ */
+export function paperResultView(paper: AcademicResearchDraftResult['papers'][number]): AcademicPaperResultView {
+  switch (paper.status) {
+    case 'excluded': return { status: paper.status, workVersionId: paper.exclusion.workVersionId, reason: paper.exclusion.reason }
+    case 'paused': return { status: paper.status, workVersionId: paper.pause.workVersionId, reason: paper.pause.reason }
+    default: return { status: paper.status, workVersionId: paper.version.workVersionId,
+      evidenceCount: paper.evidence.evidenceRecords.length,
+      ...paper.evidence.evidenceCard.reviewedParagraphs === undefined ? {} : {
+        reviewedParagraphCount: paper.evidence.evidenceCard.reviewedParagraphs.length },
+      rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
+  }
+}
+
+// The workflow settles acquisition and reading together. Keep the observed end of acquisition for the card clock.
+function observeAcquisitionEnd(previous: AcademicBackgroundRunDisplay | undefined,
+  view: AcademicBackgroundRunView): AcademicBackgroundRunDisplay {
+  const progress = view.progress, stage = progress?.stages.fulltext
+  if (!view.q6?.fixedReadingList || !progress || !stage?.totalItems || stage.completedItems < stage.totalItems) return view
+  const prior = previous?.retrievalRunId === view.retrievalRunId ? previous?.fulltextFinishedAt : undefined
+  return { ...view, fulltextFinishedAt: prior ?? stage.completedAt ?? progress.updatedAt }
 }
 
 /**

@@ -55,9 +55,9 @@ export function draftFixture(count = 2) {
     } }),
     fetcher: vi.fn<DraftPipelineAdapters['fetcher']>(async (url) => { events.push(`fetch:${url.at(-1)}`); return { url, statusCode: 200, truncated: false,
       body: { kind: 'html', content: '<article><h2>Methods</h2><p>Uses reranking.</p></article>' } } }),
-    generator: vi.fn<DraftPipelineAdapters['generator']>(async () => { events.push('extract'); return {
+    generator: vi.fn<DraftPipelineAdapters['generator']>(async (request) => { events.push('extract'); return {
       scope: { status: 'included', reason: 'The paper addresses the approved comparison.' },
-      evidence: [{ segmentIndex: 0, questionIndexes: [0], sourcedStatement: 'Uses reranking.', verbatimExcerpt: 'Uses reranking.',
+      evidence: [{ segmentIndex: 0, questionIndexes: request.focusQuestions.length ? [0] : [], sourcedStatement: 'Uses reranking.', verbatimExcerpt: 'Uses reranking.',
         cardItems: [{ section: 'methods', statement: 'Uses reranking.', methodName: { status: 'available', value: 'reranking' },
           methodRole: { status: 'available', value: 'proposed' } }] }],
     } }),

@@ -10,9 +10,15 @@ import type { WorkVersion } from '@deepseek-ai/dsh-academic-model'
 
 const parsedSchema = z.object({
   parser: z.string(), contentHash: z.string().min(1),
+  figures: z.array(z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('html'), url: z.url(), caption: z.string(), number: z.string() }),
+    z.object({ kind: z.literal('pdf'), page: z.number().int().positive(), caption: z.string(), number: z.string() }),
+  ])).optional(),
+  pagesWithoutText: z.array(z.number().int().positive()).optional(),
   segments: z.array(z.object({ text: z.string().min(1), locator: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('paragraph'), paragraphNumber: z.number().int().positive(), sectionTitle: z.string().nullable().default(null) }),
     z.object({ kind: z.literal('page_section'), pdfPage: z.number().int().positive(), sectionTitle: z.string() }),
+    z.object({ kind: z.literal('table'), tableNumber: z.string(), title: z.string().nullable() }),
   ]) })).min(1),
 })
 const entrySchema = z.object({ schemaVersion: z.literal(1), key: z.string(), fetchedAt: z.iso.datetime(),
@@ -42,7 +48,7 @@ export class AcademicFulltextCache {
    * @param warn Visible cache failure report; acquisition can safely continue without a disposable cache.
    * @param parser Parser generation; change it when HTML/PDF parsing or locator semantics change.
    */
-  constructor(policy: FulltextCachePolicy, warn: (message: string) => void, parser = 'academic-html-pdf-v1') {
+  constructor(policy: FulltextCachePolicy, warn: (message: string) => void, parser = 'academic-html-pdf-v4') {
     this.policy = policy
     this.warn = warn
     this.parser = parser
@@ -85,14 +91,19 @@ export class AcademicFulltextCache {
       if (cached?.parsed?.parser === this.parser) {
         const { fetched: _, ...metadata } = prepared
         return { ...metadata, sourceUrl: cached.url, retrievedAt: cached.fetchedAt,
-          contentHash: cached.parsed.contentHash, segments: cached.parsed.segments }
+          contentHash: cached.parsed.contentHash, segments: cached.parsed.segments,
+          ...cached.parsed.figures?.length ? { figures: cached.parsed.figures,
+            ...prepared.fetched.body.kind === 'pdf' ? { figurePdfBytes: prepared.fetched.body.content } : {} } : {},
+          ...cached.parsed.pagesWithoutText ? { pagesWithoutText: cached.parsed.pagesWithoutText } : {} }
       }
       const parsed = prepared.fetched.body.kind === 'pdf'
         ? await prepareFetchedAcademicPdf(prepared, parseSignal) : prepareFetchedAcademicFullText(prepared)
       parseSignal?.throwIfAborted()
       if (active !== undefined && prepared.fetched.body.kind !== 'text') {
         const raw = encode(prepared.fetched.body)
-        const preparedCache = parsedSchema.parse({ parser: this.parser, contentHash: parsed.contentHash, segments: parsed.segments })
+        const preparedCache = parsedSchema.parse({ parser: this.parser, contentHash: parsed.contentHash, segments: parsed.segments,
+          ...parsed.figures?.length ? { figures: parsed.figures } : {},
+          ...parsed.pagesWithoutText ? { pagesWithoutText: parsed.pagesWithoutText } : {} })
         await this.store({ schemaVersion: 1, key: active.key, fetchedAt: cached?.fetchedAt ?? input.retrievedAt,
           rawHash: hash(raw.body), url: prepared.fetched.url, ...raw,
           parsed: preparedCache, parsedHash: hash(JSON.stringify(preparedCache)) })

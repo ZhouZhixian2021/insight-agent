@@ -10,6 +10,10 @@ const t: RunPanelProps['t'] = key => zh[key as RunKey]
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 describe('standalone report delivery', () => {
+  it('downloads the saved authored document without adding viewer diagnostics or reflowing its tables', () => {
+    const html = '<!doctype html><html><head><title>方法与取舍</title></head><body><h1>方法与取舍</h1><table><tr><td>p99</td></tr></table></body></html>'
+    expect(exportAcademicHtml({ ...sampleRun().report, html }, t)).toBe(html)
+  })
   it('puts the argument before supplementary checks and keeps evidence, warnings and navigation reachable', () => {
     const report = sampleRun().report
     const id = report.evidence[0]!.evidenceId

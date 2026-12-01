@@ -221,6 +221,15 @@ async search(request: WebSearchRequest, signal?: AbortSignal, options: WebSearch
  * @returns the retrieval outcome; non-2xx responses resolve descriptively.
  */
 async fetch( request: WebFetchRequest, signal?: AbortSignal, options: WebFetchExecutionOptions = {}, ): Promise<WebFetchResult>
+
+/**
+ * Retrieve a linked raster through the provider selected for its containing document.
+ * @param url Absolute URL of the figure.
+ * @param signal Optional cancellation of the request and body read.
+ * @param options Optional call-scoped provider selection.
+ * @returns The complete image bytes and supported raster media type.
+ */
+async fetchImage(url: string, signal?: AbortSignal, options: WebFetchExecutionOptions = {}): Promise<WebRasterImage>
 ```
 
 Source: [`packages/web/web/src/index.ts`](../../packages/web/web/src/index.ts)

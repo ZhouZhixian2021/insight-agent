@@ -108,6 +108,12 @@ export interface WebSearchProvider {
   search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
 }
 
+/** A complete raster retrieved by a provider that supports reading linked figures. */
+export interface WebRasterImage {
+  readonly data: Uint8Array
+  readonly mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif'
+}
+
 /**
  * A fetch-capable backend. Registered with `ctx.web.registerFetchProvider`.
  * `id` is a stable string, unique within the fetch capability kind.
@@ -118,6 +124,8 @@ export interface WebFetchProvider {
   available(): boolean
   /** Retrieve one URL; honor `signal` for cancellation. */
   fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>
+  /** Read a linked raster through the same public-address, redirect and size controls. */
+  fetchImage?(url: string, signal?: AbortSignal): Promise<WebRasterImage>
 }
 
 /**

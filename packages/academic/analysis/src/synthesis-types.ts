@@ -81,6 +81,8 @@ export interface SynthesisDirection {
 
 /** Validated paragraphs with remapped references and host-owned rejection diagnostics. */
 export interface AcademicSynthesisDraft {
+  /** Present for static documents composed directly from the current paper materials. */
+  readonly authored?: { readonly title: string; readonly html: string; readonly markdown: string }
   /** New narrative outputs use evidence-backed explanatory prose; omission retains historical layouts. */
   readonly writingStyle?: 'evidence_narrative'
   readonly schemaVersion: 1
@@ -103,5 +105,8 @@ export interface AcademicSynthesisDraft {
 
 /** Expected synthesis failure with a stable, source-text-free reason code. */
 export class SynthesisError extends Error {
-  constructor(message: string, readonly code: string) { super(message); this.name = 'SynthesisError' }
+  constructor(message: string, readonly code: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'SynthesisError'
+  }
 }

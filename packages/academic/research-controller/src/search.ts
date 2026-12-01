@@ -14,7 +14,7 @@ import { identifyAcademicReferences, type AcademicSourceFullText, type AcademicS
 import { executeHybridSearch, type CandidateBatchPolicy, type CandidateScheduling, type DraftPipelineAdapters,
   type DraftSearchResult, type HybridDirectSearchProvider,
   type HybridSearchAdapters, type HybridSearchObservation, type HybridSearchStageStatus,
-  type CandidateReviewProgressObservation, type ReplenishedCandidates, selectResearchPapers,
+  type CandidateReviewProgressObservation, type ReplenishedCandidates, MAX_READING_LIST_PAPERS, selectReadingList, selectResearchPapers,
   type SelectedPaper } from '@deepseek-ai/dsh-academic-workflow'
 import type { WebRuntime } from '@deepseek-ai/dsh-web'
 import type { SessionSeq } from '@deepseek-ai/dsh-session'
@@ -90,7 +90,7 @@ export function approvedPaperAdapters(
   reviewCandidate?: CandidateReviewer,
   initialAcademicResultsPerQuery?: number,
   maximumModelReviews = 24,
-  reviewExecution: CandidateReviewExecution = { concurrency: 1 },
+  reviewExecution: CandidateReviewExecution = { concurrency: MAX_READING_LIST_PAPERS },
   webDiscoverySearchProvider?: string,
 ): Pick<DraftPipelineAdapters, 'search' | 'selectPapers' | 'reviewCandidates' | 'replenishCandidates' | 'resolveCoverageCandidate'> {
   if (searches.some(search => search.retrieval === undefined)) {
@@ -105,24 +105,27 @@ export function approvedPaperAdapters(
   const attemptedReviews = new Set<AcademicWorkId>()
   let initialReviewComplete = false
   const reviewStates = new Map<AcademicWorkId, CandidateSemanticReviewStateV1>()
-  if (!Number.isSafeInteger(reviewExecution.concurrency) || reviewExecution.concurrency < 1 || reviewExecution.concurrency > 2) {
-    throw new RangeError('Candidate review concurrency must be 1 or 2.')
+  if (!Number.isSafeInteger(reviewExecution.concurrency) || reviewExecution.concurrency < 1
+    || reviewExecution.concurrency > MAX_READING_LIST_PAPERS) {
+    throw new RangeError(`Candidate review concurrency must be between 1 and ${MAX_READING_LIST_PAPERS}.`)
   }
   const key = (provider: string, recordId: string) => JSON.stringify([provider, recordId])
   const reviewIngested = async (plan: HybridSearchPlan, ingested: IngestOutcome, signal?: AbortSignal,
     onCandidateReview?: (observation: CandidateReviewProgressObservation) => void, roundIndex = 0,
     questions?: readonly string[], scheduled: readonly WorkVersionId[] = [],
-    maximumReviews = candidateBatchPolicy.initialBatchSize) => {
-    if (reviewCandidate === undefined) return
+    maximumReviews = candidateBatchPolicy.initialBatchSize,
+    shortlist?: { readonly versionIds: ReadonlySet<WorkVersionId>; readonly scheduling: CandidateScheduling }) => {
+    if (reviewCandidate === undefined) return 0
     // Rank the full pool with the existing lexical assessment first. The final ranking is
     // rebuilt after the bounded model review, so review evidence can still change priorities.
-    const lexical = buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
+    const lexical = shortlist?.scheduling ?? buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
       candidateScreening, reviewedScreenings, reviewStates)
     const worksByVersion = new Map(ingested.works.map(work => [work.canonicalVersionId, work]))
     const versions = new Map(ingested.versions.map(version => [version.workVersionId, version]))
     const skippedVersions = new Set(scheduled)
     const eligibleRanking = { ...lexical.ranking,
-      evaluations: lexical.ranking.evaluations.filter(item => !skippedVersions.has(item.workVersionId)),
+      evaluations: lexical.ranking.evaluations.filter(item => !skippedVersions.has(item.workVersionId)
+        && (!shortlist || shortlist.versionIds.has(item.workVersionId))),
     }
     const reserve = roundIndex < 2 && plan.maximumSearchRounds > 1 ? reviewExecution.gapReserve ?? 0 : 0
     const selection = selectCandidateReviews(approvedBrief, plan, eligibleRanking, lexical.assessments,
@@ -141,11 +144,16 @@ export function approvedPaperAdapters(
     // B guarantees a numeric order for every selected decision.
     const selected = selection.decisions.filter(item => item.status === 'selected')
       .sort((a, b) => (a.selectionOrder as number) - (b.selectionOrder as number))
-    const skipped = selection.decisions.filter(item => item.status === 'not_selected_budget').length
-    let completed = 0, succeeded = 0, failed = 0
+    const skipped = shortlist
+      ? [...reviewStates.values()].filter(item => item.status === 'not_selected' && item.reason === 'not_selected_budget').length
+      : selection.decisions.filter(item => item.status === 'not_selected_budget').length
+    const previous = shortlist ? [...reviewStates.values()].filter(item => item.status !== 'not_selected') : []
+    let completed = previous.length, failed = previous.filter(item => item.status === 'failed').length
+    let succeeded = completed - failed
+    const total = completed + selected.length
     const report = (phase: CandidateReviewProgressObservation['phase'], title: string | null) => {
       try {
-        onCandidateReview?.({ phase, completed, total: selected.length, succeeded, failed, skipped, title })
+        onCandidateReview?.({ phase, completed, total, succeeded, failed, skipped, title })
       } catch {
         // Progress callbacks are observational; they cannot interrupt review settlement.
       }
@@ -203,6 +211,7 @@ export function approvedPaperAdapters(
     }
     const rejected = workers.find(worker => worker.status === 'rejected')
     if (rejected?.status === 'rejected') throw rejected.reason
+    return outcomes.size
   }
   return {
     resolveCoverageCandidate: (version) => {
@@ -240,14 +249,32 @@ export function approvedPaperAdapters(
       }
       return projected
     },
-    selectPapers: async (ingested, effectiveBrief, signal, onCandidateReview) => {
+    selectPapers: async (ingested, effectiveBrief, signal, onCandidateReview, fixedReadingList) => {
+      const limits = effectiveBrief.stopConditions
+      const readingLimit = fixedReadingList && reviewCandidate
+        ? Math.min(limits.maximumCandidateWorks, limits.maximumIncludedWorks, MAX_READING_LIST_PAPERS,
+          candidateBatchPolicy.fulltext?.maximumWorks ?? limits.maximumIncludedWorks) : undefined
+      const reviewBudget = Math.min(maximumModelReviews, limits.maximumCandidateWorks)
       if (!initialReviewComplete) {
-        await reviewIngested(handoff.plan, ingested, signal, onCandidateReview)
+        await reviewIngested(handoff.plan, ingested, signal, onCandidateReview, 0, undefined, [],
+          readingLimit ?? candidateBatchPolicy.initialBatchSize)
         initialReviewComplete = true
       }
-      return rankedPaperSelection(approvedBrief, effectiveBrief, handoff.plan,
+      const rank = () => rankedPaperSelection(approvedBrief, effectiveBrief, handoff.plan,
         ingested, resolutions, academicSource, key, candidateBatchPolicy, candidateScreening, reviewedScreenings,
-        reviewStates)
+        reviewStates, readingLimit)
+      let result = rank()
+      while (result.pendingReviewIds.length) {
+        const reviewedCount = [...reviewStates.values()].filter(state => state.status !== 'not_selected').length
+        const remaining = Math.max(0, reviewBudget - reviewedCount)
+        const next = result.pendingReviewIds.slice(0, remaining)
+        if (!next.length) break
+        const completed = await reviewIngested(handoff.plan, ingested, signal, onCandidateReview, 0, undefined, [], next.length,
+          { versionIds: new Set(next), scheduling: result.candidateScheduling })
+        if (!completed) break
+        result = rank()
+      }
+      return { papers: result.papers, truncated: result.truncated, candidateScheduling: result.candidateScheduling }
     },
     replenishCandidates: (scheduling, ingested, coverage, nextRoundIndex, signal) =>
       replenishRankedCandidates(approvedBrief, candidateBatchPolicy, gapRoundPolicy, academicSource, web,
@@ -284,22 +311,38 @@ function rankedPaperSelection(
   candidateScreening?: AcademicCandidateScreening,
   reviewedScreenings?: ReadonlyMap<AcademicWorkId, CandidateScreeningDetails>,
   reviewStates?: ReadonlyMap<AcademicWorkId, CandidateSemanticReviewStateV1>,
-): ReturnType<DraftPipelineAdapters['selectPapers']> {
+  readingLimit?: number,
+) {
   const built = buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
     candidateScreening, reviewedScreenings, reviewStates)
   const evaluations = new Map(built.ranking.evaluations.map(evaluation => [evaluation.workVersionId, evaluation]))
   const resolvable = [...built.ranking.queues.p0, ...built.ranking.queues.p1, ...built.ranking.queues.p2]
     .filter(workVersionId => evaluations.get(workVersionId)?.fulltextAvailability.status === 'resolvable')
+  const scheduling = { plan, assessments: built.assessments, ranking: built.ranking, policy }
+  const paperFor = (id: WorkVersionId) => {
+    const paper = built.papers.get(id)
+    if (!paper) throw new Error('Ranked candidate has no full-text handoff.')
+    return paper
+  }
+  if (readingLimit !== undefined) {
+    const checked: SelectedPaper[] = [], unchecked: WorkVersionId[] = []
+    for (const id of resolvable) {
+      const evaluation = evaluations.get(id)
+      if (!evaluation) continue
+      const state = reviewStates?.get(evaluation.academicWorkId)
+      if (state?.status === 'unknown' || state?.status === 'validated' && state.scope === 'potentially_relevant') {
+        checked.push(paperFor(id))
+      } else if (!state || state.status === 'not_selected') unchecked.push(id)
+    }
+    const papers = selectReadingList(checked, scheduling, readingLimit)
+    return { papers, truncated: resolvable.length > papers.length, candidateScheduling: scheduling,
+      pendingReviewIds: unchecked.slice(0, readingLimit - papers.length) }
+  }
   const bounded = resolvable.slice(0, effectiveBrief.stopConditions.maximumCandidateWorks)
   return {
-    papers: bounded.map((workVersionId) => {
-      const paper = built.papers.get(workVersionId)
-      /* v8 ignore next -- buildRanking inserts one paper handoff for every evaluation before ranking queues are created. */
-      if (paper === undefined) throw new Error('Ranked candidate has no full-text handoff.')
-      return paper
-    }),
+    papers: bounded.map(paperFor),
     truncated: resolvable.length > bounded.length,
-    candidateScheduling: { plan, assessments: built.assessments, ranking: built.ranking, policy },
+    candidateScheduling: scheduling, pendingReviewIds: [],
   }
 }
 
@@ -383,7 +426,7 @@ async function replenishRankedCandidates(
   candidateScreening?: AcademicCandidateScreening,
   reviewIngested?: (plan: HybridSearchPlan, ingested: IngestOutcome, signal?: AbortSignal,
     onCandidateReview?: (observation: CandidateReviewProgressObservation) => void, roundIndex?: number,
-    questions?: readonly string[], scheduled?: readonly WorkVersionId[]) => Promise<void>,
+    questions?: readonly string[], scheduled?: readonly WorkVersionId[]) => Promise<number>,
   reviewedScreenings?: ReadonlyMap<AcademicWorkId, CandidateScreeningDetails>,
   reviewStates?: ReadonlyMap<AcademicWorkId, CandidateSemanticReviewStateV1>,
   signal?: AbortSignal,

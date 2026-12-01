@@ -14,7 +14,7 @@ export const inject = ['llm', 'sessions', 'sessionPersistence', 'tokenMeter']
 
 class CoverageAdapter extends LlmAdapter {
   reviews = 0
-  evidenceCalls = 0
+  paperReads = 0
   override resolveModel(provider: string, model: string) {
     return Promise.resolve({ provider, id: model, name: model, context: { contextWindow: 32768 } })
   }
@@ -28,8 +28,8 @@ class CoverageAdapter extends LlmAdapter {
         previouslyReviewed?: object
         repairSources?: { workVersionId: string }[]
         evidence: { evidenceId: string; statement: string }[] }
-      const method = payload.evidence.find(item => item.statement === 'Uses reranking.')
-      const result = payload.evidence.find(item => item.statement === 'Accuracy improves by 3 points.')
+      const method = payload.evidence.find(item => item.statement === '该研究使用重排序。')
+      const result = payload.evidence.find(item => item.statement === '准确率提高了三个百分点。')
       assert.ok(method)
       response = { aspects: [...payload.previouslyReviewed === undefined
         ? [{ aspectId: 'q1.method', status: 'covered', evidenceIds: [method.evidenceId], reason: 'Direct method.' }] : [],
@@ -38,19 +38,20 @@ class CoverageAdapter extends LlmAdapter {
       ...payload.previouslyReviewed === undefined ? { preferredRepairs: [{ question: 'What method and observed result are reported?',
         workVersionId: payload.repairSources![0]!.workVersionId, windowIndexes: [0] }] } : { invalidatedAspectIds: [] } }
     } else if (part.text.startsWith('Decide whether')) response = { status: 'included', reason: 'Studies the approved method.' }
-    else {
-      this.evidenceCalls++
-      const result = this.evidenceCalls > 1
+    else if (part.text.startsWith('逐篇提要')) {
+      this.paperReads++
+      response = { paragraphs: [this.paperReads === 1 ? '该研究使用重排序。' : '准确率提高了三个百分点。'] }
+    } else {
+      assert.ok(part.text.startsWith('提要原文审核'))
       const payload = JSON.parse(part.text.slice(part.text.lastIndexOf('\n') + 1)) as {
-        targetAspects?: { aspectId: string }[] }
-      if (payload.targetAspects !== undefined) {
-        assert.ok(!part.text.includes('Return at most 6'))
-        assert.deepEqual(payload.targetAspects.map(a => a.aspectId), ['q1.result'])
+        passages: { id: number; text: string }[]
+        readingScope: string
       }
-      response = { evidence: [{ segmentIndex: 0, ...payload.targetAspects === undefined ? { questionIndexes: [0] }
-        : { aspectIds: payload.targetAspects.map(a => a.aspectId) },
-      sourcedStatement: result ? 'Accuracy improves by 3 points.' : 'Uses reranking.',
-      verbatimExcerpt: result ? 'Accuracy improves by 3 points.' : 'Uses reranking.', section: result ? 'findings' : 'methods' }] }
+      const quote = this.paperReads === 1 ? 'Uses reranking.' : 'Accuracy improves by 3 points.'
+      const passage = payload.passages.find(p => p.text.includes(quote))
+      assert.ok(passage)
+      if (this.paperReads > 1) assert.equal(payload.readingScope, 'supplied portion of paper')
+      response = { paragraphs: [{ id: 1, decision: 'keep', questionIndexes: [0], anchors: [{ passage: passage.id, quote }] }] }
     }
     yield { type: 'text-delta', index: 0, text: JSON.stringify(response) }
     yield { type: 'finish', reason: { kind: 'stop' } }
@@ -71,7 +72,7 @@ export function apply(ctx: Context): void {
       contentHash: { status: 'not_extracted' as const } } }
     const result = await runModelResearchDraft(ctx, agent.session,
       { provider: 'academic-coverage-fixture', model: 'fixture', maxTokens: 1000 },
-      { evidence: { maxAttempts: 1, depth: 'minimal' }, synthesis: { maxAttempts: 1 }, coverage: { maxAttempts: 1, maxTokens: 1000 } },
+      { evidence: { maxAttempts: 1, reviewedSummary: true }, synthesis: { maxAttempts: 1 }, coverage: { maxAttempts: 1, maxTokens: 1000 } },
       { retrievalRunId: 'coverage-fixture-run' as RetrievalRunId, synthetic: true,
         searches: [{ query: 'method and result', channels: ['academic'] }],
         coverageRepairPolicy: { minimumSupportingWorks: 1, maximumReviews: 2, maximumRepairRounds: 1,
@@ -98,17 +99,21 @@ export function apply(ctx: Context): void {
           body: { kind: 'html', content: '<article><h2>Results</h2><p>Uses reranking. Accuracy improves by 3 points.</p></article>' } }),
         now: () => '2026-10-30T01:00:00Z',
       })
-    assert.equal(adapter.reviews, 2, JSON.stringify({ papers: result.papers, failures: result.failures,
-      synthesis: result.synthesis, coverage: result.retrievalRun.coverageSummary }))
+    assert.equal(adapter.reviews, 2, JSON.stringify({ reads: adapter.paperReads, failure: result.coverageRepair?.failure,
+      review: result.coverageRepair?.review?.aspects, exhausted: result.coverageRepair?.targeting?.exhausted,
+      events: agent.session.snapshotEvents().filter(e => e.type === 'academic/evidence-result' || e.type === 'academic/coverage-review-result-v1')
+        .map(e => [e.type, e.data.status, e.data.errorCode, e.data.failurePhase]) }))
     assert.equal(result.coverageRepair?.repairRounds, 1)
     assert.equal(result.coverageRepair?.reviewCalls, 2)
     assert.equal(result.coverageRepair?.schemaVersion, 2)
-    assert.equal(result.coverageRepair?.targeting?.dispatches.length, 3)
+    assert.equal(result.coverageRepair?.targeting?.dispatches.length, 4)
     assert.ok(result.coverageRepair.targeting.characters > 0)
     assert.equal(result.coverageRepair?.coverage?.allQuestionsCovered, true)
     assert.equal(result.coverageRepair?.coverage?.evidenceRequirementsMet, false)
     assert.equal(result.synthesis.status, 'blocked')
     assert.equal(result.papers[0]?.status === 'extracted' ? result.papers[0].evidence.evidenceRecords.length : 0, 2)
+    assert.deepEqual(result.papers[0]?.status === 'extracted' && result.papers[0].evidence.evidenceCard.reviewedParagraphs?.map(p => p.text),
+      ['该研究使用重排序。', '准确率提高了三个百分点。'])
     const events = agent.session.snapshotEvents()
     const reservation = events.find(event => event.type === 'academic/coverage-repair-state-v1')
     const review = events.find(event => event.type === 'academic/coverage-review-request-v1')

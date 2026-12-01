@@ -24,6 +24,7 @@ deliverables 系列把一轮交给用户的内容记录为只有客户端读取�
 
 | 包 | 角色 | ctx key |
 |---|---|---|
+| [`authored-report`](authored-report/README.zh.md) | 为研究报告校验并绑定引用和原图 | 库 |
 | [`tool-present`](tool-present/README.zh.md) | 通过 `present` 工具把已有文件声明为最终交付物 | 注册到 `ctx.tools` |
 | [`workspace-changes`](workspace-changes/README.zh.md) | 用 git 工作树快照和整文件捕获汇总每个顶层轮次改动的文件，并提供其对比 | 提供 `ctx.workspaceChanges`；监听 `session/event`，追加 `workspace/changes` |
 

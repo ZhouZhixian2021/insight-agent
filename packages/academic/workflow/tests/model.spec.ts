@@ -1,6 +1,8 @@
+import { academicWritingMaterials, capturedPaperImages } from '../src/authored-material.ts'
 import { createLoggedModelRunner } from '../src/model-call.ts'
+import { generateReviewedPaper } from '../src/paper-summary-model.ts'
 import type { AcademicTraceSpan } from '@deepseek-ai/dsh-academic-model'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { MaterialWorkQueue, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,9 +13,9 @@ import SessionStore, { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import * as JsonlPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import { createAcademicWorkId, createWorkVersionId, type WorkVersion } from '@deepseek-ai/dsh-academic-model'
+import { createAcademicWorkId, createBatchResult, createFailureId, createWorkVersionId, type WorkVersion } from '@deepseek-ai/dsh-academic-model'
 import type { EvidenceExtractionInput, EvidenceGenerationRequest } from '@deepseek-ai/dsh-academic-evidence'
-import { createModelEvidenceGenerator, extractPaperEvidence, runAcademicResearchDraft, runModelResearchDraft,
+import { createModelEvidenceGenerator, createModelSynthesisGenerator, extractPaperEvidence, runAcademicResearchDraft, runModelResearchDraft,
   parsePaperModelResponse, WorkflowLogError,
   type PaperEvidenceGenerator, type PaperEvidenceProgressObservation } from '../src/index.ts'
 import type { AcademicSynthesisInput, AcademicSynthesisDraft } from '@deepseek-ai/dsh-academic-analysis'
@@ -48,8 +50,10 @@ class Adapter extends LlmAdapter {
   waitForAbort = false
   ignoreAbort = false
   supportsReasoning = true
+  acceptsImages = false
   override resolveModel(provider: string, model: string) {
     return Promise.resolve({ provider, id: model, name: model,
+      ...this.acceptsImages ? { inputModalities: ['text', 'image'] as const } : {},
       ...this.supportsReasoning ? { reasoning: { efforts: [
         { id: ReasoningEffortId('low'), name: 'Low' }, { id: ReasoningEffortId('high'), name: 'High' },
       ] } } : {},
@@ -144,6 +148,269 @@ async function fixture(writer = true) {
 }
 
 describe('durable academic model extraction', () => {
+  it.each([false, true])('writes a cited report directly from independently reviewed paper summaries (figures: %s)', async (withFigures) => {
+    const f = await fixture(), draft = draftFixture(2)
+    const searchBatch = createBatchResult(draft.records, [{ schemaVersion: 1, failureId: createFailureId(),
+      provider: 'test-unavailable-database', operation: 'search', category: 'network_error', message: 'database timed out',
+      retryable: true, retryAfter: null }])
+    vi.mocked(draft.adapters.search).mockResolvedValue({ works: draft.records, batch: searchBatch, providers: ['fixture'],
+      discoveredRecords: 2, truncated: false, limitations: [] })
+    f.adapter.contextWindow = 100000
+    f.adapter.acceptsImages = withFigures
+    if (withFigures) {
+      const pixels = new Map<string, Uint8Array>()
+      f.ctx.provide('attachments', {
+        async readImage(ref: { attachmentId: string }) { return { data: pixels.get(ref.attachmentId) } },
+        async saveImage({ data }: { data: Uint8Array }) {
+          const attachmentId = 'sha256:' + String(data[0]).repeat(64)
+          pixels.set(attachmentId, data)
+          return { attachmentId, mediaType: 'image/png', bytes: data.length, width: 1, height: 1 }
+        },
+      } as never)
+      vi.mocked(draft.adapters.fetcher).mockImplementation(async url => ({ url, statusCode: 200, truncated: false, body: { kind: 'html', content:
+        '<article><h2>Methods</h2><p>Uses reranking.</p><figure><img src="setup.png"><figcaption>Figure 3: Setup</figcaption></figure><figure><img src="plot.png"><figcaption>Figure 4: Curves</figcaption></figure></article>' } }))
+      draft.adapters.fetchFigure = async url => ({ data: new Uint8Array(6).fill(url.endsWith('plot.png') ? 2 : 1), mediaType: 'image/png' })
+    }
+    const text = '这篇论文采用重排序。'
+    const finding = '两篇论文均使用重排序。'
+    const seen: string[] = []
+    f.adapter.scriptForCall = (options) => {
+      const block = options.messages[0]!.content[0]!
+      if (block.type !== 'text') throw new Error('Expected a text model call')
+      expect(block.text).not.toContain('Compare methods')
+      let value: unknown
+      if (block.text.startsWith('逐篇提要')) {
+        seen.push('read')
+        expect(block.text).toContain('Uses reranking.')
+        expect(options.messages[0]!.content.filter(b => b.type === 'image')).toHaveLength(withFigures ? 2 : 0)
+        value = { paragraphs: withFigures
+          ? [{ text: '采用重排序，一定提高准确率。', figureIds: [2] }, { text: '没有给出原文支持的结论。', figureIds: [] }]
+          : ['采用重排序，一定提高准确率。', '没有给出原文支持的结论。'] }
+      } else if (block.text.startsWith('提要原文审核')) {
+        seen.push('review')
+        expect(options.messages[0]!.content.filter(b => b.type === 'image')).toHaveLength(withFigures ? 1 : 0)
+        if (withFigures) {
+          const label = options.messages[0]!.content[1]
+          expect(label?.type === 'text' && JSON.parse(label.text).paperFigures.map((f: { number: string }) => f.number)).toEqual(['4'])
+        }
+        value = { paragraphs: [{ id: 1, decision: 'revise', replacement: text, reason: '原文仅说明方法。',
+          figureIds: withFigures ? [2] : [], anchors: [{ passage: 1, quote: 'Uses reranking.' }] }, { id: 2, decision: 'omit', reason: '无原文支持。' }] }
+      } else if (block.text.startsWith('只修订 repair')) {
+        seen.push('repair')
+        const patch = JSON.parse(block.text.slice(block.text.indexOf('\n') + 1))
+        expect(patch.repair).toHaveLength(1)
+        expect(patch.repair[0].original).toContain('E99999')
+        expect(patch.repair[0].original).not.toContain(finding)
+        value = [{ id: patch.repair[0].id, html: '<p>缺少可比的准确率数据。</p>' }]
+      } else {
+        seen.push('write')
+        const packet = JSON.parse(block.text) as {
+          styleOnlyReference: { content: string }
+          papers: {
+            title: string
+            paragraphs: { text: string; anchors: { id: string }[] }[]
+            figures: { observation: string; id: string; at: string; original: string | null }[]
+          }[]
+        }
+        expect(packet.styleOnlyReference.content).toContain('</html>')
+        expect(packet).not.toHaveProperty('study.goals')
+        expect(packet).not.toHaveProperty('study.incompleteProviders')
+        expect(packet).toHaveProperty('study.coverage', { includedWorks: 2, fulltext: 2 })
+        expect(block.text).not.toContain('test-unavailable-database')
+        expect(block.text).not.toContain('"requiredSections"')
+        expect(packet.papers.map(p => p.title)).toEqual(['Synthetic a', 'Synthetic b'])
+        expect(packet.papers.map(p => p.paragraphs.map(s => s.text))).toEqual([[text], [text]])
+        expect(block.text).not.toContain('一定提高准确率')
+        if (withFigures) expect(packet.papers.every(p => p.figures[0]?.at === 'Fig. 4' && p.figures[0].original)).toBe(true)
+        const ids = packet.papers.map(p => p.paragraphs[0]!.anchors[0]!.id)
+        const figure = withFigures ? '<figure><img data-image="' + packet.papers[0]!.figures[0]!.id + '" alt="图 9"><figcaption>错误图号 9</figcaption></figure>' : ''
+        return [{ type: 'text-delta', index: 0, text: '<!doctype html><html lang="zh"><head><title>重排序研究</title></head><body>' +
+          '<h1>重排序研究</h1><section><p data-finding="comparison">' + finding +
+          '[[cite:' + ids.join(',') + ']]</p>' + figure + (withFigures ? '<p>这一句需要修订[[cite:E99999]]。</p>' : '') + '</section><ol data-report-sources></ol></body></html>' },
+        { type: 'finish', reason: { kind: 'stop' } }]
+      }
+      return [{ type: 'text-delta', index: 0, text: JSON.stringify(value) }, { type: 'finish', reason: { kind: 'stop' } }]
+    }
+    const { ctx: agentCtx } = await f.ctx.plugin({ name: 'academic-writing-agent', inject: ['sessions', 'llm'], apply() {} })
+    const result = await runAcademicResearchDraft({ ctx: agentCtx, session: f.session,
+      model: { ...config, maxTokens: f.adapter.contextWindow! },
+      modelPolicies: { evidence: { ...policy, reviewedSummary: true }, synthesis: policy },
+      input: draft.input, adapters: draft.adapters })
+    expect(seen.filter(op => op === 'read')).toHaveLength(2)
+    expect(seen.filter(op => op === 'review')).toHaveLength(2)
+    expect(seen.filter(op => op === 'write')).toHaveLength(1)
+    expect(seen.filter(op => op === 'repair')).toHaveLength(withFigures ? 1 : 0)
+    expect(result.report?.markdown, JSON.stringify(result.synthesis)).toContain(finding.slice(0, -1))
+    expect(result.report?.html).toContain('class="dsh-cite"')
+    expect(result.report?.html).not.toContain('运行诊断（原始记录）')
+    expect(result.retrievalRun.failures).toContainEqual(searchBatch.failures[0])
+    if (withFigures) {
+      expect(result.report?.html).toContain('src="data:image/png;base64,AgICAgIC"')
+      expect(result.report?.html).not.toContain('AQEBAQEB')
+      expect(result.report?.html).toContain('<figcaption>Figure 4: Curves</figcaption>')
+      expect(result.report?.html).not.toContain('错误图号')
+    }
+    expect(result.analysis?.synthesis?.questionAnswers).toEqual([])
+    const events = await f.read()
+    for (const paper of result.papers) {
+      if (!('version' in paper)) throw new Error('Expected a read paper')
+      expect(events.filter(e => e.type === 'academic/evidence-request' && e.data.source.workVersionId === paper.version.workVersionId)
+        .map(e => e.type === 'academic/evidence-request' && e.data.phase)).toEqual(['paper_summary', 'paper_summary_review'])
+    }
+    expect(events.some(e => e.type === 'academic/evidence-fragment-verified')).toBe(false)
+    if (withFigures) {
+      const request = events.find(e => e.type === 'academic/synthesis-request')
+      if (request?.type !== 'academic/synthesis-request') throw Error('Missing recorded writing input')
+      // A page kept for reading context can be cited, but cannot silently become the placed figure.
+      const contextOnly = structuredClone(events)
+      for (const event of contextOnly) {
+        if (event.type !== 'academic/evidence-request') continue
+        for (const message of event.data.messages) for (const block of message.content) {
+          if (block.type === 'text' && block.text.startsWith('{"paperFigures":')) {
+            block.text = block.text.replaceAll('"view":"article"', '"view":"page-context"')
+          }
+        }
+      }
+      const prepared = await academicWritingMaterials(request.data.input, capturedPaperImages(contextOnly, request.data.input))
+      expect(prepared.originals.size).toBe(0)
+      expect([...prepared.materials.catalog.keys()].some(id => id.startsWith('I'))).toBe(true)
+      const cause = new Error('unavailable journal')
+      vi.spyOn(f.ctx.sessionPersistence, 'open').mockRejectedValueOnce(cause)
+      const writer = createModelSynthesisGenerator(agentCtx, f.session, request.data.config, policy)
+      await expect(writer(request.data.input)).rejects.toMatchObject({
+        code: 'SYNTHESIS_FIGURE_RECORD_READ_FAILED', message: expect.stringContaining('写作请求尚未发出'), cause,
+      })
+      expect((await f.read()).filter(e => e.type === 'academic/synthesis-request').length)
+        .toBe(events.filter(e => e.type === 'academic/synthesis-request').length)
+    }
+  })
+  it('starts twelve full-paper summaries and begins auditing the first while eleven summaries are still in flight', async () => {
+    const f = await fixture(), draft = draftFixture(12)
+    draft.input.fixedReadingList = true
+    draft.input.brief = { ...draft.input.brief, stopConditions: { ...draft.input.brief.stopConditions,
+      maximumIncludedWorks: 12, maximumCandidateWorks: 12 } }
+    f.adapter.contextWindow = 100000
+    const gates: PromiseWithResolvers<undefined>[] = []
+    f.adapter.beforeDispatch = async () => {
+      if (gates.length === 12) return
+      const gate = Promise.withResolvers<undefined>()
+      gates.push(gate)
+      await gate.promise
+    }
+    const summary = '论文采用重排序。'
+    f.adapter.scriptForCall = ({ messages }) => {
+      const prompt = messages[0]?.content[0]
+      if (prompt?.type !== 'text') throw Error('Missing paper')
+      const output = prompt.text.startsWith('逐篇提要') ? JSON.stringify({ paragraphs: [summary] })
+        : prompt.text.startsWith('提要原文审核') ? JSON.stringify({ paragraphs: [{ id: 1, decision: 'keep', anchors: [{ passage: 1, quote: 'Uses reranking.' }] }] })
+          : '<html><head><title>报告</title></head><body><h1>报告</h1><p>采用重排序[[cite:E1]]。</p></body></html>'
+      return [{ type: 'text-delta', index: 0, text: output }, { type: 'finish', reason: { kind: 'stop' } }]
+    }
+    const run = runAcademicResearchDraft({ ctx: f.ctx, session: f.session, model: config,
+      modelPolicies: { evidence: { ...policy, reviewedSummary: true }, synthesis: policy }, input: draft.input, adapters: draft.adapters })
+    try {
+      await vi.waitFor(() => expect(gates).toHaveLength(12))
+      gates[0]!.resolve(undefined)
+      await vi.waitFor(() => expect(f.adapter.calls.some(c => c.messages[0]?.content.some(b => b.type === 'text' && b.text.startsWith('提要原文审核')))).toBe(true))
+    } finally {
+      f.adapter.beforeDispatch = async () => {}
+      for (const gate of gates) gate.resolve(undefined)
+      await run
+    }
+    expect(f.adapter.scopeCalls).toHaveLength(0)
+  })
+  it('sends all fifteen pages of a selected paper to reading and audit, including late experiments', async () => {
+    const f = await fixture()
+    f.adapter.contextWindow = 100000
+    const design = 'Nine workloads were evaluated.', comparison = 'We compared Firecracker and FaaSnap.'
+    const segments = Array.from({ length: 15 }, (_, index) => {
+      const pdfPage = index + 1
+      return { locator: { kind: 'page_section' as const, pdfPage, sectionTitle: 'PDF page ' + pdfPage },
+        text: 'Paper page ' + pdfPage + '. ' + 'Context. '.repeat(180)
+          + (pdfPage === 10 ? design : pdfPage === 12 ? comparison : 'Discussion.') }
+    })
+    f.adapter.scriptForCall = ({ messages }) => {
+      const prompt = messages[0]!.content[0]!
+      if (prompt.type !== 'text') throw Error('Expected a paper prompt')
+      const payload = JSON.parse(prompt.text.slice(prompt.text.indexOf('\n{') + 1)) as { passages: { id: number; text: string }[] }
+      expect(payload.passages.map(p => p.text)).toEqual(segments.map(s => s.text))
+      const response = prompt.text.startsWith('逐篇提要')
+        ? { paragraphs: ['这一实验用九个负载对比了两个系统。'] }
+        : { paragraphs: [{ id: 1, decision: 'keep', anchors: [{ passage: 10, quote: design }, { passage: 12, quote: comparison }] }] }
+      return [{ type: 'text-delta', index: 0, text: JSON.stringify(response) }, { type: 'finish', reason: { kind: 'stop' } }]
+    }
+    const read = createModelFragmentEvidenceGenerator(f.ctx, f.session, config, { ...policy, reviewedSummary: true,
+      scopeScreening: { maximumDispatches: 3, maximumFragments: 6, fragmentCharacters: 1500, leadCharacters: 200 } })
+    const result = await read({ ...f.source, segments }, { ...scope, onReadingList: true })
+    expect(f.adapter.scopeCalls).toHaveLength(0)
+    expect(f.adapter.calls).toHaveLength(2)
+    expect(result.evidence.sourceLocators.map(l => l.kind === 'page_section' && l.pdfPage)).toEqual([10, 12])
+  })
+  it('reads text and recoverable images together and checks the cited image again', async () => {
+    const f = await fixture()
+    f.adapter.acceptsImages = true
+    const store = vi.fn(async () => ({ attachmentId: 'sha256:' + '1'.repeat(64), mediaType: 'image/png', bytes: 16, width: 32, height: 32 }))
+    f.ctx.provide('attachments', { saveImage: store } as never)
+    const phases: string[] = []
+    f.adapter.scriptForCall = ({ messages }) => {
+      const [prompt, metadata, image] = messages[0]!.content
+      if (prompt?.type !== 'text' || metadata?.type !== 'text') throw Error('Missing joint material')
+      expect(image?.type).toBe('image')
+      expect(metadata.text).toContain('Figure 1: Latency')
+      expect(prompt.text).toContain('Uses Method X.')
+      let output
+      if (prompt.text.startsWith('逐篇提要')) {
+        phases.push('read')
+        output = { paragraphs: [{ text: '使用方法 X。', figureIds: [1] }] }
+      } else {
+        phases.push('review')
+        output = { paragraphs: [{ id: 1, decision: 'keep', figureIds: [1], anchors: [{ passage: 1, quote: 'Uses Method X.' }] }] }
+      }
+      return [{ type: 'text-delta', index: 0, text: JSON.stringify(output) }, { type: 'finish', reason: { kind: 'stop' } }]
+    }
+    const lifetime = new AbortController()
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith('broken')) throw Error('Image unavailable')
+      return { data: new Uint8Array(16), mediaType: 'image/png' as const }
+    })
+    const run = createModelFragmentEvidenceGenerator(f.ctx, f.session, config, { ...policy, reviewedSummary: true },
+      undefined, undefined, undefined, { queue: new MaterialWorkQueue(12, lifetime.signal), fetch })
+    const { evidence } = await run({ ...f.source, figures: [
+      { kind: 'html', number: '1', caption: 'Figure 1: Latency', url: 'https://example.org/plot' },
+      { kind: 'html', number: '2', caption: 'Figure 2: Memory', url: 'https://example.org/broken' }] }, scope, undefined, lifetime.signal)
+    expect(phases).toEqual(['read', 'review'])
+    expect(store).toHaveBeenCalledOnce()
+    expect(evidence.evidenceCard.reviewedParagraphs?.length).toBe(1)
+    expect(evidence.evidenceRecords.map(r => r.extractionMethod.method)).toEqual(['reviewed-paper-summary', 'paper-figure-reading'])
+    expect(evidence.sourceLocators[1]).toMatchObject({ kind: 'figure', figureNumber: '1' })
+    expect(evidence.evidenceRecords.flatMap(r => r.qualityNotes).join(' ')).toContain('图 2 未读取')
+    expect((await f.read()).filter(e => e.type === 'academic/evidence-request' && e.data.phase === 'paper_figure')).toHaveLength(0)
+  })
+  it('finishes paper reading and source review beyond the scope deadline while the model keeps streaming', async () => {
+    const f = await fixture()
+    const controller = new AbortController()
+    const fact = 'Uses Method X.'
+    const phases: string[] = []
+    f.adapter.scriptForCall = ({ messages, signal }) => {
+      const prompt = messages[0]!.content[0]!
+      if (prompt.type !== 'text') throw new Error('Expected a paper prompt')
+      const review = prompt.text.startsWith('提要原文审核')
+      phases.push(review ? 'review' : 'read')
+      signal?.throwIfAborted()
+      const response = JSON.stringify({ paragraphs: review
+        ? [{ id: 1, decision: 'keep', anchors: [{ passage: 1, quote: fact }] }] : [fact] })
+      return [{ type: 'text-delta', index: 0, text: response.slice(0, 8) },
+        { type: 'text-delta', index: 0, text: response.slice(8) }, { type: 'finish', reason: { kind: 'stop' } }]
+    }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      f.adapter.afterChunk = () => { vi.advanceTimersByTime(80_000) }
+      const result = await generateReviewedPaper(f.ctx, f.session, config,
+        { maxAttempts: 1, attemptTimeoutMs: 150_000 }, f.source, controller.signal)
+      expect(phases).toEqual(['read', 'review'])
+      expect(result.evidenceCard.reviewedParagraphs?.map(p => p.text)).toEqual([fact])
+    } finally { vi.useRealTimers() }
+  })
   it.each(['whole', 'fragments'] as const)('supplements unresolved scope with bounded source batches for %s extraction', async (mode) => {
     const f = await fixture()
     const source = { ...f.source, segments: Array.from({ length: 2 }, (_, index) => ({
