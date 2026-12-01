@@ -7,6 +7,8 @@ kind: "package-library"
 
 English | [中文](README.zh.md)
 
+Reports written directly in HTML retain the model’s title and narrative. The renderer checks evidence admission and delivery mode and serves the stored static document. A paper version has one numbered bibliography entry, and sentence-ending citations open its source. The matching Markdown comes from the same document. The fixed Markdown renderer below serves older and extractive reports.
+
 ## Summary
 
 Generate traceable Chinese Markdown reports with automatic delivery checks and explicit content limits.
@@ -20,6 +22,8 @@ Generate traceable Chinese Markdown reports with automatic delivery checks and e
 
 <a id="use-this-package"></a>
 ## Use this package
+
+The evidence appendix identifies visual observations by figure number and, for PDFs, page. It labels the model’s reading separately from the source caption.
 
 Reader-facing limitations are grouped once by the report producer: key limitations, question gaps, processing notes and original diagnostics. Known provider mechanics stay in diagnostics; normal stopping records are not evidence gaps. Repeated batch warnings are summarized without adding counts across overlapping batches. Known paper titles replace internal version identifiers in readable notes. Groups are written into the report Markdown; the client reads these sections through the existing Remote field. Historical reports without these sections retain their original notes with an explicit unclassified-notes notice. Original limitations, evaluation issues and delivery decisions are unchanged. Markdown and standalone HTML preserve escaped raw diagnostics for inspection.
 

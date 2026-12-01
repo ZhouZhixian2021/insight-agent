@@ -493,6 +493,8 @@ export interface LimitationEntry extends EvidenceCardItem {
 
 /** Six evidence-backed sections extracted from one immutable work version. */
 export interface EvidenceCard {
+  /** Ordered Chinese paper summary; each paragraph has passed a separate review against this version. */
+  readonly reviewedParagraphs?: readonly { readonly text: string; readonly evidenceIds: readonly EvidenceId[] }[]
   readonly schemaVersion: 1
   readonly evidenceCardId: EvidenceCardId
   readonly academicWorkId: AcademicWorkId

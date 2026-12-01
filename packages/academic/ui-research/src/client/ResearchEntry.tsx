@@ -3,7 +3,7 @@ import type { TraceRemote } from './TracePanel.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale, ScopeStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
-import type { AcademicResearchPlanView, AcademicResearchRunRequest, AcademicBackgroundRunView,
+import type { AcademicResearchPlanView, AcademicResearchRunRequest, AcademicBackgroundRunDisplay,
   AcademicEvidenceEnhancementRequest, AcademicEvidenceEnhancementView, AcademicBackgroundRunKey, AcademicBackgroundRunCancelRequest, AcademicBackgroundRunSummary } from '@deepseek-ai/dsh-api-academic-research-controller/types'
 import { RunPanel } from './RunPanel.tsx'
 import { SearchPolicies } from './HybridRetrieval.tsx'
@@ -20,11 +20,11 @@ export interface ResearchEntryInjected extends TraceRemote, DomainSurveyRemote {
   enhanceEvidence: (request: AcademicEvidenceEnhancementRequest, signal: AbortSignal) => Promise<AcademicEvidenceEnhancementView>
   enhancementHistory: (key: EnhancementKey, signal: AbortSignal) => Promise<EnhancementHistory | null>
   plan: (sessionId: AcademicResearchRunRequest['sessionId']) => Promise<AcademicResearchPlanView>
-  startBackgroundRun: (request: AcademicResearchRunRequest, signal: AbortSignal) => Promise<AcademicBackgroundRunView>
+  startBackgroundRun: (request: AcademicResearchRunRequest, signal: AbortSignal) => Promise<AcademicBackgroundRunDisplay>
   listBackgroundRuns: (sessionId: AcademicResearchRunRequest['sessionId']) => Promise<readonly AcademicBackgroundRunSummary[]>
-  getBackgroundRun: (key: AcademicBackgroundRunKey) => Promise<AcademicBackgroundRunView>
-  watchBackgroundRun: (key: AcademicBackgroundRunKey, signal: AbortSignal) => AsyncIterable<AcademicBackgroundRunView>
-  cancelBackgroundRun: (request: AcademicBackgroundRunCancelRequest) => Promise<AcademicBackgroundRunView>
+  getBackgroundRun: (key: AcademicBackgroundRunKey) => Promise<AcademicBackgroundRunDisplay>
+  watchBackgroundRun: (key: AcademicBackgroundRunKey, signal: AbortSignal) => AsyncIterable<AcademicBackgroundRunDisplay>
+  cancelBackgroundRun: (request: AcademicBackgroundRunCancelRequest) => Promise<AcademicBackgroundRunDisplay>
 }
 /** Framework Session selection, locale and background Remote callbacks. */
 export type ResearchEntryProps = Pick<ScopeStandardProps<'session-maybe'>, 'sessionId' | 'useSessions'>
@@ -66,14 +66,14 @@ export function ResearchForm({ sessionId, expectedBriefId, knownTaskId, autoStar
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState<string | null>(null)
   const [view, setView] = useState<RunView | null>(null)
-  const [task, setTask] = useState<AcademicBackgroundRunView | null>(null)
+  const [task, setTask] = useState<AcademicBackgroundRunDisplay | null>(null)
   const [connected, setConnected] = useState(false)
   const active = useRef<AbortController | null>(null)
-  const currentTask = useRef<AcademicBackgroundRunView | null>(null)
+  const currentTask = useRef<AcademicBackgroundRunDisplay | null>(null)
 
-  const observe = async (operation: AbortController, initial: AcademicBackgroundRunView) => {
+  const observe = async (operation: AbortController, initial: AcademicBackgroundRunDisplay) => {
     let shown: RunView | null = null
-    const receive = (next: AcademicBackgroundRunView) => {
+    const receive = (next: AcademicBackgroundRunDisplay) => {
       if (active.current !== operation) return false
       if ((expectedBriefId !== undefined && next.researchBriefId !== expectedBriefId)
         || next.sessionId !== sessionId || next.backgroundRunId !== initial.backgroundRunId
@@ -210,8 +210,36 @@ export function ResearchForm({ sessionId, expectedBriefId, knownTaskId, autoStar
   }
   const hasRunningTask = runs.some(row => row.state === 'running')
   const hasCurrentPlanRun = approved !== null && runs.some(row => row.researchBriefId === approved.researchBriefId)
+  const sessionInfo = <details><summary>{t('sessionDetails')}</summary><p>{t('session')}: {sessionId}</p><p className={css.notice}>{t('backgroundNotice')}</p></details>
+  const planPanel = approved !== null && <details aria-label={t('currentPlan')} open={task === null || undefined}><summary>{t('currentPlan')}</summary>
+    <h3>{t('currentPlan')}: {approved.topic}</h3>
+    {approved.domainResearchPlan !== undefined && <section aria-label={t('surveyDirections')}>
+      <p>{t('surveyBoundPlan')}: {approved.domainResearchPlan.surveyPlanId}</p>
+      <ul>{approved.domainResearchPlan.directions.map(direction => <li key={direction.directionId}>
+        {direction.label} · {t(direction.depth === 'deep_dive' ? 'surveyDeepDive'
+          : direction.depth === 'overview' ? 'surveyOverview' : 'surveyExcludedDirection')}
+        {direction.depth === 'deep_dive' && ` · ${t('surveyTargetWorks')}: ${direction.targetSupportingWorks} · ${t('surveyMaxQueries')}: ${direction.maximumQueries}`}
+      </li>)}</ul>
+    </section>}
+    <ul>{approved.questions.map(question => <li key={question}>{question}</li>)}</ul>
+    <h4>{t('searchDirections')}</h4><SearchPolicies searches={approved.searches} t={t} />
+    {admissionBlocked && !hasCurrentPlanRun && <p role="status">{t('chatWaiting')}</p>}
+    {!admissionBlocked && !loading && !hasCurrentPlanRun && <p role="status">{t(hasRunningTask ? 'previousPlanRunning' : 'planNotStarted')}</p>}
+    {expectedBriefId !== undefined && hasRunningTask && task === null && <button type="button" onClick={() => { setRevision(previous => previous + 1) }}>{t('backgroundReconnect')}</button>}
+    <form className={css.controls} onSubmit={(event) => { event.preventDefault(); void start() }}>
+      <button type="submit" disabled={admissionBlocked || loading || hasRunningTask || (expectedBriefId !== undefined && hasCurrentPlanRun)}>{t('start')}</button>
+    </form>
+  </details>
+  const taskInfo = task !== null && <details aria-label={t('backgroundTask')}><summary>{t('backgroundTask')} · {t(`background_${task.state}`)}</summary>
+    <p>{t('backgroundTask')}: {task.backgroundRunId} · {t(`background_${task.state}`)}</p>
+    <p>{t(connected ? 'backgroundConnected' : task.state === 'running' ? 'backgroundDisconnected' : 'backgroundSnapshot')}</p>
+    {task.state === 'interrupted' && <p>{t('backgroundInterrupted')}</p>}
+    {task.cancelReason !== null && <p>{t(`backgroundReason_${task.cancelReason}`)}</p>}
+    {!connected && <button type="button" onClick={() => { void select(task.backgroundRunId) }}>{t('backgroundReconnect')}</button>}
+  </details>
+  const inline = expectedBriefId !== undefined && view !== null
   return <>
-    <details><summary>{t('sessionDetails')}</summary><p>{t('session')}: {sessionId}</p><p className={css.notice}>{t('backgroundNotice')}</p></details>
+    {!inline && sessionInfo}
     {planError !== null && <p role="alert">{planError}</p>}
     {approved === null && planError === null && <p role="status">{t(expectedBriefId !== undefined && !loading ? 'chatHistorical' : 'loadingPlan')}</p>}
     {loading && <p role="status">{t(autoStart && approved !== null && task === null && !hasCurrentPlanRun
@@ -220,25 +248,7 @@ export function ResearchForm({ sessionId, expectedBriefId, knownTaskId, autoStar
     {loading && message !== null && task === null && <button type="button" onClick={() => { setRevision(previous => previous + 1) }}>
       {t('backgroundReconnect')}
     </button>}
-    {approved !== null && <details aria-label={t('currentPlan')} open={task === null || undefined}><summary>{t('currentPlan')}</summary>
-      <h3>{t('currentPlan')}: {approved.topic}</h3>
-      {approved.domainResearchPlan !== undefined && <section aria-label={t('surveyDirections')}>
-        <p>{t('surveyBoundPlan')}: {approved.domainResearchPlan.surveyPlanId}</p>
-        <ul>{approved.domainResearchPlan.directions.map(direction => <li key={direction.directionId}>
-          {direction.label} · {t(direction.depth === 'deep_dive' ? 'surveyDeepDive'
-            : direction.depth === 'overview' ? 'surveyOverview' : 'surveyExcludedDirection')}
-          {direction.depth === 'deep_dive' && ` · ${t('surveyTargetWorks')}: ${direction.targetSupportingWorks} · ${t('surveyMaxQueries')}: ${direction.maximumQueries}`}
-        </li>)}</ul>
-      </section>}
-      <ul>{approved.questions.map(question => <li key={question}>{question}</li>)}</ul>
-      <h4>{t('searchDirections')}</h4><SearchPolicies searches={approved.searches} t={t} />
-      {admissionBlocked && !hasCurrentPlanRun && <p role="status">{t('chatWaiting')}</p>}
-      {!admissionBlocked && !loading && !hasCurrentPlanRun && <p role="status">{t(hasRunningTask ? 'previousPlanRunning' : 'planNotStarted')}</p>}
-      {expectedBriefId !== undefined && hasRunningTask && task === null && <button type="button" onClick={() => { setRevision(previous => previous + 1) }}>{t('backgroundReconnect')}</button>}
-      <form className={css.controls} onSubmit={(event) => { event.preventDefault(); void start() }}>
-        <button type="submit" disabled={admissionBlocked || loading || hasRunningTask || (expectedBriefId !== undefined && hasCurrentPlanRun)}>{t('start')}</button>
-      </form>
-    </details>}
+    {!inline && planPanel}
     {expectedBriefId === undefined && runs.length > 0 && <label>{t('backgroundRecords')}<select aria-label={t('backgroundRecords')} value={task?.backgroundRunId ?? ''}
       onChange={(event) => {
         if (event.target.value === '') setRevision(previous => previous + 1)
@@ -251,14 +261,10 @@ export function ResearchForm({ sessionId, expectedBriefId, knownTaskId, autoStar
     </select></label>}
     {approved !== null && task !== null && task.researchBriefId !== approved.researchBriefId
       && <p role="note">{t('historicalPlanResult')}</p>}
-    {task !== null && <details aria-label={t('backgroundTask')}><summary>{t('backgroundTask')} · {t(`background_${task.state}`)}</summary>
-      <p>{t('backgroundTask')}: {task.backgroundRunId} · {t(`background_${task.state}`)}</p>
-      <p>{t(connected ? 'backgroundConnected' : task.state === 'running' ? 'backgroundDisconnected' : 'backgroundSnapshot')}</p>
-      {task.state === 'interrupted' && <p>{t('backgroundInterrupted')}</p>}
-      {task.cancelReason !== null && <p>{t(`backgroundReason_${task.cancelReason}`)}</p>}
-      {!connected && <button type="button" onClick={() => { void select(task.backgroundRunId) }}>{t('backgroundReconnect')}</button>}
-    </details>}
-    {view !== null && <RunPanel view={view} t={t}
+    {!inline && taskInfo}
+    {inline && task?.state === 'running' && !connected && message && <button type="button" onClick={() => { void select(task.backgroundRunId) }}>{t('backgroundReconnect')}</button>}
+    {view !== null && <RunPanel view={view} live={connected} t={t}
+      planDetails={inline ? planPanel : null} taskDetails={inline ? <>{sessionInfo}{taskInfo}</> : null}
       trace={task?.retrievalRunId == null ? undefined : { sessionId, researchRunId: task.retrievalRunId, traceList, traceDetail }}
       plannedSearches={task?.researchBriefId === approved?.researchBriefId ? approved?.searches : undefined}
       onCancel={() => { void cancel() }} />}

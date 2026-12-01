@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+Academic HTML figures retain the original image URL and caption. For a PDF with a text layer, the reader matches numbered captions to vector or raster graphics in their column and renders each matched figure from the original PDF. An ambiguous boundary leaves the page available as reading context. Only individually located figures can be placed in new reports. Parsed-source caches store descriptors and reuse the fetched PDF bytes.
+
 Pass ordered HTML/PDF URLs and a thin adapter over `ctx.web.fetch()` to `fetchAcademicFullText()`, then give its output to `extractEvidenceFromContent()`. The first confirmed full text wins: semantic HTML produces section-aware paragraph locators, while PDF produces page locators through PDF.js. Both paths reject non-2xx or truncated responses and attach the final URL plus a SHA-256 of the exact accepted content. `fetchAcademicFullText()` accepts an optional per-candidate observer that publishes `started` when each candidate attempt begins and `settled` with `success`, `failed`, or `cancelled`, its failure category, and the accepted body kind; observer failures are isolated and never change the acquisition result.
 
 The caller supplies URLs resolved from the selected academic version's source records, never Web discovery URLs. A Web search snippet or provider-generated answer is not a fetched paper body. Direct calls to `extractEvidenceFromContent()` require caller-verified paper segments; exact excerpt matching checks a draft against those segments but cannot establish their origin.

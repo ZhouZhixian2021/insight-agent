@@ -115,6 +115,17 @@ export interface AcademicBackgroundRunView extends AcademicBackgroundRunKey {
   readonly cancelReason: 'user_requested' | 'service_stopped' | null
 }
 
+/** Read-only card facts joined from the run's committed observation and recovery records. */
+export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView {
+  /** First observation at which every paper on the frozen list finished acquisition. */
+  readonly fulltextFinishedAt?: string
+  /** Individual committed outcomes before the terminal result becomes available. */
+  readonly reading?: {
+    readonly papers: AcademicResearchRunValue['papers']
+    readonly failures: readonly (AcademicResearchRunValue['failures'][number] & { readonly message?: string })[]
+  }
+}
+
 /** Durable progress fields that leave the checkpoint's Q6, result, and lifecycle facts unchanged. */
 export interface AcademicBackgroundRunProgress {
   readonly schemaVersion: AcademicBackgroundRunView['schemaVersion']
@@ -265,6 +276,8 @@ export interface AcademicEvaluationView {
 
 /** Report fields consumed by the Academic report renderer. */
 export interface AcademicResearchReportView {
+  /** Optional original, sanitized offline document; absent on older runs. */
+  readonly html?: string
   /** True when server Markdown includes retrieval disclosure; clients must not append it again. */
   readonly retrievalDisclosureIncluded?: true
   readonly title: string
@@ -283,12 +296,14 @@ export type AcademicPaperResultView =
     readonly status: 'extracted' | 'partially_extracted' | 'extraction_failed'
     readonly workVersionId: WorkVersionId
     readonly evidenceCount: number
+    /** Present for a paper read through the reviewed-summary route; evidenceCount counts its source anchors. */
+    readonly reviewedParagraphCount?: number
     /** Rejected drafts never appear in accepted evidence or report citations. Indexes are zero-based. */
     readonly rejectedDrafts: readonly {
       readonly draftIndex: number
       readonly segmentIndex: number
       readonly code: 'EVIDENCE_EMPTY_EXCERPT' | 'EVIDENCE_INVALID_SEGMENT_INDEX' | 'EVIDENCE_EXCERPT_NOT_FOUND'
-        | 'EVIDENCE_INVALID_QUESTION_INDEX'
+        | 'EVIDENCE_INVALID_QUESTION_INDEX' | 'PAPER_SUMMARY_INCOMPLETE'
       readonly reason: string
     }[]
   }
@@ -463,6 +478,8 @@ export interface AcademicQ6RankingView {
 /** Complete read-only Q6 snapshot derived from one live query-workflow observation. */
 export interface AcademicQ6Projection {
   readonly schemaVersion: 1
+  /** The plan selected its full reading list before any download; coverage and adaptive stop diagnostics do not apply. */
+  readonly fixedReadingList?: true
   readonly sessionId: SessionId
   readonly retrievalRunId: RetrievalRunId
   readonly researchBriefId: ResearchBriefId

@@ -65,6 +65,7 @@ export type {
   CandidateBatchReason,
   CandidateFulltextBatch,
 } from './candidate-batches.ts'
+export { fixedReadingBrief, hasFixedReadingList, MAX_READING_LIST_PAPERS, selectReadingList } from './fixed-reading-list.ts'
 export { MAX_DRAFT_SEARCH_QUERIES } from './pipeline-types.ts'
 export type { PaperCandidateResolver } from './selection.ts'
 export type { AcademicResearchDraftRequest, AcademicResearchDraftResult, AcademicEvidenceEnhancementRequest } from './entry.ts'

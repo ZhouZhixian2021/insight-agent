@@ -11,16 +11,17 @@ import type {
   EvidenceContentSegment,
   EvidenceExtractionInput,
   FetchedAcademicFullTextInput,
+  PaperFigure,
 } from './types.ts'
 
 const ARTICLE = /<article\b[^>]*>([\s\S]*?)<\/article\s*>/iu
-const BLOCK = /<(h[1-6]|p)\b([^>]*)>([\s\S]*?)<\/\1\s*>/giu
+const BLOCK = /<(h[1-6]|table|figcaption|li|p|pre|dt|dd)\b([^>]*)>([\s\S]*?)<\/\1\s*>/giu
 const NON_CONTENT = /<(script|style|noscript|template|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>/giu
 const BODY_SECTION = new RegExp(
   '^(?:(?:\\d+(?:\\.\\d+)*|[ivxlcdm]+)[.)]?\\s*)?'
   + '(?:(?:introduction|background|related work|methods?|materials(?: and methods)?|methodology|experiments?'
-  + '|evaluation|results?|discussion|conclusions?|limitations?|references)\\b'
-  + '|(?:引言|背景|相关工作|方法|材料与方法|实验|评估|结果|讨论|结论|局限|参考文献)(?:$|[\\s:：]))',
+  + '|evaluation|results?|discussion|conclusions?|limitations?)\\b'
+  + '|(?:引言|背景|相关工作|方法|材料与方法|实验|评估|结果|讨论|结论|局限)(?:$|[\\s:：]))',
   'iu',
 )
 
@@ -49,6 +50,7 @@ export function prepareFetchedAcademicFullText(input: FetchedAcademicFullTextInp
   const segments: EvidenceContentSegment[] = []
   let sectionTitle: string | null = null
   let paragraphNumber = 0
+  let tableNumber = 0
   let populatedBodySection = false
   let inBodySection = false
 
@@ -57,9 +59,22 @@ export function prepareFetchedAcademicFullText(input: FetchedAcademicFullTextInp
     const tag = (match[1] as string).toLowerCase()
     const attributes = match[2] as string
     if (hidden(attributes)) continue
-    const text = htmlText(match[3] as string)
+    const contents = match[3] as string
+    if (tag === 'table') {
+      tableNumber++
+      const caption = htmlText(contents.match(/<caption\b[^>]*>([\s\S]*?)<\/caption>/iu)?.[1] ?? '')
+      const rows = Array.from(contents.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/giu), row =>
+        Array.from((row[1] ?? '').matchAll(/<(td|th)\b[^>]*>([\s\S]*?)<\/\1>/giu), cell => htmlText(cell[2] ?? '')).join(' | '))
+      if (rows.some(row => row.trim())) {
+        segments.push({ text: [caption, ...rows].filter(Boolean).join('\n'),
+          locator: { kind: 'table', tableNumber: String(tableNumber), title: caption || sectionTitle } })
+        if (inBodySection) populatedBodySection = true
+      }
+      continue
+    }
+    const text = htmlText(contents)
     if (text.length === 0) continue
-    if (tag !== 'p') {
+    if (/^h[1-6]$/u.test(tag)) {
       sectionTitle = text
       inBodySection = BODY_SECTION.test(text)
       continue
@@ -74,11 +89,31 @@ export function prepareFetchedAcademicFullText(input: FetchedAcademicFullTextInp
 
   if (!populatedBodySection || segments.length === 0) unconfirmed()
   const contentHash = `sha256:${createHash('sha256').update(normalizedArticle).digest('hex')}`
+  const figures: PaperFigure[] = []
+  for (const [, attributes = '', contents = ''] of normalizedArticle.matchAll(/<figure\b([^>]*)>([\s\S]*?)<\/figure\s*>/giu)) {
+    if (hidden(attributes)) continue
+    const caption = htmlText(contents.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption\s*>/iu)?.[1] ?? '')
+    for (const [, img = ''] of contents.matchAll(/<img\b([^>]*)>/giu)) {
+      const attr = (name: string) => {
+        const v = new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'iu').exec(img)
+        return (v?.[1] ?? v?.[2] ?? v?.[3] ?? '').replaceAll('&amp;', '&')
+      }
+      const src = attr('data-src') || attr('src'), label = caption || attr('alt')
+      if (!src || !label || hidden(img) || !URL.canParse(src, fetched.url)) continue
+      const url = new URL(src, fetched.url)
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) continue
+      if (!figures.some(f => f.kind === 'html' && f.url === url.href && f.caption === label)) {
+        figures.push({ kind: 'html', url: url.href, caption: label,
+          number: /^(?:Fig(?:ure)?\.?|图)\s*(\d+[a-z]?)/iu.exec(label)?.[1] ?? String(figures.length + 1) })
+      }
+    }
+  }
   const { fetched: _, ...sourceMetadata } = input
   return {
     ...sourceMetadata,
     sourceUrl: fetched.url,
     contentHash,
+    ...figures.length ? { figures } : {},
     segments,
   }
 }

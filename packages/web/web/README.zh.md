@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+`fetchImage(url, signal, options)` 通过所选全文提供方获取栅格图片。提供方可选实现读图能力，未实现时返回 `WEB_UNSUPPORTED_CONTENT_TYPE`。
+
 需要 web 访问的组合会加载 `dsh-web` 服务并挂载至少一个后端——搜索提供方和／或抓取提供方——插件或工具作者随后直接调用 `ctx.web.search()` 与 `ctx.web.fetch()`。服务会为每次调用解析后端。大多数调用方使用部署默认值；搜索或抓取要求不同的消费者可以为单次调用提供 Provider id，而不改变该默认值。
 
 ### 何时选择

@@ -1402,11 +1402,19 @@ describe('product plan approval handoff', () => {
       .toEqual({ categories: [], custom: ['材料体系、电解质界面与量产约束'] })
   })
 
+  it('treats omitted and empty custom directions as the same preset-only focus', () => {
+    const presetOnly = { categories: focusPayload.focus.categories }
+    for (const focus of [presetOnly, { ...presetOnly, custom: [] }]) {
+      expect(parseProductPlanMarkdown(markdown({ ...focusPayload, focus })).focus).toEqual(presetOnly)
+    }
+  })
+
   it('rejects a version 2 plan without a known direction or with a site allowlist', () => {
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: undefined })))
       .toThrow(/focus must be an object/u)
-    expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: { categories: [] } })))
-      .toThrow(/at least one category or custom direction/u)
+    for (const focus of [{ categories: [] }, { categories: [], custom: [] }]) {
+      expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus }))).toThrow(/at least one category or custom direction/u)
+    }
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: { categories: ['vibes'] } })))
       .toThrow(/vocabulary/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: { categories: ['risk', 'risk'] } })))

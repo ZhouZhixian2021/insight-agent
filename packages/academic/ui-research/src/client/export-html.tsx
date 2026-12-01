@@ -18,6 +18,7 @@ const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '
  * @returns Script-free HTML with inline styles, local navigation and safe external citations; no external resources.
  */
 export function exportAcademicHtml(report: Report, t: PropsLocale<'academicRun'>['t']): string {
+  if (report.html) return report.html
   const template = document.createElement('template')
   template.innerHTML = renderToStaticMarkup(<MarkdownText text={report.markdown}
     labels={{ code: { copyLabel: t('htmlCopy'), copiedLabel: t('htmlCopied') }, footnotes: t('htmlFootnotes') }} />)

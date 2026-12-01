@@ -8,6 +8,7 @@
     "src/**/*.ts"
   ],
   "references": [
+    { "path": "../../deliverables/authored-report" },
     { "path": "../../session/session-persistence" },
     { "path": "../../llm/llm" },
     { "path": "../../llm/token-meter" },

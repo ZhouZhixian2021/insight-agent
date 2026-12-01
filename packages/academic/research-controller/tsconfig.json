@@ -5,6 +5,7 @@
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../core/agent" },
+    { "path": "../../preset/agent-preset-registry" },
     { "path": "../../core/tools" },
     { "path": "../../llm/llm" },
     { "path": "../../core/session" },

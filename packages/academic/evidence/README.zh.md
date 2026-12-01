@@ -25,6 +25,8 @@ kind: "package-library"
 <a id="use-this-package"></a>
 ## 使用本包
 
+学术 HTML 的插图保留原图地址和图注。含文字层的 PDF 根据编号图注、分栏位置和矢量或位图边界，从原 PDF 单独渲染每幅能定位的图。边界有歧义时可将整页用于阅读，新报告可插入已独立定位的图。解析缓存保存图的位置，渲染时复用原 PDF。
+
 把按优先级排列的 HTML/PDF URL 与 `ctx.web.fetch()` 的薄适配器传给 `fetchAcademicFullText()`，再把其输出交给 `extractEvidenceFromContent()`。第一个确认的全文会被采用：语义化 HTML 生成带章节的段落定位，PDF 则由 PDF.js 生成页码定位。两条路径都拒绝非 2xx 或截断响应，并附上最终 URL 与已接受原始内容的 SHA-256。`fetchAcademicFullText()` 接受一个可选的逐候选观察者：每个候选尝试开始时发布 `started`，结束时发布 `settled`（`success`/`failed`/`cancelled`、失败类别与已接受正文类型）；观察者异常被隔离，绝不改变抓取结果。
 
 调用方只提供从所选学术版本的来源记录解析出的 URL，不提供 Web 发现 URL。Web 搜索摘要和 Provider 生成的答案都不是已抓取的论文正文。直接调用 `extractEvidenceFromContent()` 时，调用方必须先核验可定位的论文片段；逐字引文匹配只核对草稿与这些片段，不能单独证明片段的来源。

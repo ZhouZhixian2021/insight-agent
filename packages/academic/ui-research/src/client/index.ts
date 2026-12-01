@@ -53,18 +53,8 @@ export function apply(ctx: Context): void {
 /** Bind research requests to the existing Remote and observation lifecycle. */
 function researchRemote(ctx: Context): ResearchEntryInjected {
   return {
-    domainSurveyPlan: async (sessionId) => {
-      const result = await ctx.remote.academicResearch.domainSurveyPlan(sessionId)
-      if (!result.ok) throw result.error
-      return result.value
-    },
     getDomainSurvey: async (request) => {
       const result = await ctx.remote.academicResearch.getDomainSurvey(request)
-      if (!result.ok) throw result.error
-      return result.value
-    },
-    runDomainSurvey: async (request, signal) => {
-      const result = await ctx.remote.academicResearch.runDomainSurvey(request, signal)
       if (!result.ok) throw result.error
       return result.value
     },

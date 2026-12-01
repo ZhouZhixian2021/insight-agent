@@ -1,5 +1,5 @@
 /** Local request presentation using the formal Remote result. */
-import type { AcademicResearchRunValue, AcademicResearchProgressView, AcademicQ6Projection } from '@deepseek-ai/dsh-api-academic-research-controller/types'
+import type { AcademicBackgroundRunDisplay, AcademicResearchRunValue, AcademicResearchProgressView, AcademicQ6Projection } from '@deepseek-ai/dsh-api-academic-research-controller/types'
 
 /** Returned lifecycle and retrieval status remain producer-owned facts. */
 export type RunView = (
@@ -10,4 +10,8 @@ export type RunView = (
   readonly progress?: AcademicResearchProgressView
   readonly recent?: readonly AcademicResearchProgressView[]
   readonly q6?: AcademicQ6Projection
+  readonly reading?: NonNullable<AcademicBackgroundRunDisplay['reading']>
+  readonly fulltextFinishedAt?: string
+  readonly startedAt?: string
+  readonly updatedAt?: string
 }

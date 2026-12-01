@@ -150,8 +150,17 @@ export interface EvidenceGenerationRequest {
 /** Caller-provided semantic extractor; model adapters validate their output before returning it. */
 export type EvidenceGenerator = (request: EvidenceGenerationRequest) => Promise<readonly EvidenceDraft[]>
 
+/** A captioned original in paper HTML, or the figure captions found together on one PDF page. */
+export type PaperFigure = { kind: 'html'; url: string; caption: string; number: string }
+  | { kind: 'pdf'; page: number; caption: string; number: string }
+
 /** Paper identity, source metadata, and locatable content for one extraction call. */
 export interface EvidenceExtractionInput {
+  readonly figures?: readonly PaperFigure[]
+  /** Original PDF used for lazy figure rendering; excluded from prompts and checkpoints. */
+  readonly figurePdfBytes?: Uint8Array
+  /** PDF pages where the text layer yielded no readable text, including blank and image-only pages. */
+  readonly pagesWithoutText?: readonly number[]
   /** Minimal extraction requires focus questions and retains at most five records; omission selects complete extraction. */
   readonly depth?: 'minimal' | 'complete'
   readonly academicWorkId: AcademicWorkId
@@ -237,7 +246,7 @@ export interface EvidenceDraftRejection {
   readonly draftIndex: number
   readonly segmentIndex: number
   readonly code: 'EVIDENCE_EMPTY_EXCERPT' | 'EVIDENCE_INVALID_SEGMENT_INDEX' | 'EVIDENCE_EXCERPT_NOT_FOUND'
-    | 'EVIDENCE_INVALID_QUESTION_INDEX'
+    | 'EVIDENCE_INVALID_QUESTION_INDEX' | 'PAPER_SUMMARY_INCOMPLETE'
   /** Diagnostic without the rejected source text or model statement. */
   readonly reason: string
 }

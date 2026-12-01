@@ -3,12 +3,12 @@ import { isDeepStrictEqual } from 'node:util'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-system-prompt'
 import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import {
+  fixedReadingBrief, hasFixedReadingList, MAX_READING_LIST_PAPERS,
   runAcademicResearchDraft,
   runAcademicEvidenceEnhancement,
   reconstructAcademicResearchRecoveryState,
@@ -27,15 +27,13 @@ import { AcademicFulltextCache } from './fulltext-cache.ts'
 import type { AcademicTraceQuery } from './types.ts'
 import type { HybridSearchPlan } from '@deepseek-ai/dsh-academic-model'
 import { fetchAcademicFullText } from '@deepseek-ai/dsh-academic-evidence'
-import { runDomainSurvey as surveyDomain } from '@deepseek-ai/dsh-academic-retrieval'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-web'
-import { researchPlanFromApproval } from './research-brief-plan.ts'
+import { academicSearchesForNewRun, researchPlanFromApproval } from './research-brief-plan.ts'
 import { domainSurveyPlanFromApproval } from './domain-survey-plan.ts'
-import { domainSurveyContext } from './domain-survey-context.ts'
 import { validateDomainResearchBinding } from './domain-research-binding.ts'
-import { createDomainSurveyProposer } from './domain-survey-model.ts'
+import type {} from './domain-survey-model.ts'
 import { approvedPaperAdapters, type GapRoundPolicy } from './search.ts'
 import { createModelCandidateReviewer, recordCandidateReviewSelection } from './candidate-review-model.ts'
 import { approvedEvidenceQuestionTerms } from './candidate-screening.ts'
@@ -46,6 +44,8 @@ import { academicQ6Projection } from './q6-projection.ts'
 import { AcademicBackgroundRuns, backgroundRunFromProjection, backgroundRunsFromProjection, createBackgroundRunPersistence } from './background-run.ts'
 import {
   academicResearchProjectionDefinition,
+  displayBackgroundRun,
+  paperResultView,
   recoveryEventsOf,
   requireAcademicResearchState,
   type AcademicResearchProjectionState,
@@ -53,7 +53,7 @@ import {
 import type {
   AcademicResearchRunFrame, AcademicResearchRunRequest, AcademicResearchRunValue, AcademicResearchStageStatus,
   AcademicResearchPlanView, AcademicBackgroundRunKey, AcademicBackgroundRunCancelRequest, AcademicBackgroundRunView,
-  AcademicBackgroundRunSummary,
+  AcademicBackgroundRunSummary, AcademicBackgroundRunDisplay,
   AcademicEvidenceEnhancementRequest, AcademicEvidenceEnhancementView,
   AcademicDomainSurveyPlanView, AcademicDomainSurveyRequest, AcademicDomainSurveyView,
 } from './types.ts'
@@ -84,8 +84,8 @@ export interface Config {
   readonly extractionEmptyDispatchStopAfter?: number
   /** Complete-depth source ranges dispatched at once within one paper; minimal depth stays serial. Defaults to 2. */
   readonly extractionMaxConcurrentDispatches?: number
-  /** Complete extraction retains evidence across the bounded source fragments; minimal stops at five records. Defaults to complete. */
-  readonly extractionDepth?: 'minimal' | 'complete'
+  /** Read and review coherent paper summaries by default. Explicit complete/minimal select historical fragment extraction. */
+  readonly extractionDepth?: 'summary' | 'minimal' | 'complete'
   /** Optional source-cache directory; shipped Web profiles select a directory under DSH home. */
   readonly fulltextCacheDirectory?: string
   /** Freshness bound for cached source bytes. Defaults to 86,400,000 ms. */
@@ -94,11 +94,11 @@ export interface Config {
   readonly fulltextCacheMaximumBytes?: number
   /** Maximum serialized cache entry bytes. Defaults to 33,554,432. */
   readonly fulltextCacheMaximumEntryBytes?: number
-  /** Maximum concurrent papers per research run. Defaults to 3. */
+  /** Concurrent papers and shared reading/review requests. Defaults to 12. */
   readonly paperConcurrency?: number
   /** Web fetch provider used for raw Academic full text. Defaults to `http`. */
   readonly fulltextFetchProvider?: string
-  /** Web search provider for formal paper discovery; omitted uses the shared Web selection. */
+  /** Legacy Web discovery provider setting, retained for compatibility with older profiles. New runs use academic databases. */
   readonly webDiscoverySearchProvider?: string
   /** Output-token reserve used when the Session model selection omits one. Defaults to 16,384. */
   readonly extractionMaxTokens?: number
@@ -112,7 +112,7 @@ export interface Config {
   readonly extractionBatchMaxInputTokens?: number
   /** Repeated source characters at adjacent long-segment boundaries. Defaults to 512. */
   readonly extractionBatchOverlapCharacters?: number
-  /** Maximum elapsed time for one scope or evidence model attempt. Defaults to 150,000 ms. */
+  /** Maximum elapsed time for scope screening or fragment extraction. Defaults to 150,000 ms. */
   readonly extractionAttemptTimeoutMs?: number
   /** Output-token reserve for one candidate metadata review. Defaults to 8,192. */
   readonly candidateReviewMaxTokens?: number
@@ -132,7 +132,7 @@ export interface Config {
   readonly scopeScreeningFragmentCharacters?: number
   /** Characters kept before a term hit in one scope window. Defaults to 200. */
   readonly scopeScreeningLeadCharacters?: number
-  /** Simultaneous candidate model reviews; choose 1 or 2. Defaults to 1. */
+  /** Simultaneous candidate title/abstract reviews, from 1 to 12. Defaults to 12. */
   readonly candidateReviewConcurrency?: number
   /** Raw Academic records retained per initial query before eligibility screening. Defaults to 100. */
   readonly initialSearchMaximumAcademicResultsPerQuery?: number
@@ -180,7 +180,7 @@ export interface Config {
 
 /** Host service backing the generated `ctx.remote.academicResearch` namespace. */
 export class AcademicResearchController extends TypertRemoteService {
-  static inject = ['academicSource', 'agents', 'sessionController', 'sessionProjections', 'sessionQuery', 'systemPrompt', 'typert', 'web']
+  static inject = ['academicSource', 'agents', 'sessionController', 'sessionProjections', 'sessionQuery', 'typert', 'web']
 
   static Config: z<Config> = z.object({
     maximumFulltextWorks: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(24),
@@ -190,12 +190,12 @@ export class AcademicResearchController extends TypertRemoteService {
     extractionCallBudgetFraction: z.number().min(0).max(1).default(0.5),
     extractionEmptyDispatchStopAfter: z.number().step(1).min(0).max(Number.MAX_SAFE_INTEGER).default(3),
     extractionMaxConcurrentDispatches: z.number().step(1).min(1).max(8).default(2),
-    extractionDepth: z.union([z.const('minimal'), z.const('complete')]).default('complete'),
+    extractionDepth: z.union([z.const('summary'), z.const('minimal'), z.const('complete')]).default('summary'),
     fulltextCacheDirectory: z.string(),
     fulltextCacheMaximumAgeMs: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(86_400_000),
     fulltextCacheMaximumBytes: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(268_435_456),
     fulltextCacheMaximumEntryBytes: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(33_554_432),
-    paperConcurrency: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(3),
+    paperConcurrency: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(12),
     fulltextFetchProvider: z.string().default('http'),
     webDiscoverySearchProvider: z.string().pattern(/\S/u),
     extractionMaxTokens: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(16_384),
@@ -214,7 +214,7 @@ export class AcademicResearchController extends TypertRemoteService {
     scopeScreeningMaximumFragments: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(6),
     scopeScreeningFragmentCharacters: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(1_500),
     scopeScreeningLeadCharacters: z.number().step(1).min(0).max(Number.MAX_SAFE_INTEGER).default(200),
-    candidateReviewConcurrency: z.number().step(1).min(1).max(2).default(1),
+    candidateReviewConcurrency: z.number().step(1).min(1).max(MAX_READING_LIST_PAPERS).default(MAX_READING_LIST_PAPERS),
     initialSearchMaximumAcademicResultsPerQuery: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(100),
     synthesisMaxAttempts: z.number().step(1).min(1).max(3).default(3),
     synthesisRetryInitialDelayMs: z.number().step(1).min(0).max(Number.MAX_SAFE_INTEGER).default(1_000),
@@ -264,7 +264,7 @@ export class AcademicResearchController extends TypertRemoteService {
   private readonly extractionCallBudgetFraction: number
   private readonly extractionEmptyDispatchStopAfter: number
   private readonly extractionMaxConcurrentDispatches: number
-  private readonly extractionDepth: 'minimal' | 'complete'
+  private readonly extractionDepth: 'summary' | 'minimal' | 'complete'
   private readonly paperConcurrency: number
   private readonly extractionMaxTokens: number
   private readonly synthesisMaxTokens: number
@@ -292,7 +292,6 @@ export class AcademicResearchController extends TypertRemoteService {
   private readonly coverageReviewMaxTokens: number
   private readonly coverageReviewAttemptTimeoutMs: number
   private readonly backgroundRuns = new AcademicBackgroundRuns()
-  private readonly activeDomainSurveys = new Map<string, Promise<AcademicDomainSurveyView>>()
 
   /**
    * @param ctx - Host context containing Session, Academic source, and Web fetch services.
@@ -305,7 +304,7 @@ export class AcademicResearchController extends TypertRemoteService {
     this.extractionCallBudgetFraction = config.extractionCallBudgetFraction ?? 0.5
     this.extractionEmptyDispatchStopAfter = config.extractionEmptyDispatchStopAfter ?? 3
     this.extractionMaxConcurrentDispatches = config.extractionMaxConcurrentDispatches ?? 2
-    this.extractionDepth = config.extractionDepth ?? 'complete'
+    this.extractionDepth = config.extractionDepth ?? 'summary'
     if (config.fulltextCacheDirectory !== undefined) {
       const cache = new AcademicFulltextCache({ directory: config.fulltextCacheDirectory,
         maximumAgeMs: config.fulltextCacheMaximumAgeMs ?? 86_400_000,
@@ -314,7 +313,7 @@ export class AcademicResearchController extends TypertRemoteService {
       this.fulltextCache = cache
       ctx.effect(() => () => cache.close(), 'academicResearchController.fulltextCache')
     }
-    this.paperConcurrency = config.paperConcurrency ?? 3
+    this.paperConcurrency = config.paperConcurrency ?? 12
     this.fulltextFetchProvider = config.fulltextFetchProvider ?? 'http'
     this.webDiscoverySearchProvider = config.webDiscoverySearchProvider
     this.extractionMaxTokens = config.extractionMaxTokens ?? 16_384
@@ -333,7 +332,7 @@ export class AcademicResearchController extends TypertRemoteService {
       maximumFragments: config.scopeScreeningMaximumFragments ?? 6,
       fragmentCharacters: config.scopeScreeningFragmentCharacters ?? 1_500,
       leadCharacters: config.scopeScreeningLeadCharacters ?? 200 }
-    this.candidateReviewConcurrency = config.candidateReviewConcurrency ?? 1
+    this.candidateReviewConcurrency = config.candidateReviewConcurrency ?? MAX_READING_LIST_PAPERS
     this.initialSearchMaximumAcademicResultsPerQuery = config.initialSearchMaximumAcademicResultsPerQuery ?? 100
     this.synthesisMaxAttempts = config.synthesisMaxAttempts ?? 3
     this.synthesisRetryInitialDelayMs = config.synthesisRetryInitialDelayMs ?? 1_000
@@ -367,9 +366,6 @@ export class AcademicResearchController extends TypertRemoteService {
     this.coverageReviewMaxTokens = config.coverageReviewMaxTokens ?? 16384
     this.coverageReviewAttemptTimeoutMs = config.coverageReviewAttemptTimeoutMs ?? 150000
     ctx.sessionProjections.register(academicResearchProjectionDefinition)
-    ctx.get('systemPrompt')?.context({ name: 'academic:reviewed-domain-survey', order: 65,
-      interpolate: false, text: context => context.agent === undefined ? ''
-        : domainSurveyContext(this.projection(context.agent.session).domainSurveys) })
     ctx.plugin(academicPlanValidation)
     ctx.effect(() => async () => { await this.backgroundRuns.dispose() }, 'academicResearchController.backgroundRuns')
   }
@@ -397,14 +393,14 @@ export class AcademicResearchController extends TypertRemoteService {
   }
 
   /**
-   * Preview the latest approved metadata-only domain reconnaissance plan.
+   * Preview a historical metadata-only survey approval.
    * @param sessionId Session whose approval owns the exact survey expressions.
    * @returns Reviewed topic, scope, query rounds and limits without starting work.
    */
   @Remote('domainSurveyPlan')
   async domainSurveyPlan(sessionId: AcademicDomainSurveyRequest['sessionId']): Promise<AcademicDomainSurveyPlanView> {
     const approved = (await this.readProjection(sessionId)).latestApprovedPlan
-    if (approved === null) throw new RemoteError('gateway/bad-request', '请先审核领域勘察计划。', {})
+    if (approved === null) throw new RemoteError('gateway/bad-request', '当前会话没有已保存的领域勘察计划。', {})
     try {
       const plan = domainSurveyPlanFromApproval(approved, String(sessionId))
       return { planId: plan.planId, topic: plan.topic, scope: plan.scope, selection: plan.selection,
@@ -415,59 +411,15 @@ export class AcademicResearchController extends TypertRemoteService {
   }
 
   /**
-   * Execute reviewed scholarly-metadata queries and save a source-grounded direction map.
-   * @param request Session and approval identity returned by domainSurveyPlan.
-   * @param signal Caller cancellation checked before admission; admitted work uses maintenance and elapsed-time signals.
-   * @returns Durable map; a repeated call for the same approval returns its saved result.
+   * Read a previously completed survey for clients using the former execution endpoint.
+   * @param request Session and historical approval identity.
+   * @param signal Cancellation of the historical lookup.
+   * @returns The saved map. A plan without a saved result requires a new Research Brief.
    */
   @Remote('runDomainSurvey')
   async runDomainSurvey(request: AcademicDomainSurveyRequest, signal: AbortSignal): Promise<AcademicDomainSurveyView> {
     signal.throwIfAborted()
-    const found = await this.ctx.sessionController.resolveAgent(request.sessionId)
-    if ('error' in found) throw found.error
-    const { agent } = found
-    const approved = this.projection(agent.session).latestApprovedPlan
-    if (approved === null) throw new RemoteError('gateway/bad-request', '请先审核领域勘察计划。', {})
-    let plan
-    try { plan = domainSurveyPlanFromApproval(approved, String(request.sessionId)) }
-    catch (cause: unknown) {
-      throw new RemoteError('gateway/bad-request', cause instanceof Error ? cause.message : '领域勘察计划无效。', {}, { cause })
-    }
-    if (plan.planId !== request.planId) {
-      throw new RemoteError('gateway/bad-request', '领域勘察计划已更新，请重新查看并确认。', {})
-    }
-    const existing = this.projection(agent.session).domainSurveys[plan.planId]
-    if (existing !== undefined) return existing
-    const active = this.activeDomainSurveys.get(plan.planId)
-    if (active !== undefined) return active
-    const source = agent.ctx.get('academicSource')
-    if (source === undefined) throw new RemoteError('gateway/internal', '当前会话没有学术检索来源。', {})
-    const selected = agent.session.requestHeader()?.config ?? agent.options
-    if (selected.provider === undefined || selected.model === undefined) {
-      throw new RemoteError('gateway/bad-request', '当前会话未选择可用模型。', {})
-    }
-    const model: LlmCallConfig = { provider: selected.provider, model: selected.model,
-      ...selected.reasoningEffort === undefined ? {} : { reasoningEffort: selected.reasoningEffort },
-      maxTokens: Math.min(Math.max(selected.maxTokens ?? 8_192, 16_384), 32_768) }
-    const task = agent.runMaintenance(async (agentSignal) => {
-      const operation = AbortSignal.any([agentSignal,
-        AbortSignal.timeout(plan.limits.maximumElapsedMinutes * 60_000)])
-      const result = await surveyDomain(plan.queries, plan.limits,
-        (query, maxResults, searchSignal) => source.searchAll({ query, maxResults }, searchSignal),
-        (papers, surveySignal) => createDomainSurveyProposer(agent.ctx, agent.session, model,
-          plan.planId, plan.topic, plan.scope)(papers, surveySignal), operation,
-        plan.selection)
-      const view: AcademicDomainSurveyView = { schemaVersion: 1, sessionId: request.sessionId,
-        planId: plan.planId, completedAt: new Date().toISOString(), topic: plan.topic, scope: plan.scope,
-        selection: plan.selection, limits: plan.limits, result }
-      await persistAcademicEvent(agent.ctx, agent.session,
-        agent.session.append('academic/domain-survey-completed-v1', view))
-      return view
-    })
-    this.activeDomainSurveys.set(plan.planId, task)
-    void task.then(() => { this.activeDomainSurveys.delete(plan.planId) },
-      () => { this.activeDomainSurveys.delete(plan.planId) })
-    return task
+    return this.getDomainSurvey(request)
   }
 
   /**
@@ -478,7 +430,7 @@ export class AcademicResearchController extends TypertRemoteService {
   @Remote('getDomainSurvey')
   async getDomainSurvey(request: AcademicDomainSurveyRequest): Promise<AcademicDomainSurveyView> {
     const view = (await this.readProjection(request.sessionId)).domainSurveys[request.planId]
-    if (view === undefined) throw new RemoteError('gateway/bad-request', '尚无这份勘察计划的结果。', {})
+    if (view === undefined) throw new RemoteError('gateway/bad-request', '这份历史勘察计划没有已保存的结果。请提交研究计划，批准后即可检索和阅读全文。', {})
     return view
   }
 
@@ -622,7 +574,8 @@ export class AcademicResearchController extends TypertRemoteService {
       (progress) => { update({ retrievalRunId: progress.retrievalRunId,
         progress: { ...progress, sessionId: request.sessionId } }) },
       (observation) => { update({ retrievalRunId: observation.retrievalRunId,
-        q6: academicQ6Projection(request.sessionId, observation) }) }).then(runValue))
+        q6: academicQ6Projection(request.sessionId, observation) }) }).then(runValue),
+    view => view.q6?.fixedReadingList ? displayBackgroundRun(view, this.projection(found.agent.session)) : view)
   }
 
   /**
@@ -631,14 +584,14 @@ export class AcademicResearchController extends TypertRemoteService {
    * @returns Latest durable state; an unclosed task from a previous host is marked interrupted.
    */
   @Remote('getBackgroundRun')
-  async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunView> {
+  async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunDisplay> {
     const active = this.backgroundRuns.get(key.sessionId, key.backgroundRunId)
     if (active !== undefined) return active
     const projection = await this.readProjection(key.sessionId)
     const view = backgroundRunFromProjection(key.sessionId, key.backgroundRunId,
       projection.backgroundRuns[key.backgroundRunId])
     if (view === undefined) throw new RemoteError('gateway/bad-request', '找不到当前会话的学术研究运行记录。', {})
-    return view
+    return displayBackgroundRun(view, projection)
   }
 
   /**
@@ -664,7 +617,7 @@ export class AcademicResearchController extends TypertRemoteService {
    * @returns Current view followed by live updates, or one terminal/recovered view.
    */
   @Remote({ mode: 'stream' })
-  async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunView> {
+  async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunDisplay> {
     const active = this.backgroundRuns.get(key.sessionId, key.backgroundRunId)
     if (active !== undefined) {
       let observed = false
@@ -832,6 +785,7 @@ export class AcademicResearchController extends TypertRemoteService {
       candidateScreening = approved.candidateScreening
       if (searches === undefined) throw new Error('当前已批准计划缺少检索方案，请在聊天中让系统补齐计划并重新审核，无需填写检索词。')
       if (brief.researchBriefId !== request.researchBriefId) throw new Error('研究计划已更新，请重新打开学术研究，确认最新计划后再开始。')
+      if (request.resumeRetrievalRunId === undefined) searches = academicSearchesForNewRun(searches)
     } catch (cause: unknown) {
       throw new RemoteError('gateway/bad-request', cause instanceof Error ? cause.message : 'invalid Academic Research Brief', {},
         { cause })
@@ -856,6 +810,11 @@ export class AcademicResearchController extends TypertRemoteService {
           '无法恢复学术研究：candidate_state_missing — 该历史运行没有可执行候选检查点，请开始一次新的研究运行。', {})
       }
       recovery = reconstructed.input.checkpoint
+    }
+    const fixedReadingList = recovery === undefined || hasFixedReadingList(recovery)
+    if (fixedReadingList) {
+      brief = fixedReadingBrief(brief)
+      searches = searches.map(search => ({ ...search, roundIndex: 1 }))
     }
     let publicationDateContext
     try {
@@ -884,12 +843,14 @@ export class AcademicResearchController extends TypertRemoteService {
       if (previous?.type === 'academic/trace-v1') previousTraceStartedAt = previous.data.span.startedAt
     }
     const trace = new AcademicTraceRecorder(agent.session, retrievalRunId, recovery !== undefined, previousTraceStartedAt)
-    const questionTerms = approvedEvidenceQuestionTerms(brief.questions, candidateScreening, searches)
+    const questionTerms = fixedReadingList ? undefined : approvedEvidenceQuestionTerms(brief.questions, candidateScreening, searches)
     const directionTarget = Math.max(1, ...brief.domainResearchPlan?.directions.map(direction =>
       direction.targetSupportingWorks) ?? [])
-    const candidateBatchPolicy = directionTarget <= this.candidateBatchPolicy.minimumQuestionSupportingWorks
-      ? this.candidateBatchPolicy : { ...this.candidateBatchPolicy,
-        minimumQuestionSupportingWorks: directionTarget }
+    const candidateBatchPolicy = fixedReadingList
+      ? { ...this.candidateBatchPolicy, initialBatchSize: brief.stopConditions.maximumIncludedWorks }
+      : directionTarget <= this.candidateBatchPolicy.minimumQuestionSupportingWorks
+        ? this.candidateBatchPolicy : { ...this.candidateBatchPolicy,
+          minimumQuestionSupportingWorks: directionTarget }
     const onSettlement: AcademicSettlementObserver = (fact) => {
       if (fact.kind === 'batch-decision') {
         agent.session.append('academic/candidate-batch-decision', fact.event)
@@ -901,13 +862,14 @@ export class AcademicResearchController extends TypertRemoteService {
       ...approvedPaperAdapters(brief, searches, academicSource, web, candidateBatchPolicy, this.gapRoundPolicy,
         recovery === undefined ? plan => agent.session.append('academic/search-plan', searchPlanEvent(plan)) : undefined,
         candidateScreening,
-        candidateScreening === undefined ? undefined : createModelCandidateReviewer(agent.ctx, agent.session, model,
+        !fixedReadingList && candidateScreening === undefined ? undefined : createModelCandidateReviewer(agent.ctx, agent.session, model,
           { maxTokens: this.candidateReviewMaxTokens, attemptTimeoutMs: this.candidateReviewAttemptTimeoutMs }, trace.observe),
         this.initialSearchMaximumAcademicResultsPerQuery, this.candidateReviewMaximumWorks,
         { concurrency: this.candidateReviewConcurrency, gapReserve: this.candidateReviewGapReserve,
           recordSelection: (selection, roundIndex) => recordCandidateReviewSelection(agent.ctx, agent.session, {
             researchBriefId: brief.researchBriefId, researchBriefVersion: brief.version, roundIndex, selection,
           }) }, this.webDiscoverySearchProvider),
+      fetchFigure: (url, operationSignal) => web.fetchImage(url, operationSignal, { providerId: this.fulltextFetchProvider }),
       fetcher: (url, operationSignal) => web.fetch(
         { url }, operationSignal, { providerId: this.fulltextFetchProvider },
       ),
@@ -931,7 +893,8 @@ export class AcademicResearchController extends TypertRemoteService {
         modelPolicies: {
           ...brief.coverageRequirements === undefined ? {} : { coverage: { maxAttempts: 1,
             maxTokens: this.coverageReviewMaxTokens, attemptTimeoutMs: this.coverageReviewAttemptTimeoutMs } },
-          evidence: { depth: this.extractionDepth, maxAttempts: this.extractionMaxAttempts, retryOutputLimit: true,
+          evidence: { depth: !fixedReadingList && this.extractionDepth === 'minimal' ? 'minimal' : 'complete',
+            reviewedSummary: fixedReadingList || this.extractionDepth === 'summary', maxAttempts: this.extractionMaxAttempts, retryOutputLimit: true,
             fragmentMaximumCalls: this.extractionMaximumCallsPerPaper,
             fragmentMinimumCalls: this.extractionMinimumCallsPerPaper,
             fragmentCallBudgetFraction: this.extractionCallBudgetFraction,
@@ -947,7 +910,7 @@ export class AcademicResearchController extends TypertRemoteService {
           synthesis: { maxAttempts: this.synthesisMaxAttempts, retryOutputLimit: true, retryInvalidOutput: true,
             transientRetry: { failureCodes: ['TRANSPORT', 'TIMEOUT'], initialDelayMs: this.synthesisRetryInitialDelayMs } },
         },
-        input: { brief, publicationDateContext, retrievalRunId, paperConcurrency: this.paperConcurrency,
+        input: { brief, fixedReadingList, publicationDateContext, retrievalRunId, paperConcurrency: this.paperConcurrency,
           ...brief.coverageRequirements === undefined ? {} : { coverageRepairPolicy: this.coverageRepairPolicy },
           searches: searches.map(search => ({ query: search.query,
             channels: search.retrieval?.channels ?? ['academic'],
@@ -1037,18 +1000,7 @@ function runValue(result: AcademicResearchDraftResult): AcademicResearchRunValue
     },
     retrievalRun: result.retrievalRun,
     failures: result.failures.map(failure => ({ workVersionId: failure.workVersionId, stage: failure.stage })),
-    papers: result.papers.map((paper) => {
-      switch (paper.status) {
-        case 'extracted':
-        case 'partially_extracted':
-        case 'extraction_failed': return { status: paper.status, workVersionId: paper.version.workVersionId,
-          evidenceCount: paper.evidence.evidenceRecords.length,
-          rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
-        case 'excluded': return { status: 'excluded', workVersionId: paper.exclusion.workVersionId,
-          reason: paper.exclusion.reason }
-        case 'paused': return { status: 'paused', workVersionId: paper.pause.workVersionId, reason: paper.pause.reason }
-      }
-    }),
+    papers: result.papers.map(paperResultView),
     report: result.report }
 }
 

@@ -3,6 +3,7 @@ import { createClaimId, createClaimEvidenceLinkId, createEvidenceSnapshotId,
   type ClaimRecord, type ClaimEvidenceLink } from '@deepseek-ai/dsh-academic-model'
 import { prepareAnalysisInput } from './prepare.ts'
 import { comparisonContext, evidenceReadingGuide } from './evidence-reading.ts'
+import { reviewedMaterials } from './reviewed-materials.ts'
 import type { AnalysisResult } from './analyze.ts'
 import { prepareSynthesisInput, synthesisSections } from './synthesis-input.ts'
 import type { AcademicSynthesisDraft, AcademicSynthesisInput } from './synthesis-types.ts'
@@ -43,6 +44,7 @@ export function synthesisRepairPrompt(
 function renderSynthesisPrompt(input: AcademicSynthesisInput, compact: boolean, validationError?: string): string {
   const admission = prepareSynthesisInput(input)
   if (admission.status === 'blocked') throw new Error(`Synthesis is blocked: ${admission.reasons.join(' ')}`)
+  const materials = reviewedMaterials(admission.input)
   const recoveryInstruction = validationError === undefined ? '' : `This is a structural-validation recovery request. The prior complete response failed with:
 ${validationError}
 Regenerate the entire JSON object. Do not return a patch or commentary.
@@ -81,7 +83,7 @@ Card sections describe extracted content, not a relevance score or a supports/co
 be background for a result question; they can be direct evidence for a methods or dataset question. Decide from the excerpt.
 Prefer complementary findings and retain material opposing evidence; do not inflate support with repeated background.
 Identical-source groups identify redundant excerpts, not independent studies. Prefer one representative per identical group
-when its meaning is unchanged; preserve all source IDs in the input and never merge versions or turn summaries into evidence.
+when its meaning is unchanged; preserve source IDs and keep different versions separate.
 Compare task, population, dataset/version/split, metric/unit, method and experimental conditions before comparing findings.
 Comparable conditions with consistent results may support scoped agreement; different conditions with different results are
 conditional differences, not automatically contradictions. Comparable opposing findings are potential disagreements requiring
@@ -124,9 +126,9 @@ missingReason:null; empty statementIndexes require an explicit non-empty missing
 applies to limitations and research_gaps. Indexes refer to statements, not evidence.
 Empty card sections and not_extracted attributes are not absent paper findings: use admitted source records directly,
 without inventing complete card fields. Minimal records do not authorize final delivery or independently reviewed comparisons.
-EVIDENCE_READING_GUIDE_JSON.questionCoverage contains producer question associations when supplied; null means unavailable,
+${materials ? 'PAPER_SUMMARIES_JSON contains ordered paragraphs independently checked against their paper. Read them together. Use the attached sources for each statement and cite all locations needed for a combined claim. Choose which paragraphs address each question at writing time. A paragraph does not require a prior question assignment. Distinguish within-paper source review from independent scientific replication.' : `EVIDENCE_READING_GUIDE_JSON.questionCoverage contains producer question associations when supplied; null means unavailable,
 not complete coverage. For an answered question, use supporting evidence associated with that exact approved question.
-With no associated evidence, mark it unanswered; do not use background, keyword matches or another question's evidence as coverage.
+With no associated evidence, mark it unanswered; do not use background, keyword matches or another question's evidence as coverage.`}
 Every statement must be used by a section or question; do not duplicate text to inflate length. Always disclose limitations.
 Describe gaps in THIS RUN in limitations, questionAnswers.reason or sections.missingReason, not as unsupported synthesis statements.
 For limitations or research_gaps sections without supported conclusions, use empty statementIndexes and an explicit missingReason.
@@ -136,9 +138,10 @@ without expanding the legacy direction hierarchy. Keep all required section reco
 A section with no distinct supported content has empty statementIndexes and an explicit missingReason. Place relevant caveats in scope,
 uncertainty, questionAnswers.reason or limitations; do not invent findings to fill a heading. Key findings must include actual reported
 results and comparison conditions; unavailable metrics, models or training details remain explicitly unavailable.
-Do not convert a comparison of different conditions into a universal ranking. No verified figures are supplied, so do not invent diagrams.
+Do not convert a comparison of different conditions into a universal ranking. ${materials?.papers.some(p => p.figureObservations.length) ? 'For figureObservations, cite their figure and distinguish the visual interpretation from the paper caption and reviewed text. Do not infer unreadable values or invent diagrams.' : 'No verified figures are supplied, so do not invent diagrams.'}
 All "answered" decisions are proposals, not semantic review. Synthetic materials cannot establish real research findings.
-EVIDENCE_READING_GUIDE_JSON\n${JSON.stringify(evidenceReadingGuide(admission.input))}\nINPUT_JSON\n${JSON.stringify(compact ? compactSynthesisInput(admission.input) : admission.input)}`
+${materials ? 'PAPER_SUMMARIES_JSON\n' + JSON.stringify(materials) : 'EVIDENCE_READING_GUIDE_JSON\n' +
+    JSON.stringify(evidenceReadingGuide(admission.input)) + '\nINPUT_JSON\n' + JSON.stringify(compact ? compactSynthesisInput(admission.input) : admission.input)}`
 }
 
 function compactSynthesisInput(input: AcademicSynthesisInput) {

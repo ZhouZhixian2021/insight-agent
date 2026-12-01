@@ -1355,6 +1355,9 @@ importers:
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
+      '@deepseek-ai/dsh-agent-preset-registry':
+        specifier: workspace:*
+        version: link:../../preset/agent-preset-registry
       '@deepseek-ai/dsh-api-session-controller':
         specifier: workspace:*
         version: link:../../api/session-controller
@@ -1601,6 +1604,10 @@ importers:
         version: 18.3.1(react@18.3.1)
 
   packages/academic/workflow:
+    dependencies:
+      '@deepseek-ai/dsh-authored-report':
+        specifier: workspace:*
+        version: link:../../deliverables/authored-report
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -7927,6 +7934,12 @@ importers:
         specifier: workspace:*
         version: link:../../host/webserver
 
+  packages/deliverables/authored-report:
+    dependencies:
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
+
   packages/deliverables/tool-present:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -12321,12 +12334,12 @@ importers:
 
   packages/product-insight/workflow:
     dependencies:
+      '@deepseek-ai/dsh-authored-report':
+        specifier: workspace:*
+        version: link:../../deliverables/authored-report
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
-      parse5:
-        specifier: 8.0.1
-        version: 8.0.1
       pdfjs-dist:
         specifier: 6.3.289
         version: 6.3.289

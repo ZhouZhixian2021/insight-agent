@@ -23,8 +23,7 @@ export function AcademicChatCard({ node, sessionId, useSession, useChat, t, ...r
     const planId = `${sessionId}:approved-survey:${node.data.callId}`
     return <section className={`${css.page} ${css.chat}`} aria-label={t('surveyMap')} data-academic-chat={node.id}>
       <h3>{node.data.title || t('surveyPlan')}</h3>
-      <DomainSurveyCard key={planId} sessionId={sessionId} expectedPlanId={planId}
-        autoStart={ending === 'completed' && !admissionBlocked} {...remote} t={t} />
+      <DomainSurveyCard key={planId} sessionId={sessionId} expectedPlanId={planId} getDomainSurvey={remote.getDomainSurvey} t={t} />
     </section>
   }
   // The Controller assigns this identity to the explicitly approved tool invocation.
@@ -33,6 +32,5 @@ export function AcademicChatCard({ node, sessionId, useSession, useChat, t, ...r
     <h3>{node.data.title || t('chatResearch')}</h3>
     <ResearchForm key={briefId} sessionId={sessionId} expectedBriefId={briefId}
       knownTaskId={node.data.backgroundRunId} admissionBlocked={admissionBlocked} autoStart={ending === 'completed'} {...remote} t={t} />
-    <p className={css.notice}>{t('chatNext')}</p>
   </section>
 }

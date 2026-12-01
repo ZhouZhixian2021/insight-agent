@@ -32,7 +32,11 @@ describe('bounded concurrent papers', () => {
       await vi.waitFor(() => { expect(calls).toBe(3) })
       expect(calls).toBe(3)
       expect(active).toBe(3)
-      gates[2]!.resolve(); gates[1]!.resolve(); gates[0]!.resolve()
+      gates[2]!.resolve()
+      await vi.waitFor(() => { expect(calls).toBe(4) })
+      gates[1]!.resolve()
+      await vi.waitFor(() => { expect(calls).toBe(5) })
+      gates[0]!.resolve()
     } finally { for (const gate of gates) gate.resolve() }
     const result = await running
     expect(peak).toBe(3)

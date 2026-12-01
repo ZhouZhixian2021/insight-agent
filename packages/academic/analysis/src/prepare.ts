@@ -107,7 +107,7 @@ export function prepareAnalysisInput(input: AnalysisInput): PreparedAnalysisInpu
         result.push(entry)
         for (const record of supporting) used.set(record.evidenceId, record)
       }
-      if (result.length === 0) report({ code: 'empty_section', disposition: 'limitation', section, itemId: null, evidenceId: null, field: section, message: 'No accepted entries in this section; this does not establish absence in the literature.' })
+      if (result.length === 0 && card.reviewedParagraphs === undefined) report({ code: 'empty_section', disposition: 'limitation', section, itemId: null, evidenceId: null, field: section, message: 'No accepted entries in this section; this does not establish absence in the literature.' })
       return result
     }
     const prepared: EvidenceCard = {

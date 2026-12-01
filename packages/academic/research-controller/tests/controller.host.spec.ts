@@ -341,7 +341,7 @@ async function harness(options: {
 }
 
 describe('AcademicResearchController', () => {
-  it('runs only the current approved survey and persists the bounded empty result', async () => {
+  it('reads historical maps without starting a survey from a saved approval', async () => {
     const markdown = '# 操作系统领域勘察\n\n发表年份 2022 至 2026；纳入预印本；候选上限 10 篇，耗时上限 5 分钟。\n\n'
       + '```academic-domain-survey-json\n' + JSON.stringify({ schemaVersion: 1, topic: '操作系统',
       scope: '2022 至 2026 年操作系统论文', selection: { startYear: 2022, endYear: 2026,
@@ -350,20 +350,17 @@ describe('AcademicResearchController', () => {
         { expression: 'OSDI SOSP EuroSys emerging topics', purpose: 'omission_check', roundIndex: 2 }],
       limits: { maximumCandidates: 10, maximumResultsPerQuery: 20, maximumElapsedMinutes: 5 } }) + '\n```'
     const fixture = await harness({ approvedMarkdown: markdown })
-    fixture.search.mockResolvedValue({ works: [], batch: createBatchResult([], []), providers: ['arxiv'],
-      discoveredRecords: 0, truncated: false, limitations: [] })
     const plan = await fixture.controller.domainSurveyPlan(fixture.sessionId)
-    expect(plan.queries.map(query => query.purpose)).toEqual(['discovery', 'omission_check'])
-    await expect(fixture.controller.runDomainSurvey({ sessionId: fixture.sessionId,
-      planId: `${plan.planId}-stale` }, fixture.signal)).rejects.toThrow('已更新')
+    const key = { sessionId: fixture.sessionId, planId: plan.planId }
+    await expect(fixture.controller.runDomainSurvey(key, fixture.signal)).rejects.toThrow('没有已保存的结果')
+    const view = { schemaVersion: 1, ...key, completedAt: '2026-11-02T00:00:00Z', topic: plan.topic,
+      scope: plan.scope, selection: plan.selection, limits: plan.limits, result: { schemaVersion: 1,
+        status: 'incomplete', papers: [], queries: plan.queries, map: { schemaVersion: 1, directions: [],
+          unclassifiedWorkIds: [] }, limitations: [], excludedByPolicy: 0 } }
+    fixture.sessionEvents.push(['academic/domain-survey-completed-v1', view])
+    await expect(fixture.controller.runDomainSurvey(key, fixture.signal)).resolves.toEqual(view)
     expect(fixture.search).not.toHaveBeenCalled()
-    const view = await fixture.controller.runDomainSurvey({ sessionId: fixture.sessionId,
-      planId: plan.planId }, fixture.signal)
-    expect(view.result.status).toBe('incomplete')
-    expect(fixture.search.mock.calls.map(call => call[0].query)).toEqual(plan.queries.map(query => query.expression))
-    expect(fixture.sessionEvents.some(([type]) => type === 'academic/domain-survey-completed-v1')).toBe(true)
-    expect(await fixture.controller.getDomainSurvey({ sessionId: fixture.sessionId, planId: plan.planId }))
-      .toEqual(view)
+    expect(fixture.sessionEvents).toHaveLength(1)
   })
   it('resolves initial-work limits independently of coverage targeting and rejects excessive exploration', async () => {
     expect(AcademicResearchController.Config({})).toMatchObject({ maximumFulltextWorks: 24,
@@ -752,19 +749,13 @@ describe('AcademicResearchController', () => {
     expect(runAcademicResearchDraft).not.toHaveBeenCalled()
   })
 
-  it.each([undefined, 'browser'])('uses %s for paper Web discovery while retaining approved direct providers', async (webDiscoverySearchProvider) => {
+  it.each([undefined, 'browser'])('uses only the approved databases for saved mixed plans with discovery provider %s', async (webDiscoverySearchProvider) => {
     const fixture = await harness({ hybridPlan: true,
       config: webDiscoverySearchProvider === undefined ? {} : { webDiscoverySearchProvider } })
     const pipeline = draftFixture(1)
     const work = retrievalWork(pipeline.records[0]!, '1706.03762')
-    fixture.searchProviders.mockResolvedValue({ works: [], batch: createBatchResult([], []),
-      providers: ['arxiv', 'openalex'], discoveredRecords: 0, limitations: [], truncated: false })
-    fixture.webSearch.mockResolvedValue({ sources: [{ url: 'https://arxiv.org/abs/1706.03762', title: 'Untrusted title' },
-      { url: 'https://example.org/blog', snippet: 'Not evidence' }], content: 'Generated answer is not evidence', truncated: false })
-    fixture.verifyReference.mockImplementation(async reference => ({ status: 'verified', value: {
-      reference, verificationProvider: 'arxiv', work,
-      fullText: { sourceProvider: 'arxiv', urls: ['https://arxiv.org/html/1706.03762'] }, fullTextFailure: null,
-    } }))
+    fixture.searchProviders.mockResolvedValue({ works: [work], batch: createBatchResult([work], []),
+      providers: ['arxiv', 'openalex'], discoveredRecords: 1, limitations: [], truncated: false })
     fixture.fetch.mockImplementation(async ({ url }, signal) => pipeline.adapters.fetcher(url, signal))
     runAcademicResearchDraft.mockImplementation(async request => ({
       ...await runResearchDraft(request.input, { ...request.adapters,
@@ -781,29 +772,20 @@ describe('AcademicResearchController', () => {
     })
     const result = await fixture.controller.run({ sessionId: fixture.sessionId,
       researchBriefId: preview.researchBriefId, synthetic: true }, fixture.signal)
-    expect(fixture.resolveFullText).not.toHaveBeenCalled()
+    expect(fixture.resolveFullText).toHaveBeenCalled()
     expect(fixture.search).not.toHaveBeenCalled()
     expect(fixture.searchProviders).toHaveBeenCalledWith({ query: 'retrieval', maxResults: 100 },
       ['openalex', 'arxiv'], expect.any(AbortSignal), expect.any(Function))
-    expect(fixture.webSearch).toHaveBeenCalledWith({ query: 'retrieval', maxResults: 8 }, expect.any(AbortSignal),
-      webDiscoverySearchProvider === undefined ? {} : { providerId: webDiscoverySearchProvider })
-    expect(fixture.verifyReference).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'arxiv',
-      normalizedValue: '1706.03762' }), ['arxiv'], expect.any(AbortSignal))
+    expect(fixture.webSearch).not.toHaveBeenCalled()
+    expect(fixture.verifyReference).not.toHaveBeenCalled()
     expect(result.retrievalRun.coverageSummary).toMatchObject({ discoveredRecords: 1, deduplicatedWorks: 1,
       availableFulltextWorks: 1, includedWorks: 1 })
     expect(result.report).not.toBeNull()
     expect(fixture.fetch).toHaveBeenCalledWith({ url: 'https://arxiv.org/html/1706.03762' },
       expect.any(AbortSignal), { providerId: 'academic-raw' })
-    expect(result.report?.retrievalDisclosureIncluded).toBe(true)
-    expect(result.report?.markdown).toContain('Web 发现上限: 8')
-    expect(result.report?.markdown).not.toContain('Untrusted title')
-    expect(result.report?.markdown).not.toContain('Generated answer is not evidence')
-    expect(result.hybridRetrieval).toMatchObject({ counts: { academicDiscoveredRecords: 0,
-      webDiscoveredUrls: 2, identifiedReferences: 1, attemptedVerifications: 1, verifiedReferences: 1,
-      discardedWebCandidates: 1, mergedDuplicates: 0, deduplicatedWorks: 1 },
-    stages: { referenceIdentification: 'partial_success', referenceVerification: 'success', deduplication: 'success' } })
-    expect(result.hybridRetrieval?.references[0]).toMatchObject({ query: 'retrieval', kind: 'arxiv',
-      verificationProvider: 'arxiv', status: 'verified' })
+    expect(result.retrievalRun.failures).toEqual([])
+    expect(result.hybridRetrieval).toMatchObject({ counts: { academicDiscoveredRecords: 1,
+      webDiscoveredUrls: 0, verifiedReferences: 0 }, stages: { webDiscovery: 'not_run' } })
   })
 
   it('replenishes an evidence gap through the real Controller adapters and records settlements', async () => {
@@ -881,7 +863,7 @@ describe('AcademicResearchController', () => {
       resumeRetrievalRunId: checkpoint!.retrievalRunId }, fixture.signal)
     expect(fixture.searchProviders).toHaveBeenCalledTimes(searchCallsBeforeResume)
     expect(runAcademicResearchDraft.mock.calls[1]?.[0].input.publicationDateContext).toEqual(checkpoint?.publicationDateContext)
-    expect(fixture.webSearch).toHaveBeenCalledOnce()
+    expect(fixture.webSearch).not.toHaveBeenCalled()
     expect(result.retrievalRun.retrievalRunId).toBe(checkpoint!.retrievalRunId)
     expect(result.retrievalRun.coverageSummary.includedWorks).toBe(2)
     expect(result.report).not.toBeNull()
@@ -941,23 +923,17 @@ describe('AcademicResearchController', () => {
     expect(result.stages).toMatchObject({ fulltext: 'success', extraction: status === 'partially_extracted' ? 'partial_success' : 'failed' })
     expect(result.papers).toEqual([{ status, workVersionId, evidenceCount: status === 'partially_extracted' ? 2 : 0, rejectedDrafts }])
   })
-  it.each(['fulltext_unavailable', 'parse_failed'] as const)('retains %s beside verified identity and processes another paper', async (category) => {
+  it('keeps a publisher download failure separate from successful academic discovery', async () => {
     const fixture = await harness({ hybridPlan: true })
     const pipeline = draftFixture(2)
     const ids = ['1706.03762', '1810.04805']
     const works = pipeline.records.map((record, index) => retrievalWork(record, ids[index]!))
-    fixture.searchProviders.mockResolvedValue({ works: [], batch: createBatchResult([], []), providers: ['arxiv'],
-      discoveredRecords: 0, truncated: false, limitations: [] })
-    fixture.webSearch.mockResolvedValue({ sources: ids.map(id => ({ url: `https://arxiv.org/abs/${id}` })), truncated: false })
-    fixture.resolveFullText.mockImplementation(() => { throw new Error('Do not repeat verified full-text resolution') })
-    fixture.verifyReference.mockImplementation(async (reference) => {
-      const first = reference.kind === 'arxiv' && reference.normalizedValue === ids[0]
-      return { status: 'verified', value: { reference, verificationProvider: 'arxiv', work: works[first ? 0 : 1]!,
-        fullText: first ? null : { sourceProvider: 'arxiv', urls: ['https://arxiv.org/html/1810.04805'] },
-        fullTextFailure: first ? { reference, verificationProvider: 'arxiv', category,
-          message: 'Internal source diagnostic', retryable: false, retryAfter: null } : null } }
+    fixture.searchProviders.mockResolvedValue({ works, batch: createBatchResult(works, []), providers: ['arxiv'],
+      discoveredRecords: 2, truncated: false, limitations: [] })
+    fixture.fetch.mockImplementation(async ({ url }, signal) => {
+      if (url.endsWith(ids[0]!)) throw new Error('Publisher unavailable')
+      return pipeline.adapters.fetcher(url, signal)
     })
-    fixture.fetch.mockImplementation(async ({ url }, signal) => pipeline.adapters.fetcher(url, signal))
     runAcademicResearchDraft.mockImplementation(async request => ({
       ...await runResearchDraft(request.input, { ...request.adapters,
         generator: pipeline.adapters.generator, synthesize: pipeline.adapters.synthesize }, request.signal), sessionId: request.session.id,
@@ -965,18 +941,14 @@ describe('AcademicResearchController', () => {
     const preview = await fixture.controller.plan(fixture.sessionId)
     const result = await fixture.controller.run({ sessionId: fixture.sessionId,
       researchBriefId: preview.researchBriefId, synthetic: true }, fixture.signal)
-    expect(fixture.resolveFullText).not.toHaveBeenCalled()
-    expect(fixture.fetch).toHaveBeenCalledTimes(1)
+    expect(fixture.webSearch).not.toHaveBeenCalled()
     expect(result.stages).toMatchObject({ search: 'success', fulltext: 'partial_success' })
-    expect(result.hybridRetrieval?.counts).toMatchObject({ verifiedReferences: 2, failedVerifications: 0 })
-    expect(result.hybridRetrieval?.references[0]?.status).toBe('verified')
-    expect(result.hybridRetrieval?.references[0]?.message).toContain(category)
-    expect(result.retrievalRun.coverageSummary).toMatchObject({ deduplicatedWorks: 2, includedWorks: 1, failedOperations: 1 })
-    expect(result.retrievalRun.failures[0]).toMatchObject({ operation: 'resolve_fulltext', category })
-    expect(result.report?.markdown).toContain('检索渠道与覆盖说明')
-    expect(JSON.stringify(result)).not.toContain('Internal source diagnostic')
+    expect(result.hybridRetrieval?.counts).toMatchObject({ academicDiscoveredRecords: 2, webDiscoveredUrls: 0 })
+    expect(result.retrievalRun.coverageSummary).toMatchObject({ deduplicatedWorks: 2, includedWorks: 1 })
+    expect(result.failures).toEqual([expect.objectContaining({ stage: 'fulltext' })])
+    expect(result.report).not.toBeNull()
   })
-  it('passes approved per-question aliases to first-tier extraction', async () => {
+  it('keeps approved question aliases in screening and out of paper reading', async () => {
     const question = 'Which method works?'
     const fixture = await harness({ hybridPlan: true, candidateScreening: {
       questions: [{ question, concepts: [['retrieval', 'retrieval method'], ['faithfulness']] }],
@@ -989,9 +961,13 @@ describe('AcademicResearchController', () => {
     await fixture.controller.run({ sessionId: fixture.sessionId,
       researchBriefId: 'academic-session:approved-plan:approved-brief-call' as never, synthetic: false }, fixture.signal)
     expect(runAcademicResearchDraft.mock.calls[0]?.[0].modelPolicies.evidence)
-      .toMatchObject({ depth: 'complete', fragmentMaximumCalls: 12, fragmentMinimumCalls: 4,
-        fragmentCallBudgetFraction: 0.5, fragmentEmptyDispatchStopAfter: 3,
-        questionTerms: [['retrieval', 'retrieval method', 'faithfulness']] })
+      .toMatchObject({ depth: 'complete', reviewedSummary: true })
+    const run = runAcademicResearchDraft.mock.calls[0]![0]
+    expect(run.input.fixedReadingList).toBe(true)
+    expect(run.input.brief.questions).toEqual([question])
+    expect(run.input.brief.stopConditions.maximumSearchRounds).toBe(1)
+    expect(run.modelPolicies.evidence.questionTerms).toBeUndefined()
+    expect(run.input.coverageRepairPolicy).toBeUndefined()
   })
 
   it('runs the formal workflow with the Session model and registered source adapters', async () => {
@@ -1002,7 +978,8 @@ describe('AcademicResearchController', () => {
     const observedRun = retrievalRun()
     runAcademicResearchDraft.mockResolvedValue({ synthesis: { status: 'not_run', reasons: [] }, status: 'completed', sessionId: fixture.sessionId, retrievalRun: observedRun,
       papers: [
-        { status: 'extracted', version: { workVersionId: resultWorkVersionId }, evidence: { evidenceRecords: [{}, {}], rejectedDrafts: [] } },
+        { status: 'extracted', version: { workVersionId: resultWorkVersionId },
+          evidence: { evidenceRecords: [{}, {}], evidenceCard: {}, rejectedDrafts: [] } },
         { status: 'excluded', exclusion: { workVersionId: resultWorkVersionId, reason: 'survey' } },
         { status: 'paused', pause: { workVersionId: resultWorkVersionId, reason: 'too long' } },
       ], failures: [], analysis: null, report: null } as never)
@@ -1019,7 +996,7 @@ describe('AcademicResearchController', () => {
     if (call === undefined) throw new Error('missing Academic workflow invocation')
     expect(call).toMatchObject({ session: { id: fixture.sessionId }, model: { provider: 'fixture', model: 'selected', maxTokens: 8000 },
       modelPolicies: {
-        evidence: { maxAttempts: 2, retryOutputLimit: true, fragmentMaximumCalls: 12,
+        evidence: { reviewedSummary: true, maxAttempts: 2, retryOutputLimit: true, fragmentMaximumCalls: 12,
           scopeScreening: { maximumDispatches: 3, maximumFragments: 6, fragmentCharacters: 1500, leadCharacters: 200 },
           inputBatchTokenLimit: 12_000, inputBatchOverlapCharacters: 512, attemptTimeoutMs: 150_000,
           transientRetry: { failureCodes: ['TRANSPORT', 'TIMEOUT'], initialDelayMs: 10_000 } },

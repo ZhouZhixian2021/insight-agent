@@ -8,6 +8,7 @@ import { ProgressPanel } from '../src/client/ProgressPanel.tsx'
 import { zh, type RunKey } from '../src/client/run-locales.ts'
 import { sampleRun } from './run-sample.ts'
 import { streamRemote, type TestStream } from './background.fixture.client.ts'
+import { openDisclosure } from './disclosures.client.ts'
 
 const fixture = JSON.parse(readFileSync('z-team_docs/学术洞察/interface-samples/academic-model-v1/academic-research-progress-v1.sample.json', 'utf8')) as {
   frames: { type: 'progress'; progress: AcademicResearchProgressView }[]
@@ -84,9 +85,10 @@ describe('one-shot research progress', () => {
     render(<ResearchEntry {...props(runStream)} />); await start()
     const panel = await screen.findByRole('region', { name: zh.liveProgress })
     await act(async () => { await Promise.resolve() })
-    expect(panel.textContent).toContain('24 秒')
-    expect(panel.textContent).not.toContain('999 秒')
-    expect(within(panel).getByRole('list', { name: zh.recentProgress }).children).toHaveLength(20)
+    expect(panel.querySelector('time')?.textContent).toBe('00:24')
+    await openDisclosure(zh.runTrace)
+    const diagnostics = await openDisclosure(zh.processDetails)
+    expect(within(diagnostics).getByRole('list', { name: zh.recentProgress }).children).toHaveLength(20)
     fireEvent.submit(screen.getByRole('button', { name: zh.start }).closest('form')!)
     expect(runStream).toHaveBeenCalledTimes(1)
     await act(async () => { gate.release() })

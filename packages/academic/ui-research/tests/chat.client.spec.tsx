@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { ConversationNodeAssembler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionLiveEventEntry } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-api-academic-research-controller/src/background-run.ts'
@@ -18,7 +18,7 @@ import type { AcademicBackgroundRunView, AcademicResearchRunRequest } from '@dee
 
 afterEach(cleanup)
 const markdown = '# 本轮研究\n\n```academic-research-brief-json\n{}\n```'
-it('shows an approved domain survey map with exact metadata quotes and historical recovery', async () => {
+it('opens saved survey quotes read-only and leaves an unexecuted historical approval idle', async () => {
   const sid = initialTask().sessionId
   const planId = `${sid}:approved-survey:survey-call`
   const plan = { planId, topic: '操作系统', scope: '2022–2026 年',
@@ -37,30 +37,27 @@ it('shows an approved domain survey map with exact metadata quotes and historica
         definition: '研究内核安全', sourceProviders: ['openalex'],
         supports: [{ workId: 'w1', field: 'abstract' as const, quote: 'Memory safe kernel.' }] }],
       unclassifiedWorkIds: [] }, limitations: [], excludedByPolicy: 0 } }
-  let saved = false
-  const run = vi.fn(async () => { saved = true; return view })
-  const remote = { domainSurveyPlan: async () => plan,
-    getDomainSurvey: async () => { if (!saved) throw new Error('not started'); return view },
-    runDomainSurvey: run, plan: vi.fn(), startBackgroundRun: vi.fn(), listBackgroundRuns: vi.fn(),
+  const getDomainSurvey = vi.fn(async () => view)
+  const remote: ResearchEntryInjected = { getDomainSurvey, plan: vi.fn(), startBackgroundRun: vi.fn(), listBackgroundRuns: vi.fn(),
     getBackgroundRun: vi.fn(), watchBackgroundRun: vi.fn(), cancelBackgroundRun: vi.fn(),
-    traceList: vi.fn(), traceDetail: vi.fn(), enhanceEvidence: vi.fn(), enhancementHistory: vi.fn() } as ResearchEntryInjected
+    traceList: vi.fn(), traceDetail: vi.fn(), enhanceEvidence: vi.fn(), enhancementHistory: vi.fn() }
   const node = { id: 'survey-call', data: { approved: true, planKind: 'survey', callId: 'survey-call', title: '领域勘察计划' },
     location: { kind: 'session' } } as never
   const ui = render(<AcademicChatCard sessionId={sid} node={node}
     useSession={select => select({ running: false } as never)} useChat={select => select({} as never)}
     {...remote} t={((key: RunKey) => zh[key]) as Parameters<typeof ResearchForm>[0]['t']} />)
-  await screen.findByRole('button', { name: zh.surveyStart })
-  expect(screen.getByText(`${zh.surveyDiscovery} · operating systems`).closest('li')?.textContent)
-    .toBe(`${zh.surveyDiscovery} · operating systems`)
-  fireEvent.click(screen.getByRole('button', { name: zh.surveyStart }))
   await screen.findByText('Memory safe kernel.')
-  expect(run).toHaveBeenCalledTimes(1)
+  expect(screen.getByText(`${zh.surveyDiscovery} · operating systems`)).toBeTruthy()
+  expect(getDomainSurvey).toHaveBeenCalledWith({ sessionId: sid, planId })
+  expect(screen.queryByRole('button')).toBeNull()
   ui.unmount()
+  getDomainSurvey.mockRejectedValueOnce(new Error('这份历史勘察计划没有已保存的结果。'))
   render(<AcademicChatCard sessionId={sid} node={node}
     useSession={select => select({ running: false } as never)} useChat={select => select({} as never)}
     {...remote} t={((key: RunKey) => zh[key]) as Parameters<typeof ResearchForm>[0]['t']} />)
-  await screen.findByText('Memory safe kernel.')
-  expect(run).toHaveBeenCalledTimes(1)
+  await screen.findByRole('alert')
+  expect(screen.queryByRole('button')).toBeNull()
+  expect(remote.startBackgroundRun).not.toHaveBeenCalled()
 })
 it('hands an approved tool-only turn to background research after idle without a chat answer', async () => {
   const assembler = new ConversationNodeAssembler({ entries: () => [academicChatDefinition], fallbackEntry: () => undefined },

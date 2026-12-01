@@ -41,6 +41,7 @@ import {
 } from './content.ts'
 import type { FileAttachmentRef, ImageAttachmentRef, ImageRequestTarget } from '@deepseek-ai/dsh-attachment'
 
+export { MaterialWorkQueue } from './material-queue.ts'
 export * from './attribution.ts'
 export * from './brand.ts'
 export * from './error.ts'

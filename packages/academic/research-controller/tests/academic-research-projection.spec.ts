@@ -48,7 +48,10 @@ function backgroundView(backgroundRunId = 'background-1'): AcademicBackgroundRun
   }
 }
 
-function backgroundProgress(view: AcademicBackgroundRunView, sequence: number): AcademicBackgroundRunProgress {
+function backgroundProgress(
+  view: AcademicBackgroundRunView,
+  sequence: number,
+): AcademicBackgroundRunProgress & { progress: AcademicResearchProgressView } {
   if (view.retrievalRunId === null) throw new Error('the progress fixture needs a retrieval run')
   const pending = { status: 'pending' as const, startedAt: null, completedAt: null,
     completedItems: 0, totalItems: null, unit: null }
@@ -195,8 +198,25 @@ describe('Academic Research Session projection', () => {
     expect(withForeignRun).toBe(state)
   })
 
+  it('remembers when all fixed-list downloads ended while paper review kept running', () => {
+    const base = backgroundView()
+    const view = { ...base, q6: { ...base.q6!, fixedReadingList: true as const } }
+    let state = fold(initial(), { seq: SessionSeq(0), time: 0, type: 'academic/background-run-state', data: view })
+    for (const sequence of [1, 2, 3]) {
+      const update = backgroundProgress(view, sequence)
+      const fulltext = { ...update.progress.stages.fulltext, startedAt: view.startedAt, totalItems: 12,
+        completedItems: sequence === 1 ? 11 : 12, status: sequence === 3 ? 'partial_success' as const : 'running' as const,
+        completedAt: sequence === 3 ? update.updatedAt : null }
+      const progress = { ...update.progress, stages: { ...update.progress.stages, fulltext } }
+      state = fold(state, { seq: SessionSeq(sequence), time: sequence, type: 'academic/background-run-progress',
+        data: { ...update, progress } })
+      const expected = sequence < 2 ? undefined : backgroundProgress(view, 2).updatedAt
+      expect(state.backgroundRuns[view.backgroundRunId]?.fulltextFinishedAt).toBe(expected)
+    }
+  })
+
   it('folds historical full checkpoints and lightweight progress into the same state as full events', () => {
-    expect(academicResearchProjectionDefinition.stateVersion).toBe(4)
+    expect(academicResearchProjectionDefinition.stateVersion).toBe(5)
     const first = backgroundView()
     const second = backgroundView('background-2')
     const firstProgress = backgroundProgress(first, 1)
@@ -273,7 +293,7 @@ describe('Academic Research Session projection', () => {
       const { candidates, ...metadata } = view.q6
       const update: AcademicBackgroundRunQ6Update = {
         ...backgroundProgress(view, 1),
-        q6: { ...metadata, sequence: metadata.sequence + 1, updatedAt: '2026-10-22T00:00:02Z',
+        q6: { ...metadata, fixedReadingList: true, sequence: metadata.sequence + 1, updatedAt: '2026-10-22T00:00:02Z',
           coverage: { state: 'available', value: { schemaVersion: 1,
             researchBriefId: view.researchBriefId, researchBriefVersion: metadata.researchBriefVersion,
             assessedAt: '2026-10-22T00:00:02Z', questions: [],
@@ -295,7 +315,7 @@ describe('Academic Research Session projection', () => {
       const cold = ctx.sessionProjections.restore({}, events, SessionLogOffset(0),
         session.header, session.inheritedEventCount)
       expect(cold.checkpoint.academicResearch?.val).toEqual(state)
-      expect(cold.checkpoint.academicResearch?.ver).toBe(4)
+      expect(cold.checkpoint.academicResearch?.ver).toBe(5)
       const last = events.at(-1)
       if (last === undefined) throw new Error('the projection fixture needs its committed update')
       const upgraded = ctx.sessionProjections.restore({ academicResearch: {

@@ -114,8 +114,8 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
 /**
  * Validate one structured block before review without granting approval.
  * Schema version 1 keeps the reviewed publisher allowlist and its overlap rules.
- * Schema version 2 requires confirmed focus categories, rejects that allowlist,
- * and treats a named site list as an addition rather than a restriction.
+ * Schema version 2 requires confirmed focus categories and treats omitted or empty custom directions alike.
+ * It rejects the legacy allowlist and accepts additional named sites.
  * @param markdown - Proposed plan text containing one structured JSON block.
  * @returns Validated product, questions, scope, limits, focus, named sites, and source criteria.
  */
@@ -331,8 +331,8 @@ function parseFocus(value: unknown): ProductPlanFocus {
   }
   let custom: string[] | undefined
   if (value.custom !== undefined) {
-    if (!Array.isArray(value.custom) || value.custom.length === 0 || value.custom.length > 5) {
-      throw new RangeError('Product plan focus custom entries must be one to five')
+    if (!Array.isArray(value.custom) || value.custom.length > 5) {
+      throw new RangeError('Product plan focus custom must be an array of at most five entries')
     }
     custom = value.custom.map((entry: unknown) => nonEmpty(entry, 'Product focus custom entry'))
     if (custom.some(entry => entry.length > 200)) {
@@ -340,10 +340,10 @@ function parseFocus(value: unknown): ProductPlanFocus {
     }
     if (new Set(custom).size !== custom.length) throw new RangeError('Product focus custom entries must be distinct')
   }
-  if (categories.length === 0 && custom === undefined) {
+  if (!categories.length && !custom?.length) {
     throw new RangeError('Product plan focus requires at least one category or custom direction')
   }
-  return { categories, ...custom === undefined ? {} : { custom } }
+  return { categories, ...custom?.length ? { custom } : {} }
 }
 
 /**

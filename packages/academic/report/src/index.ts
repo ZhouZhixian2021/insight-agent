@@ -1,7 +1,7 @@
 /** Markdown delivery with mandatory current-evidence evaluation and visible limitations. */
 import { evaluateClaims, type EvaluationInput, type EvaluationResult } from '@deepseek-ai/dsh-academic-eval'
 import type { AcademicWork, ClaimRecord, EvidenceRecord, ClaimEvidenceRelation } from '@deepseek-ai/dsh-academic-model'
-import type { AcademicSynthesisDraft, AnalysisInput } from '@deepseek-ai/dsh-academic-analysis'
+import { isPaperReadingEvidence, type AcademicSynthesisDraft, type AnalysisInput } from '@deepseek-ai/dsh-academic-analysis'
 import type { CoverageSummary } from '@deepseek-ai/dsh-academic-model'
 import { escapeMarkdown, renderSynthesis } from './synthesis-render.ts'
 import { renderQuestionEvidence } from './question-evidence.ts'
@@ -25,6 +25,8 @@ export interface ResearchReport {
   readonly title: string
   readonly mode: 'draft' | 'final'
   readonly synthetic: boolean
+  /** Validated self-contained document from the writing model. Historical reports contain Markdown only. */
+  readonly html?: string
   readonly markdown: string
   readonly evaluation: EvaluationResult
   readonly claims: readonly ClaimRecord[]
@@ -93,19 +95,6 @@ export function generateReport(input: ReportInput, onOperation?: ReportGeneratio
   const limitations = [...input.limitations]
   const metadata: ReportMetadata = { works: input.works, versions: input.versions, reportDate: input.assessedAt }
   reportOperation(onOperation, 'rendering')
-  const lines = [`# ${escapeMarkdown(input.brief.topic)}`, '',
-    '> 基于本轮证据自动生成；交付检查通过不代表独立语义审核通过。',
-    input.synthetic ? '> 合成基准样例：论文和结果均为虚构，仅用于验证软件流程。' : '> 来源为调用方提供的研究材料。', '']
-  const openingEnd = lines.length
-  const scopeDecision = input.brief.scopeDecision
-  const reviewedScope = scopeDecision === undefined ? [] : [
-    `本轮深入研究：${escapeMarkdown(scopeDecision.deepDiveDirections.join('；'))}`,
-    `仅作概览：${escapeMarkdown(scopeDecision.overviewDirections.join('；') || '无')}`,
-    `不作系统覆盖：${escapeMarkdown(scopeDecision.notSystematicallyCovered.join('；') || '无')}`,
-    input.brief.domainResearchPlan === undefined
-      ? '上述未覆盖方向是已知示例，不代表完整领域分类；本报告不据此宣称全领域覆盖。'
-      : '上述方向对应已审核的候选图谱；图谱之外仍可能有未发现的方向。',
-  ]
   const domainPlan = input.brief.domainResearchPlan
   const directionLines: string[] = []
   const directionDeliveryFailures: string[] = []
@@ -116,6 +105,13 @@ export function generateReport(input: ReportInput, onOperation?: ReportGeneratio
     for (const direction of domainPlan.directions) {
       const linkedIds = new Set(input.questionLinks?.filter(link => link.question === direction.question)
         .map(link => link.evidenceId) ?? [])
+      const answer = input.synthesis?.questionAnswers.find(a => input.brief.questions[a.questionIndex] === direction.question)
+      for (const i of answer?.statementIndexes ?? []) {
+        for (const link of input.synthesis?.statements[i]?.evidenceLinks ?? []) {
+          if (link.relation === 'supports' && evidence.some(r => r.evidenceId === link.evidenceId &&
+            isPaperReadingEvidence(r))) linkedIds.add(link.evidenceId)
+        }
+      }
       const supportedWorks = new Set(evidence.filter(record => linkedIds.has(record.evidenceId)
         && record.level === 'fulltext').map(record => record.academicWorkId))
       const status = direction.depth === 'deep_dive'
@@ -138,11 +134,27 @@ export function generateReport(input: ReportInput, onOperation?: ReportGeneratio
       limitations.push(`前置领域勘察有 ${domainPlan.unclassifiedSurveyWorks} 篇候选论文未能归入方向。`)
     }
   }
-  if (synthesisInput === null && directionDeliveryFailures.length > 0) {
+  if ((synthesisInput === null || input.synthesis?.authored) && directionDeliveryFailures.length > 0) {
     evaluation = { ...evaluation, status: 'blocked', issues: [...evaluation.issues,
-      ...directionDeliveryFailures.map(message => ({ claimId: null, category: 'delivery' as const,
-        code: 'unmet_plan' as const, message }))] }
+      ...directionDeliveryFailures.map(message => ({ claimId: null, category: 'delivery' as const, code: 'unmet_plan' as const, message }))] }
   }
+  if (input.synthesis?.authored) {
+    return { ...input.synthesis.authored, mode: deliveryMode(input, evaluation), synthetic: input.synthetic,
+      evaluation, claims: input.claims, evidence, limitations }
+  }
+  const lines = [`# ${escapeMarkdown(input.brief.topic)}`, '',
+    '> 基于本轮证据自动生成；交付检查通过不代表独立语义审核通过。',
+    input.synthetic ? '> 合成基准样例：论文和结果均为虚构，仅用于验证软件流程。' : '> 来源为调用方提供的研究材料。', '']
+  const openingEnd = lines.length
+  const scopeDecision = input.brief.scopeDecision
+  const reviewedScope = scopeDecision === undefined ? [] : [
+    `本轮深入研究：${escapeMarkdown(scopeDecision.deepDiveDirections.join('；'))}`,
+    `仅作概览：${escapeMarkdown(scopeDecision.overviewDirections.join('；') || '无')}`,
+    `不作系统覆盖：${escapeMarkdown(scopeDecision.notSystematicallyCovered.join('；') || '无')}`,
+    input.brief.domainResearchPlan === undefined
+      ? '上述未覆盖方向是已知示例，不代表完整领域分类；本报告不据此宣称全领域覆盖。'
+      : '上述方向对应已审核的候选图谱；图谱之外仍可能有未发现的方向。',
+  ]
   if (synthesisInput !== null) {
     const scopeStart = lines.length
     lines.push('## 报告信息与研究范围', '', `技术范围：${escapeMarkdown(input.brief.topic)}`,
@@ -225,22 +237,33 @@ export function generateReport(input: ReportInput, onOperation?: ReportGeneratio
           const parsed = new URL(record.sourceUrl)
           if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.username === '' && parsed.password === '') url = parsed.href.replace(/[<>\s]/gu, encodeURIComponent)
         } catch { /* An invalid provider URL is retained in the raw record but never emitted as an active link. */ }
+        const locator = input.sourceLocators.find(l => l.sourceLocatorId === record.sourceLocatorId)
+        const location = locator?.kind === 'paragraph' ? [locator.sectionTitle, `第 ${locator.paragraphNumber} 段`].filter(Boolean).join('，')
+          : locator?.kind === 'page_section' ? `PDF 第 ${locator.pdfPage} 页`
+            : locator?.kind === 'table' ? [`表 ${locator.tableNumber}`, locator.title].filter(Boolean).join('，')
+              : locator?.kind === 'figure' ? [locator.pdfPage ? `PDF 第 ${locator.pdfPage} 页` : '', `图 ${locator.figureNumber}`].filter(Boolean).join('，') : record.sourceLocatorId
         lines.push(`##### ${escapeMarkdown(record.evidenceId)}`, '',
           `实际证据版本：${escapeMarkdown(record.workVersionId)}；证据等级：${record.level}；获取时间：${escapeMarkdown(record.retrievedAt)}`,
-          `来源：${url.startsWith('http') ? `<${url}>` : url}；定位：${escapeMarkdown(record.sourceLocatorId)}`, '',
+          `来源：${url.startsWith('http') ? `<${url}>` : url}；定位：${escapeMarkdown(location)}`, '',
+          ...record.extractionMethod.method === 'paper-figure-reading' ? [`读图观察：${escapeMarkdown(record.sourcedStatement)}`, '', '原图图注：'] : [],
           `> ${escapeMarkdown(record.verbatimExcerpt.status === 'available' ? record.verbatimExcerpt.value : '原文不可用，无法直接核验。')}`, '')
       }
     }
   }
   const body = `${lines.join('\n').trimEnd()}\n`
   const markdown = input.retrievalDisclosure === undefined ? body : appendRetrievalDisclosure(body, input.retrievalDisclosure)
-  const mode = input.mode === 'auto' ? evaluation.status === 'ready' ? 'final' : 'draft' : input.mode
-  if (mode === 'final' && evaluation.status !== 'ready') throw new Error(`Final report requires passing delivery checks: ${evaluation.issues.filter(issue => issue.category !== 'content').map(issue => issue.message).join(' ')}`)
+  const mode = deliveryMode(input, evaluation)
   const notice = mode === 'draft' ? '> 草稿：交付条件尚未全部满足或调用方选择草稿。' : '> 报告已生成：当前交付检查通过。'
   const deliveredMarkdown = markdown.replace('\n\n', `\n\n${notice}\n`)
   return { title: input.brief.topic, mode, synthetic: input.synthetic, markdown: deliveredMarkdown,
     ...input.retrievalDisclosure === undefined ? {} : { retrievalDisclosureIncluded: true as const },
     evaluation, claims: input.claims, evidence, limitations }
+}
+
+function deliveryMode(input: ReportInput, evaluation: EvaluationResult): ResearchReport['mode'] {
+  const mode = input.mode === 'auto' ? evaluation.status === 'ready' ? 'final' : 'draft' : input.mode
+  if (mode === 'final' && evaluation.status !== 'ready') throw new Error(`Final report requires passing delivery checks: ${evaluation.issues.filter(issue => issue.category !== 'content').map(issue => issue.message).join(' ')}`)
+  return mode
 }
 
 function reportOperation(observer: ReportGenerationObserver | undefined, operation: ReportGenerationOperation): void {

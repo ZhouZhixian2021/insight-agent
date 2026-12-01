@@ -3,6 +3,7 @@
   "compilerOptions": { "rootDir": "src", "outDir": "lib/types" },
   "include": ["src/**/*.ts"],
   "references": [
+    { "path": "../../deliverables/authored-report" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },
     { "path": "../../document/office-to-pdf" },

@@ -9,6 +9,7 @@ import { zh, type RunKey } from '../src/client/run-locales.ts'
 import { liveProjection } from './q6-live.fixture.client.ts'
 import { sampleRun } from './run-sample.ts'
 import { streamRemote, type TestStream } from './background.fixture.client.ts'
+import { openDisclosure } from './disclosures.client.ts'
 
 const t: ResearchEntryProps['t'] = key => zh[key as RunKey]
 afterEach(cleanup)
@@ -48,6 +49,17 @@ describe('formal Q6 projection', () => {
     expect(screen.queryByText(zh.q6_missingTitles)).toBeNull()
     expect(screen.queryByText(zh.q6_demoNotice)).toBeNull()
   })
+  it('shows the frozen reading list without a question-coverage or adaptive-stop panel', () => {
+    const projection = { ...liveProjection(), fixedReadingList: true as const,
+      coverage: { state: 'pending' as const }, stopDecision: { state: 'pending' as const } }
+    render(<Q6Live projection={projection} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: zh.q6_readingList }))
+    expect(screen.getByRole('heading', { name: zh.q6_readingList })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: zh.q6_coverage })).toBeNull()
+    expect(screen.queryByText(zh.q6_stop)).toBeNull()
+    expect(screen.queryByText(zh.q6_sectionPending)).toBeNull()
+  })
+
   it('distinguishes pending, failure, truncation and available empty coverage without sample fallback', () => {
     const p = liveProjection()
     const view = render(<Q6Live projection={{ ...p, coverage: { state: 'pending' } }} t={t} />)
@@ -67,6 +79,7 @@ describe('formal Q6 projection', () => {
       yield { type: 'result', retrievalRunId: p.retrievalRunId, value: { ...result, q6: { ...p, sequence: 3, status: 'settled' } } }
     })
     render(<ResearchEntry {...props(runStream)} />); await start()
+    await openDisclosure(zh.searchDetails)
     expect(await screen.findByRole('region', { name: zh.q6_liveTitle })).toBeTruthy()
     expect(await screen.findByRole('button', { name: zh.download })).toBeTruthy()
     expect(screen.queryByText(/STALE/)).toBeNull()
@@ -88,12 +101,14 @@ describe('formal Q6 projection', () => {
     }
     render(<ResearchEntry {...props(runStream)} />); await start()
     expect((await screen.findByRole('alert')).textContent).toContain(zh.streamDisconnected)
+    await openDisclosure(zh.searchDetails)
     expect(screen.getByRole('region', { name: zh.q6_liveTitle })).toBeTruthy()
     expect(screen.queryByRole('button', { name: zh.download })).toBeNull()
   })
-  it('shows final-only Q6 projections and explicit legacy unavailability', () => {
+  it('shows final-only Q6 projections and explicit legacy unavailability', async () => {
     const result = sampleRun()
     const view = render(<RunPanel view={{ phase: 'settled', value: { ...result, q6: liveProjection() } }} t={t} onCancel={vi.fn()} />)
+    await openDisclosure(zh.searchDetails)
     expect(screen.getByRole('region', { name: zh.q6_liveTitle })).toBeTruthy()
     view.rerender(<RunPanel view={{ phase: 'settled', value: { ...result, q6: null } }} t={t} onCancel={vi.fn()} />)
     expect(screen.getByText(zh.q6_liveUnavailable)).toBeTruthy()

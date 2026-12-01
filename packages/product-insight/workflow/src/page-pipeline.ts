@@ -1,3 +1,4 @@
+import { MaterialWorkQueue as ProductWorkQueue } from '@deepseek-ai/dsh-llm'
 import type { AvailableSourceSnapshot, CandidatePage } from '@deepseek-ai/dsh-product-insight-model'
 import { fetchProductPages, type ProductPageFetchAdapters, type ProductPageFetchResult, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint } from './index.ts'
@@ -7,61 +8,7 @@ import type { ProductImageCard } from './report.ts'
 /** Maximum simultaneous text and visual model operations in a default investigation. */
 export const DEFAULT_MATERIAL_MODEL_CONCURRENCY = 6
 
-type Branch = 'text' | 'image'
-
-/** Share a fixed number of slots equally when both branches have ready work. */
-export class ProductWorkQueue {
-  private readonly running = { text: 0, image: 0 }
-  private readonly waiting: Record<Branch, (() => void)[]> = { text: [], image: [] }
-
-  constructor(private readonly limit: number, private readonly signal: AbortSignal) {
-    if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('Product work concurrency must be a positive integer')
-  }
-
-  private acquire(branch: Branch, resume = false): Promise<void> | undefined {
-    if (this.running.text + this.running.image < this.limit) {
-      this.running[branch]++
-      return
-    }
-    return new Promise<void>((resolve) => {
-      if (resume) this.waiting[branch].unshift(resolve)
-      else this.waiting[branch].push(resolve)
-    })
-  }
-
-  private release(branch: Branch): void {
-    this.running[branch]--
-    const other = branch === 'text' ? 'image' : 'text'
-    const nextBranch = this.waiting[other].length && (!this.waiting[branch].length || this.running[other] <= this.running[branch])
-      ? other : branch
-    const next = this.waiting[nextBranch].shift()
-    if (next) {
-      // Reserve synchronously so a new arrival cannot claim this same slot before the waiter wakes.
-      this.running[nextBranch]++
-      next()
-    }
-  }
-
-  /** Run one task; a page may return a borrowed slot between its model requests. */
-  async run<T>(branch: Branch, work: (beforeNextRequest: () => Promise<void>) => Promise<T>): Promise<T> {
-    this.signal.throwIfAborted()
-    await this.acquire(branch)
-    try {
-      this.signal.throwIfAborted()
-      return await work(async () => {
-        this.signal.throwIfAborted()
-        const other = branch === 'text' ? 'image' : 'text'
-        if (this.waiting[other].length && this.running[branch] > this.limit / 2) {
-          this.release(branch)
-          await this.acquire(branch, true)
-          this.signal.throwIfAborted()
-        }
-      })
-    } finally {
-      this.release(branch)
-    }
-  }
-}
+export { ProductWorkQueue }
 
 export type ScheduleImageModel = <T>(read: () => Promise<T>) => Promise<T>
 export interface ProductImageReader {

@@ -37,6 +37,8 @@ export interface AcademicBatchSettlementEvent {
 
 /** Complete run-local Q5 facts used to build browser projections without replaying Session events. */
 export interface AcademicQueryWorkflowObservation {
+  /** A fixed reading list records search and selection only. */
+  readonly fixedReadingList?: true
   readonly schemaVersion: 1
   readonly retrievalRunId: RetrievalRunId
   readonly sequence: number

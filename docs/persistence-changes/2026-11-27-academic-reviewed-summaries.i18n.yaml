@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-11-27-academic-reviewed-summaries.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-11-27-academic-reviewed-summaries.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-11-27-academic-reviewed-summaries:
+  en: 33fe6760ec3d0b40
+  zh: 8ecea257e1411f7e
+/2026-11-27-academic-reviewed-summaries/summary:
+  en: a5c85e517488992c
+  zh: 934884d409ce96ab
+/2026-11-27-academic-reviewed-summaries/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-11-27-academic-reviewed-summaries/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-11-27-academic-reviewed-summaries/compatibility:
+  en: b9d1254b0ff74722
+  zh: 9c99d7863e685719
+/2026-11-27-academic-reviewed-summaries/verification:
+  en: 006de1fa338bd114
+  zh: 500c4a3ade8f6c26
+/2026-11-27-academic-reviewed-summaries/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

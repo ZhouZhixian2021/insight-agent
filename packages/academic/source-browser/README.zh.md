@@ -26,7 +26,7 @@ kind: "package-reference"
 
 在同一个 profile 中挂载 `dsh-academic-source`、`dsh-browser-use`、由 Session 持有的 Playwright 浏览器 Provider 和本插件。参考[三个站点的配置](examples/sites.json)填写 `sites`，明确选择会议和卷的网址。当前适配使用可选的 `dsh-experimental-browser-use-playwright-mcp` Provider 及其 `browser_run_code_unsafe` 工具，需要显式启用。本包不另行启动浏览器，也不需要出版商 API 凭据。
 
-在 Academic 研究控制器设置 `webDiscoverySearchProvider: browser`，即可仅让正式论文的 Web 发现使用这些网站。Source runtime 和已批准计划的直接检索保留 OpenAlex／arXiv，计划同时启用 `academic` 和 `web_discovery`。普通 `web_search` 仍使用共享 Web Provider，包括计划预检及其他预设。结果包含官方链接、标题、可用的原摘要及覆盖范围；引用须经既有 ACL、PMLR、CVF、OpenAlex 或 arXiv Provider 核验后才进入证据获取。代理回合以外的调用需要 `agents.withInitiator()`；控制器会为维护操作建立该作用域。
+使用已配置的学术站点时，将 `browser` 登记为学术直检来源，并在获批查询的 `academicProviders` 中列出。学术预设使用 `academic` 渠道。结果包含论文的官方链接、标题、可取得的原始摘要和实际检索的会议或卷。控制器在发起任务的 Agent 作用域中执行浏览器操作。
 
 本插件同时注册 fetch Provider `browser`。设置 Academic 控制器的 `fulltextFetchProvider: browser`，即可通过浏览器点击实际观察到的 PDF 链接，校验 PDF 字节，再交给既有证据解析器。其他来源的网址使用 `otherFetchProvider`（默认 `http`）；浏览器下载失败时不会切换传输方式。每次操作后都会清理临时下载；`maximumPdfBytes`（20000000）限制下载完成后可接受的文件大小，不限制传输量或临时磁盘占用。
 

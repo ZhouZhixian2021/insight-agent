@@ -23,4 +23,26 @@
 .controls textarea { box-sizing: border-box; width: 100%; min-height: 96px; resize: vertical; padding: 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 6px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); font: inherit; }
 
 .chat { margin-block: 16px; padding: 16px; min-width: 0; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); }
+.dashboard, .overview { display: grid; min-width: 0; gap: 10px; }
+.dashboard > *, .reportHeader > * { min-width: 0; }
+.overviewHeader, .reportHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.overviewHeader span, .stageStrip span, .facts dt, .paper summary span { color: var(--dsw-alias-label-secondary); font-size: .9em; }
+.overview time, .facts dd { font-variant-numeric: tabular-nums; }
+.stageStrip, .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); gap: 6px; margin: 0; padding: 0; }
+.stageStrip { list-style: none; }
+.stageStrip li, .facts > div { padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); }
+.stageStrip li { display: grid; align-content: start; gap: 3px; }
+.stageStrip li[data-state="running"] { border-inline-start: 3px solid var(--dsw-alias-brand-primary, currentColor); background: var(--dsw-alias-bg-layer-1); }
+.facts dd { font-weight: 600; margin: 3px 0 0; }
+.dashboard .currentLine { margin: 0; }
+.disclosure { min-width: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); }
+.disclosure > summary, .paper > summary { cursor: pointer; overflow-wrap: anywhere; }
+.disclosure[open] > summary { margin-bottom: 8px; }
+.paperList { margin: 0; padding-inline-start: 24px; }
+.paper { padding: 5px 0; }
+.paper summary span { margin-inline-start: .65em; }
+.reportBox { display: grid; gap: 6px; min-width: 0; }
+.reportHeader h3, .reportHeader p { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.preview { display: block; width: 100%; min-width: 0; height: 65vh; border: 0; }
 .chat button, .chat select { max-width: 100%; padding: 6px 10px; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 6px; font: inherit; }

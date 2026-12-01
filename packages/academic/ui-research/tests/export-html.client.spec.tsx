@@ -4,12 +4,17 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { exportAcademicHtml } from '../src/client/export-html.tsx'
 import { RunPanel, type RunPanelProps } from '../src/client/RunPanel.tsx'
 import { sampleRun } from './run-sample.ts'
+import { openDisclosure } from './disclosures.client.ts'
 import { zh, type RunKey } from '../src/client/run-locales.ts'
 
 const t: RunPanelProps['t'] = key => zh[key as RunKey]
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 describe('standalone report delivery', () => {
+  it('downloads the saved authored document without adding viewer diagnostics or reflowing its tables', () => {
+    const html = '<!doctype html><html><head><title>方法与取舍</title></head><body><h1>方法与取舍</h1><table><tr><td>p99</td></tr></table></body></html>'
+    expect(exportAcademicHtml({ ...sampleRun().report, html }, t)).toBe(html)
+  })
   it('puts the argument before supplementary checks and keeps evidence, warnings and navigation reachable', () => {
     const report = sampleRun().report
     const id = report.evidence[0]!.evidenceId
@@ -56,13 +61,14 @@ describe('standalone report delivery', () => {
     expect(report).toEqual(before)
   })
 
-  it('downloads HTML from the actual report panel independently of content search', () => {
-    vi.useFakeTimers()
+  it('downloads HTML from the actual report panel independently of content search', async () => {
     const create = vi.fn().mockReturnValue('blob:report')
     vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: vi.fn() })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     render(<RunPanel view={{ phase: 'settled', value: sampleRun() }} onCancel={() => {}} t={t} />)
+    await openDisclosure(zh.runDetails)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no-matching-text' } })
+    vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: zh.downloadHtml }))
     expect(create).toHaveBeenCalledOnce()
     expect((click.mock.instances[0] as HTMLAnchorElement)?.download).toBe('academic-report.html')

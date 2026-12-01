@@ -40,6 +40,7 @@ export function academicQ6Projection(
   return {
     schemaVersion: 1,
     sessionId,
+    ...(observation.fixedReadingList ? { fixedReadingList: true } : {}),
     retrievalRunId: observation.retrievalRunId,
     researchBriefId: observation.plan.researchBriefId,
     researchBriefVersion: observation.plan.researchBriefVersion,
@@ -59,9 +60,9 @@ export function academicQ6Projection(
       decisions: observation.decisions,
       settlements: observation.settlements,
     } },
-    coverage: section(observation.coverage, terminal, 'Q6_COVERAGE_NOT_RECORDED',
+    coverage: observation.fixedReadingList ? { state: 'pending' } : section(observation.coverage, terminal, 'Q6_COVERAGE_NOT_RECORDED',
       'The query workflow settled without a question-coverage result.'),
-    stopDecision: section(observation.stopDecision, terminal, 'Q6_STOP_DECISION_NOT_RECORDED',
+    stopDecision: observation.fixedReadingList ? { state: 'pending' } : section(observation.stopDecision, terminal, 'Q6_STOP_DECISION_NOT_RECORDED',
       'The query workflow settled without a scheduler stop decision.'),
     limitations: [...new Set([...observation.ranking.limitations, ...observation.limitations])],
   }

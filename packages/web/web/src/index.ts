@@ -8,6 +8,7 @@
 
 import { Context, Service, type Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import type { WebRasterImage } from './types.ts'
 import type {
   WebFetchProvider,
   WebFetchRequest,
@@ -23,6 +24,7 @@ export {
 } from './types.ts'
 export type {
   WebFetchBody,
+  WebRasterImage,
   WebFetchProvider,
   WebFetchRequest,
   WebFetchResult,
@@ -176,12 +178,25 @@ export class WebRuntime extends Service {
     signal?: AbortSignal,
     options: WebFetchExecutionOptions = {},
   ): Promise<WebFetchResult> {
+    return this.selectedFetch(options).fetch(request, signal)
+  }
+
+  /**
+   * Retrieve a linked raster through the provider selected for its containing document.
+   * @param url Absolute URL of the figure.
+   * @param signal Optional cancellation of the request and body read.
+   * @param options Optional call-scoped provider selection.
+   * @returns The complete image bytes and supported raster media type.
+   */
+  async fetchImage(url: string, signal?: AbortSignal, options: WebFetchExecutionOptions = {}): Promise<WebRasterImage> {
+    const provider = this.selectedFetch(options)
+    if (!provider.fetchImage) throw new WebError('Selected web provider cannot read images', 'WEB_UNSUPPORTED_CONTENT_TYPE')
+    return provider.fetchImage(url, signal)
+  }
+
+  private selectedFetch(options: WebFetchExecutionOptions) {
     const configuredId = options.providerId ?? this.config.fetchProvider.get() ?? this.fetchProviderEnv
-    const provider = resolveProvider({
-      providers: this.fetchProviders,
-      ...configuredId !== undefined ? { configuredId } : {},
-    })
-    return provider.fetch(request, signal)
+    return resolveProvider({ providers: this.fetchProviders, ...configuredId !== undefined ? { configuredId } : {} })
   }
 }
 

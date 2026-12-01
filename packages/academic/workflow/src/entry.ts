@@ -57,7 +57,7 @@ export async function runAcademicResearchDraft(
     request.session,
     model,
     request.modelPolicies,
-    request.input,
+    { fixedReadingList: request.modelPolicies.evidence.reviewedSummary === true, ...request.input },
     request.adapters,
     request.signal,
     synthesisModel,

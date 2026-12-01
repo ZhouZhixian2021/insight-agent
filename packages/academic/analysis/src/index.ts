@@ -9,4 +9,5 @@ export { SYNTHESIS_SECTIONS, SynthesisError } from './synthesis-types.ts'
 export type { AcademicSynthesisInput, AcademicSynthesisDraft, SynthesisStatement, SynthesisQuestionAnswer, SynthesisDirection, DirectionComponent, DirectionTheme, SynthesisSectionId, RejectedSynthesisStatement } from './synthesis-types.ts'
 export type { SynthesisAdmission } from './synthesis-input.ts'
 
+export { isPaperReadingEvidence, reviewedMaterials } from './reviewed-materials.ts'
 export { prepareAnalysisInput } from './prepare.ts'

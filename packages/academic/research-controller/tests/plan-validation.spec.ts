@@ -5,7 +5,7 @@ import ToolRuntime, { defineContentToolFixture } from '@deepseek-ai/dsh-tools'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { describe, expect, it, vi } from 'vitest'
 import * as validation from '../src/plan-validation.ts'
-import { researchPlanFromApproval, validateAcademicPlan } from '../src/research-brief-plan.ts'
+import { academicSearchesForNewRun, researchPlanFromApproval, validateAcademicPlan } from '../src/research-brief-plan.ts'
 import { validateDomainResearchBinding } from '../src/domain-research-binding.ts'
 import { approvedHybridSearchHandoff } from '../src/planned-retrieval.ts'
 
@@ -15,6 +15,20 @@ const unsupported = template.replace('"accepted_manuscript", "version_of_record"
 
 function templatePayload(): Record<string, unknown> {
   return JSON.parse(template.match(/```academic-research-brief-json\s*\n([\s\S]*?)\n```/u)![1]!) as Record<string, unknown>
+}
+
+function historicalPayload(): Record<string, unknown> {
+  const current = templatePayload()
+  return { ...current, schemaVersion: 8,
+    reportRequirements: { language: 'zh-CN', targetLength: { unit: 'characters', minimum: null, maximum: null },
+      requiredSections: ['limitations'], citationStyle: 'numeric', includeEvidenceAppendix: true,
+      includeMethodology: true, includeLimitations: true, includeResearchGaps: true },
+    coverageRequirements: [{ question: '<中文研究问题>', aspects: [{ aspectId: 'q1.a1', label: '方法',
+      evidenceRequirement: 'direct', searchTerms: ['method'] }] }],
+    evidenceRequirements: { ...current.evidenceRequirements as object, minimumIncludedWorks: 3, targetIncludedWorks: 6,
+      minimumFulltextWorks: 2, insufficientEvidencePolicy: 'continue_with_warning' },
+    stopConditions: { ...current.stopConditions as object, maximumSearchRounds: 3, maximumIncludedWorks: 10,
+      saturationRounds: 2, stopWhenEvidenceRequirementsMet: true } }
 }
 
 function planWithPayload(payload: unknown): string {
@@ -39,8 +53,12 @@ function retrievalOf(payload: Record<string, unknown>): Record<string, unknown> 
   return ((payload.searchPlan as Record<string, unknown>[])[0]!.retrieval) as Record<string, unknown>
 }
 
+const historicalWebPolicy = { channels: ['academic', 'web_discovery'], academicProviders: ['openalex', 'arxiv'],
+  verificationProviders: ['arxiv'], maximumWebDiscoveryResults: 8, maximumReferenceVerifications: 5 }
+
 function domainPayload(): Record<string, unknown> {
-  const payload = templatePayload()
+  const payload = historicalPayload()
+  Object.assign(retrievalOf(payload), historicalWebPolicy)
   const scope = payload.scopeDecision as { deepDiveDirections: string[]; notSystematicallyCovered: string[] }
   payload.schemaVersion = 9
   payload.topic = '操作系统领域研究'
@@ -74,10 +92,10 @@ function screeningPayload(alias: string): Record<string, unknown> {
 }
 
 describe('Academic plan compatibility before review', () => {
-  it('accepts survey-bound version 9 only with exact direction assignments and reviewed budgets', () => {
+  it('reads historical survey-bound approvals and requires a standalone brief for new plans', () => {
     const payload = domainPayload()
     const markdown = domainMarkdown(payload)
-    expect(() => { validateAcademicPlan(markdown) }).not.toThrow()
+    expect(() => { validateAcademicPlan(markdown) }).toThrow('版本 10')
     const { brief, searches } = researchPlanFromApproval('s', {
       identity: 'two', markdown, reviewedAt: '2026-11-02T00:00:00Z' })
     expect(brief.domainResearchPlan?.surveyPlanId).toBe('s:approved-survey:one')
@@ -107,6 +125,19 @@ describe('Academic plan compatibility before review', () => {
       .toThrow('directions')
   })
 
+  it.each([undefined, null, 45])('resolves the approved runtime budget %s for a standalone domain brief', (minutes) => {
+    const payload = templatePayload()
+    const limits = payload.stopConditions as Record<string, unknown>
+    if (minutes === undefined) delete limits.maximumElapsedMinutes
+    else limits.maximumElapsedMinutes = minutes
+    const markdown = planWithPayload(payload)
+    validateAcademicPlan(markdown)
+    const { brief, searches } = researchPlanFromApproval('session', { markdown, identity: 'one', reviewedAt: '2026-11-27T00:00:00Z' })
+    expect(brief.stopConditions.maximumElapsedMinutes).toBe(minutes ?? null)
+    expect(brief.domainResearchPlan).toBeUndefined()
+    expect(searches?.length).toBeGreaterThan(0)
+  })
+
   it('accepts browser as a direct provider without adding it to reference verification', () => {
     const payload = templatePayload()
     retrievalOf(payload).academicProviders = ['browser']
@@ -133,7 +164,7 @@ describe('Academic plan compatibility before review', () => {
   })
 
   it('reads legacy version 5 without inventing a date policy', () => {
-    const payload = templatePayload()
+    const payload = historicalPayload()
     payload.schemaVersion = 5
     delete payload.publicationDatePolicy
     expect(() => { validateAcademicPlan(planWithPayload(payload)) }).not.toThrow()
@@ -163,40 +194,71 @@ describe('Academic plan compatibility before review', () => {
     expect(unsupported).toContain('"conference_paper", "journal_article"')
   })
 
+  it('executes multiple distinct expressions in one round and binds the reading limit before approval', () => {
+    const payload = templatePayload()
+    const search = (payload.searchPlan as Record<string, unknown>[])[0]!
+    payload.searchPlan = ['storage', 'memory', 'scheduler', 'virtualization', 'memory'].map(query => ({ ...search, query }))
+    const markdown = planWithPayload(payload)
+    validateAcademicPlan(markdown)
+    const { brief, searches } = researchPlanFromApproval('s', { identity: 'single', markdown, reviewedAt: '2026-11-30T00:00:00Z' })
+    const handoff = approvedHybridSearchHandoff(brief, searches!)
+    expect(handoff.directions).toHaveLength(4)
+    expect(new Set(handoff.plan.queries.map(q => q.roundIndex))).toEqual(new Set([1]))
+    expect(brief.coverageRequirements).toBeUndefined()
+    for (const limits of [{ maximumSearchRounds: 2 }, { maximumIncludedWorks: 13 }]) {
+      expect(() => validateAcademicPlan(planWithPayload({ ...payload, stopConditions: {
+        ...payload.stopConditions as object, ...limits } }))).toThrow('一轮检索')
+    }
+  })
+
   it('rejects a new handoff with no search plan before asking the user to approve it', () => {
     const payload = templatePayload()
     delete payload.searchPlan
     expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow('missing: searchPlan')
   })
 
-  it('projects the version-8 scope, target, aspect criteria, hybrid policy, and reviewed screening cues', () => {
+  it('projects a single discovery round, its screening cues and a fixed reading limit', () => {
     const payload = templatePayload()
-    expect(payload.schemaVersion).toBe(8)
+    expect(payload.schemaVersion).toBe(10)
     expect(payload.scopeDecision).toMatchObject({ requestedBreadth: 'domain',
       deepDiveDirections: ['<本轮深入的方向>'], notSystematicallyCovered: ['<本轮不作系统覆盖的已知方向>'] })
-    expect(payload.coverageRequirements).toMatchObject([{ question: '<中文研究问题>', aspects: [{ evidenceRequirement: 'direct' }] }])
-    expect((payload.evidenceRequirements as Record<string, unknown>).targetIncludedWorks).toBe(6)
+    expect(payload).not.toHaveProperty('coverageRequirements')
+    expect(payload).not.toHaveProperty('reportRequirements')
+    expect(payload.stopConditions).toMatchObject({ maximumSearchRounds: 1, maximumIncludedWorks: 12 })
     expect(payload.candidateScreening).toMatchObject({
       questions: [{ question: '<中文研究问题>' }],
       methods: [['<方法线索及其同义表达>']],
       evidence: [['<实验或评估线索及其同义表达>']],
     })
     expect(retrievalOf(payload)).toEqual({
-      channels: ['academic', 'web_discovery'],
+      channels: ['academic'],
       academicProviders: ['openalex', 'arxiv'],
-      verificationProviders: ['openalex', 'arxiv', 'acl', 'pmlr', 'cvf'],
-      maximumWebDiscoveryResults: 8,
-      maximumReferenceVerifications: 5,
+      verificationProviders: [],
+      maximumWebDiscoveryResults: 0,
+      maximumReferenceVerifications: 0,
     })
     expect(() => { validateAcademicPlan(template) }).not.toThrow()
+  })
+
+  it('leaves report design to the writer while preserving previously approved fixed-list briefs', () => {
+    const current = templatePayload()
+    const approval = (markdown: string) => researchPlanFromApproval('s', { identity: 'one', markdown, reviewedAt: '2026-11-30T09:00:00Z' })
+    expect(approval(planWithPayload(current)).brief.reportRequirements.requiredSections).toEqual([])
+    const old = planWithPayload({ ...current, reportRequirements: historicalPayload().reportRequirements })
+    expect(approval(old).brief.reportRequirements.requiredSections).toEqual(['limitations'])
+    expect(() => validateAcademicPlan(old)).toThrow('交付要求')
+    expect(() => validateAcademicPlan(planWithPayload(current).replace('## 研究范围', '## 交付结果\n编号附录\n## 研究范围'))).toThrow('交付要求')
+    expect(() => validateAcademicPlan(planWithPayload(current) + '\n\n**报告结构**：附方法说明与索引。')).toThrow('交付要求')
   })
 
   it('requires an explicit direction decision in new plans and keeps old plans readable', () => {
     const payload = templatePayload()
     delete payload.scopeDecision
     expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow('scopeDecision')
-    payload.schemaVersion = 7
-    expect(() => { validateAcademicPlan(planWithPayload(payload)) }).not.toThrow()
+    const legacy = historicalPayload()
+    legacy.schemaVersion = 7
+    delete legacy.scopeDecision
+    expect(() => { validateAcademicPlan(planWithPayload(legacy)) }).not.toThrow()
   })
 
   it('rejects a domain plan without disclosed omitted directions', () => {
@@ -241,8 +303,8 @@ describe('Academic plan compatibility before review', () => {
     expect(approved.brief.scopeDecision).toEqual((templatePayload().scopeDecision))
   })
 
-  it('requires approved aspect criteria in new plans while retaining version-6 readers', () => {
-    const payload = templatePayload()
+  it('reads the historical version-8 aspect criteria and version-6 plans', () => {
+    const payload = historicalPayload()
     delete payload.coverageRequirements
     expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow('coverageRequirements')
     payload.schemaVersion = 6
@@ -250,7 +312,7 @@ describe('Academic plan compatibility before review', () => {
   })
 
   it.each(['duplicate_id', 'unknown_question', 'empty_aspects'])('rejects invalid approved aspect scope: %s', (scenario) => {
-    const payload = templatePayload()
+    const payload = historicalPayload()
     const requirements = payload.coverageRequirements as { question: string; aspects: object[] }[]
     if (scenario === 'duplicate_id') requirements[0]!.aspects.push(requirements[0]!.aspects[0]!)
     else if (scenario === 'unknown_question') requirements[0]!.question = 'unapproved question'
@@ -272,7 +334,7 @@ describe('Academic plan compatibility before review', () => {
   })
 
   it('continues to read a version-2 approved search plan without inventing a retrieval policy', () => {
-    const payload = structuredClone(templatePayload())
+    const payload = historicalPayload()
     delete payload.publicationDatePolicy
     payload.schemaVersion = 2
     delete payload.candidateScreening
@@ -374,23 +436,27 @@ describe('Academic plan compatibility before review', () => {
   ])('rejects an invalid retrieval policy: %s', (_label, mutate, message) => {
     const payload = structuredClone(templatePayload())
     const search = (payload.searchPlan as Record<string, unknown>[])[0]!
+    Object.assign(retrievalOf(payload), historicalWebPolicy)
     mutate(retrievalOf(payload), search)
     expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow(message)
   })
 
-  it('accepts consistent academic-only and Web-only policies', () => {
-    const academicOnly = structuredClone(templatePayload())
-    Object.assign(retrievalOf(academicOnly), {
-      channels: ['academic'],
-      verificationProviders: [],
-      maximumWebDiscoveryResults: 0,
-      maximumReferenceVerifications: 0,
-    })
-    expect(() => { validateAcademicPlan(planWithPayload(academicOnly)) }).not.toThrow()
-
-    const webOnly = structuredClone(templatePayload())
-    Object.assign(retrievalOf(webOnly), { channels: ['web_discovery'], academicProviders: [] })
-    expect(() => { validateAcademicPlan(planWithPayload(webOnly)) }).not.toThrow()
+  it('requires academic discovery before approval and uses only authorized databases from older plans', () => {
+    const payload = templatePayload()
+    expect(() => validateAcademicPlan(planWithPayload(payload))).not.toThrow()
+    const savedSearches = () => researchPlanFromApproval('s', { identity: 'saved', markdown: planWithPayload(payload),
+      reviewedAt: '2026-12-01T00:57:25Z' }).searches!
+    Object.assign(retrievalOf(payload), historicalWebPolicy, { academicProviders: ['arxiv'] })
+    expect(() => validateAcademicPlan(planWithPayload(payload))).toThrow('只按学术数据库检索')
+    const mixed = savedSearches()
+    Object.assign(retrievalOf(payload), { channels: ['web_discovery'], academicProviders: [] })
+    expect(() => validateAcademicPlan(planWithPayload(payload))).toThrow('只按学术数据库检索')
+    const webOnly = savedSearches()
+    expect(() => academicSearchesForNewRun(webOnly)).toThrow('只批准了普通网页搜索')
+    expect(academicSearchesForNewRun([...webOnly, ...mixed])).toEqual([{ ...mixed[0], retrieval: {
+      channels: ['academic'], academicProviders: ['arxiv'], verificationProviders: [],
+      maximumWebDiscoveryResults: 0, maximumReferenceVerifications: 0 } }])
+    expect(mixed[0]?.retrieval?.channels).toEqual(['academic', 'web_discovery'])
   })
 
   it.each([
@@ -410,7 +476,7 @@ describe('Academic plan compatibility before review', () => {
     }, 'maximumReferenceVerifications must be positive exactly when'],
   ])('rejects inconsistent channel-dependent fields: %s', (_label, patch, message) => {
     const payload = structuredClone(templatePayload())
-    Object.assign(retrievalOf(payload), patch)
+    Object.assign(retrievalOf(payload), historicalWebPolicy, patch)
     expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow(message)
   })
 
@@ -425,6 +491,12 @@ describe('Academic plan compatibility before review', () => {
       const fiber = await ctx.plugin(validation)
       const call = (plan: string) => ctx.tools.execute({ callId: ToolCallId('review'), name: 'exit_plan_mode',
         arguments: { plan }, signal: new AbortController().signal })
+      const survey = '# 领域勘察\n\n```academic-domain-survey-json\n{}\n```'
+      for (const plan of [survey, survey + '\n' + template]) {
+        const result = await call(plan)
+        expect(result.isError).toBe(true)
+        expect(result.content[0]).toHaveProperty('text', expect.stringContaining('一份研究计划'))
+      }
       const rejected = await call(unsupported)
       expect(rejected.isError).toBe(true)
       expect(rejected.content[0]).toHaveProperty('text', expect.stringContaining('includedWorkTypes'))

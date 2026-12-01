@@ -2,6 +2,7 @@
 import type { EvidenceId, EvidenceRecord } from '@deepseek-ai/dsh-academic-model'
 import { SYNTHESIS_SECTIONS, SynthesisError, type AcademicSynthesisDraft, type AcademicSynthesisInput,
   type SynthesisStatement, type RejectedSynthesisStatement, type SynthesisDirection, type DirectionComponent } from './synthesis-types.ts'
+import { isPaperReadingEvidence } from './reviewed-materials.ts'
 import { synthesisSections } from './synthesis-input.ts'
 
 function invalid(message: string): never { throw new SynthesisError(message, 'SYNTHESIS_INVALID_MODEL_OUTPUT') }
@@ -98,8 +99,9 @@ export function parseSynthesisDraft(response: string, input: AcademicSynthesisIn
       const mapped = remap(answer.statementIndexes)
       const links = input.analysisInput.questionLinks
       const statementIndexes = links === undefined ? mapped : mapped.filter(index =>
-        statements[index]?.evidenceLinks.some(link => link.relation === 'supports' && links.some(item =>
-          item.evidenceId === link.evidenceId && item.question === input.brief.questions[answer.questionIndex])))
+        statements[index]?.evidenceLinks.some(link => link.relation === 'supports' &&
+          (isPaperReadingEvidence(evidence.get(link.evidenceId)) || links.some(item =>
+            item.evidenceId === link.evidenceId && item.question === input.brief.questions[answer.questionIndex]))))
       if (statementIndexes.length === answer.statementIndexes.length) return { ...answer, statementIndexes }
       return { ...answer, statementIndexes, status: statementIndexes.length === 0 ? 'unanswered' : 'partial',
         reason: [answer.reason, mapped.length !== statementIndexes.length ? '部分段落没有关联到本题的生产方支持证据，仍需逐题内容审核。' : null,

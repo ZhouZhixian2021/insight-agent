@@ -66,6 +66,8 @@ describe('cross-task full-text cache', () => {
   })
   it('reuses disk sources across owners while rebinding identities, questions and extraction metadata', async () => {
     const f = await fixture()
+    f.fetcher.mockResolvedValue({ statusCode: 200, url: f.input.urls[0]!, truncated: false, body: { kind: 'html', content:
+      '<article><h2>Methods</h2><p>Study.</p><figure><img src="plot.png"><figcaption>Figure 1: Load</figcaption></figure></article>' } })
     const first = await f.cache.acquire(f.input, f.version, f.fetcher)
     const next = { ...f.input, academicWorkId: createAcademicWorkId(), workVersionId: createWorkVersionId(),
       focusQuestions: ['Different question'], extractionMethod: { method: 'different', methodVersion: '2' } }
@@ -74,6 +76,8 @@ describe('cross-task full-text cache', () => {
     const { urls: _, ...metadata } = next
     expect(result).toMatchObject({ ...metadata, sourceUrl: f.input.urls[0], retrievedAt: first.retrievedAt,
       contentHash: first.contentHash, segments: first.segments })
+    expect(result.figures).toEqual(first.figures)
+    expect(result.figures?.[0]?.number).toBe('1')
     expect(JSON.stringify(await readFile(await f.cacheFile(), 'utf8'))).not.toContain('First question')
   })
 

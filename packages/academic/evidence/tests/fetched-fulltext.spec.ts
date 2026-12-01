@@ -30,6 +30,20 @@ function fetched(overrides: Partial<FetchedAcademicFullTextInput['fetched']> = {
 }
 
 describe('prepareFetchedAcademicFullText', () => {
+  it('resolves figure images within the article and keeps their original caption', () => {
+    const html = '<img src="/logo.png"><article><h2>Results</h2><p>Measured.</p><figure><img src="../plot.png">'
+      + '<img src="../plot.png"><figcaption>Figure 4. Latency under load.</figcaption></figure></article>'
+    const paper = prepareFetchedAcademicFullText({ ...base, fetched: fetched({ body: { kind: 'html', content: html } }) })
+    expect(paper.figures).toEqual([{ kind: 'html', url: 'https://example.test/plot.png', number: '4',
+      caption: 'Figure 4. Latency under load.' }])
+  })
+  it('keeps table captions, cell boundaries and footnotes in source order', () => {
+    const parsed = prepareFetchedAcademicFullText({ ...base, fetched: fetched({ body: { kind: 'html', content:
+      '<article><h2>Results</h2><p>Protocol A.</p><table><caption>Latency</caption><tr><th>Batch</th><th>ms</th></tr>'
+      + '<tr><td>8</td><td>12</td></tr></table><h2>Appendix</h2><ol><li>Warm runs only.</li></ol></article>' } }) })
+    expect(parsed.segments.map(s => s.text)).toEqual(['Protocol A.', 'Latency\nBatch | ms\n8 | 12', 'Warm runs only.'])
+    expect(parsed.segments[1]?.locator).toEqual({ kind: 'table', tableNumber: '1', title: 'Latency' })
+  })
   it('turns a complete HTML article into section-aware, version-bound segments', () => {
     const result = prepareFetchedAcademicFullText({
       ...base,
@@ -81,6 +95,7 @@ describe('prepareFetchedAcademicFullText', () => {
     for (const content of [
       '<main><h2>Methods</h2><p>Summary.</p></main>',
       '<article><h2>Abstract</h2><p>Only an abstract.</p></article>',
+      '<article><h2>Abstract</h2><p>Abstract.</p><h2>References</h2><ol><li>Reference only.</li></ol></article>',
       '<article><h2>Methods</h2><p> </p></article>',
     ]) {
       expect(() => prepareFetchedAcademicFullText({

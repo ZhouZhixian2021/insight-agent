@@ -94,15 +94,15 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote(\'domainSurveyPlan\') async domainSurveyPlan(sessionId: AcademicDomainSurveyRequest[\'sessionId\']): Promise<AcademicDomainSurveyPlanView>',
-        description: 'Preview the latest approved metadata-only domain reconnaissance plan.',
+        description: 'Preview a historical metadata-only survey approval.',
         parameters: [{ name: 'sessionId', description: 'Session whose approval owns the exact survey expressions.' }],
         returns: 'Reviewed topic, scope, query rounds and limits without starting work.',
       },
       {
         signature: '@Remote(\'runDomainSurvey\') async runDomainSurvey(request: AcademicDomainSurveyRequest, signal: AbortSignal): Promise<AcademicDomainSurveyView>',
-        description: 'Execute reviewed scholarly-metadata queries and save a source-grounded direction map.',
-        parameters: [{ name: 'request', description: 'Session and approval identity returned by domainSurveyPlan.' }, { name: 'signal', description: 'Caller cancellation checked before admission; admitted work uses maintenance and elapsed-time signals.' }],
-        returns: 'Durable map; a repeated call for the same approval returns its saved result.',
+        description: 'Read a previously completed survey for clients using the former execution endpoint.',
+        parameters: [{ name: 'request', description: 'Session and historical approval identity.' }, { name: 'signal', description: 'Cancellation of the historical lookup.' }],
+        returns: 'The saved map. A plan without a saved result requires a new Research Brief.',
       },
       {
         signature: '@Remote(\'getDomainSurvey\') async getDomainSurvey(request: AcademicDomainSurveyRequest): Promise<AcademicDomainSurveyView>',
@@ -135,7 +135,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Persisted initial state and its independent background run ID.',
       },
       {
-        signature: '@Remote(\'getBackgroundRun\') async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunView>',
+        signature: '@Remote(\'getBackgroundRun\') async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunDisplay>',
         description: 'Read the latest Session-owned task state, including after a host restart.',
         parameters: [{ name: 'key', description: 'Session and background run identity.' }],
         returns: 'Latest durable state; an unclosed task from a previous host is marked interrupted.',
@@ -147,7 +147,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'At most 20 small discovery rows, oldest first, with live tasks overriding persisted snapshots.',
       },
       {
-        signature: '@Remote({ mode: \'stream\' }) async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunView>',
+        signature: '@Remote({ mode: \'stream\' }) async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunDisplay>',
         description: 'Subscribe to a task without taking ownership of its lifetime.',
         parameters: [{ name: 'key', description: 'Session and background run identity.' }, { name: 'signal', description: 'Subscriber lifetime; disconnect only ends this subscription.' }],
         returns: 'Current view followed by live updates, or one terminal/recovered view.',
@@ -3775,6 +3775,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'request', description: 'the URL plus retrieval options.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }, { name: 'options', description: 'optional call-scoped provider selection.' }],
         returns: 'the retrieval outcome; non-2xx responses resolve descriptively.',
       },
+      {
+        signature: 'async fetchImage(url: string, signal?: AbortSignal, options: WebFetchExecutionOptions = {}): Promise<WebRasterImage>',
+        description: 'Retrieve a linked raster through the provider selected for its containing document.',
+        parameters: [{ name: 'url', description: 'Absolute URL of the figure.' }, { name: 'signal', description: 'Optional cancellation of the request and body read.' }, { name: 'options', description: 'Optional call-scoped provider selection.' }],
+        returns: 'The complete image bytes and supported raster media type.',
+      },
     ],
   },
   {
@@ -4804,6 +4810,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AcademicBackgroundRunCancelRequest extends AcademicBackgroundRunKey {\n    readonly reason: \'user_requested\';\n}',
   },
   {
+    name: 'AcademicBackgroundRunDisplay',
+    declaration: 'export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView {\n    readonly fulltextFinishedAt?: string;\n    readonly reading?: {\n        readonly papers: AcademicResearchRunValue[\'papers\'];\n        readonly failures: readonly (AcademicResearchRunValue[\'failures\'][number] & {\n            readonly message?: string;\n        })[];\n    };\n}',
+  },
+  {
     name: 'AcademicBackgroundRunId',
     declaration: 'export type AcademicBackgroundRunId = string;',
   },
@@ -4885,7 +4895,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicPaperResultView',
-    declaration: 'export type AcademicPaperResultView = {\n    readonly status: \'extracted\' | \'partially_extracted\' | \'extraction_failed\';\n    readonly workVersionId: WorkVersionId;\n    readonly evidenceCount: number;\n    readonly rejectedDrafts: readonly {\n        readonly draftIndex: number;\n        readonly segmentIndex: number;\n        readonly code: \'EVIDENCE_EMPTY_EXCERPT\' | \'EVIDENCE_INVALID_SEGMENT_INDEX\' | \'EVIDENCE_EXCERPT_NOT_FOUND\' | \'EVIDENCE_INVALID_QUESTION_INDEX\';\n        readonly reason: string;\n    }[];\n} | {\n    readonly status: \'excluded\';\n    readonly workVersionId: WorkVersionId;\n    readonly reason: string;\n} | {\n    readonly status: \'paused\';\n    readonly workVersionId: WorkVersionId;\n    readonly reason: string;\n};',
+    declaration: 'export type AcademicPaperResultView = {\n    readonly status: \'extracted\' | \'partially_extracted\' | \'extraction_failed\';\n    readonly workVersionId: WorkVersionId;\n    readonly evidenceCount: number;\n    readonly reviewedParagraphCount?: number;\n    readonly rejectedDrafts: readonly {\n        readonly draftIndex: number;\n        readonly segmentIndex: number;\n        readonly code: \'EVIDENCE_EMPTY_EXCERPT\' | \'EVIDENCE_INVALID_SEGMENT_INDEX\' | \'EVIDENCE_EXCERPT_NOT_FOUND\' | \'EVIDENCE_INVALID_QUESTION_INDEX\' | \'PAPER_SUMMARY_INCOMPLETE\';\n        readonly reason: string;\n    }[];\n} | {\n    readonly status: \'excluded\';\n    readonly workVersionId: WorkVersionId;\n    readonly reason: string;\n} | {\n    readonly status: \'paused\';\n    readonly workVersionId: WorkVersionId;\n    readonly reason: string;\n};',
   },
   {
     name: 'AcademicPlannedRetrieval',
@@ -4909,7 +4919,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicQ6Projection',
-    declaration: 'export interface AcademicQ6Projection {\n    readonly schemaVersion: 1;\n    readonly sessionId: SessionId;\n    readonly retrievalRunId: RetrievalRunId;\n    readonly researchBriefId: ResearchBriefId;\n    readonly researchBriefVersion: number;\n    readonly sequence: number;\n    readonly updatedAt: string;\n    readonly status: \'running\' | \'settled\' | \'cancelled\';\n    readonly plan: HybridSearchPlan;\n    readonly candidates: AcademicQ6Section<{\n        readonly items: readonly AcademicQ6CandidateView[];\n        readonly ranking: AcademicQ6RankingView;\n    }>;\n    readonly rounds: AcademicQ6Section<readonly HybridSearchRound[]>;\n    readonly batches: AcademicQ6Section<{\n        readonly decisions: readonly AcademicBatchDecisionEvent[];\n        readonly settlements: readonly AcademicBatchSettlementEvent[];\n    }>;\n    readonly coverage: AcademicQ6Section<ResearchQuestionCoverageResult>;\n    readonly stopDecision: AcademicQ6Section<SearchStopDecision>;\n    readonly limitations: readonly string[];\n}',
+    declaration: 'export interface AcademicQ6Projection {\n    readonly schemaVersion: 1;\n    readonly fixedReadingList?: true;\n    readonly sessionId: SessionId;\n    readonly retrievalRunId: RetrievalRunId;\n    readonly researchBriefId: ResearchBriefId;\n    readonly researchBriefVersion: number;\n    readonly sequence: number;\n    readonly updatedAt: string;\n    readonly status: \'running\' | \'settled\' | \'cancelled\';\n    readonly plan: HybridSearchPlan;\n    readonly candidates: AcademicQ6Section<{\n        readonly items: readonly AcademicQ6CandidateView[];\n        readonly ranking: AcademicQ6RankingView;\n    }>;\n    readonly rounds: AcademicQ6Section<readonly HybridSearchRound[]>;\n    readonly batches: AcademicQ6Section<{\n        readonly decisions: readonly AcademicBatchDecisionEvent[];\n        readonly settlements: readonly AcademicBatchSettlementEvent[];\n    }>;\n    readonly coverage: AcademicQ6Section<ResearchQuestionCoverageResult>;\n    readonly stopDecision: AcademicQ6Section<SearchStopDecision>;\n    readonly limitations: readonly string[];\n}',
   },
   {
     name: 'AcademicQ6RankingView',
@@ -4953,7 +4963,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicResearchReportView',
-    declaration: 'export interface AcademicResearchReportView {\n    readonly retrievalDisclosureIncluded?: true;\n    readonly title: string;\n    readonly mode: \'draft\' | \'final\';\n    readonly synthetic: boolean;\n    readonly markdown: string;\n    readonly evaluation: AcademicEvaluationView;\n    readonly claims: readonly AcademicClaimView[];\n    readonly evidence: readonly AcademicEvidenceView[];\n    readonly limitations: readonly string[];\n}',
+    declaration: 'export interface AcademicResearchReportView {\n    readonly html?: string;\n    readonly retrievalDisclosureIncluded?: true;\n    readonly title: string;\n    readonly mode: \'draft\' | \'final\';\n    readonly synthetic: boolean;\n    readonly markdown: string;\n    readonly evaluation: AcademicEvaluationView;\n    readonly claims: readonly AcademicClaimView[];\n    readonly evidence: readonly AcademicEvidenceView[];\n    readonly limitations: readonly string[];\n}',
   },
   {
     name: 'AcademicResearchRunFrame',
@@ -5049,7 +5059,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicTraceOperation',
-    declaration: 'export type AcademicTraceOperation = \'research\' | \'stage\' | \'paper_processing\' | \'academic_search\' | \'web_discovery\' | \'reference_verification\' | \'candidate_review\' | \'fulltext_fetch\' | \'fulltext_parse\' | \'scope_review\' | \'evidence_extract\' | \'evidence_validate\' | \'synthesis\' | \'report_render\' | \'tool_call\' | \'unknown\';',
+    declaration: 'export type AcademicTraceOperation = \'research\' | \'stage\' | \'paper_processing\' | \'academic_search\' | \'web_discovery\' | \'reference_verification\' | \'candidate_review\' | \'fulltext_fetch\' | \'fulltext_parse\' | \'scope_review\' | \'evidence_extract\' | \'evidence_validate\' | \'paper_summary\' | \'paper_summary_review\' | \'paper_figure_load\' | \'paper_figure\' | \'synthesis\' | \'report_render\' | \'tool_call\' | \'unknown\';',
   },
   {
     name: 'AcademicTracePage',
@@ -9337,7 +9347,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WebFetchProvider',
-    declaration: 'export interface WebFetchProvider {\n    readonly id: string;\n    available(): boolean;\n    fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>;\n}',
+    declaration: 'export interface WebFetchProvider {\n    readonly id: string;\n    available(): boolean;\n    fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>;\n    fetchImage?(url: string, signal?: AbortSignal): Promise<WebRasterImage>;\n}',
   },
   {
     name: 'WebFetchRequest',
@@ -9382,6 +9392,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WebhookSourceId',
     declaration: 'export type WebhookSourceId = Branded<\'WebhookSourceId\'>;',
+  },
+  {
+    name: 'WebRasterImage',
+    declaration: 'export interface WebRasterImage {\n    readonly data: Uint8Array;\n    readonly mediaType: \'image/png\' | \'image/jpeg\' | \'image/webp\' | \'image/gif\';\n}',
   },
   {
     name: 'WebResultView',
