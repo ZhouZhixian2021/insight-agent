@@ -2,6 +2,7 @@ import { parse, parseFragment, Parser, type DefaultTreeAdapterTypes as Tree, typ
 
 /** A captured source or paper version; IDs in a report resolve only in this catalog. */
 export interface ReportSource { url: string; title: string; key?: string; documentUrl?: string }
+/** Original illustration and its caption, keyed by the writer's citation identifier. */
 export interface ReportImage {
   id: string
   imageUrl: string
@@ -11,15 +12,20 @@ export interface ReportImage {
   boundCaption?: string
   dataUrl?: string
 }
+/** Source identities, images and optional reader notes for a single report. */
 export interface ReportMaterials {
   catalog: ReadonlyMap<string, ReportSource>
   images?: readonly ReportImage[]
   questions: readonly string[]
   normalizeUrl?: (url: string) => string
+  /** Caller-supplied acquisition note, rendered separately from cited evidence. */
+  sourceNote?: { heading: string; description: string; items: readonly string[] }
   /** Require evidence-specific citation markers and keep their connection to the authored text. */
   bindEvidence?: boolean
 }
+/** Passage with the evidence identities actually cited in its authored HTML. */
 export interface CitedPassage { text: string; ids: string[]; finding?: string; questions: number[] }
+/** Validated offline HTML, Markdown and extracted citation bindings. */
 export interface AuthoredReport {
   html: string
   markdown: string
@@ -35,11 +41,20 @@ const allowed = new Set('main article section header footer aside nav address h1
 const discard = new Set('script style noscript iframe object embed svg math link meta base form input button audio video template'.split(' '))
 const element = (n: Node): n is Element => 'tagName' in n
 const attr = (e: Element, key: string) => e.attrs.find(a => a.name === key)?.value
-export const escapeReportText = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+/** Escape source text for insertion in HTML text or quoted attribute values.
+ * @param text Captured title, label or prose.
+ * @returns Text with HTML delimiters escaped.
+ */
+export const escapeReportText = (text: string): string =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const textOf = (n: Node): string => 'value' in n ? n.value : element(n) ? n.childNodes.map(textOf).join('') : ''
 const matches = (p: Tree.ParentNode, tag: string): Element[] => p.childNodes.flatMap(n =>
   element(n) ? [...(n.tagName === tag ? [n] : []), ...matches(n, tag)] : [])
 const raster = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z\d+/]+=*$/iu
+/** Check whether a string is an absolute HTTP or HTTPS URL.
+ * @param value Candidate citation URL.
+ * @returns Whether the URL can be used in the report.
+ */
 export function httpUrl(value: string): boolean {
   try {
     const url = new URL(value)
@@ -61,7 +76,9 @@ function attributes(node: Element): string {
   }).join('')
 }
 
+/** Rejected fragment with offsets into the original document. */
 export interface HtmlRepairUnit { id: string; original: string; reason: string; start: number; end: number }
+/** Local validation outcome with either the report or information for its repair. */
 export interface HtmlInspection { report?: AuthoredReport; issues: HtmlRepairUnit[]; problem?: string }
 
 // Track explicit document boundaries before HTML tree correction merges adjacent documents.
@@ -85,7 +102,11 @@ class ReportEnvelope extends Parser<Tree.DefaultTreeAdapterMap> {
   }
 }
 
-/** Bind actual captured sources and images, preserving the author's static layout. */
+/** Bind captured sources and images to the authored static layout.
+ * @param raw Writer response containing the report HTML.
+ * @param input Source and image identities from this investigation.
+ * @returns A validated report or the precise issues that need a correction.
+ */
 export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlInspection {
   const envelope = new ReportEnvelope({ sourceCodeLocationInfo: true })
   envelope.tokenizer.write(raw, true)
@@ -273,7 +294,11 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     '<li><a href="' + esc(source.documentUrl ?? source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title) + '</a>'
     + (imageIds.size ? '（' + (input.bindEvidence ? [...imageIds].map(id => esc(images.get(id)?.referenceLabel ?? id)).join('、')
       : '图 ' + [...imageIds].map(esc).join('、')) + '）' : '') + '</li>').join('') + '</ol>'
-  const content = bibliography ? bodyHtml.replace('<!--dsh-report-sources-->', () => list) : bodyHtml + (used.size ? list : '')
+  const note = input.sourceNote
+  const noteHtml = note ? '<section class="dsh-source-coverage"><h2>' + esc(note.heading) + '</h2><p>' + esc(note.description)
+    + '</p><ul>' + note.items.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul></section>' : ''
+  const content = bibliography ? bodyHtml.replace('<!--dsh-report-sources-->', () => noteHtml + list)
+    : bodyHtml + noteHtml + (used.size ? list : '')
   const styles = matches(head, 'style').map(textOf).map(cleanCss).filter(Boolean).join('\n')
   const html = '<!doctype html><html' + attributes(root) + '><head><meta charset="utf-8">'
     + '<meta http-equiv="Content-Security-Policy" content="' + contentPolicy + '"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -298,7 +323,10 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     unanswered: markedQuestions('dsh-unanswered'), answered: markedQuestions('dsh-answered') } }
 }
 
-/** Secondary, lightweight Markdown view of the same finished report. */
+/** Convert the saved report to Markdown.
+ * @param html Validated standalone HTML.
+ * @returns Markdown containing the authored text, tables and citations.
+ */
 export function markdownFromHtml(html: string): string {
   const body = matches(parse(html), 'body')[0]
   if (!body) throw Error('保存的 HTML 缺少正文。')
@@ -340,6 +368,13 @@ export type HtmlCall = (user: string, attempt: 1 | 2, correction: boolean,
 /** The returned HTML still fails document or citation checks after the permitted repair. */
 export class AuthoredHtmlValidationError extends Error {}
 
+/** Generate and inspect an offline report, requesting a correction for invalid fragments when possible.
+ * @param input Captured sources and permitted figures.
+ * @param material The writer's instructions and research material.
+ * @param call Model dispatcher for writing and correction.
+ * @param signal Optional cancellation of the writing operation.
+ * @returns A finished report with source bindings and any repair note.
+ */
 export async function writeAuthoredHtml(input: ReportMaterials, material: string, call: HtmlCall,
   signal?: AbortSignal): Promise<AuthoredReport> {
   let last: { raw: string; inspected: HtmlInspection } | undefined

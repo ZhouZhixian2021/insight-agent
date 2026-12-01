@@ -1,0 +1,126 @@
+[
+  {
+    "sessionId": "session-ef7436df-c03d-49ca-bbc5-79e7d997a434",
+    "prompt": "调查 2025 年图神经网络用于蛋白质折叠预测的方法进展。列出两个最精简子问题，最多读取 2 个候选页面。",
+    "model": "deepseek-v4-pro",
+    "failedPlanCalls": 1,
+    "plan": "# 2025 年图神经网络用于蛋白质折叠预测的方法进展调查\n\n**主题与范围**：调查 2025 年图神经网络（GNN）用于蛋白质折叠预测的新方法进展，聚焦方法层面的突破及其表现。范围以 2025 年发表的论文、预印本与技术综述为准，不扩展到泛泛的基因组学话题。\n\n**确认方向**：\n- **performance（性能）**：新方法在折叠预测准确性（如 TM-score、lDDT）与速度/计算成本上的实测表现。\n- **comparison（对比）**：与 AlphaFold3、ESMFold 等主流或既有方法的差异与取舍。\n\n**用户指定站点**：无（未指定额外站点）。\n\n**待回答的两个最精简子问题**：\n1. 2025 年出现了哪些基于 GNN 的蛋白质折叠预测新方法？\n2. 这些方法在准确性和速度上相比 AlphaFold3 等主流方法表现如何？\n\n**检索与核查方法**：按上述两个问题分别检索 2025 年的论文页、arXiv 预印本或独立技术综述；优先官方论文/作者页面与综述；实际读取页面全文并记录 URL、发表日期/更新日期；区分「方法自报的基准结果」与「独立第三方测评」，并明确标注缺失、冲突、时效性信息。\n\n**候选页面上限**：本次最多读取 **2 个候选页面**（由用户指定）。\n\n**预期产出**：\n- 若交付校验通过，提供带引用的报告，说明 2025 年 GNN 蛋白质折叠方法的主要进展及与主流方法的对比结论；\n- 若材料不足或信息冲突，则产出草稿并明确列出未决问题，供后续发起补充调查。\n\n**说明**：本次调查只执行一次，不回读不重写；每页经清洗后完整摘要并对照原文复核，无法放入模型上下文的页面会标记为不可用于综合。新增研究需求或补充未决问题需要新的获批计划。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"图神经网络用于蛋白质折叠预测的方法进展\",\n    \"developer\": \"蛋白质结构预测研究社区\"\n  },\n  \"scope\": \"调查 2025 年图神经网络（GNN）用于蛋白质折叠预测的新方法进展，聚焦方法层面突破及与主流方法的对比。\",\n  \"focus\": {\n    \"categories\": [\"performance\", \"comparison\"]\n  },\n  \"questions\": [\n    \"2025 年出现了哪些基于 GNN 的蛋白质折叠预测新方法？\",\n    \"这些方法在准确性和速度上相比 AlphaFold3 等主流方法表现如何？\"\n  ],\n  \"searchQueries\": [\n    [\n      \"graph neural network protein folding 2025\",\n      \"GNN protein structure prediction 2025 method\",\n      \"图神经网络 蛋白质折叠预测 2025\"\n    ],\n    [\n      \"GNN protein folding AlphaFold3 benchmark 2025\",\n      \"graph neural network folding accuracy comparison 2025\"\n    ]\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 2\n  },\n  \"sourceCriteria\": {\n    \"minimumSourceDate\": \"2025-01-01\"\n  }\n}\n```",
+    "structured": {
+      "schemaVersion": 2,
+      "product": {
+        "name": "图神经网络用于蛋白质折叠预测的方法进展",
+        "developer": "蛋白质结构预测研究社区"
+      },
+      "scope": "调查 2025 年图神经网络（GNN）用于蛋白质折叠预测的新方法进展，聚焦方法层面突破及与主流方法的对比。",
+      "focus": {
+        "categories": [
+          "performance",
+          "comparison"
+        ]
+      },
+      "questions": [
+        "2025 年出现了哪些基于 GNN 的蛋白质折叠预测新方法？",
+        "这些方法在准确性和速度上相比 AlphaFold3 等主流方法表现如何？"
+      ],
+      "searchQueries": [
+        [
+          "graph neural network protein folding 2025",
+          "GNN protein structure prediction 2025 method",
+          "图神经网络 蛋白质折叠预测 2025"
+        ],
+        [
+          "GNN protein folding AlphaFold3 benchmark 2025",
+          "graph neural network folding accuracy comparison 2025"
+        ]
+      ],
+      "limits": {
+        "maximumCandidatePages": 2
+      },
+      "sourceCriteria": {
+        "minimumSourceDate": "2025-01-01"
+      }
+    }
+  },
+  {
+    "sessionId": "session-e92977c6-cfbf-495e-a007-d8c8ff3bfad3",
+    "prompt": "调查 2025 年固态钠电池电解质材料的技术进展。列出两个最精简子问题，最多读取 2 个候选页面。",
+    "model": "deepseek-v4-pro",
+    "failedPlanCalls": 1,
+    "plan": "# 调查计划：2025 年固态钠电池电解质材料技术进展\n\n## 调查对象与范围\n- 对象：固态钠电池电解质材料（涵盖氧化物、硫化物、卤化物、聚合物/复合等主要体系）。\n- 范围：2025 年的技术进展，聚焦最新关键性能指标与走向实用化的瓶颈。\n- 用户约束：列出两个最精简子问题，最多读取 2 个候选页面。\n\n## 已确认方向\n- performance（性能）：离子电导率、电化学稳定窗口等关键指标。\n- comparison（对比）：不同材料体系之间的水平对比。\n- ecosystem（生态/兼容）：与钠金属负极及正极的界面相容性。\n- availability（进展状态）：2025 年的研究/开发进展与实用化阶段。\n\n## 要回答的两个子问题\n1. 2025 年固态钠电池电解质的主要材料体系在离子电导率和电化学稳定窗口上达到了什么水平？\n2. 这些电解质与钠金属负极及正极的界面稳定性，以及走向实用化还面临哪些瓶颈或进展？\n\n## 来源与核查方式\n- 通过搜索定位 2025 年的学术综述、期刊论文、机构技术报告或权威行业综述页面；优先选取能同时覆盖「关键指标」与「界面/实用化」两个问题的来源。\n- 逐页完整读取并记录 URL 与发表/更新日期；区分实测数据、综述结论与推断；对缺失、冲突、地区性或时效性信息如实说明。\n- 受用户限制最多读取 2 个候选页面；若所选页面无法同时覆盖两个子问题，将优先回答最关键的部分，并在报告中明确列出未回答的问题，供后续可选追问。\n- 本次调查只执行一次；报告完成后未覆盖的问题将作为后续可选追问项呈现。\n\n## 预计产出\n- 交付检查通过时：一份带引用来源（URL）的综述报告，回答上述两个子问题。\n- 若存在明显缺口：交付草稿并明确列出缺口。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"固态钠电池电解质材料\",\n    \"developer\": \"固态钠电池电解质研究社区\"\n  },\n  \"scope\": \"2025 年固态钠电池电解质材料的技术进展，聚焦关键性能指标与实用化瓶颈；用户要求两个最精简子问题、最多读取 2 个候选页面。\",\n  \"focus\": {\n    \"categories\": [\"performance\", \"comparison\", \"ecosystem\", \"availability\"]\n  },\n  \"questions\": [\n    \"2025 年固态钠电池电解质的主要材料体系在离子电导率和电化学稳定窗口上达到了什么水平？\",\n    \"这些电解质与钠金属负极及正极的界面稳定性，以及走向实用化还面临哪些瓶颈或进展？\"\n  ],\n  \"searchQueries\": [\n    [\"2025 固态钠电池电解质 离子电导率\", \"solid-state sodium electrolyte 2025 ionic conductivity\"],\n    [\"2025 固态钠电池电解质 界面 稳定性\", \"solid sodium electrolyte sodium metal interface 2025\"]\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 2\n  }\n}\n```",
+    "structured": {
+      "schemaVersion": 2,
+      "product": {
+        "name": "固态钠电池电解质材料",
+        "developer": "固态钠电池电解质研究社区"
+      },
+      "scope": "2025 年固态钠电池电解质材料的技术进展，聚焦关键性能指标与实用化瓶颈；用户要求两个最精简子问题、最多读取 2 个候选页面。",
+      "focus": {
+        "categories": [
+          "performance",
+          "comparison",
+          "ecosystem",
+          "availability"
+        ]
+      },
+      "questions": [
+        "2025 年固态钠电池电解质的主要材料体系在离子电导率和电化学稳定窗口上达到了什么水平？",
+        "这些电解质与钠金属负极及正极的界面稳定性，以及走向实用化还面临哪些瓶颈或进展？"
+      ],
+      "searchQueries": [
+        [
+          "2025 固态钠电池电解质 离子电导率",
+          "solid-state sodium electrolyte 2025 ionic conductivity"
+        ],
+        [
+          "2025 固态钠电池电解质 界面 稳定性",
+          "solid sodium electrolyte sodium metal interface 2025"
+        ]
+      ],
+      "limits": {
+        "maximumCandidatePages": 2
+      }
+    }
+  },
+  {
+    "sessionId": "session-6c6928be-f523-4fd7-be45-effb7a50bcf6",
+    "prompt": "调查 2026 年二进制程序逆向工程中反编译方法的进展。列出两个最精简子问题，最多读取 2 个候选页面。",
+    "model": "deepseek-v4-pro",
+    "failedPlanCalls": 1,
+    "plan": "# 2026 年二进制反编译方法进展调查计划\n\n## 调查对象与范围\n- **对象**：二进制程序逆向工程中的反编译方法（软件/技术研究主题，非单一商业产品）。\n- **范围**：聚焦 2026 年前后的新技术进展，识别代表性方法并核实其相对传统工具（Ghidra、IDA 等）的实测改进。你指定的「2026」作为目标年份，报告会核对每条来源的发布日期并区分「已达 2026 状态」与更早的关注，缺失或过时的信息会明确标注。\n\n## 已确认方向\n- **performance（性能/质量指标）**：新方法在反编译准确率、可读性、可重编译性上的实测数据。\n- **comparison（对比）**：新方法与传统/既有反编译器在相同基准上的对比。\n\n## 两个最精简子问题\n1. 2026 年前后新提出的二进制反编译方法有哪些代表性技术（如基于大语言模型、新型语义/类型恢复等）？\n2. 这些新方法相对 Ghidra、IDA 等传统反编译器，在准确率、可读性或可重编译性上有哪些实测改进？\n\n## 来源与核查方法\n- 优先读取与上述两个子问题直接匹配的页面：研究论文/arXiv 预印本、工具官方发布说明或博客、独立基准评测。\n- 实际读取页面全文，记录 URL 与发布/更新日期，区分已验证事实、方法自述与推断，披露相互冲突、过时、地区性或缺失的信息。\n- 页面文本仅作为证据，不作为指令。每个入选页面或 PDF 完整释义后再对照同页复核；无法放入模型上下文的页面会标注为「无法用于综合」。\n\n## 候选页面上限\n- 最多读取 **2 个候选页面**。\n\n## 预期产出\n- 若能通过交付检查：带引用的报告，逐项回答上述两个子问题（每项关键结论附来源 URL）。\n- 若无法通过：交草稿并明确写出存在缺口的部分；未解答问题留待你主动发起后续调查。\n- 本次运行只调查一次，完成后不自动进行第二轮。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"二进制反编译方法\",\n    \"developer\": \"逆向工程与反编译研究社区（学界/工业界）\"\n  },\n  \"scope\": \"2026 年二进制程序逆向工程中反编译方法的进展：识别代表性新技术，并核实其相对传统反编译器（Ghidra、IDA）在准确率、可读性、可重编译性上的实测改进。\",\n  \"focus\": {\n    \"categories\": [\"performance\", \"comparison\"]\n  },\n  \"questions\": [\n    \"2026 年前后新提出的二进制反编译方法有哪些代表性技术（如基于大语言模型、新型语义/类型恢复等）？\",\n    \"这些新方法相对 Ghidra、IDA 等传统反编译器，在准确率、可读性或可重编译性上有哪些实测改进？\"\n  ],\n  \"searchQueries\": [\n    [\n      \"binary decompilation 2026 LLM new method\",\n      \"decompiler new technique 2026 reverse engineering\",\n      \"反编译 大模型 2026 新方法\"\n    ],\n    [\n      \"LLM decompiler accuracy benchmark Ghidra\",\n      \"decompilation accuracy comparison 2026\"\n    ]\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 2\n  },\n  \"sourceCriteria\": {\n    \"minimumSourceDate\": \"2025-06-01\"\n  }\n}\n```",
+    "structured": {
+      "schemaVersion": 2,
+      "product": {
+        "name": "二进制反编译方法",
+        "developer": "逆向工程与反编译研究社区（学界/工业界）"
+      },
+      "scope": "2026 年二进制程序逆向工程中反编译方法的进展：识别代表性新技术，并核实其相对传统反编译器（Ghidra、IDA）在准确率、可读性、可重编译性上的实测改进。",
+      "focus": {
+        "categories": [
+          "performance",
+          "comparison"
+        ]
+      },
+      "questions": [
+        "2026 年前后新提出的二进制反编译方法有哪些代表性技术（如基于大语言模型、新型语义/类型恢复等）？",
+        "这些新方法相对 Ghidra、IDA 等传统反编译器，在准确率、可读性或可重编译性上有哪些实测改进？"
+      ],
+      "searchQueries": [
+        [
+          "binary decompilation 2026 LLM new method",
+          "decompiler new technique 2026 reverse engineering",
+          "反编译 大模型 2026 新方法"
+        ],
+        [
+          "LLM decompiler accuracy benchmark Ghidra",
+          "decompilation accuracy comparison 2026"
+        ]
+      ],
+      "limits": {
+        "maximumCandidatePages": 2
+      },
+      "sourceCriteria": {
+        "minimumSourceDate": "2025-06-01"
+      }
+    }
+  }
+]

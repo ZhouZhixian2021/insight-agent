@@ -1,0 +1,448 @@
+{
+  "sessionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093",
+  "model": "deepseek-v4-pro",
+  "background": [
+    {
+      "planId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd",
+      "jobId": "product-insight-c0592667ff214c6c",
+      "state": "running",
+      "startedAt": "2026-11-27T09:19:04.725Z",
+      "updatedAt": "2026-11-27T09:19:04.725Z",
+      "reportRef": null,
+      "deliveryStatus": null,
+      "error": null
+    },
+    {
+      "planId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd",
+      "jobId": "product-insight-c0592667ff214c6c",
+      "state": "completed",
+      "startedAt": "2026-11-27T09:19:04.725Z",
+      "updatedAt": "2026-11-27T09:39:12.564Z",
+      "reportRef": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:report",
+      "deliveryStatus": "draft",
+      "error": null
+    }
+  ],
+  "settlement": {
+    "planId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd",
+    "runId": "5a8fed49-3060-45bf-848a-dc5c3b055ed3",
+    "status": "draft",
+    "reportRef": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:report",
+    "reasons": [
+      "报告综合生成未完成。请参考下方已核对的来源陈述。"
+    ],
+    "unansweredQuestions": []
+  },
+  "reportMarkdown": "# 二进制程序反编译方法 · 资料草稿\n\n综合写作未完成。以下为本轮可追溯的资料。\n\n## HELIOS: Hierarchical Graph Abstraction for Structure-Aware LLM Decompilation\n\narXiv:2601.14598v2 是一篇软件工程方向的预印本，提出 HELIOS：一种面向结构感知 LLM 反编译的层次化图抽象框架。作者为 Yonatan Gizachew Achamyeleh、Harsh Thomare、Mohammad Abdullah Al Faruque；v1 提交于 2026 年 1 月 21 日，v2 修订于 2026 年 1 月 31 日。论文主张，现有大语言模型反编译仍把代码当作纯文本，忽略控制流图，这种局限常导致语法脆弱、逻辑不一致的输出，尤其是对优化二进制。 HELIOS 的做法是把二进制的控制流与函数调用归纳为层次化文本表示，明确写出基本块、后继，以及循环、条件等高层模式；该表示连同原始反编译器输出一起提供给通用大语言模型，并可选择加入编译器在环：当生成代码构建失败时返回错误消息。它把反编译重新构造成结构化推理任务。 在 HumanEval-Decompile 的 x86_64 测试上，论文作者报告的平均目标文件可编译性为：Gemini 2.0 从 45.0% 提升到 85.2%；GPT-4.1 Mini 从 71.4% 提升到 89.6%。加入编译器反馈后，可编译性超过 94%，功能正确性相比纯文本提示最多提高 5.6 个百分点。这些是作者在摘要中给出的结果。 在从 x86、ARM 和 MIPS 中抽取的六种架构上，论文称 HELIOS 缩小了功能正确性的离散程度，同时保持语法正确性持续较高，且全过程无需微调。作者将其定位为安全场景下逆向工程工作流的实用构件，面向需要跨多种硬件目标获得可重编译、语义忠实代码的分析人员。 本页面是 arXiv 摘要页，未包含论文正文全文；也没有实验配置、样本量、优化级别，或与传统反编译器（如 Ghidra、IDA）的直接对比数据。摘要没有给出功能正确性的绝对值，只给出相对纯文本提示的提升幅度，并报告可编译性超过 94%。因此无法从现有材料判断其相对传统工具的具体改进幅度与局限[\\[1\\]](<https://arxiv.org/abs/2601.14598v2>)。\n\n## DecompileBench: A Comprehensive Benchmark for Evaluating Decompilers in ...\n\n本文为 arXiv 预印本《DecompileBench: A Comprehensive Benchmark for Evaluating Decompilers in Real-World Scenarios》（arXiv:2505.11340v1），作者来自清华大学、中国科学院信息工程研究所、北京大学等，通讯作者为清华 Chao Zhang。论文提出 DecompileBench 框架，面向真实世界逆向工程工作流评估反编译器。针对“2026 年新反编译方法”这一关注方向，本材料未给出 2026 年新发布方法；其评估对象是既有传统反编译器与 2023–2025 年公开发布或研究的 LLM 方法。以下数据均为论文作者实测，而非厂商声明。 DecompileBench 使用 OSS-Fuzz 的 130 个真实开源项目提取 23,400 个函数，编译为共享对象后由多个反编译器处理。评估分三个层面：重编译成功率（RSR）、运行时行为一致性（CER）和 12 维代码质量；代码质量采用 Qwen-2.5-Coder-32B 作为评判模型做两两比较并计算 Elo。运行时验证在 Clang 18 + Ubuntu 22.04 下，通过 SanitizerCoverage 对原始版本与反编译替换版本的完整程序分支覆盖做差分，要求条件语句执行计数与布尔结果分布严格一致。LLM 评判与两位专家对 30 个样本的 Cohen’s κ 为 0.778。评估对象包括 6 个传统反编译器（Angr、Binary Ninja、Dewolf、Ghidra、Hex-Rays、RetDec）和 6 个 LLM 方法（LLM4Decompile、MLM、GPT-4o-mini、GPT-4o、Qwen2.5-Coder-32B-Instruct、DeepSeek-V3）；另有 Claude-3.5-Sonnet 因成本仅在随机 1/5 样本上测试。 表 3 给出各反编译器在 -O0/-O1/-O2/-O3/-Os 下的 RSR 与 CER。Angr：RSR 0.309/0.232/0.190/0.181/0.191（平均 0.221），CER 0.187/0.153/0.124/0.116/0.118（平均 0.140）。Binary Ninja：RSR 0.274/0.246/0.229/0.215/0.224（平均 0.238），CER 0.167/0.153/0.137/0.129/0.138（平均 0.145）。Dewolf：RSR 0.225/0.203/0.214/0.204/0.222（平均 0.213），CER 0.125/0.120/0.113/0.111/0.118（平均 0.117）。Ghidra：RSR 0.524/0.421/0.395/0.377/0.353（平均 0.413），CER 0.374/0.294/0.256/0.241/0.228（平均 0.278）。Hex-Rays：RSR 0.706/0.573/0.558/0.513/0.565（平均 0.583），CER 0.523/0.430/0.392/0.361/0.400（平均 0.418）。RetDec：RSR 0.402/0.349/0.337/0.329/0.355（平均 0.354），CER 0.185/0.160/0.143/0.137/0.149（平均 0.155）。MLM：RSR 0.335/0.321/0.313/0.311/0.314（平均 0.319），CER 0.216/0.205/0.188/0.191/0.198（平均 0.200）。LLM4Decompile：RSR 0.285/0.270/0.257/0.250/0.256（平均 0.264），CER 0.192/0.177/0.153/0.150/0.147（平均 0.164）。Qwen2.5-Coder-32B：RSR 0.659/0.528/0.515/0.480/0.526（平均 0.542），CER 0.385/0.302/0.264/0.249/0.281（平均 0.296）。DeepSeek-V3：RSR 0.663/0.539/0.531/0.492/0.539（平均 0.553），CER 0.403/0.328/0.316/0.283/0.313（平均 0.329）。GPT-4o-mini：RSR 0.658/0.591/0.559/0.531/0.572（平均 0.582），CER 0.296/0.269/0.231/0.210/0.244（平均 0.254）。GPT-4o：RSR 0.649/0.553/0.537/0.509/0.548（平均 0.559），CER 0.410/0.352/0.323/0.312/0.334（平均 0.346）。Claude-3.5-Sonnet（仅 1/5 样本）：RSR 0.413/0.339/0.308/0.329/0.360（平均 0.350），CER 0.277/0.224/0.196/0.196/0.239（平均 0.227）。 主要结论：Hex-Rays 是传统工具领先者，最高单优化级 RSR 在 -O0 为 0.706，平均 RSR 0.583、CER 0.418；Ghidra 是第二传统工具和最佳开源工具；Dewolf 两项最低。LLM 方法中 GPT-4o 的 CER 最高（0.346），GPT-4o-mini 的 RSR（0.582）接近 Hex-Rays；但 LLM 增强结果仍低于 Hex-Rays：RSR 低 0.2%–45.3%，CER 低 17.2%–52.2%，因为 LLM 优先可读性而非编译器兼容。通用 LLM 相对专用反编译模型 RSR 高 69.9%–120.8%，CER 高 27.3%–111.6%；作者将其部分归因于专用模型发布后 9–12 个月的通用 LLM 发展窗口。CER 一般与 RSR 相关，但存在反例：RetDec RSR 0.354 高于 MLM 0.319，但 CER 0.155 低于 MLM 0.200；GPT-4o-mini 在 -O1 至 -Os 通过重命名 Hex-Rays 的不完整函数调用（例如 xmlSAX2ErrMemory() 改为 handle_xml_memory_error()）获得高 RSR，但该未定义函数仅触发共享库警告，运行失败，CER 低于 Hex-Rays。RSR 与 CER 从 -O0 到 -O3 总体下降，-Os 优于 -O3 并接近 -O2；Hex-Rays RSR 从 -O0 0.706 降到 -O3 0.513（下降 27.3%），且 -Os CER 未超过 50%。 代码质量与人工一致性：LLM 生成代码整体优于传统反编译器。MLM 的跨维度平均 Elo 为 1581，Hex-Rays 为 1162；MLM 在 Control Flow Clarity 和 Literal Representation Correctness 上尤其突出。但 LLM 的变量推断幻觉限制了 Identifier Name Correctness 和 Typecast Correctness。传统工具中 Hex-Rays 可读性较高，但存在非标准 C 宏的 Macro Conformity 问题；RetDec 各项最差。各维度 Elo 排名与总体排名基本一致。LLM 评判与人工评分在多个维度一致：Literal Representation Correctness κ=0.905，Minimal Useless Symbols κ=0.917，Dereference Readability κ=0.866，Typecast Correctness κ=0.868；但 Identifier Name Meaningfulness κ=0.530、Identifier Name Correctness κ=0.656、Memory Layout Accuracy κ=0.727，解释为指标定义模糊、LLM 过严或错误惩罚。表 4 完整一致性数据如下：Typecast Correctness κ=0.868、完全一致 0.933；Literal Representation Correctness 0.905/0.970；Control Flow Clarity 0.826/0.933；Decompiler-Specific Macros 0.704/0.870；Return Behavior Correctness 0.776/0.00900（原文如此，疑似为 0.900 的格式错误）；Identifier Name Meaningfulness 0.530/0.770；Identifier Name Correctness 0.656/0.833；Minimal Useless Symbols 0.917/0.970；Overall Function Correctness 0.809/0.00900；Overall Functionality Precision 0.769/0.00900；Dereference Readability 0.866/0.999；Memory Layout Accuracy 0.727/0.870。 附录 G 的 15 类编译错误统计（表 5，列顺序为 Angr、Binary Ninja、Dewolf、Ghidra、Hex-Rays、RetDec、MLM、LLM4Decompile、Qwen2.5-Coder-32B、DeepSeek-V3、GPT-4o-mini、GPT-4o）如下： - Assembly Issues (I)：335, 118, 331, 12, 27, 29, 173, 204, 430, 165, 167, 154 - File and Resource Issues (II)：-, -, -, -, -, -, -, -, 17, -, 32, 33 - Variable Declaration/Naming (III)：822, 886, 863, 4414, 2237, 6508, 3289, 2325, 2487, 1956, 2854, 2538 - Memory Issues (IV)：43, 23, -, -, 12, -, 6, 10, 29, 13, 14, 9 - Type Conversion/Compatibility (V)：1079, 2006, 1229, 486, 875, 1066, 126, 77, 622, 876, 663, 655 - Initialization Issues (VI)：-, -, 219, -, -, -, 71, 122, 103, 89, 83, 87 - Function Declaration/Invocation (VII)：4863, 2626, 3008, 4417, 3470, 3483, 1457, 1655, 4254, 3862, 3411, 3220 - User-Defined Type Issues (VIII)：665, 475, 336, 279, 209, 321, 2339, 3038, 483, 824, 347, 294 - Dependency/Redefinition (IX)：2938, 1842, 2103, 1492, 1970, 1761, 188, 160, 2138, 1837, 2081, 2056 - Control Flow Issues (X)：255, 607, 56, 76, -, 304, 44, 85, 45, 28, 32, 21 - Target Platform/Config (XI)：-, 12, 16, 22, 10, 27, -, -, 12, 14, 11, 12 - Type Definition/Resolution (XII)：1200, 1912, 2108, 527, 16, 96, 7705, 10066, 692, 890, 528, 488 - Expression/Operator (XIII)：5601, 7264, 9898, 800, 267, 348, 472, 563, 827, 635, 787, 536 - Syntax Errors (XIV)：2484, 432, 1233, 855, 103, 238, 109, 314, 171, 36, 91, 225 - Macro/Preprocessor (XV)：7, 4, 2, 5, 6, 8, 1, 7, 7, -, 1, 6 作者由此指出：传统工具中 Hex-Rays 在 Control Flow Issues (X) 为 0，在 Expression/Operator 为 267、RetDec 为 348；Angr、Binary Ninja、Dewolf 在表达式/操作符错误上分别高达 5601、7264、9898。专用 LLM 在 Dependency/Redefinition 上错误少（MLM 188、LLM4Decompile 160），但在 Type Definition/Resolution 上极差（MLM 7705、LLM4Decompile 10066），而 Hex-Rays 为 16、RetDec 为 96。通用 LLM 有额外 File and Resource Issues，例如 Qwen2.5-Coder-32B 17、GPT-4o-mini 32、GPT-4o 33；它们还倾向于插入不存在头文件、修改函数参数或引入外部依赖。上述错误计数均来自作者对重编译失败样本的统计。 作者给出的场景建议：可靠性关键场景（性能分析、调试）仍应首选 Hex-Rays 或 Ghidra，因为其语义准确、输出可依赖；而恶意软件检测等需要快速理解代码的场景，可优先 LLM 反编译器，尤其是经可读性微调的 MLM。传统与神经混合方法有望结合 LLM 的上下文灵活性与传统工具的严格类型检查。 论文自陈局限包括：错误定位受共享库中不透明依赖阻碍，难以精确指出失败点；根因诊断仅说明“哪里差”而非“为什么差”；未将 clang-extract 提取的类型定义、结构体、宏和头文件输入 LLM，也未进行错误反馈迭代重编译；评估仅限 x86-64，未覆盖 ARM 等架构的平台差异；人工验证仅 30 个样本、2 名标注者，可能忽视多元视角并存在奖励黑客风险。此外，表 4 中三处完全一致显示为 0.00900，原文未解释，疑为排版问题。 综上所述，DecompileBench 论文提供了与研究问题直接相关的量化证据：LLM 反编译在可用性/可读性上超越 Hex-Rays（如 MLM Elo 1581 vs Hex-Rays 1162），但在重编译成功率与功能正确性上明显落后（RSR 最多低 45.3%，CER 最多低 52.2%）；传统工具在 -O0 至 -O3 下 RSR 下降且 -O3 语义损失显著。针对“2026 年新方法”未出现，但该材料为后续 LLM 增强反编译与混合方法提供了基准和方向[\\[2\\]](<https://arxiv.org/html/2505.11340v1>)。\n\n1. [HELIOS: Hierarchical Graph Abstraction for Structure-Aware LLM Decompilation](<https://arxiv.org/abs/2601.14598v2>)\n2. [DecompileBench: A Comprehensive Benchmark for Evaluating Decompilers in ...](<https://arxiv.org/html/2505.11340v1>)\n",
+  "reviewRequests": [
+    {
+      "seq": 30,
+      "question": "2026 年出现了哪些新的反编译方法（尤其是大模型/神经网络驱动的方法），其准确率或可用性如何？",
+      "query": "LLM decompiler 2026",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2606.20436v1",
+          "title": "Multi-View Decompilation for LLM-Based Malware Classification",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该研究属于使用反编译结果进行恶意软件分类的下游任务，并未提出或评估新的反编译方法，与反编译方法进展的核心任务不符。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2608.26408v1",
+          "title": "STILL: Recovering Lowered STL Semantics for LLM-assisted C++ Decompilation",
+          "sourceInCheckpoint": "structured",
+          "judgment": "direct",
+          "reason": "该研究提出STILL语义接口，用于改进LLM辅助C++反编译，并报告可执行性等准确率指标，直接回答新的LLM驱动反编译方法及其可用性。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 32,
+      "question": "2026 年出现了哪些新的反编译方法（尤其是大模型/神经网络驱动的方法），其准确率或可用性如何？",
+      "query": "LLM decompiler 2026",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2601.14598v2",
+          "title": "HELIOS: Hierarchical Graph Abstraction for Structure-Aware LLM Decompilation",
+          "sourceInCheckpoint": "structured",
+          "judgment": "direct",
+          "reason": "该研究明确针对二进制程序反编译，提出 HELIOS 框架增强 LLM 对 x86_64、ARM、MIPS 等二进制代码的反编译，并报告可编译性、功能正确性等准确率与可用性指标，直接回答当前问题。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2605.29059v2",
+          "title": "SCDBench: A Benchmark for LLM-Based Smart Contract Decompilers",
+          "sourceInCheckpoint": "structured",
+          "judgment": "possible",
+          "reason": "该研究关注智能合约字节码反编译及 LLM 基准评估，虽涉及反编译与 LLM，但聚焦区块链智能合约而非传统二进制程序逆向工程；可能相关，但需阅读全文确认是否属于整体范围内的二进制程序反编译方法进展。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 34,
+      "question": "2026 年出现了哪些新的反编译方法（尤其是大模型/神经网络驱动的方法），其准确率或可用性如何？",
+      "query": "LLM decompiler 2026",
+      "candidates": [
+        {
+          "url": "https://github.com/NeverSight/NeverD",
+          "title": "NeverSight/NeverD",
+          "sourceInCheckpoint": "structured",
+          "judgment": "possible",
+          "reason": "AI-friendly binary analysis & decompilation engine 与二进制反编译直接相关，但元数据未明确是否为2026年新方法、是否大模型/神经网络驱动，也未提供准确率或可用性证据，因此证据不足。"
+        },
+        {
+          "url": "https://chiplis.com/ironsmith/",
+          "title": "Show HN: Ironsmith – MTG card (de)compiler and multiplayer rules engine",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该来源是 Magic: The Gathering 卡牌规则引擎和反编译器，属于游戏卡牌领域，与二进制程序逆向工程中的反编译方法无关，不能仅凭“decompiler”和“LLM”共享词语判为相关。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 36,
+      "question": "2026 年出现了哪些新的反编译方法（尤其是大模型/神经网络驱动的方法），其准确率或可用性如何？",
+      "query": "LLM decompiler 2026",
+      "candidates": [
+        {
+          "url": "https://github.com/sjmelia/civd",
+          "title": "Show HN: Civ 1 period accurate decompilation",
+          "sourceInCheckpoint": "structured",
+          "judgment": "direct",
+          "reason": "元数据明确描述使用 LLM 对二进制游戏进行反编译，并给出字节级一致等准确率/可用性证据，直接回答当前问题。"
+        },
+        {
+          "url": "https://github.com/stevefan1999-personal/demcstify",
+          "title": "Show HN: LLM-assisted reconstruction of partially decompiled Minecraft 26.1.2",
+          "sourceInCheckpoint": "structured",
+          "judgment": "possible",
+          "reason": "标题显示 LLM 辅助重建部分反编译的 Minecraft，与问题可能相关，但摘要为空，缺乏方法与准确率的具体证据。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 38,
+      "question": "这些新方法相比 Ghidra、IDA 等传统反编译器有哪些关键改进与仍存在的局限？",
+      "query": "decompiler benchmark comparison accuracy",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2607.07738v3",
+          "title": "REFORGE: A Method for Benchmarking LLMs' Reverse Engineering Capabilities in Decompiled Binary Function Naming",
+          "sourceInCheckpoint": "structured",
+          "judgment": "possible",
+          "reason": "涉及二进制函数名逆向的LLM基准与反编译质量评估，与反编译器精度基准相关，但未直接比较Ghidra、IDA等传统反编译器，证据不足"
+        },
+        {
+          "url": "https://arxiv.org/abs/2509.03037v1",
+          "title": "TraceLLM: Security Diagnosis Through Traces and Smart Contracts in Ethereum",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "聚焦以太坊智能合约安全诊断，虽使用反编译但属区块链安全主题，与二进制程序反编译方法进展问题不相关"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 40,
+      "question": "这些新方法相比 Ghidra、IDA 等传统反编译器有哪些关键改进与仍存在的局限？",
+      "query": "decompiler benchmark comparison accuracy",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/html/2505.11340v1",
+          "title": "DecompileBench: A Comprehensive Benchmark for Evaluating Decompilers in ...",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "direct",
+          "reason": "该文献明确研究反编译器评估基准，通过安全任务视角比较反编译器输出的控制流清晰度、内存布局准确性等，可直接用于回答新方法相比传统反编译器的准确性与局限。"
+        },
+        {
+          "url": "https://www.reverseengineering.app/en/blog/ida-pro-vs-ghidra",
+          "title": "IDA vs Ghidra: Which Disassembler Wins? (2026)",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "possible",
+          "reason": "该文献仅比较 IDA 与 Ghidra 两个传统工具，未明确涉及新反编译方法或研究进展，但可能提供传统反编译器的局限作为比较基线，证据不足。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 42,
+      "question": "这些新方法相比 Ghidra、IDA 等传统反编译器有哪些关键改进与仍存在的局限？",
+      "query": "decompiler benchmark comparison accuracy",
+      "candidates": [
+        {
+          "url": "https://edwardtay.github.io/awesome-reverse-engineering/compare/ghidra-vs-ida-pro-vs-binary-ninja/",
+          "title": "Ghidra vs IDA Pro vs Binary Ninja (2026): price, decompiler, AI and ...",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "possible",
+          "reason": "比较 Ghidra、IDA Pro、Binary Ninja 的反编译能力与 AI 集成，可能提供传统反编译器基线及局限，但未明确涉及2026年新方法，证据不足以判断为直接回答当前问题。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 44,
+      "question": "2026 年出现了哪些新的反编译方法（尤其是大模型/神经网络驱动的方法），其准确率或可用性如何？",
+      "query": "LLM decompiler 2026",
+      "candidates": [
+        {
+          "url": "https://dl.acm.org/doi/10.1145/3803633.3803666",
+          "title": "Large Language Models for Binary Decompilation: Paradigms, Evaluation ...",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "direct",
+          "reason": "标题和摘要明确研究大模型用于二进制反编译的范式和评估，并提到LLM后处理伪代码及DeGPT多智能体系统，直接回答2026年大模型驱动反编译方法及其可用性问题。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    }
+  ],
+  "searches": [
+    {
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "LLM decompiler 2026",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "decompilation neural network 2026 advances",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "binary decompilation method 2026",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "LLM decompiler vs Ghidra IDA",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "decompiler benchmark comparison accuracy",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 1,
+      "truncated": true
+    }
+  ],
+  "topicSourceAttempts": [
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 4,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "LLM decompiler",
+      "acceptedCount": 3,
+      "pooledCount": 3,
+      "selectedCount": 1
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 1,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "LLM decompiler",
+      "acceptedCount": 1,
+      "pooledCount": 1,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 3,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "LLM decompiler",
+      "acceptedCount": 2,
+      "pooledCount": 2,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "decompilation neural network advances",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "decompilation neural network advances",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:1",
+      "query": "decompilation neural network advances",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "LLM decompiler vs Ghidra IDA",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "LLM decompiler vs Ghidra IDA",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "LLM decompiler vs Ghidra IDA",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 2,
+      "parsedCount": 2,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "decompiler benchmark comparison accuracy",
+      "acceptedCount": 1,
+      "pooledCount": 1,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "decompiler benchmark comparison accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-a4a96577-49ca-4c70-a6b8-e8981814a093:approved-product-plan:call_8dd30c306db54783af3435cd:question:2",
+      "query": "decompiler benchmark comparison accuracy",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    }
+  ],
+  "selected": [
+    {
+      "url": "https://arxiv.org/abs/2601.14598v2",
+      "title": "HELIOS: Hierarchical Graph Abstraction for Structure-Aware LLM Decompilation",
+      "discoveryChannel": "topic-feed:arxiv",
+      "reason": "Metadata review retained this source for page inspection. Reading lead for previously unrepresented material (LLM decompiler 2026 / binary decompilation method 2026)."
+    },
+    {
+      "url": "https://arxiv.org/html/2505.11340v1",
+      "title": "DecompileBench: A Comprehensive Benchmark for Evaluating Decompilers in ...",
+      "discoveryChannel": "web:duckduckgo",
+      "reason": "Metadata review retained this source for page inspection. Reading lead for previously unrepresented material (decompiler benchmark comparison accuracy)."
+    }
+  ],
+  "pageSnapshots": [
+    {
+      "candidatePageId": "69d2d5bb-6722-4fd5-bddd-0f3bc72ce5cc",
+      "status": "available",
+      "declaredPublisher": "arXiv.org"
+    },
+    {
+      "candidatePageId": "8c3aa8b1-fadc-49f1-9b7e-dbfbfca722d6",
+      "status": "available"
+    }
+  ],
+  "checkpointStage": "evidence",
+  "eventTypes": {
+    "session": 1,
+    "permission/preset": 1,
+    "sandbox/mode": 1,
+    "approval/policy": 1,
+    "agent-preset/selected": 1,
+    "agent/inbox/spliced": 2,
+    "turn/start": 1,
+    "plan/mode": 2,
+    "step/start": 2,
+    "system/message": 1,
+    "user/message": 2,
+    "request/header": 1,
+    "request/context": 1,
+    "session/title": 2,
+    "session/title-llm-request": 1,
+    "assistant/message": 2,
+    "tool/call": 2,
+    "tool/result": 2,
+    "step/end": 2,
+    "turn/end": 1,
+    "job/registered": 1,
+    "product/background-run-v1": 2,
+    "product/topic-review-request-v1": 8,
+    "product/topic-review-result-v1": 8,
+    "product/source-text-v1": 2,
+    "product/page-summary-request-v1": 4,
+    "product/pages-v1": 1,
+    "product/checkpoint-v1": 3,
+    "product/image-reading-v1": 4,
+    "product/page-summary-result-v1": 4,
+    "product/synthesis-request-v1": 2,
+    "product/synthesis-result-v1": 2,
+    "product/report-v1": 1,
+    "product/run-settlement-v1": 1,
+    "job/settled": 1
+  }
+}

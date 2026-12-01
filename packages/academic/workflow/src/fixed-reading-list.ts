@@ -37,7 +37,8 @@ export function hasFixedReadingList(checkpoint: AcademicResearchRecoveryCheckpoi
  * @param limit Approved maximum number of attempted works.
  * @returns The only papers that may be read in this run.
  */
-export function selectReadingList(papers: readonly SelectedPaper[], scheduling: CandidateScheduling | undefined, limit: number) {
+export function selectReadingList(papers: readonly SelectedPaper[], scheduling: CandidateScheduling | undefined,
+  limit: number): SelectedPaper[] {
   const maximum = Math.min(limit, MAX_READING_LIST_PAPERS, scheduling?.policy.fulltext?.maximumWorks ?? limit)
   if (!scheduling) return papers.slice(0, maximum)
   const reviews = new Map(scheduling.assessments.map(a => [a.academicWorkId, a.semanticReview]))

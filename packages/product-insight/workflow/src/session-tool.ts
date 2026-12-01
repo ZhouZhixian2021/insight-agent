@@ -9,9 +9,9 @@ import { JobId, type JobOutcome, type JobRegistry } from '@deepseek-ai/dsh-jobs'
 import { BlockAssembler, LlmError, type LlmCallConfig, type PreparedLlmCall, type RequestUserInput } from '@deepseek-ai/dsh-llm'
 import type { CandidatePage, ProductClaim, ProductEvidence, ProductPlan,
   ProductQuestionId, SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
-import { discoverNewsLinks, discoverOfficialLinks, fetchProductPages, productTextRange, resolveProductPageCharacterLimit,
-  sameProductPageFacts,
-  type ProductEvidenceDraft, type ProductPageFetchResult, type ProductPageFragment } from '@deepseek-ai/dsh-product-insight-source'
+import { discoverNewsLinks, discoverOfficialLinks, discoverTopicLinks, fetchProductPages, productTextRange,
+  resolveProductPageCharacterLimit, sameProductPageFacts,
+  type ProductEvidenceDraft, type ProductPageFetchResult, type ProductPageFragment, type TopicReviewLink } from '@deepseek-ai/dsh-product-insight-source'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-session-query'
@@ -34,6 +34,7 @@ import { inspectProductSynthesis, type SynthesisResponse } from './synthesis-out
 import { PRODUCT_READING_INSTRUCTION, PRODUCT_REVIEW_INSTRUCTION } from './writing.ts'
 import type { ProductWritingReference } from './writing-reference.ts'
 import { PageReviewOutputError, readReviewedProductPage, type PageSummaryCall } from './page-summary.ts'
+import { parseTopicReviews, reviewTopicBatches, topicReviewRequest, TOPIC_REVIEW_SYSTEM } from './topic-review.ts'
 
 declare module '@deepseek-ai/dsh-jobs' {
   interface JobKindMap {
@@ -43,6 +44,25 @@ declare module '@deepseek-ai/dsh-jobs' {
 
 declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {
+    /** Exact metadata-only request before candidate pages are acquired. */
+    'product/topic-review-request-v1': {
+      planId: string
+      query: string
+      provider: string
+      model: string
+      system: string
+      user: string
+      maxTokens?: number
+      reasoningEffort?: LlmCallConfig['reasoningEffort']
+    }
+    /** Raw candidate relevance response paired to its request. */
+    'product/topic-review-result-v1': {
+      planId: string
+      requestSeq: number
+      status: 'completed' | 'failed'
+      text: string
+      error: string | null
+    }
     /** Exact complete page and instructions for a reading or independent paragraph review. */
     'product/page-summary-request-v1': {
       planId: string
@@ -494,6 +514,14 @@ async function performProductInvestigation(ctx: Context, session: Session, model
         const page = await web.fetch({ url: target }, inner ?? signal)
         return page.body.kind === 'html' || page.body.kind === 'text' ? page.body.content : undefined
       } }, signal)).links
+  /** Structured record for subjects without a site: arXiv, GitHub and Hacker News. */
+  const topicFeed: ProductInvestigationAdapters['topicFeed'] = (query, signal) =>
+    discoverTopicLinks(query, { read: async (target, inner) => {
+      const page = await web.fetch({ url: target }, inner ?? signal)
+      return page.body.kind === 'html' || page.body.kind === 'text' ? page.body.content : undefined
+    } }, signal)
+  const reviewTopicLinks: ProductInvestigationAdapters['reviewTopicLinks'] = (question, query, links, active) =>
+    reviewTopicSourceLinks(ctx, session, model, plan.planId, plan.scope, question, query, links, events, persist, active)
   const maximumPageCharacters = resolveProductPageCharacterLimit(plan)
   const texts = new Map<string, string>()
   const saved = events.findLast(event => event.type === 'product/checkpoint-v1'
@@ -588,7 +616,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     maxResultsPerQuery: maximumDiscoveryResults, extractionMethod: { name: 'product-model', version: '1' },
     ...activeCheckpoint === undefined ? {} : { checkpoint: activeCheckpoint },
     ...sourceRevalidation === undefined ? {} : { sourceRevalidation } }, {
-    web: productWeb, now, saveText, officialFeed, newsFeed,
+    web: productWeb, now, saveText, officialFeed, newsFeed, topicFeed, reviewTopicLinks,
     readText: (ref) => {
       const text = texts.get(ref)
       if (text === undefined) throw new Error('Saved product source text is unavailable')
@@ -736,6 +764,63 @@ async function synthesizeProductReport(ctx: Context, session: Session, config: L
     signal?.throwIfAborted()
     return response
   }, signal)
+}
+
+/** Review source metadata in small replayable calls, retrying a failed pair separately. */
+async function reviewTopicSourceLinks(ctx: Context, session: Session, config: LlmCallConfig, planId: string,
+  scope: string, question: string, query: string, links: readonly TopicReviewLink[], events: readonly SessionEvent[],
+  persist: () => Promise<void>, signal?: AbortSignal) {
+  return reviewTopicBatches(links, batch => reviewTopicSourceBatch(ctx, session, config, planId,
+    scope, question, query, batch, events, persist, signal), signal)
+}
+
+/** Log each model call with its exact candidate set so replay remains deterministic. */
+async function reviewTopicSourceBatch(ctx: Context, session: Session, config: LlmCallConfig, planId: string,
+  scope: string, question: string, query: string, links: readonly TopicReviewLink[], events: readonly SessionEvent[],
+  persist: () => Promise<void>, signal?: AbortSignal) {
+  const llm = ctx.get('llm')
+  if (!llm) throw new Error('Topic relevance model service is unavailable')
+  const user = topicReviewRequest(scope, question, query, links)
+  const prepared = await fitPageCall(llm, await llm.prepareCall({ ...config, maxTokens: 4_096 }, signal),
+    TOPIC_REVIEW_SYSTEM, user, signal)
+  const { provider, model, maxTokens, reasoningEffort } = prepared.config
+  const prior = events.findLast(event => event.type === 'product/topic-review-request-v1'
+    && event.data.planId === planId && event.data.user === user && event.data.system === TOPIC_REVIEW_SYSTEM
+    && event.data.provider === provider && event.data.model === model && event.data.maxTokens === maxTokens
+    && event.data.reasoningEffort === reasoningEffort)
+  const replay = prior && events.findLast(event => event.type === 'product/topic-review-result-v1'
+    && event.data.requestSeq === prior.seq && event.data.status === 'completed')
+  if (replay?.type === 'product/topic-review-result-v1') return parseTopicReviews(replay.data.text, links)
+  const request = session.append('product/topic-review-request-v1', { planId, query, provider, model,
+    system: TOPIC_REVIEW_SYSTEM, user, ...maxTokens === undefined ? {} : { maxTokens },
+    ...reasoningEffort === undefined ? {} : { reasoningEffort } })
+  await persist()
+  const operationSignal = signal ?? new AbortController().signal
+  const assembler = new BlockAssembler()
+  const messages: RequestUserInput[] = [{ role: 'user', content: [{ type: 'text', text: user }] }]
+  let output = ''
+  try {
+    await awaitProductModel(async () => {
+      for await (const chunk of prepared.stream(Object.freeze({ ...prepared.config, system: TOPIC_REVIEW_SYSTEM,
+        messages,
+        sessionId: session.id, signal: operationSignal }))) {
+        operationSignal.throwIfAborted()
+        assembler.push(chunk)
+        output = assembler.blocks().filter(block => block.type === 'text').map(block => block.text).join('')
+      }
+    }, operationSignal)
+    if (assembler.finish.kind !== 'stop') throw new Error(`Topic relevance model ended with ${assembler.finish.kind}`)
+    const reviews = parseTopicReviews(output, links)
+    session.append('product/topic-review-result-v1', { planId, requestSeq: request.seq,
+      status: 'completed', text: output, error: null })
+    await persist()
+    return reviews
+  } catch (error) {
+    session.append('product/topic-review-result-v1', { planId, requestSeq: request.seq,
+      status: 'failed', text: output, error: error instanceof Error ? error.message : String(error) })
+    await persist()
+    throw new Error('Topic relevance review failed', { cause: error })
+  }
 }
 
 async function awaitProductModel<T>(run: () => Promise<T>, signal: AbortSignal): Promise<T> {

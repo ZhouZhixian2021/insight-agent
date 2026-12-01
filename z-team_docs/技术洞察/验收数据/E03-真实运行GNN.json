@@ -1,0 +1,408 @@
+{
+  "sessionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a",
+  "model": "deepseek-v4-pro",
+  "background": [
+    {
+      "planId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb",
+      "jobId": "product-insight-e58cf2525a3e4f73",
+      "state": "running",
+      "startedAt": "2026-11-27T09:20:35.459Z",
+      "updatedAt": "2026-11-27T09:20:35.459Z",
+      "reportRef": null,
+      "deliveryStatus": null,
+      "error": null
+    },
+    {
+      "planId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb",
+      "jobId": "product-insight-e58cf2525a3e4f73",
+      "state": "completed",
+      "startedAt": "2026-11-27T09:20:35.459Z",
+      "updatedAt": "2026-11-27T09:30:15.857Z",
+      "reportRef": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:report",
+      "deliveryStatus": "final",
+      "error": null
+    }
+  ],
+  "settlement": {
+    "planId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb",
+    "runId": "44ea64bc-25f6-4cb4-b7cd-4f1a82080d13",
+    "status": "final",
+    "reportRef": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:report",
+    "reasons": [],
+    "unansweredQuestions": [
+      {
+        "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+        "text": "2025 年有哪些代表性的 GNN 蛋白质折叠预测新方法，各自的核心创新是什么？"
+      },
+      {
+        "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+        "text": "这些方法在预测精度或效率上相比 AlphaFold 等主流方法表现如何？"
+      }
+    ]
+  },
+  "reportMarkdown": "[跳至报告正文](<#scope>) \n\n计算生物 · 方法研究\n\n2026 年 11 月 27 日\n\nGNN 蛋白质折叠方法 · 资料缺口\n\n# 2025 年 GNN 折叠预测两页材料，零项可直接回答\n\n本轮只读到一篇 2024 年 PPI 图神经网络综述和一篇 2026 年蛋白质语言模型蒸馏出的隐式溶剂 GNN 势能。没有找到 2025 年代表性 GNN 蛋白质折叠预测方法，也没有与 AlphaFold 的精度或效率对比。\n\n调查范围核验\n\n已读 **2** 页，未读 **0** 页\n\n**P1**2024 年 PPI GNN 综述\n\n**P2**2026 年隐式溶剂 GNN 势能\n\n**2025 折叠方法**0 项直接覆盖\n\n缺口来自已读页面的主题范围，而非缺少未读页面。两页内容都无法回答 Q1、Q2。\n\n报告目录\n\n [核验结果](<#scope>)[相邻材料](<#adjacent>)[为何未回答](<#gaps>)[资料来源](<#sources>)  \n\n## 两个研究问题均无直接依据\n\n本轮计划回答两件事：2025 年有哪些代表性 GNN 蛋白质折叠预测方法，方法核心创新是什么；以及这些方法相比 AlphaFold 等主流方法在精度、效率上表现如何。实际读到的两份材料都没有覆盖这两点。\n\n研究问题核验结果。\n\n| 研究问题 | 材料能回答的部分 | 缺口 |\n| --- | --- | --- |\n| Q1 · 2025 年代表性 GNN 折叠方法及核心创新 | 未回答。P1 只综述 PPI 预测中的 GNN 方法，年份到 2023 年为止[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)；P2 是 2026 年隐式溶剂 GNN 势能，不是 2025 年折叠预测方法[\\[2\\]](<https://arxiv.org/abs/2601.05388v2>)。 | 无 2025 年发布、明确用于蛋白质折叠预测的 GNN 方法。 |\n| Q2 · 预测精度或效率相比 AlphaFold 等主流方法 | 未回答。P1 没有 AlphaFold 或折叠模型比较[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)；P2 页面也没有与其他方法的精度、效率基准数值[\\[2\\]](<https://arxiv.org/abs/2601.05388v2>)。 | 无结构精度、运行时间、内存占用或相同数据集上的对照。 |\n\n按题号核验规则，Q1、Q2 均记为未回答。下面只解释相邻材料的内容，以及为什么不能把它们当成答案。\n\n## 相邻材料能说明什么\n\nP1 是 arXiv:2404.10450v1 预印本，2024 年 4 月提交，标题为《Graph Neural Networks for Protein-Protein Interactions - A Short Survey》。它综述的是蛋白质-蛋白质相互作用预测，不是折叠预测。方法按结构分为 GNN/GCN 一类，以及 GAT、图自编码器、Graph-BERT 一类；数据集涉及 STRING、HPRD、DIP、HIPPIE、IntAct 等[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)。\n\n被综述的方法如 SkipGNN、GNN-PPI、HIGH-PPI、SemiGNN-PPI、Struct2Graph、AFTGAN 等，解决的都是 PPI 链接预测或相互作用残基识别，而不是以氨基酸序列输出三维折叠结构[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)。其中出现的准确率数字由各原论文自报，综述作者没有在统一基准下重新验证。例如 Struct2Graph 在平衡数据的准确率为 0.9889、在正负比 1:10 的不平衡数据五折交叉验证平均准确率为 0.9942、相互作用残基识别总体准确率为 0.87[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)。这些数字只支持 PPI 场景，不能迁移为折叠预测精度。\n\nP2 是 arXiv:2601.05388v2，第一版 2026 年 1 月提交、2026 年 3 月修订，不属于 2025 年。研究提出用知识蒸馏把 ESM3 的进化信息提取为 GNN 势能，作者称可重现蛋白质折叠自由能景观，并预测固有无序蛋白的结构系综[\\[2\\]](<https://arxiv.org/abs/2601.05388v2>)。这是隐式溶剂模型和势能层面的工作，不是以“输入序列、输出折叠结构”为任务设定的预测器；页面没有 AlphaFold 或其他方法的精度、效率数值[\\[2\\]](<https://arxiv.org/abs/2601.05388v2>)。\n\n## 为何不能把它们当成折叠预测答案\n\n两个条件同时缺位。第一，缺少 2025 年发布且标题、摘要或正文明确属于“GNN 蛋白质折叠预测”的代表性方法；P1 的预测对象是 PPI，P2 的年份是 2026，且属于势能模型而非折叠预测器[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)[\\[2\\]](<https://arxiv.org/abs/2601.05388v2>)。第二，缺少与 AlphaFold 的同类比较；P1 没有折叠模型比较，P2 页面也没有任何基准数值[\\[1\\]](<https://arxiv.org/pdf/2404.10450>)[\\[2\\]](<https://arxiv.org/abs/2601.05388v2>)。\n\n### 如果继续调查\n\n需要补入 2025 年标题或摘要同时包含 protein folding 和 graph neural network 的文献，并检查每项方法是否给出与 AlphaFold、ESMFold 或同类方法在相同数据集上的结构精度、运行时间、内存占用。在现有两页材料中，没有这样的页面可引用，因此不能提前替读者写结论。\n\n## 资料来源\n\n资料核对至 2026 年 11 月 27 日。以下列表由系统根据正文实际引用的材料编号生成。\n\n1. [Graph Neural Networks for Protein-Protein Interactions - A Short Survey](<https://arxiv.org/pdf/2404.10450>)\n2. [Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model](<https://arxiv.org/abs/2601.05388v2>)\n\n2025 年 GNN 蛋白质折叠预测方法 · 资料缺口报告[返回顶部 ↑](<#top>)\n",
+  "reviewRequests": [
+    {
+      "seq": 25,
+      "question": "2025 年有哪些代表性的 GNN 蛋白质折叠预测新方法，各自的核心创新是什么？",
+      "query": "graph neural network protein folding 2025",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2512.06752v1",
+          "title": "Multi-Scale Protein Structure Modelling with Geometric Graph U-Nets",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该研究聚焦蛋白质折叠分类（fold classification）而非从序列预测三维结构的蛋白质折叠预测任务，未报告预测精度或效率表现，不符合2025年GNN蛋白质折叠预测新方法的范围。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2606.19374v1",
+          "title": "Protein Representation Learning with Secondary-Structure and Energy-Filtered Hydrogen-Bond Graphs",
+          "sourceInCheckpoint": "structured",
+          "judgment": "unrelated",
+          "reason": "该论文发布时间为2026年，且研究任务是蛋白质表示学习而非蛋白质折叠预测，不符合2025年这一时间范围与任务范围。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 27,
+      "question": "2025 年有哪些代表性的 GNN 蛋白质折叠预测新方法，各自的核心创新是什么？",
+      "query": "graph neural network protein folding 2025",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2601.05388v2",
+          "title": "Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model",
+          "sourceInCheckpoint": "structured",
+          "judgment": "direct",
+          "reason": "该研究明确将蛋白质语言模型 ESM3 蒸馏为图神经网络势能，用于蛋白折叠自由能景观和结构系综预测，属于 GNN 蛋白折叠预测方法，并说明了核心创新与效果。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2509.03885v1",
+          "title": "Topotein: Topological Deep Learning for Protein Representation Learning",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该研究主题是蛋白质表示学习与折叠分类，任务不是 GNN 蛋白质折叠预测；虽涉及蛋白质和 GNN，但不能回答 2025 年 GNN 折叠预测新方法的核心创新问题。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 29,
+      "question": "这些方法在预测精度或效率上相比 AlphaFold 等主流方法表现如何？",
+      "query": "graph neural network protein folding benchmark",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2606.19374v1",
+          "title": "Protein Representation Learning with Secondary-Structure and Energy-Filtered Hydrogen-Bond Graphs",
+          "sourceInCheckpoint": "structured",
+          "judgment": "possible",
+          "reason": "标题和摘要显示该研究使用图神经网络进行蛋白质表示学习，并以二级结构和氢键图作为归纳偏置，在蛋白质基准上评估；其主题与GNN蛋白质结构建模相关，但未明确说明是蛋白质折叠预测任务，也未直接比较AlphaFold等方法的精度或效率，证据不足。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2609.07975v1",
+          "title": "Heat Field Signatures: From Point Clouds to Smooth Geometry",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该研究主要提出面向点云的Heat Field Signatures几何描述子，并非图神经网络蛋白质折叠预测方法；虽然一个实验涉及SCOP蛋白质折叠分类，但技术路线、任务和目标均不在整体范围内。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 31,
+      "question": "这些方法在预测精度或效率上相比 AlphaFold 等主流方法表现如何？",
+      "query": "graph neural network protein folding benchmark",
+      "candidates": [
+        {
+          "url": "https://arxiv.org/abs/2503.09251v1",
+          "title": "SCOPE-DTI: Semi-Inductive Dataset Construction and Framework Optimization for Practical Usability Enhancement in Deep Learning-Based Drug Target Interaction Prediction",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该研究关注药物-靶标相互作用预测，并非蛋白质折叠预测方法，也未与 AlphaFold 等蛋白质折叠方法比较精度或效率。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 33,
+      "question": "这些方法在预测精度或效率上相比 AlphaFold 等主流方法表现如何？",
+      "query": "graph neural network protein folding benchmark",
+      "candidates": [
+        {
+          "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9580911/",
+          "title": "Mimetic Neural Networks: A Unified Framework for Protein Design and Folding",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "possible",
+          "reason": "元数据提到提出图模拟神经网络 MimNet，用于蛋白质设计与折叠，可能与 GNN 蛋白质折叠预测相关；但未提及与 AlphaFold 在精度或效率上的对比，证据不足。"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9278006/",
+          "title": "Benchmarking AlphaFold for protein complex modeling reveals accuracy ...",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "该文献是对 AlphaFold 在蛋白质复合物建模中的基准评测，并非针对 GNN 蛋白质折叠预测方法，也没有比较这些 GNN 方法与 AlphaFold 的表现。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 35,
+      "question": "2025 年有哪些代表性的 GNN 蛋白质折叠预测新方法，各自的核心创新是什么？",
+      "query": "GNN protein structure prediction 2025 survey",
+      "candidates": [
+        {
+          "url": "https://www.kdd.org/kdd2025/wp-content/uploads/2025/07/paper_13.pdf",
+          "title": "PDF Designing Equivariant Graph Neural Network Models for Protein Structure ...",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "内容聚焦于蛋白质-蛋白质相互作用位点预测，而非蛋白质折叠预测任务。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2404.10450",
+          "title": "Graph Neural Networks for Protein-Protein Interactions -- A Short Survey",
+          "sourceInCheckpoint": "web-or-unretained",
+          "judgment": "unrelated",
+          "reason": "综述主题为蛋白质-蛋白质相互作用预测，与GNN蛋白质折叠预测不相关。"
+        }
+      ],
+      "status": "completed",
+      "error": null
+    }
+  ],
+  "searches": [
+    {
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "graph neural network protein folding 2025",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "GNN protein structure prediction 2025 survey",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 1,
+      "truncated": true
+    },
+    {
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "GNN protein folding accuracy AlphaFold comparison",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    },
+    {
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "graph neural network protein folding benchmark",
+      "status": "success",
+      "returnedCount": 20,
+      "recordedCount": 0,
+      "truncated": true
+    }
+  ],
+  "topicSourceAttempts": [
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 4,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "graph neural network protein folding",
+      "acceptedCount": 1,
+      "pooledCount": 1,
+      "selectedCount": 1
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 3,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "graph neural network protein folding",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "graph neural network protein folding",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "GNN protein structure prediction survey",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "GNN protein structure prediction survey",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:1",
+      "query": "GNN protein structure prediction survey",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "GNN protein folding accuracy AlphaFold comparison",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "GNN protein folding accuracy AlphaFold comparison",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "GNN protein folding accuracy AlphaFold comparison",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "returnedCount": 3,
+      "parsedCount": 3,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "graph neural network protein folding benchmark",
+      "acceptedCount": 1,
+      "pooledCount": 1,
+      "selectedCount": 0
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "graph neural network protein folding benchmark",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "questionId": "session-4acc0f70-4878-44c4-9fcb-37809e50c53a:approved-product-plan:call_g9wsp07oz8z6zyz3h08sh9sb:question:2",
+      "query": "graph neural network protein folding benchmark",
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    }
+  ],
+  "selected": [
+    {
+      "url": "https://arxiv.org/pdf/2404.10450",
+      "title": "Graph Neural Networks for Protein-Protein Interactions - A Short Survey",
+      "discoveryChannel": "web:duckduckgo",
+      "reason": "Page metadata matches 4 of the planned search words: protein, structure, prediction, survey. Reading lead for previously unrepresented material (graph neural network protein folding 2025 / GNN protein structure prediction 2025 survey)."
+    },
+    {
+      "url": "https://arxiv.org/abs/2601.05388v2",
+      "title": "Knowledge Distillation of a Protein Language Model Yields a Foundational Implicit Solvent Model",
+      "discoveryChannel": "topic-feed:arxiv",
+      "reason": "Metadata review retained this source for page inspection. Reading lead for previously unrepresented material (GNN protein folding accuracy AlphaFold comparison)."
+    }
+  ],
+  "pageSnapshots": [
+    {
+      "candidatePageId": "dc8cd18d-73db-4713-8a64-1c24c0f19339",
+      "status": "available"
+    },
+    {
+      "candidatePageId": "11072974-e28f-442b-80fe-074b6ba44a73",
+      "status": "available",
+      "declaredPublisher": "arXiv.org"
+    }
+  ],
+  "checkpointStage": "evidence",
+  "eventTypes": {
+    "session": 1,
+    "permission/preset": 1,
+    "sandbox/mode": 1,
+    "approval/policy": 1,
+    "agent-preset/selected": 1,
+    "agent/inbox/spliced": 2,
+    "turn/start": 1,
+    "plan/mode": 2,
+    "step/start": 1,
+    "system/message": 1,
+    "user/message": 2,
+    "request/header": 1,
+    "request/context": 1,
+    "session/title": 2,
+    "session/title-llm-request": 1,
+    "assistant/message": 1,
+    "tool/call": 1,
+    "tool/result": 1,
+    "step/end": 1,
+    "turn/end": 1,
+    "job/registered": 1,
+    "product/background-run-v1": 2,
+    "product/topic-review-request-v1": 6,
+    "product/topic-review-result-v1": 6,
+    "product/source-text-v1": 2,
+    "product/page-summary-request-v1": 4,
+    "product/pages-v1": 1,
+    "product/checkpoint-v1": 3,
+    "product/image-reading-v1": 2,
+    "product/page-summary-result-v1": 4,
+    "product/synthesis-request-v1": 1,
+    "product/synthesis-result-v1": 1,
+    "product/report-v1": 1,
+    "product/run-settlement-v1": 1,
+    "job/settled": 1
+  }
+}

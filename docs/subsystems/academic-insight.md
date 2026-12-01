@@ -140,7 +140,7 @@ Host service backing the generated `ctx.remote.academicResearch` namespace.
  * @param key Session and background run identity.
  * @returns Latest durable state; an unclosed task from a previous host is marked interrupted.
  */
-@Remote('getBackgroundRun') async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunView>
+@Remote('getBackgroundRun') async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunDisplay>
 
 /**
  * Find this Session's recent task IDs after a page refresh or reconnection.
@@ -155,7 +155,7 @@ Host service backing the generated `ctx.remote.academicResearch` namespace.
  * @param signal Subscriber lifetime; disconnect only ends this subscription.
  * @returns Current view followed by live updates, or one terminal/recovered view.
  */
-@Remote({ mode: 'stream' }) async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunView>
+@Remote({ mode: 'stream' }) async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunDisplay>
 
 /**
  * Explicitly cancel an active task; closing a viewer never calls this method.

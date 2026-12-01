@@ -63,6 +63,8 @@ const adapters: ProductInvestigationAdapters = { now: () => '2026-11-06T00:00:00
 describe('approved product investigation', () => {
   it('defaults to six material model slots and accepts positive integer overrides', () => {
     expect(Config({}).materialModelConcurrency).toBe(6)
+    expect(Config({}).topicReviewEnabled).toBe(false)
+    expect(Config({ topicReviewEnabled: true }).topicReviewEnabled).toBe(true)
     expect(Config({ materialModelConcurrency: 2 }).materialModelConcurrency).toBe(2)
     for (const value of [0, 1.5]) expect(() => Config({ materialModelConcurrency: value })).toThrow()
   })
@@ -556,6 +558,22 @@ describe('approved product investigation', () => {
     expect(evaluateProductReport({ ...input, evidence: [] }).status).toBe('blocked')
     expect(evaluateProductReport({ ...input, discovery: { ...input.discovery,
       searches: input.discovery.searches.map(search => ({ ...search, questionId: createProductQuestionId() })) } }).status).toBe('draft')
+  })
+
+  it('passes failed selected pages and their reasons into report coverage', async () => {
+    const result = await runProductInvestigation({ product, plan, maxResultsPerQuery: 4,
+      extractionMethod: { name: 'review', version: '1' } }, { ...adapters,
+      web: { search: async () => ({ sources: [
+        { url: 'https://example.com/features', title: 'Example features' },
+        { url: 'https://example.com/unread', title: 'Example unread' },
+      ], truncated: false }), fetch: async ({ url }) => ({ url, statusCode: url.endsWith('/unread') ? 403 : 200,
+        truncated: false, body: { kind: 'text', content: 'Example supports export.' } }) },
+    })
+    const input = productSynthesisInput({ product, plan, discovery: result.discovery, pages: result.pages,
+      evidence: result.evidence, reviews: result.reviews, claims: result.claims,
+      verifications: result.verifications, gaps: result.gaps, failures: result.run.failures, cancelled: false })
+    expect(input.coverage).toEqual({ selectedPages: 2, pagesRead: 1, pagesUnread: 1,
+      unreadReasons: [{ title: 'Example unread', reason: 'HTTP 403，访问受限' }] })
   })
 
   it('delivers current cited claims and still rejects invalid source identities', async () => {
@@ -1377,6 +1395,11 @@ describe('product plan approval handoff', () => {
       markdown: markdown({ ...focusPayload, additionalSites: [{ name: 'Vendor docs', domain: 'docs.review.test' }] }),
       reviewedAt: '2026-11-15T00:00:00Z' }).plan.additionalSites)
       .toEqual([{ name: 'Vendor docs', domain: 'docs.review.test' }])
+    expect(productPlanFromApproval({ sessionId: 'session-1', identity: 'call-custom',
+      markdown: markdown({ ...focusPayload,
+        focus: { categories: [], custom: ['材料体系、电解质界面与量产约束'] } }),
+      reviewedAt: '2026-11-15T00:00:00Z' }).plan.focus)
+      .toEqual({ categories: [], custom: ['材料体系、电解质界面与量产约束'] })
   })
 
   it('treats omitted and empty custom directions as the same preset-only focus', () => {
@@ -1389,8 +1412,9 @@ describe('product plan approval handoff', () => {
   it('rejects a version 2 plan without a known direction or with a site allowlist', () => {
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: undefined })))
       .toThrow(/focus must be an object/u)
-    expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: { categories: [] } })))
-      .toThrow(/one to eight/u)
+    for (const focus of [{ categories: [] }, { categories: [], custom: [] }]) {
+      expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus }))).toThrow(/at least one category or custom direction/u)
+    }
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: { categories: ['vibes'] } })))
       .toThrow(/vocabulary/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, focus: { categories: ['risk', 'risk'] } })))
@@ -1510,4 +1534,34 @@ it('accepts long complete evidence and reserves model response capacity', () => 
   expect(parseDrafts(JSON.stringify(drafts))).toHaveLength(12)
   expect(fitsProductModelInput('Instructions', 'Source', 32_000, 8_000)).toBe(true)
   expect(fitsProductModelInput('Instructions', 'Source', 8_000, 8_000)).toBe(false)
+})
+
+describe('plan block fences', () => {
+  const body = JSON.stringify({ schemaVersion: 2, product: { name: 'Example', developer: 'Example Inc' },
+    scope: 'Current features', focus: { categories: ['performance'] },
+    searchQueries: [['Example specs'], ['Example price']],
+    questions: ['How fast is it?', 'What does it cost?'], limits: { maximumCandidatePages: 30 } })
+
+  it('accepts a json-labelled fence that holds the plan object', () => {
+    expect(parseProductPlanMarkdown('# Plan\n\n```json\n' + body + '\n```\n').questions).toHaveLength(2)
+  })
+
+  it('accepts a closing fence with trailing text', () => {
+    expect(parseProductPlanMarkdown('# Plan\n\n```product-insight-plan-json\n' + body + '\n```</plan>')
+      .questions).toHaveLength(2)
+  })
+
+  it('accepts a fence indented inside a list item', () => {
+    expect(parseProductPlanMarkdown('# Plan\n\n  ```product-insight-plan-json\n  ' + body + '\n  ```\n')
+      .questions).toHaveLength(2)
+  })
+
+  it('reads a plan object that carries no fence at all', () => {
+    expect(parseProductPlanMarkdown('# Plan\n\n' + body + '\n').questions).toHaveLength(2)
+  })
+
+  it('reports how many named blocks it found', () => {
+    const twice = '```product-insight-plan-json\n' + body + '\n```\n```product-insight-plan-json\n' + body + '\n```\n'
+    expect(() => parseProductPlanMarkdown(twice)).toThrow(/Found 2 named/u)
+  })
 })

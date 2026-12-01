@@ -41,7 +41,11 @@ export class MaterialWorkQueue {
     }
   }
 
-  /** Reserve one request attempt. Release it before persistence, retry backoff or another request. */
+  /** Reserve one request attempt until its caller finishes dispatch.
+   * @param branch Source of the pending request.
+   * @param signal Optional cancellation for the individual attempt.
+   * @returns An idempotent callback that releases the acquired slot.
+   */
   async reserve(branch: Branch, signal?: AbortSignal): Promise<() => void> {
     const active = signal && signal !== this.signal ? AbortSignal.any([this.signal, signal]) : this.signal
     await this.acquire(branch, false, active)
@@ -53,7 +57,11 @@ export class MaterialWorkQueue {
     return release
   }
 
-  /** Run one task; a page may return a borrowed slot between its model requests. */
+  /** Run a task that can return a borrowed slot between model requests.
+   * @param branch Queue that owns the task.
+   * @param work Task receiving a callback to yield capacity before its next request.
+   * @returns The result of the task once it finishes.
+   */
   async run<T>(branch: Branch, work: (beforeNextRequest: () => Promise<void>) => Promise<T>): Promise<T> {
     this.signal.throwIfAborted()
     await this.acquire(branch)

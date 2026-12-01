@@ -2,7 +2,7 @@
 import { createCandidatePageId, type CandidatePage, type Product, type ProductPlan,
   type ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
-import { MINIMUM_QUESTION_TERM_HITS, questionTermHits, relevanceSignals, scoreCandidateRelevance,
+import { MINIMUM_QUESTION_TERM_HITS, questionTermHits, relevanceSignals, scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
 
 interface Lead {
@@ -11,7 +11,21 @@ interface Lead {
   readonly titles: Set<string>
   readonly snippets: Set<string>
   readonly questionIds: Set<ProductQuestionId>
+  review?: TopicJudgment
+  publishedAt?: string
   rank: number
+}
+
+/** Metadata judgment used only for subjects without an official site. */
+export type TopicJudgment = 'direct' | 'possible' | 'unrelated'
+
+/** One approved question's matching rules: its identity words, material gaps, and planned searches. */
+interface TopicRule {
+  readonly id: ProductQuestionId
+  readonly signals: RelevanceSignals
+  readonly intents: MaterialIntent[]
+  readonly words: readonly string[]
+  readonly years: ReadonlySet<string>
 }
 
 interface RankedPage {
@@ -23,6 +37,9 @@ interface RankedPage {
   readonly materialQueries: ReadonlySet<string>
   readonly rank: number
   readonly entry: boolean
+  readonly possible: boolean
+  readonly direct: boolean
+  readonly publishedAt?: string
 }
 
 type Decision = Pick<CandidatePage['screening'], 'status' | 'reason'>
@@ -76,7 +93,7 @@ function screenLink(parsed: URL | null, titles: readonly string[], verdict: Rele
 /** One approved discovery pass. Observation never consumes a reading slot. */
 export class ProductCandidatePool {
   private readonly leads = new Map<string, Lead>()
-  private readonly topics: { id: ProductQuestionId; signals: RelevanceSignals; intents: MaterialIntent[] }[]
+  private readonly topics: readonly TopicRule[]
   private readonly official: URL | undefined
   private readonly identity: RelevanceSignals
 
@@ -84,53 +101,100 @@ export class ProductCandidatePool {
     this.official = product.officialUrl ? new URL(product.officialUrl) : undefined
     this.identity = relevanceSignals(product, '')
     this.topics = plan.questions.map(q => ({ id: q.questionId, intents: materialIntents(product, q.searchQueries),
-      signals: relevanceSignals(product, [q.text, ...(q.searchQueries ?? q.searchTerms ?? [])].join(' ')) }))
+      signals: relevanceSignals(product, [q.text, ...(q.searchQueries ?? q.searchTerms ?? [])].join(' ')),
+      words: q.searchQueries ?? q.searchTerms ?? [],
+      years: new Set([q.text, ...(q.searchQueries ?? q.searchTerms ?? [])]
+        .flatMap(text => text.match(/\b20\d{2}\b/gu) ?? [])) }))
   }
 
-  /** Use the same topic signals when a bounded feed needs to skip unrelated company-wide posts. */
-  matchesFeed(source: WebSearchSource): boolean {
+  /**
+   * Use the same topic signals when a bounded feed needs to skip unrelated company-wide posts.
+   * @param source - Link metadata from a bounded feed.
+   * @param searchWords - Planned queries for the subject, when it has no site of its own.
+   * @param reviewed - whether metadata review retained the link despite sparse lexical matches.
+   * @returns Whether the link belongs to this investigation.
+   */
+  matchesFeed(source: WebSearchSource, searchWords?: readonly string[], reviewed = false): boolean {
     const url = parseCandidateUrl(candidateKey(source.url))
     if (!url || isNavigationPage(url) || (source.title && isNavigationTitle(source.title))) return false
+    if (reviewed) return true
     const candidate = { ...source, url: url.href }
+    if (this.official === undefined) {
+      return scoreTopicRelevance(candidate, searchWords ?? this.topics.flatMap(topic => topic.words)).relevant
+    }
     return scoreCandidateRelevance(candidate, this.identity).relevant
       || this.topics.some(({ signals }) => questionTermHits(candidate, signals).length >= MINIMUM_QUESTION_TERM_HITS)
   }
 
   /** Merge complementary metadata and preserve the originating search questions for a unique destination. */
-  observe(source: WebSearchSource, rank: number, channel: string, questionIds: Iterable<ProductQuestionId> = []): string {
+  observe(source: WebSearchSource & { publishedAt?: string }, rank: number, channel: string,
+    questionIds: Iterable<ProductQuestionId> = [],
+    review?: TopicJudgment): string {
     const key = candidateKey(source.url)
-    const lead = this.leads.get(key) ?? { url: parseCandidateUrl(source.url) ? key : source.url,
-      titles: new Set<string>(), snippets: new Set<string>(), channel, rank, questionIds: new Set<ProductQuestionId>() }
+    const parsed = parseCandidateUrl(source.url)
+    const lead: Lead = this.leads.get(key) ?? { url: parsed && arxivPaper(parsed) ? dedupUrl(parsed)
+      : parsed ? key : source.url,
+    titles: new Set<string>(), snippets: new Set<string>(), channel, rank, questionIds: new Set<ProductQuestionId>(),
+    }
     if (source.title) lead.titles.add(source.title)
     if (source.snippet) lead.snippets.add(source.snippet)
+    if (source.publishedAt) lead.publishedAt = source.publishedAt
     for (const id of questionIds) lead.questionIds.add(id)
+    if (review !== undefined && (review === 'direct' || lead.review !== 'direct'
+      && (review === 'possible' || lead.review === undefined))) {
+      lead.review = review
+    }
     lead.rank = Math.min(rank, lead.rank)
     this.leads.set(key, lead)
     return key
   }
 
+  /** Apply a metadata judgment to a previously observed lead. */
+  judge(url: string, review: TopicJudgment): void {
+    const lead = this.leads.get(candidateKey(url))
+    if (lead === undefined) return
+    if (review === 'direct' || lead.review !== 'direct' && (review === 'possible' || lead.review === undefined)) {
+      lead.review = review
+    }
+  }
+
   /** Apply the same navigation, product and topic rules to every channel, including historical handoffs. */
   screen(source: WebSearchSource, originIds: ReadonlySet<ProductQuestionId>, channel: string, rank = 0,
-    titles: readonly string[] = source.title ? [source.title] : []): RankedPage {
+    titles: readonly string[] = source.title ? [source.title] : [], review?: TopicJudgment,
+    publishedAt?: string): RankedPage {
     const key = candidateKey(source.url)
-    const parsed = parseCandidateUrl(key)
+    const original = parseCandidateUrl(source.url)
+    const parsed = original && arxivPaper(original) ? original : parseCandidateUrl(key)
     const officialPage = this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
     const focusDriven = this.plan.focus !== undefined
     const namedSites = focusDriven ? this.plan.additionalSites : this.plan.sourcePublishers
     const site = namedSites?.find(item => withinDomain(parsed?.hostname, item.domain))
-    const identity = scoreCandidateRelevance(source, this.identity)
+    // A subject without an official site has no identity in its metadata, so the
+    // planner's words decide instead: two of them have to appear on the page.
+    const topicVerdicts = this.official === undefined
+      ? this.topics.map(({ id, words }) => ({ id, verdict: scoreTopicRelevance(source, words) })) : []
+    const topicMatch = topicVerdicts.find(entry => entry.verdict.relevant)
+    const identity = this.official === undefined
+      ? topicMatch?.verdict ?? topicVerdicts[0]?.verdict ?? scoreCandidateRelevance(source, this.identity)
+      : scoreCandidateRelevance(source, this.identity)
     const matches = this.topics.map(({ id, signals, intents }) =>
       ({ id, signals, intents, terms: new Set(questionTermHits(source, signals)) }))
     const strongest = matches.toSorted((a, b) => b.terms.size - a.terms.size)[0]
-    const best = !identity.relevant && strongest ? scoreCandidateRelevance(source, strongest.signals) : identity
+    const best = !identity.relevant && strongest && this.official !== undefined
+      ? scoreCandidateRelevance(source, strongest.signals) : identity
     const trusted = officialPage || site !== undefined
     const questionIds = matches.filter(m => originIds.has(m.id) || m.terms.size >= MINIMUM_QUESTION_TERM_HITS
       || (m.terms.size > 0 && (identity.relevant || trusted))).map(m => m.id)
     // Older excerpt consumers require an approved reading context even for a general publisher lead.
     if (!focusDriven && !questionIds.length) questionIds.push(...this.plan.questions.map(q => q.questionId))
     const sparse = !source.snippet && (!source.title || /^(specifications?|technical specifications?|技术规格)$/iu.test(source.title))
-    const decision = screenLink(parsed, titles, best, focusDriven, trusted,
+    const screened = screenLink(parsed, titles, best, focusDriven, trusted,
       sparse || matches.some(m => m.terms.size > 0))
+    const validPage = parsed && !isNavigationPage(parsed) && !titles.some(isNavigationTitle)
+    const decision: Decision = this.official === undefined && review === 'unrelated' && validPage
+      ? { status: 'excluded', reason: 'Metadata review found this source unrelated to the approved topic.' }
+      : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
+        ? { status: 'selected', reason: 'Metadata review retained this source for page inspection.' } : screened
     const timestamp = this.now()
     const publisher = officialPage ? this.product.developer : site?.name
     const page: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(), planId: this.plan.planId,
@@ -145,7 +209,10 @@ export class ProductCandidatePool {
       }
     }
     return { key, page, rank, hits: new Map(matches.map(m => [m.id, m.terms.size])), score: best.score,
-      namesProduct: identity.relevant, materialQueries, entry }
+      namesProduct: identity.relevant, materialQueries, entry,
+      possible: this.official === undefined && review === 'possible',
+      direct: this.official === undefined && review === 'direct',
+      ...(publishedAt && { publishedAt }) }
   }
 
   /** Rotate across questions and prefer relevant pages on material missing from the current reading list. */
@@ -155,49 +222,59 @@ export class ProductCandidatePool {
       const title = titles[0]
       const snippet = [...lead.snippets, ...titles.slice(1)].join(' ')
       return this.screen({ url: lead.url, ...(title && { title }), ...(snippet && { snippet }) },
-        lead.questionIds, lead.channel, lead.rank, titles)
+        lead.questionIds, lead.channel, lead.rank, titles, lead.review, lead.publishedAt)
     })
     const screenPage = screenNavigation(rows.map(row => row.page))
     const ranked = rows.map(row => ({ ...row, page: screenPage(row.page) }))
-    const eligible = ranked.filter(row => row.page.screening.status === 'selected')
-    const byRelevance = (a: RankedPage, b: RankedPage) => Number(a.entry) - Number(b.entry) || b.score - a.score || a.rank - b.rank
+    const eligible = withoutArxivAliases(ranked.filter(row => row.page.screening.status === 'selected'))
+    const byRelevance = (a: RankedPage, b: RankedPage) => Number(a.entry) - Number(b.entry)
+      || Number(b.direct) - Number(a.direct) || b.score - a.score || a.rank - b.rank
     const productAndTopic = (row: RankedPage, id: ProductQuestionId) => row.namesProduct && (row.hits.get(id) ?? 0) > 0
-    const queues = this.topics.map(({ id, intents }) => {
-      const pages = eligible.filter(row => !row.page.questionIds.length || row.page.questionIds.includes(id))
-        .sort((a, b) => Number(a.entry) - Number(b.entry) || Number(productAndTopic(b, id)) - Number(productAndTopic(a, id))
-          || (b.hits.get(id) ?? 0) - (a.hits.get(id) ?? 0) || byRelevance(a, b))
-      const materialPages = pages.flatMap((row) => {
-        const queries = intents.filter(intent => row.materialQueries.has(intent.query)).map(intent => intent.query)
-        return queries.length ? [{ row, queries }] : []
-      })
-      return { ranked: pages.values(), materialPages }
-    })
     const represented = new Set<string>()
     const retained = new Map<string, CandidatePage>()
-    while (retained.size < maximum) {
-      const before = retained.size
-      for (const queue of queues) {
-        const missing = queue.materialPages.find(({ queries }) => queries.some(query => !represented.has(query)))
-        let chosen = missing?.row
-        if (!chosen) {
-          queue.materialPages.length = 0
-          for (const row of queue.ranked) {
-            if (!retained.has(row.key)) { chosen = row; break }
-          }
+    for (const possible of [false, true]) {
+      const queues = this.topics.map(({ id, intents, years }) => {
+        const yearFit = (row: RankedPage): number => {
+          if (this.official !== undefined || years.size === 0) return 0
+          const year = row.publishedAt?.slice(0, 4)
+          return year === undefined ? 0 : years.has(year) ? 1 : -1
         }
-        if (chosen) {
-          let page = chosen.page
-          if (missing) {
-            const queries = missing.queries.filter(query => !represented.has(query))
-            page = { ...page, screening: { ...page.screening,
-              reason: `${page.screening.reason} Reading lead for previously unrepresented material (${queries.join(' / ')}).` } }
+        const pages = eligible.filter(row => row.possible === possible
+          && (!row.page.questionIds.length || row.page.questionIds.includes(id)))
+          .sort((a, b) => Number(a.entry) - Number(b.entry) || yearFit(b) - yearFit(a)
+            || Number(productAndTopic(b, id)) - Number(productAndTopic(a, id))
+            || (b.hits.get(id) ?? 0) - (a.hits.get(id) ?? 0) || byRelevance(a, b))
+        const materialPages = pages.flatMap((row) => {
+          const queries = intents.filter(intent => row.materialQueries.has(intent.query)).map(intent => intent.query)
+          return queries.length ? [{ row, queries }] : []
+        })
+        return { ranked: pages.values(), materialPages }
+      })
+      while (retained.size < maximum) {
+        const before = retained.size
+        for (const queue of queues) {
+          const missing = queue.materialPages.find(({ queries }) => queries.some(query => !represented.has(query)))
+          let chosen = missing?.row
+          if (!chosen) {
+            queue.materialPages.length = 0
+            for (const row of queue.ranked) {
+              if (!retained.has(row.key)) { chosen = row; break }
+            }
           }
-          retained.set(chosen.key, page)
-          for (const query of chosen.materialQueries) represented.add(query)
+          if (chosen) {
+            let page = chosen.page
+            if (missing) {
+              const queries = missing.queries.filter(query => !represented.has(query))
+              page = { ...page, screening: { ...page.screening,
+                reason: `${page.screening.reason} Reading lead for previously unrepresented material (${queries.join(' / ')}).` } }
+            }
+            retained.set(chosen.key, page)
+            for (const query of chosen.materialQueries) represented.add(query)
+          }
+          if (retained.size >= maximum) break
         }
-        if (retained.size >= maximum) break
+        if (retained.size === before) break
       }
-      if (retained.size === before) break
     }
     for (const row of ranked) {
       if (retained.size >= maximum) break
@@ -297,12 +374,57 @@ function dedupUrl(url: URL): string {
   return normalized.href
 }
 
-/** Identity shared across channels. Market, version and other content-bearing parameters stay in the key. */
+function arxivPaper(url: URL): { id: string; version?: string } | undefined {
+  if (url.hostname !== 'arxiv.org' && url.hostname !== 'www.arxiv.org') return undefined
+  const match = /^\/(?:abs|pdf)\/(\d{4}\.\d{4,5})(v\d+)?(?:\.pdf)?\/?$/u.exec(url.pathname)
+  return match?.[1] ? { id: match[1], ...(match[2] ? { version: match[2] } : {}) } : undefined
+}
+
+/** Drop a versionless alias only when one explicitly versioned lead carries the same paper title and judgment. */
+function withoutArxivAliases(rows: readonly RankedPage[]): RankedPage[] {
+  const groups = new Map<string, RankedPage[]>()
+  for (const row of rows) {
+    const url = parseCandidateUrl(row.page.url)
+    const paper = url && arxivPaper(url)
+    if (!paper) continue
+    groups.set(paper.id, [...groups.get(paper.id) ?? [], row])
+  }
+  const aliases = new Set<string>()
+  const merged = new Map<string, RankedPage>()
+  for (const group of groups.values()) {
+    const explicit = group.filter(row => arxivPaper(new URL(row.page.url))?.version)
+    const target = explicit[0]
+    if (explicit.length !== 1 || target === undefined) continue
+    for (const row of group) {
+      if (row === target || arxivPaper(new URL(row.page.url))?.version
+        || !target.page.title || !row.page.title
+        || new URL(candidateKey(target.page.url)).search !== new URL(candidateKey(row.page.url)).search
+        || target.page.title.trim().replace(/\s+/gu, ' ').toLowerCase()
+          !== row.page.title.trim().replace(/\s+/gu, ' ').toLowerCase()
+        || target.direct !== row.direct || target.possible !== row.possible) continue
+      aliases.add(row.key)
+      const current = merged.get(target.key) ?? target
+      merged.set(target.key, { ...current, page: { ...current.page,
+        questionIds: [...new Set([...current.page.questionIds, ...row.page.questionIds])] } })
+    }
+  }
+  return rows.filter(row => !aliases.has(row.key)).map(row => merged.get(row.key) ?? row)
+}
+
+/** URL identity shared across channels; arXiv abstract and PDF forms retain the explicit paper version. */
 export function candidateKey(url: string, parsed = parseCandidateUrl(url)): string {
   if (parsed === null) return `invalid:${url}`
   if (['bing.com', 'www.bing.com'].includes(parsed.hostname) && parsed.pathname.toLowerCase() === '/news/apiclick.aspx') {
     const target = parseCandidateUrl(parsed.searchParams.get('url') ?? '')
     if (target) return dedupUrl(target)
+  }
+  const paper = arxivPaper(parsed)
+  if (paper) {
+    const canonical = new URL(parsed)
+    canonical.protocol = 'https:'
+    canonical.hostname = 'arxiv.org'
+    canonical.pathname = `/abs/${paper.id}${paper.version ?? ''}`
+    return dedupUrl(canonical)
   }
   return dedupUrl(parsed)
 }

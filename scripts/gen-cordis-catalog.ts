@@ -292,6 +292,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   AcademicBackgroundRunCancelRequest: 'academic-insight.md',
   AcademicBackgroundRunKey: 'academic-insight.md',
   AcademicBackgroundRunSummary: 'academic-insight.md',
+  AcademicBackgroundRunDisplay: 'academic-insight.md',
   AcademicBackgroundRunView: 'academic-insight.md',
   AcademicDomainSurveyPlanView: 'academic-insight.md',
   AcademicDomainSurveyRequest: 'academic-insight.md',

@@ -11,11 +11,18 @@ interface Bounds {
 }
 type Surface = { canvas: HTMLCanvasElement & { toBuffer(format: 'image/png'): Buffer } }
 
+interface PaperFigurePng { data: Buffer; mediaType: 'image/png' }
+interface PaperFigurePdf {
+  close(): Promise<void>
+  renderFigure(pageNumber: number, number: string, signal?: AbortSignal): Promise<PaperFigurePng | undefined>
+  render(pageNumber: number, signal?: AbortSignal): Promise<PaperFigurePng>
+}
+
 /** Open the original PDF and retain layout for one active page. Call close on completion or cancellation.
  * @param bytes Exact original paper version.
  * @returns Per-figure rendering and an explicitly separate whole-page context renderer.
  */
-export async function openPaperFigurePdf(bytes: Uint8Array) {
+export async function openPaperFigurePdf(bytes: Uint8Array): Promise<PaperFigurePdf> {
   const loading = getDocument({ data: new Uint8Array(bytes), verbosity: VerbosityLevel.ERRORS })
   try {
     const doc = await loading.promise

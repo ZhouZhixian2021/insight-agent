@@ -1,0 +1,45 @@
+{
+  "samePaperAliases": {
+    "keys": [
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2608.27889",
+      "https://arxiv.org/abs/2607.07738v3"
+    ],
+    "selected": [
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2607.07738v3"
+    ]
+  },
+  "distinctVersions": {
+    "keys": [
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2608.27889v2",
+      "https://arxiv.org/abs/2608.27889"
+    ],
+    "selected": [
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2608.27889v2"
+    ]
+  },
+  "changedTitle": {
+    "keys": [
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2608.27889"
+    ],
+    "selected": [
+      "https://arxiv.org/abs/2608.27889v1",
+      "https://arxiv.org/abs/2608.27889"
+    ]
+  },
+  "nonArxiv": {
+    "keys": [
+      "https://example.org/abs/2608.27889v1",
+      "https://example.org/pdf/2608.27889v1"
+    ],
+    "selected": [
+      "https://example.org/abs/2608.27889v1",
+      "https://example.org/pdf/2608.27889v1"
+    ]
+  }
+}

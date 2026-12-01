@@ -1,0 +1,112 @@
+[
+  {
+    "name": "binary-decompilation",
+    "returned": {
+      "topic": 2,
+      "web": 2
+    },
+    "reviewed": {
+      "topic": 2,
+      "web": 0
+    },
+    "reviewCalls": [
+      [
+        "https://arxiv.org/abs/2601.10001",
+        "https://arxiv.org/abs/2601.10002"
+      ]
+    ],
+    "selected": [
+      {
+        "url": "https://arxiv.org/abs/2601.10001",
+        "channel": "topic-feed:arxiv",
+        "kind": "adjacent"
+      },
+      {
+        "url": "https://arxiv.org/abs/2601.10002",
+        "channel": "topic-feed:arxiv",
+        "kind": "adjacent"
+      }
+    ],
+    "judgments": [
+      {
+        "url": "https://arxiv.org/abs/2601.10001",
+        "judgment": "direct"
+      },
+      {
+        "url": "https://arxiv.org/abs/2601.10002",
+        "judgment": "direct"
+      }
+    ],
+    "failures": []
+  },
+  {
+    "name": "protein-folding",
+    "returned": {
+      "topic": 2,
+      "web": 2
+    },
+    "reviewed": {
+      "topic": 2,
+      "web": 0
+    },
+    "reviewCalls": [
+      [
+        "https://arxiv.org/abs/2501.10001",
+        "https://arxiv.org/abs/2501.10002"
+      ]
+    ],
+    "selected": [
+      {
+        "url": "https://arxiv.org/abs/2501.10001",
+        "channel": "topic-feed:arxiv",
+        "kind": "adjacent"
+      },
+      {
+        "url": "https://arxiv.org/abs/2501.10002",
+        "channel": "topic-feed:arxiv",
+        "kind": "adjacent"
+      }
+    ],
+    "judgments": [
+      {
+        "url": "https://arxiv.org/abs/2501.10001",
+        "judgment": "direct"
+      },
+      {
+        "url": "https://arxiv.org/abs/2501.10002",
+        "judgment": "direct"
+      }
+    ],
+    "failures": []
+  },
+  {
+    "name": "sodium-electrolyte",
+    "returned": {
+      "topic": 0,
+      "web": 1
+    },
+    "reviewed": {
+      "topic": 0,
+      "web": 1
+    },
+    "reviewCalls": [
+      [
+        "https://papers.example/2025/sodium-electrolyte"
+      ]
+    ],
+    "selected": [
+      {
+        "url": "https://papers.example/2025/sodium-electrolyte",
+        "channel": "web",
+        "kind": "direct"
+      }
+    ],
+    "judgments": [
+      {
+        "url": "https://papers.example/2025/sodium-electrolyte",
+        "judgment": "direct"
+      }
+    ],
+    "failures": []
+  }
+]

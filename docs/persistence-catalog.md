@@ -84,7 +84,7 @@ The [format references](persistence-changes/historical-formats/README.md) cover 
 | `event:permission/preset` | event | `5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b` | [`{ type: "permission/preset" }`](#persistence-type-sha256-5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b) |
 | `event:plan/mode` | event | `a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f` | [`{ type: "plan/mode" }`](#persistence-type-sha256-a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f) |
 | `event:product/background-run-v1` | event | `ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc` | [`{ type: "product/background-run-v1" }`](#persistence-type-sha256-ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc) |
-| `event:product/checkpoint-v1` | event | `46ee65aa64278ef7db6d42b3eaa08d46d52fd95b776c9ded3376d7439f757ecf` | [`{ type: "product/checkpoint-v1" }`](#persistence-type-sha256-46ee65aa64278ef7db6d42b3eaa08d46d52fd95b776c9ded3376d7439f757ecf) |
+| `event:product/checkpoint-v1` | event | `cf7c60b15995aec0a6401cabcec231afa784e43f870b0d7b8260770cc863f83f` | [`{ type: "product/checkpoint-v1" }`](#persistence-type-sha256-cf7c60b15995aec0a6401cabcec231afa784e43f870b0d7b8260770cc863f83f) |
 | `event:product/claim-review-request-v1` | event | `607da22033187a771db7dd16a4230f1112b413d0e360ab4bc0ecd229679d58ec` | [`{ type: "product/claim-review-request-v1" }`](#persistence-type-sha256-607da22033187a771db7dd16a4230f1112b413d0e360ab4bc0ecd229679d58ec) |
 | `event:product/claim-review-result-v1` | event | `45fb4bcb0f6900d00c6da947c126aef777bb2d6fb00da465514bb4f3388f4825` | [`{ type: "product/claim-review-result-v1" }`](#persistence-type-sha256-45fb4bcb0f6900d00c6da947c126aef777bb2d6fb00da465514bb4f3388f4825) |
 | `event:product/claims-v1` | event | `f44c9708b7489b881a5aeb2122ebd4db4ef8219f2ce995e6f0d19f6c67cb901c` | [`{ type: "product/claims-v1" }`](#persistence-type-sha256-f44c9708b7489b881a5aeb2122ebd4db4ef8219f2ce995e6f0d19f6c67cb901c) |
@@ -105,6 +105,8 @@ The [format references](persistence-changes/historical-formats/README.md) cover 
 | `event:product/source-text-v1` | event | `d9f87a8bbf89a400b86733fdf1e11147b698cf0636299f82c58ea5be63155bb0` | [`{ type: "product/source-text-v1" }`](#persistence-type-sha256-d9f87a8bbf89a400b86733fdf1e11147b698cf0636299f82c58ea5be63155bb0) |
 | `event:product/synthesis-request-v1` | event | `3033c6a130b46f2b256f0fe5fa0ed997bb8f97d74985a964c2c2c476c0545954` | [`{ type: "product/synthesis-request-v1" }`](#persistence-type-sha256-3033c6a130b46f2b256f0fe5fa0ed997bb8f97d74985a964c2c2c476c0545954) |
 | `event:product/synthesis-result-v1` | event | `d92378b6c87400247b6e674bfe00d3d6cffbbe2474e2f702bc4f28d15cebfa6c` | [`{ type: "product/synthesis-result-v1" }`](#persistence-type-sha256-d92378b6c87400247b6e674bfe00d3d6cffbbe2474e2f702bc4f28d15cebfa6c) |
+| `event:product/topic-review-request-v1` | event | `2129e03108a9ea61e324b3dd63015cba8ae0ccb54b8f8f434cf534843df16d3a` | [`{ type: "product/topic-review-request-v1" }`](#persistence-type-sha256-2129e03108a9ea61e324b3dd63015cba8ae0ccb54b8f8f434cf534843df16d3a) |
+| `event:product/topic-review-result-v1` | event | `7df867d01e024740b8c7a380fd10519468bb0c7481fbe4865f0c51f0b481c79d` | [`{ type: "product/topic-review-result-v1" }`](#persistence-type-sha256-7df867d01e024740b8c7a380fd10519468bb0c7481fbe4865f0c51f0b481c79d) |
 | `event:product/verification-v1` | event | `d5f4ad97e079710f63f37f7167a6a190a019efea1acec8332d39f5f429599c69` | [`{ type: "product/verification-v1" }`](#persistence-type-sha256-d5f4ad97e079710f63f37f7167a6a190a019efea1acec8332d39f5f429599c69) |
 | `event:request/context` | event | `37cbc9cf06d494cfe5c67f078af1605eacb8e4c2c853e9e26455b73de0ee7ccf` | [`{ type: "request/context" }`](#persistence-type-sha256-37cbc9cf06d494cfe5c67f078af1605eacb8e4c2c853e9e26455b73de0ee7ccf) |
 | `event:request/header` | event | `4208123b50df5006b181481ab45fcf1cde807b88d3fd4d340090bc2e202fac41` | [`{ type: "request/header" }`](#persistence-type-sha256-4208123b50df5006b181481ab45fcf1cde807b88d3fd4d340090bc2e202fac41) |
@@ -230,7 +232,7 @@ Sources: [`packages/core/session/src/types.ts:432`](../packages/core/session/src
 'academic/background-run-progress': AcademicBackgroundRunProgress
 ```
 
-Source: [`packages/academic/research-controller/src/types.ts:142`](../packages/academic/research-controller/src/types.ts)
+Source: [`packages/academic/research-controller/src/types.ts:153`](../packages/academic/research-controller/src/types.ts)
 
 <a id="academicbackground-run-q6-update--log-only"></a>
 
@@ -241,7 +243,7 @@ Source: [`packages/academic/research-controller/src/types.ts:142`](../packages/a
 'academic/background-run-q6-update': AcademicBackgroundRunQ6Update
 ```
 
-Source: [`packages/academic/research-controller/src/types.ts:144`](../packages/academic/research-controller/src/types.ts)
+Source: [`packages/academic/research-controller/src/types.ts:155`](../packages/academic/research-controller/src/types.ts)
 
 <a id="academicbackground-run-state--log-only"></a>
 
@@ -252,7 +254,7 @@ Source: [`packages/academic/research-controller/src/types.ts:144`](../packages/a
 'academic/background-run-state': AcademicBackgroundRunView
 ```
 
-Source: [`packages/academic/research-controller/src/types.ts:140`](../packages/academic/research-controller/src/types.ts)
+Source: [`packages/academic/research-controller/src/types.ts:151`](../packages/academic/research-controller/src/types.ts)
 
 <a id="academiccandidate-batch-decision--log-only"></a>
 
@@ -377,7 +379,7 @@ Source: [`packages/academic/workflow/src/coverage-model.ts:28`](../packages/acad
 'academic/coverage-request-v1': CoverageModelRequest
 ```
 
-Source: [`packages/academic/workflow/src/coverage-model.ts:219`](../packages/academic/workflow/src/coverage-model.ts)
+Source: [`packages/academic/workflow/src/coverage-model.ts:221`](../packages/academic/workflow/src/coverage-model.ts)
 
 <a id="academiccoverage-result-v1--log-only"></a>
 
@@ -390,7 +392,7 @@ Source: [`packages/academic/workflow/src/coverage-model.ts:219`](../packages/aca
 'academic/coverage-result-v1': CoverageModelResult
 ```
 
-Source: [`packages/academic/workflow/src/coverage-model.ts:223`](../packages/academic/workflow/src/coverage-model.ts)
+Source: [`packages/academic/workflow/src/coverage-model.ts:225`](../packages/academic/workflow/src/coverage-model.ts)
 
 <a id="academiccoverage-review-request-v1--log-only"></a>
 
@@ -478,7 +480,7 @@ Source: [`packages/academic/workflow/src/settlement-events.ts:74`](../packages/a
 'academic/evidence-fragment-verified': EvidenceFragmentVerifiedRecord
 ```
 
-Source: [`packages/academic/workflow/src/model-types.ts:235`](../packages/academic/workflow/src/model-types.ts)
+Source: [`packages/academic/workflow/src/model-types.ts:237`](../packages/academic/workflow/src/model-types.ts)
 
 <a id="academicevidence-request--log-only"></a>
 
@@ -489,7 +491,7 @@ Source: [`packages/academic/workflow/src/model-types.ts:235`](../packages/academ
 'academic/evidence-request': EvidenceModelRequest
 ```
 
-Source: [`packages/academic/workflow/src/model-types.ts:231`](../packages/academic/workflow/src/model-types.ts)
+Source: [`packages/academic/workflow/src/model-types.ts:233`](../packages/academic/workflow/src/model-types.ts)
 
 <a id="academicevidence-result--log-only"></a>
 
@@ -500,7 +502,7 @@ Source: [`packages/academic/workflow/src/model-types.ts:231`](../packages/academ
 'academic/evidence-result': EvidenceModelResult
 ```
 
-Source: [`packages/academic/workflow/src/model-types.ts:233`](../packages/academic/workflow/src/model-types.ts)
+Source: [`packages/academic/workflow/src/model-types.ts:235`](../packages/academic/workflow/src/model-types.ts)
 
 <a id="academicpublication-date-context-v1--log-only"></a>
 
@@ -1177,7 +1179,7 @@ Source: [`packages/product-insight/workflow/src/background-run.ts:19`](../packag
 'product/checkpoint-v1': ProductInvestigationCheckpoint
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:108`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:128`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaim-review-request-v1--log-only"></a>
 
@@ -1195,7 +1197,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:108`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:110`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaim-review-result-v1--log-only"></a>
 
@@ -1213,7 +1215,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:110`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:119`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:139`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaims-v1--log-only"></a>
 
@@ -1224,7 +1226,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:119`](../package
 'product/claims-v1': { planId: string; items: readonly ProductClaim[] }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:128`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:148`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productcross-check-request-v1--log-only"></a>
 
@@ -1245,7 +1247,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:128`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:150`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productcross-check-result-v1--log-only"></a>
 
@@ -1264,7 +1266,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:130`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:142`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:162`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productevidence-v1--log-only"></a>
 
@@ -1275,7 +1277,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:142`](../package
 'product/evidence-v1': { planId: string; items: readonly ProductEvidence[] }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:104`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:124`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productextraction-inspection-v1--log-only"></a>
 
@@ -1294,7 +1296,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:104`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:94`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:114`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productimage-reading-v1--log-only"></a>
 
@@ -1326,7 +1328,7 @@ Source: [`packages/product-insight/workflow/src/visual-material.ts:16`](../packa
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:74`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:94`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productmodel-result-v1--log-only"></a>
 
@@ -1344,7 +1346,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:74`](../packages
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:85`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:105`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpage-summary-request-v1--log-only"></a>
 
@@ -1366,7 +1368,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:85`](../packages
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:47`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:67`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpage-summary-result-v1--log-only"></a>
 
@@ -1387,7 +1389,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:47`](../packages
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:60`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:80`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpages-v1--log-only"></a>
 
@@ -1398,7 +1400,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:60`](../packages
 'product/pages-v1': { planId: string; candidates: readonly CandidatePage[]; snapshots: readonly SourceSnapshot[] }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:106`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:126`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productreport-v1--log-only"></a>
 
@@ -1409,7 +1411,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:106`](../package
 'product/report-v1': { contentRef: string; planId: string; markdown: string; html?: string }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:180`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:200`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productrun-settlement-v1--log-only"></a>
 
@@ -1428,7 +1430,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:180`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:182`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:202`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsearch-recognition-request-v1--log-only"></a>
 
@@ -1473,7 +1475,7 @@ Source: [`packages/product-insight/workflow/src/search-recognition.ts:22`](../pa
 'product/source-text-v1': { contentRef: string; candidatePageId: string; contentHash: string; text: string }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:72`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:92`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsynthesis-request-v1--log-only"></a>
 
@@ -1493,7 +1495,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:72`](../packages
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:154`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:174`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsynthesis-result-v1--log-only"></a>
 
@@ -1517,7 +1519,44 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:154`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:165`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:185`](../packages/product-insight/workflow/src/session-tool.ts)
+
+<a id="producttopic-review-request-v1--log-only"></a>
+
+#### `product/topic-review-request-v1` — log-only
+
+```ts persistence-catalog
+/** Exact metadata-only request before candidate pages are acquired. */
+'product/topic-review-request-v1': {
+  planId: string
+  query: string
+  provider: string
+  model: string
+  system: string
+  user: string
+  maxTokens?: number
+  reasoningEffort?: LlmCallConfig['reasoningEffort']
+}
+```
+
+Source: [`packages/product-insight/workflow/src/session-tool.ts:48`](../packages/product-insight/workflow/src/session-tool.ts)
+
+<a id="producttopic-review-result-v1--log-only"></a>
+
+#### `product/topic-review-result-v1` — log-only
+
+```ts persistence-catalog
+/** Raw candidate relevance response paired to its request. */
+'product/topic-review-result-v1': {
+  planId: string
+  requestSeq: number
+  status: 'completed' | 'failed'
+  text: string
+  error: string | null
+}
+```
+
+Source: [`packages/product-insight/workflow/src/session-tool.ts:59`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productverification-v1--log-only"></a>
 
@@ -1528,7 +1567,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:165`](../package
 'product/verification-v1': { planId: string; verification: ProductQuestionVerification }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:152`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:172`](../packages/product-insight/workflow/src/session-tool.ts)
 
 ### `request/*`
 
@@ -3828,6 +3867,14 @@ SHA-256: `7c422f41144189580ae38a0a58b384ccdda07679f40b2dd09a8d2c4494a578ac`
 
 `"generalizability"`
 
+<a id="persistence-type-sha256-fcbd4e5f403949de9ee2479a3e79936e7283a06bb531721dad8a12dc85d73c3f"></a>
+
+### `"github"`
+
+SHA-256: `fcbd4e5f403949de9ee2479a3e79936e7283a06bb531721dad8a12dc85d73c3f`
+
+`"github"`
+
 <a id="persistence-type-sha256-b815d7b91cdd9fc6ccc7dcba05cfc5ce1d55fab5fc0c0801803cd3630cedb602"></a>
 
 ### `"goal"`
@@ -3843,6 +3890,14 @@ SHA-256: `b815d7b91cdd9fc6ccc7dcba05cfc5ce1d55fab5fc0c0801803cd3630cedb602`
 SHA-256: `237c004c73b6b288246816e0d7fde16e09c63a47aa3b1227383d7afe58666163`
 
 `"goal/change"`
+
+<a id="persistence-type-sha256-451b1c99ad7281e360fe9fa17694e7232d93f4a0c81f9623d110cf146b0440c7"></a>
+
+### `"hacker-news"`
+
+SHA-256: `451b1c99ad7281e360fe9fa17694e7232d93f4a0c81f9623d110cf146b0440c7`
+
+`"hacker-news"`
 
 <a id="persistence-type-sha256-edbf95132ac335b3eae59e92b40d97b0e49f4ea78bdb9ddaa2876868150605fd"></a>
 
@@ -4834,6 +4889,14 @@ SHA-256: `df5d9709b7db2a72510dc52052a23f0c38f39730af1504bab8bccabc14fae528`
 
 `"positive"`
 
+<a id="persistence-type-sha256-bfc7008f92948fdac1b2d7fe58ed236c974a8c4bb33e6426eb56f56a181e0762"></a>
+
+### `"possible"`
+
+SHA-256: `bfc7008f92948fdac1b2d7fe58ed236c974a8c4bb33e6426eb56f56a181e0762`
+
+`"possible"`
+
 <a id="persistence-type-sha256-c5212007b066769ccd2bc36183dd0e964fadec870d93b464584c9cf2896e3b66"></a>
 
 ### `"potentially_relevant"`
@@ -5065,6 +5128,22 @@ SHA-256: `e14e0758d01fcd93422acdb06a30e1d0f875175af121ae651ea31cc7c88a49c1`
 SHA-256: `ebef206115bd6a4e1d33d311637c33ecbb6c1cb83bb136f456881ac667ad9e38`
 
 `"product/synthesis-result-v1"`
+
+<a id="persistence-type-sha256-604655d6699fdbe834971309ab669675dac26c95fe322aa1b156a2ebf800f770"></a>
+
+### `"product/topic-review-request-v1"`
+
+SHA-256: `604655d6699fdbe834971309ab669675dac26c95fe322aa1b156a2ebf800f770`
+
+`"product/topic-review-request-v1"`
+
+<a id="persistence-type-sha256-cd4cc4331fb63be84a7bbf297b07d266f196fc50103497258cd357072a2ae97b"></a>
+
+### `"product/topic-review-result-v1"`
+
+SHA-256: `cd4cc4331fb63be84a7bbf297b07d266f196fc50103497258cd357072a2ae97b`
+
+`"product/topic-review-result-v1"`
 
 <a id="persistence-type-sha256-79d3aebe391eb721bb97a148ba96330a4f91f9e28548865420a06bb5059a20d2"></a>
 
@@ -6802,7 +6881,7 @@ Sources: [`packages/academic/model/src/types.ts:371`](../packages/academic/model
 
 SHA-256: `9c13bb22eefed6a554a645328b0e2691c69136f6baaff8c418b2adb91b087220`
 
-Sources: [`packages/academic/research-controller/src/types.ts:119`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:130`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -6824,7 +6903,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:119`](../packages/
 
 SHA-256: `e876808f1e9e9a9583f009ab4861789ce4b2c94940cf3c83b4de1a4aab22d55c`
 
-Sources: [`packages/academic/research-controller/src/types.ts:130`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:141`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -6854,7 +6933,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:130`](../packages/
 
 SHA-256: `735f01b18f6c2e90e45a53ab7301a58c5ba4ef84b19b418f18508b827bf19310`
 
-Sources: [`packages/academic/research-controller/src/types.ts:133`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:144`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7018,7 +7097,7 @@ Sources: [`packages/academic/model/src/query-workflow.ts:400`](../packages/acade
 
 SHA-256: `0484ae0f63f6438f48baf3c1920af3080a7c6991c49d59886b035ad73cd57d4d`
 
-Sources: [`packages/academic/research-controller/src/types.ts:247`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:258`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7050,7 +7129,7 @@ Array of [`AcademicClaimAssessmentView`](#persistence-type-sha256-0484ae0f63f643
 
 SHA-256: `e92cc141ba06ac83380f56c88c2fdff099c44bf54dc7189e0c039a790eee0f67`
 
-Sources: [`packages/academic/research-controller/src/types.ts:215`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:226`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7107,7 +7186,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:52`](../packages/a
 
 SHA-256: `f96a9a89f7f7e9303fdd44799fa24bc1d11ec60848b5611fd57f3b30ef36f0cf`
 
-Sources: [`packages/academic/research-controller/src/types.ts:260`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:271`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7167,7 +7246,7 @@ Sources: [`packages/academic/workflow/src/settlement-events.ts:47`](../packages/
 
 SHA-256: `b9b17ba699653274cb345500dd0f716a89ebf5880e9f20177fa1f0c11a6d4827`
 
-Sources: [`packages/academic/research-controller/src/types.ts:197`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:208`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7194,7 +7273,7 @@ Array of [`AcademicEvidenceSnapshotItemView`](#persistence-type-sha256-b9b17ba69
 
 SHA-256: `858860f45411a7b8782b0a945378b6b8d6284f420f45cd5ab1d129cc8970368f`
 
-Sources: [`packages/academic/research-controller/src/types.ts:205`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:216`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7215,7 +7294,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:205`](../packages/
 
 SHA-256: `ce279bb57310d7af4ae34b3ba0f398f0dcfaa97045cecf0b624a9f8e6bc551a7`
 
-Sources: [`packages/academic/research-controller/src/types.ts:322`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:333`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7239,7 +7318,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:322`](../packages/
 
 SHA-256: `dec9466a1d1f26af17eb9b4772c3dd2743862a88b10e31a223b4259b24688497`
 
-Sources: [`packages/academic/research-controller/src/types.ts:313`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:324`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7259,7 +7338,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:313`](../packages/
 
 SHA-256: `938fc5c15582dc8230349e5b8800b6786a5edb78e0aab4f6ba3d1fa3d654268f`
 
-Sources: [`packages/academic/research-controller/src/types.ts:364`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:375`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7279,7 +7358,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:364`](../packages/
 
 SHA-256: `90b042ca8d884677db8ea3814df8d752e7f49a1a58e73319cb116d8fc1f4ca40`
 
-Sources: [`packages/academic/research-controller/src/types.ts:283`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:294`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -7305,7 +7384,7 @@ Array of [`AcademicPaperResultView`](#persistence-type-sha256-90b042ca8d884677db
 
 SHA-256: `6c8e625089487dc770902e023ae42901281b772cf5c092159a1e4314f2b54ec9`
 
-Sources: [`packages/academic/research-controller/src/types.ts:412`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:423`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7337,7 +7416,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:412`](../packages/
 
 SHA-256: `4d0e1932b6f4342adff3402154781e2f176dacbdf3797b18978156ef4dd39928`
 
-Sources: [`packages/academic/research-controller/src/types.ts:433`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:444`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7364,7 +7443,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:433`](../packages/
 
 SHA-256: `e9c4c8bb6455abbed46c7746399682557a97ac47997273739668e1f10e2e110b`
 
-Sources: [`packages/academic/research-controller/src/types.ts:451`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:462`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7391,7 +7470,7 @@ Array of [`AcademicQ6CandidateView`](#persistence-type-sha256-e9c4c8bb6455abbed4
 
 SHA-256: `d4194bf8d2aa8898be6bc1ebbdb44bee3e9d5e7134bfdab0dc8ca8c1e436ee09`
 
-Sources: [`packages/academic/research-controller/src/types.ts:468`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:479`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7422,7 +7501,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:468`](../packages/
 
 SHA-256: `c51d4af28733f2a0eb47e689fccfbc8c4b9958a5be9d16d3b4ca8266e3107d4e`
 
-Sources: [`packages/academic/research-controller/src/types.ts:459`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:470`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7492,7 +7571,7 @@ Sources: [`packages/academic/workflow/src/recovery-checkpoint.ts:32`](../package
 
 SHA-256: `b001fc312a70f1fb6bff5fe2c40e2416d09016e51df2910099720b2777039c60`
 
-Sources: [`packages/academic/research-controller/src/types.ts:352`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:363`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7514,7 +7593,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:352`](../packages/
 
 SHA-256: `2af267feb7743c637642e8de84b9c5e8c0d9402c908640f6f47d4da9d38333e8`
 
-Sources: [`packages/academic/research-controller/src/types.ts:349`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:360`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -7542,7 +7621,7 @@ Array of [`AcademicReferenceView`](#persistence-type-sha256-b001fc312a70f1fb6bff
 
 SHA-256: `908fea1ef26f90b2bdf8988745f9e2ab6c3ca22ea15b49f7e2e6d4f204d3e7eb`
 
-Sources: [`packages/academic/research-controller/src/types.ts:400`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:411`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7614,7 +7693,7 @@ Sources: [`packages/academic/workflow/src/recovery-checkpoint.ts:42`](../package
 
 SHA-256: `d848c379cd62575f36ca957dba7bc1c8f32ae93e1829b386633345c8d6509acd`
 
-Sources: [`packages/academic/research-controller/src/types.ts:267`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:278`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7639,7 +7718,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:267`](../packages/
 
 SHA-256: `73b136615943496458e5a92129f3606fdb76b789be8203deba9c6a303b6989f5`
 
-Sources: [`packages/academic/research-controller/src/types.ts:502`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:513`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7664,7 +7743,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:502`](../packages/
 
 SHA-256: `05288f463e51003817e46b6509e29a3e048931c1e3219b564fb20fd830c409c8`
 
-Sources: [`packages/academic/research-controller/src/types.ts:306`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:317`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7682,7 +7761,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:306`](../packages/
 
 SHA-256: `41164dd2c9d892188104e007f8ec69b0036503855e44d3e4a1eb3fdc0e89f478`
 
-Sources: [`packages/academic/research-controller/src/types.ts:303`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:314`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -7987,7 +8066,7 @@ One of:
 
 SHA-256: `91249bb9f263504f09b3ef9a45346b5a394d05a1d6dd6d8da41ebe3ee162afd5`
 
-Sources: [`packages/academic/research-controller/src/types.ts:337`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:348`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8394,7 +8473,7 @@ Array of [`AssistantStreamRecord`](#persistence-type-sha256-33341aac09312300de5a
 
 SHA-256: `a26b684b0c4d6af8b025d10039675b7a74dd2e405bf531dd41c42bb305544fa1`
 
-Sources: [`packages/product-insight/model/src/types.ts:172`](../packages/product-insight/model/src/types.ts) · [`packages/product-insight/model/src/types.ts:196`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:173`](../packages/product-insight/model/src/types.ts) · [`packages/product-insight/model/src/types.ts:197`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8425,7 +8504,7 @@ Sources: [`packages/product-insight/model/src/types.ts:172`](../packages/product
 
 SHA-256: `5ceb25eb81e1ff9c42745e76028de42ee3f3471799e9bff59a739596983c390d`
 
-Sources: [`packages/academic/model/src/results.ts:35`](../packages/academic/model/src/results.ts) · [`packages/product-insight/model/src/types.ts:280`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/academic/model/src/results.ts:35`](../packages/academic/model/src/results.ts) · [`packages/product-insight/model/src/types.ts:281`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -8674,7 +8753,7 @@ Array of [`CandidateMetadataSignal`](#persistence-type-sha256-acc22e76877e1da3f7
 
 SHA-256: `406f20a5d25c78c8675c021be2a3993c36e156f2ae4c820b326f5c5639a04206`
 
-Sources: [`packages/product-insight/model/src/types.ts:139`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:140`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9226,7 +9305,7 @@ Sources: [`packages/subagent/subagent/src/descriptor.ts:72`](../packages/subagen
 
 SHA-256: `0a22cc1b3245689bb2adb6fb0b876674570186c0fc056fe497a867778193d3e3`
 
-Sources: [`packages/academic/workflow/src/coverage-model.ts:205`](../packages/academic/workflow/src/coverage-model.ts)
+Sources: [`packages/academic/workflow/src/coverage-model.ts:207`](../packages/academic/workflow/src/coverage-model.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9253,7 +9332,7 @@ Sources: [`packages/academic/workflow/src/coverage-model.ts:205`](../packages/ac
 
 SHA-256: `cf8facbb02a7b09871beeb9326884d033dd282027f41a4a50435f2f97450a0d2`
 
-Sources: [`packages/academic/workflow/src/coverage-model.ts:210`](../packages/academic/workflow/src/coverage-model.ts)
+Sources: [`packages/academic/workflow/src/coverage-model.ts:212`](../packages/academic/workflow/src/coverage-model.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9791,7 +9870,7 @@ Array of [`EvidenceCard`](#persistence-type-sha256-e244dbe7406bce06a0f1a9830eef9
 
 SHA-256: `98c77022bca5343864400988df633d5c6f78f186609b25f8b9dca57b21a4533a`
 
-Sources: [`packages/academic/evidence/src/types.ts:244`](../packages/academic/evidence/src/types.ts) · [`packages/academic/research-controller/src/types.ts:291`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/evidence/src/types.ts:244`](../packages/academic/evidence/src/types.ts) · [`packages/academic/research-controller/src/types.ts:302`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9890,7 +9969,7 @@ Array of [`EvidenceFragmentSourceRange`](#persistence-type-sha256-5a49fabd66668b
 
 SHA-256: `31ef63cce233bed3b052959a8bcc5f6a33ed533df0a72f9d95b5ff15641d9bce`
 
-Sources: [`packages/academic/workflow/src/model-types.ts:66`](../packages/academic/workflow/src/model-types.ts)
+Sources: [`packages/academic/workflow/src/model-types.ts:68`](../packages/academic/workflow/src/model-types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9928,7 +10007,7 @@ One of:
 
 SHA-256: `53a58afdea81f77e8cb059dcbdd321e8dca02ce5752f68afec9ef84af7ef2d1c`
 
-Sources: [`packages/academic/workflow/src/model-types.ts:187`](../packages/academic/workflow/src/model-types.ts)
+Sources: [`packages/academic/workflow/src/model-types.ts:189`](../packages/academic/workflow/src/model-types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9955,7 +10034,7 @@ Sources: [`packages/academic/workflow/src/model-types.ts:187`](../packages/acade
 
 SHA-256: `a6edd1a54b51cc219edf203ecb65c25448555c07c91765f9f40c02f869c872ca`
 
-Sources: [`packages/academic/workflow/src/model-types.ts:205`](../packages/academic/workflow/src/model-types.ts)
+Sources: [`packages/academic/workflow/src/model-types.ts:207`](../packages/academic/workflow/src/model-types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9984,7 +10063,7 @@ Sources: [`packages/academic/workflow/src/model-types.ts:205`](../packages/acade
 
 SHA-256: `fc3691ea824279dcbc6f2524063a599058c6f1e2b2b15e19baa42f67fd93f7be`
 
-Sources: [`packages/academic/workflow/src/model-types.ts:183`](../packages/academic/workflow/src/model-types.ts)
+Sources: [`packages/academic/workflow/src/model-types.ts:185`](../packages/academic/workflow/src/model-types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -10035,7 +10114,7 @@ Array of [`EvidenceQuestionLink`](#persistence-type-sha256-50f6f65d4635c8f47ce6a
 
 SHA-256: `e23bea9093f8f6d1cf08239c11645aa3f219216af22fc22d5a9a1e06af3842ab`
 
-Sources: [`packages/academic/model/src/types.ts:337`](../packages/academic/model/src/types.ts) · [`packages/academic/research-controller/src/types.ts:229`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/model/src/types.ts:337`](../packages/academic/model/src/types.ts) · [`packages/academic/research-controller/src/types.ts:240`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11744,7 +11823,7 @@ Sources: [`packages/product-insight/workflow/src/background-run.ts:5`](../packag
 
 SHA-256: `21258d61d5525f302e91dcff31041e077d21b6570650643cdfec594025ad595a`
 
-Sources: [`packages/product-insight/model/src/types.ts:253`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:254`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11770,7 +11849,7 @@ Sources: [`packages/product-insight/model/src/types.ts:253`](../packages/product
 
 SHA-256: `86ee6135566d767a2ead9098de46259a7ec49c3a2a6d90e53214dc77ed4a625b`
 
-Sources: [`packages/product-insight/model/src/types.ts:232`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:233`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11796,7 +11875,7 @@ Array of [`ProductClaimEvidenceLink`](#persistence-type-sha256-86ee6135566d767a2
 
 SHA-256: `ebe559b2a5dfbcbc4b3ccd648908aee2ca48b92fd012084c74f30b23b183bb30`
 
-Sources: [`packages/product-insight/model/src/types.ts:246`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:247`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11814,7 +11893,7 @@ Sources: [`packages/product-insight/model/src/types.ts:246`](../packages/product
 
 SHA-256: `e18fd9fdfc42909c5decbdbbf0bceba55117352461097d41ff29be25e59d7446`
 
-Sources: [`packages/product-insight/model/src/types.ts:239`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:240`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11864,7 +11943,7 @@ SHA-256: `993e9f919eff4878cd2c72db392c2ca7fb47d48d3a327a15f5801ddfcd22c530`
 
 Array of [`ProductCrossSourceJudgment`](#persistence-type-sha256-bc35be9f30420ecd7b97ecc621d4115e7d7f0188a10143e8d836f351b4cf777e).
 
-<a id="persistence-type-sha256-0492559f991af814c5c1f574d55b6b52ad55c63e4e1db6374d34e3d71f3e1f94"></a>
+<a id="persistence-type-sha256-ab999de6fda53fc4a9401fb81e0a05d02b7e5b8a952f44a42967f5fa30cdd9a5"></a>
 
 <a id="persistence-type-packagesproduct-insightsourcesrcindextsproductdiscoveryresult"></a>
 
@@ -11872,15 +11951,18 @@ Array of [`ProductCrossSourceJudgment`](#persistence-type-sha256-bc35be9f30420ec
 
 ### `ProductDiscoveryResult`
 
-SHA-256: `0492559f991af814c5c1f574d55b6b52ad55c63e4e1db6374d34e3d71f3e1f94`
+SHA-256: `ab999de6fda53fc4a9401fb81e0a05d02b7e5b8a952f44a42967f5fa30cdd9a5`
 
-Sources: [`packages/product-insight/source/src/index.ts:44`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:49`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
 | `cancelled` | required | `boolean` |
 | `candidates` | required | [`{ failures, items, schemaVersion, status }`](#persistence-type-sha256-0b566b05f068127a0e5bbf225a6f2c40d0b4b4038a1e3f735cc278f80a89ee78) |
 | `searches` | required | [`ProductSearchAttempt[]`](#persistence-type-sha256-87044444c6670ccd39f65e280dc6dc9fc246e5f4d78b5d4c90b406920fa0edea) |
+| `topicRelevanceReviews` | optional | [`ProductTopicRelevanceReview[]`](#persistence-type-sha256-1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd) |
+| `topicSourceAttempts` | optional | [`ProductTopicSourceAttempt[]`](#persistence-type-sha256-4599c59253336c540be8c8efb4c5c226ff86177806f4fba79f244d0e680d2171) |
+| `topicSourceLinks` | optional | [`{ link, questionId }[]`](#persistence-type-sha256-016161f6fcb8ddb84de0985cef6cc1418904b82b2c5e89e08a3f553a1993d5f0) |
 
 <a id="persistence-type-sha256-8c826864551b6bcca85a1dff3b6da04cb8aac803a03b9ca9ae6603039b53d12c"></a>
 
@@ -11892,7 +11974,7 @@ Sources: [`packages/product-insight/source/src/index.ts:44`](../packages/product
 
 SHA-256: `8c826864551b6bcca85a1dff3b6da04cb8aac803a03b9ca9ae6603039b53d12c`
 
-Sources: [`packages/product-insight/model/src/types.ts:205`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:206`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11919,7 +12001,7 @@ Sources: [`packages/product-insight/model/src/types.ts:205`](../packages/product
 
 SHA-256: `52ef9c5de81c4fb760080a21bef7780f631562aaabe30fa55899d276fa96d8a9`
 
-Sources: [`packages/product-insight/model/src/types.ts:229`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:230`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -11945,7 +12027,7 @@ Array of [`ProductEvidence`](#persistence-type-sha256-8c826864551b6bcca85a1dff3b
 
 SHA-256: `a092d293caa314b76c41ebe6796cc4ee0d263767fe1c0040b494aac6acdd1eda`
 
-Sources: [`packages/product-insight/model/src/types.ts:159`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:160`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11989,7 +12071,7 @@ Sources: [`packages/product-insight/workflow/src/report.ts:40`](../packages/prod
 | `pageUrl` | required | `string` |
 | `summary` | required | `string` |
 
-<a id="persistence-type-sha256-d56645ad9ae0c41c116f68cee27c1dccdd1170720d344b21595b52dd18f53744"></a>
+<a id="persistence-type-sha256-14c9ae6d77d9721453d7a751896888f7ff1d00d05ae08534f7c536e1d73de2bf"></a>
 
 <a id="persistence-type-packagesproduct-insightworkflowsrcindextsproductinvestigationcheckpoint"></a>
 
@@ -11997,14 +12079,14 @@ Sources: [`packages/product-insight/workflow/src/report.ts:40`](../packages/prod
 
 ### `ProductInvestigationCheckpoint`
 
-SHA-256: `d56645ad9ae0c41c116f68cee27c1dccdd1170720d344b21595b52dd18f53744`
+SHA-256: `14c9ae6d77d9721453d7a751896888f7ff1d00d05ae08534f7c536e1d73de2bf`
 
-Sources: [`packages/product-insight/workflow/src/index.ts:108`](../packages/product-insight/workflow/src/index.ts)
+Sources: [`packages/product-insight/workflow/src/index.ts:114`](../packages/product-insight/workflow/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
 | `claims` | required | [`ProductClaim[]`](#persistence-type-sha256-582e05085b7c3268db9309ea5f3435d630e5f3510545448c912c3523f99acc29) |
-| `discovery` | required | [`ProductDiscoveryResult`](#persistence-type-sha256-0492559f991af814c5c1f574d55b6b52ad55c63e4e1db6374d34e3d71f3e1f94) |
+| `discovery` | required | [`ProductDiscoveryResult`](#persistence-type-sha256-ab999de6fda53fc4a9401fb81e0a05d02b7e5b8a952f44a42967f5fa30cdd9a5) |
 | `elapsedMilliseconds` | required | `number` |
 | `evidence` | required | [`ProductEvidence[]`](#persistence-type-sha256-21997f71569b67a2dd995dd26b48f6f979a5b5b67e942494111c19858dce9e6d) |
 | `failures` | required | [`ProductFailure[]`](#persistence-type-sha256-5812aec89676f8c84468dd9f22d11b7dcf679b6321b8d03d672ab2822e8d5e1f) |
@@ -12106,7 +12188,7 @@ Array of [`ProductQuestionVerification`](#persistence-type-sha256-7afd252587ac1f
 
 SHA-256: `becc0a9e14300b0a07446ecc9dce246cb3b6be23b0bb8ff66b8d8e5bba6e0c92`
 
-Sources: [`packages/product-insight/model/src/types.ts:222`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:223`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12124,7 +12206,7 @@ Sources: [`packages/product-insight/model/src/types.ts:222`](../packages/product
 
 SHA-256: `ee613650103fabc796f81f2141e7cc8235635e1485f0b2dbcecb4c29fa11b143`
 
-Sources: [`packages/product-insight/source/src/index.ts:32`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:37`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12182,7 +12264,7 @@ Array of [`ProductSemanticReview`](#persistence-type-sha256-418c7e7549e45fc9e89d
 
 SHA-256: `d7c01dd80243410ad612e8d65f42126a0805fd2bb95c2d1e7b701f987e732794`
 
-Sources: [`packages/product-insight/model/src/types.ts:199`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:200`](../packages/product-insight/model/src/types.ts)
 
 | kind | Form property | Other required fields | Full definition |
 |---|---|---|---|
@@ -12200,7 +12282,7 @@ Sources: [`packages/product-insight/model/src/types.ts:199`](../packages/product
 
 SHA-256: `ee2e2eac578f47c3fd60d1ccfff45e497708991f003fa103ab349ec8518738bd`
 
-Sources: [`packages/product-insight/model/src/types.ts:136`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:137`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -12208,6 +12290,67 @@ One of:
 - `"official_product_page"`
 - `"official_release_note"`
 - `"other"`
+
+<a id="persistence-type-sha256-d06272d9a026901b9e6278dce6748110d7a1798b99bb849210c3a15558507e3f"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrcindextsproducttopicrelevancereview"></a>
+
+<a id="persistence-type-producttopicrelevancereview"></a>
+
+### `ProductTopicRelevanceReview`
+
+SHA-256: `d06272d9a026901b9e6278dce6748110d7a1798b99bb849210c3a15558507e3f`
+
+Sources: [`packages/product-insight/source/src/index.ts:62`](../packages/product-insight/source/src/index.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `judgment` | required | [`union (3 variants)`](#persistence-type-sha256-5f4dab9ac1ed251df3a2973fa3bc1ad5ec7a7748ba9394ce0768664a341571a9) |
+| `query` | required | `string` |
+| `questionId` | required | `string` |
+| `reason` | required | `string` |
+| `url` | required | `string` |
+
+<a id="persistence-type-sha256-1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd"></a>
+
+### `ProductTopicRelevanceReview[]`
+
+SHA-256: `1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd`
+
+Array of [`ProductTopicRelevanceReview`](#persistence-type-sha256-d06272d9a026901b9e6278dce6748110d7a1798b99bb849210c3a15558507e3f).
+
+<a id="persistence-type-sha256-13f811e797f29856b467df4723dc096cd11329f49df31deb60ceb321798c7c21"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrcindextsproducttopicsourceattempt"></a>
+
+<a id="persistence-type-producttopicsourceattempt"></a>
+
+### `ProductTopicSourceAttempt`
+
+SHA-256: `13f811e797f29856b467df4723dc096cd11329f49df31deb60ceb321798c7c21`
+
+Sources: [`packages/product-insight/source/src/index.ts:71`](../packages/product-insight/source/src/index.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `acceptedCount` | required | `number` |
+| `error` | optional | `string` |
+| `parsedCount` | required | `number` |
+| `pooledCount` | required | `number` |
+| `query` | required | `string` |
+| `questionId` | required | `string` |
+| `returnedCount` | required | `number` |
+| `selectedCount` | required | `number` |
+| `source` | required | [`TopicSource`](#persistence-type-sha256-11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed) |
+| `status` | required | [`union (2 variants)`](#persistence-type-sha256-f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462) |
+
+<a id="persistence-type-sha256-4599c59253336c540be8c8efb4c5c226ff86177806f4fba79f244d0e680d2171"></a>
+
+### `ProductTopicSourceAttempt[]`
+
+SHA-256: `4599c59253336c540be8c8efb4c5c226ff86177806f4fba79f244d0e680d2171`
+
+Array of [`ProductTopicSourceAttempt`](#persistence-type-sha256-13f811e797f29856b467df4723dc096cd11329f49df31deb60ceb321798c7c21).
 
 <a id="persistence-type-sha256-1def2715b2bb5f7eaffd679613cc2a93650ec2174a5ec5daa5b04f038d90879b"></a>
 
@@ -12458,7 +12601,7 @@ Sources: [`packages/academic/model/src/types.ts:86`](../packages/academic/model/
 
 SHA-256: `db60bd98c6a0bb906d523566667ee9789855ea603764716129503aa73f8af097`
 
-Sources: [`packages/academic/workflow/src/coverage-model.ts:197`](../packages/academic/workflow/src/coverage-model.ts)
+Sources: [`packages/academic/workflow/src/coverage-model.ts:199`](../packages/academic/workflow/src/coverage-model.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12975,7 +13118,7 @@ Sources: [`packages/schedule/schedule/src/types.ts:230`](../packages/schedule/sc
 
 SHA-256: `53032883dc914f8287449bef9986acfe3d9b27c3fffefe3da4df1b8adc42588b`
 
-Sources: [`packages/academic/workflow/src/model-types.ts:130`](../packages/academic/workflow/src/model-types.ts)
+Sources: [`packages/academic/workflow/src/model-types.ts:132`](../packages/academic/workflow/src/model-types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -13000,7 +13143,7 @@ Array of [`ScopeScreeningDispatch`](#persistence-type-sha256-53032883dc914f82874
 
 SHA-256: `880b2e4c653be528cb11a1d3b7ab45218d8f1c31716c3198083efd3f623ebb65`
 
-Sources: [`packages/academic/workflow/src/model-types.ts:136`](../packages/academic/workflow/src/model-types.ts)
+Sources: [`packages/academic/workflow/src/model-types.ts:138`](../packages/academic/workflow/src/model-types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -13394,7 +13537,7 @@ Array of [`SourceLocator`](#persistence-type-sha256-2add0edfb10263b03a6b3ad22318
 
 SHA-256: `cb438617659dc6723564f0a9d25e338eea47640449835842735d0a22757439e9`
 
-Sources: [`packages/product-insight/model/src/types.ts:171`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:172`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -14090,6 +14233,45 @@ Sources: [`packages/workflow/tool-workflow/src/types.ts:14`](../packages/workflo
 |---|---|---|
 | `name` | required | `string` |
 | `runId` | required | `string` |
+
+<a id="persistence-type-sha256-11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrctopic-sourceststopicsource"></a>
+
+<a id="persistence-type-topicsource"></a>
+
+### `TopicSource`
+
+SHA-256: `11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed`
+
+Sources: [`packages/product-insight/source/src/topic-sources.ts:5`](../packages/product-insight/source/src/topic-sources.ts)
+
+One of:
+
+- `"arxiv"`
+- `"github"`
+- `"hacker-news"`
+
+<a id="persistence-type-sha256-6560024e3c5149af33dc319362d346e4b9851d274907ae94079d354e7ecab48a"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrctopic-sourceststopicsourcelink"></a>
+
+<a id="persistence-type-topicsourcelink"></a>
+
+### `TopicSourceLink`
+
+SHA-256: `6560024e3c5149af33dc319362d346e4b9851d274907ae94079d354e7ecab48a`
+
+Sources: [`packages/product-insight/source/src/topic-sources.ts:15`](../packages/product-insight/source/src/topic-sources.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `publishedAt` | optional | `string` |
+| `snippet` | optional | `string` |
+| `source` | required | [`TopicSource`](#persistence-type-sha256-11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed) |
+| `sourceId` | required | `string` |
+| `title` | optional | `string` |
+| `url` | required | `string` |
 
 <a id="persistence-type-sha256-1f8c126cfab3df812cd115cfc23e3256f0fa2383400f4ce91ecad313577e59b0"></a>
 
@@ -15154,6 +15336,17 @@ One of:
 - `"dispatch"`
 - `"skip_input_limit"`
 
+<a id="persistence-type-sha256-f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462"></a>
+
+### `union (2 variants)`
+
+SHA-256: `f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462`
+
+One of:
+
+- `"failed"`
+- `"success"`
+
 <a id="persistence-type-sha256-4516fcbf961ca655c037fb7287c7e2119586a2859151d981265cec982630be80"></a>
 
 ### `union (2 variants)[]`
@@ -15323,6 +15516,18 @@ One of:
 - `"extracted"`
 - `"extraction_failed"`
 - `"partially_extracted"`
+
+<a id="persistence-type-sha256-5f4dab9ac1ed251df3a2973fa3bc1ad5ec7a7748ba9394ce0768664a341571a9"></a>
+
+### `union (3 variants)`
+
+SHA-256: `5f4dab9ac1ed251df3a2973fa3bc1ad5ec7a7748ba9394ce0768664a341571a9`
+
+One of:
+
+- `"direct"`
+- `"possible"`
+- `"unrelated"`
 
 <a id="persistence-type-sha256-7396450283c2f4ab38bb0d34efd10efa722b4f49a6511fa31bc8c022add7e262"></a>
 
@@ -15510,7 +15715,7 @@ One of:
 
 SHA-256: `02fbf82d38efa5184d1aa479b407df37c858eaba3a46fd8f0ba4ae55dae1a656`
 
-Sources: [`packages/academic/research-controller/src/types.ts:405`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:416`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -15603,7 +15808,7 @@ One of:
 
 SHA-256: `5780045243a24a3fe604a79aa9679242b0dfb2d05fef8ff96ddc6b5c7e9a9d0f`
 
-Sources: [`packages/academic/research-controller/src/types.ts:405`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:416`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -15618,7 +15823,7 @@ One of:
 
 SHA-256: `5a0dac2cd2e54daaf4e11613ece68939e937e31947172906050906fb2ecec5a6`
 
-Sources: [`packages/academic/research-controller/src/types.ts:405`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:416`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -15750,7 +15955,7 @@ One of:
 
 SHA-256: `e4db481b110c42a287e2de05f3ed8aa5178b8f5d64d7577e18c0e9762cef6fc3`
 
-Sources: [`packages/academic/research-controller/src/types.ts:405`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:416`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -15765,7 +15970,7 @@ One of:
 
 SHA-256: `f58100a539463336bd03a3c70c986c6696de9455afa69d1f3feaa8dc82d2c726`
 
-Sources: [`packages/academic/research-controller/src/types.ts:405`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:416`](../packages/academic/research-controller/src/types.ts)
 
 One of:
 
@@ -16413,7 +16618,7 @@ SHA-256: `f90ebf3057700a9ec32e0b189f2605b09b41e1ee92a82661f6e4cea2a10063b7`
 
 SHA-256: `7975486284f2851e9d8355e5c3386cd20351ae3515b6bb32ccc06bc2f4b21f6a`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:94`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:114`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16431,7 +16636,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:94`](../package
 
 SHA-256: `44064bb7cd1fcef329bdf987d8c2e47608a158cbcff1e54181f2d77b1a7854ab`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:173`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:193`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16614,7 +16819,7 @@ SHA-256: `09ce430474fea30599c47b8d9dd0096f4023f13cbc9c4702d0a1faab149811b5`
 
 SHA-256: `21c14fcf2434ba80f8426a39d54c54ed97e9217614c8e080ddf13a0a82b33006`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:154`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:174`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16633,7 +16838,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:154`](../packag
 
 SHA-256: `be41d4ddc516ea1ac2f8ecc310aafa22de3717d0283185c8d0a0c8384ba5920d`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:142`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:162`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16651,7 +16856,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:142`](../packag
 
 SHA-256: `de1ded7e50b1e320a8d8a6013c534fcecf25e920344291891044726e47296d55`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:150`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16700,7 +16905,7 @@ Sources: [`packages/interaction/user-approval/src/types.ts:44`](../packages/inte
 
 SHA-256: `0b9a2615753e95d015c2238b70047252abd8e52f751daee2f8d869ce083ee8d8`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:72`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:92`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16715,7 +16920,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:72`](../package
 
 SHA-256: `9ebaf160309f52d37686d7b2ce5608462152772bdd63f19ea80d4fa8cc83be3c`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:47`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:67`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16736,7 +16941,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:47`](../package
 
 SHA-256: `c94ad7099e75847b605d26b4709d068fceac3b4462edcf2dc0c74260efead64a`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:60`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:80`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16755,7 +16960,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:60`](../package
 
 SHA-256: `c09d92628a3cfaab86f6107e462361f4308c9ea0a633eba4f4b9bc40110d5d48`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:85`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:105`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16771,7 +16976,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:85`](../package
 
 SHA-256: `c33c929c3bb145bdf84e467ffe3c4161e50ce2392ac0dd9c50a356ae37aabd5b`
 
-Sources: [`packages/product-insight/model/src/types.ts:186`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:187`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16788,7 +16993,7 @@ Sources: [`packages/product-insight/model/src/types.ts:186`](../packages/product
 
 SHA-256: `e355ee6a1067e87964f49d7a20c43786074f771b10f30d20e565f89b78b19743`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:74`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:94`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16806,7 +17011,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:74`](../package
 
 SHA-256: `75b5c8541893578ff2b17e0b33126ca7625e550518e84521ffbbb403e6c9cf38`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:106`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:126`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16864,7 +17069,7 @@ SHA-256: `2f24746391fd5446569316e3ddab09b9e34fbe9b5c9efdb3bcb37a4b63f07673`
 
 SHA-256: `488e7930a8704d9f69937786e651250b581b8086f5a7912981dd0841ee49ca63`
 
-Sources: [`packages/academic/research-controller/src/types.ts:263`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:274`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -16971,7 +17176,7 @@ SHA-256: `cbbe8377ee744964537dbafd83607219e58ba79a13f6db0d0645c7ad3d5e8a09`
 
 SHA-256: `b27d53c691456543265c4350e66409c49e052391a798772ea9ba55b9a706f925`
 
-Sources: [`packages/academic/research-controller/src/types.ts:409`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:420`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17158,7 +17363,7 @@ Sources: [`packages/academic/workflow/src/progress.ts:110`](../packages/academic
 
 SHA-256: `eef7d0b7e0d287af7db6c623f3dbde11f73fa7e9930705ffdc0c41951d7b34c9`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:180`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:200`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17229,7 +17434,7 @@ Sources: [`packages/experimental/hook-protocol/src/types.ts:31`](../packages/exp
 
 SHA-256: `b2c29e77b797fa9c5b9a90a20c26fbc2e37d347c169204f949afb87e6b66a548`
 
-Sources: [`packages/academic/research-controller/src/types.ts:486`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:497`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17409,7 +17614,7 @@ Sources: [`packages/core/session/src/types.ts:465`](../packages/core/session/src
 
 SHA-256: `7b72679f88690cda9ff470a30adda6f8c9c3ce047ff8d2a44c2fad62bb916759`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:165`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:185`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17447,13 +17652,29 @@ SHA-256: `be96f0a7777951dfd01a0d3248654da6aa0c0767acac6551308a85db9446f934`
 | `provider` | required | `string` |
 | `source` | required | [`ProductPageImage`](#persistence-type-sha256-63c5d64013b3daf9d82d17647d407cce0a6fcde972187728a3b82a00a3747ad5) |
 
+<a id="persistence-type-sha256-4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8"></a>
+
+### `{ error, planId, requestSeq, status, … }`
+
+SHA-256: `4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8`
+
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:59`](../packages/product-insight/workflow/src/session-tool.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `error` | required | [`union (2 variants)`](#persistence-type-sha256-799231ac91869a6695666505343003905638e1b4d11349bff953d4dbfe3191ba) |
+| `planId` | required | `string` |
+| `requestSeq` | required | `number` |
+| `status` | required | [`union (2 variants)`](#persistence-type-sha256-3b8dac03e28eec7c440d3e84b6c0af6955c86ffa7484d83b4f5a2315d235e932) |
+| `text` | required | `string` |
+
 <a id="persistence-type-sha256-035a4f4cb153fa0ec652d4f792b28f132e7cbe3238d4174f06cebcd657fe6eaf"></a>
 
 ### `{ error, planId, requestSeq?, status, … }`
 
 SHA-256: `035a4f4cb153fa0ec652d4f792b28f132e7cbe3238d4174f06cebcd657fe6eaf`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:119`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:139`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17553,7 +17774,7 @@ Sources: [`packages/academic/workflow/src/coverage-model.ts:30`](../packages/aca
 
 SHA-256: `c5f0ae5113ff7161752814672b8f002383ce9d86293a15f18c3a1ce75afe1b85`
 
-Sources: [`packages/academic/research-controller/src/types.ts:284`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:295`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17656,7 +17877,7 @@ Sources: [`packages/academic/model/src/types.ts:68`](../packages/academic/model/
 
 SHA-256: `0b566b05f068127a0e5bbf225a6f2c40d0b4b4038a1e3f735cc278f80a89ee78`
 
-Sources: [`packages/product-insight/model/src/types.ts:283`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:284`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17671,7 +17892,7 @@ Sources: [`packages/product-insight/model/src/types.ts:283`](../packages/product
 
 SHA-256: `175fcbdb2ffc67b3474adb63547ab2fb550a80e99bc1155150afc320121a26be`
 
-Sources: [`packages/product-insight/model/src/types.ts:283`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:284`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17783,7 +18004,7 @@ SHA-256: `e3e77b26f0148755a505f5b8ea843a3be117827d4703bb5754d9dc8ddbef521f`
 
 SHA-256: `bd767c9c20e550f33fb58313e930037dae8d5b10705511262a135826fdeaf7e9`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:99`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:119`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17849,7 +18070,7 @@ Sources: [`packages/core/session/src/types.ts:342`](../packages/core/session/src
 
 SHA-256: `92b921daca464e6896fed3ab77d61ae6abbc3c61f58e25f9b075746aa1a42dba`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:128`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:148`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17862,7 +18083,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:128`](../packag
 
 SHA-256: `f5cd6876ce148d5950cd6e56f89b00ce0789f9a7e9e366f9f0b95c0d1bf51ac6`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:104`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:124`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17875,7 +18096,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:104`](../packag
 
 SHA-256: `97567ae98b40b4ebfd734e07febe577e8e0e24e5e66a7b0132b70a3f716ef4f4`
 
-Sources: [`packages/academic/research-controller/src/types.ts:481`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:492`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18115,7 +18336,7 @@ Sources: [`packages/core/session/src/types.ts:229`](../packages/core/session/src
 
 SHA-256: `b940f803b7c850c5bd8958f093816b11e5514eaf3d589881dd7a84106bda5ff7`
 
-Sources: [`packages/product-insight/model/src/types.ts:201`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:202`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18881,7 +19102,7 @@ Sources: [`packages/llm/llm/src/types.ts:157`](../packages/llm/llm/src/types.ts)
 
 SHA-256: `64581f8323d5b472439c99ee61823f888cb200bd6f573d16aabe1e0a00c8df0e`
 
-Sources: [`packages/product-insight/model/src/types.ts:202`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:203`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19232,7 +19453,7 @@ Sources: [`packages/core/tools/src/index.ts:35`](../packages/core/tools/src/inde
 
 SHA-256: `f0870bf448096c844f730b0e624ad7fcb7c8c4ba0feb03515ecd7d38a2eb56bd`
 
-Sources: [`packages/product-insight/model/src/types.ts:200`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:201`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19376,6 +19597,27 @@ Sources: [`packages/session/working-directory/src/index.ts:29`](../packages/sess
 |---|---|---|
 | `kind` | required | `"working-directory"` |
 
+<a id="persistence-type-sha256-9a09d2261814a02f3cfc6e98f5bcb065b192c0896fcfefd82128cd8fbacb8d5d"></a>
+
+### `{ link, questionId }`
+
+SHA-256: `9a09d2261814a02f3cfc6e98f5bcb065b192c0896fcfefd82128cd8fbacb8d5d`
+
+Sources: [`packages/product-insight/source/src/index.ts:55`](../packages/product-insight/source/src/index.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `link` | required | [`TopicSourceLink`](#persistence-type-sha256-6560024e3c5149af33dc319362d346e4b9851d274907ae94079d354e7ecab48a) |
+| `questionId` | required | `string` |
+
+<a id="persistence-type-sha256-016161f6fcb8ddb84de0985cef6cc1418904b82b2c5e89e08a3f553a1993d5f0"></a>
+
+### `{ link, questionId }[]`
+
+SHA-256: `016161f6fcb8ddb84de0985cef6cc1418904b82b2c5e89e08a3f553a1993d5f0`
+
+Array of [`{ link, questionId }`](#persistence-type-sha256-9a09d2261814a02f3cfc6e98f5bcb065b192c0896fcfefd82128cd8fbacb8d5d).
+
 <a id="persistence-type-sha256-8137984ef26168c12e6c40a08af4c9d9501a9b986c9e04f239657d3281a392e6"></a>
 
 ### `{ matchedQuestions, schemaVersion, scope }`
@@ -19430,7 +19672,7 @@ SHA-256: `bea6038fa31125506cec429e87223c135d6fc1b7dcadf495d4c4b4deba0e6990`
 
 SHA-256: `72f12daf03d2d6caa6182b36c22e1e357f86920dbb7b9c1965fb2d2178c05238`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:110`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19455,6 +19697,25 @@ Sources: [`packages/product-insight/workflow/src/search-recognition.ts:13`](../p
 | `model` | required | `string` |
 | `provider` | required | `string` |
 | `requestId` | required | `string` |
+| `system` | required | `string` |
+| `user` | required | `string` |
+
+<a id="persistence-type-sha256-6ff128c15f6116ef5a4d827052c6e3b7bd7e2e150c6293ec76b5d17d8ce7fb0b"></a>
+
+### `{ maxTokens?, model, planId, provider, … }`
+
+SHA-256: `6ff128c15f6116ef5a4d827052c6e3b7bd7e2e150c6293ec76b5d17d8ce7fb0b`
+
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:48`](../packages/product-insight/workflow/src/session-tool.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `maxTokens` | optional | `number` |
+| `model` | required | `string` |
+| `planId` | required | `string` |
+| `provider` | required | `string` |
+| `query` | required | `string` |
+| `reasoningEffort` | optional | `string` |
 | `system` | required | `string` |
 | `user` | required | `string` |
 
@@ -19564,7 +19825,7 @@ Sources: [`packages/sandbox/sandbox-policy/src/session-mode.ts:33`](../packages/
 
 SHA-256: `267999acf534edb20dacd57a7bd713812021f71fbf3458aad03263342ca348fa`
 
-Sources: [`packages/product-insight/model/src/types.ts:217`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:218`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19589,7 +19850,7 @@ SHA-256: `d62eb3ce49a3c505f82b1e86f554e82764ad4badd8bc26dab2db216a402eabed`
 
 SHA-256: `f14ae6587bdefc0e2a6763d7adfcb1a3f5b6d4a89cb6d12f0763780b88515d7f`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:182`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:202`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19606,7 +19867,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:182`](../packag
 
 SHA-256: `8e6bbbe078d6fcf2afea465cacf71fe59f6d445d79a627d4fca1ecad8ca57a9e`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:152`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:172`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19666,7 +19927,7 @@ Array of [`{ question, windowIndexes, workVersionId }`](#persistence-type-sha256
 
 SHA-256: `b584979e40bb5db4bb401cd31cbf903caf4fc9644f2c139dd559b9697788cc61`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:175`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:195`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19687,7 +19948,7 @@ Array of [`{ questionId, reasons }`](#persistence-type-sha256-b584979e40bb5db4bb
 
 SHA-256: `d90920b14d3d321466273fbe9cf903f9e4fcac8f4f1ab67a63e81330ad50565e`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:189`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:209`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19723,7 +19984,7 @@ Sources: [`packages/academic/model/src/query-workflow.ts:222`](../packages/acade
 
 SHA-256: `11f3073383e223a0b3e02c769513b5ee839d074e41a3085739cfc3288781b932`
 
-Sources: [`packages/product-insight/model/src/types.ts:149`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:150`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19737,7 +19998,7 @@ Sources: [`packages/product-insight/model/src/types.ts:149`](../packages/product
 
 SHA-256: `2433ac6299d9191709edf043363b37e1b2d6742eaac9f5a3d0a7f4796e6fec93`
 
-Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:419`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19751,7 +20012,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/
 
 SHA-256: `346faf91a6ab92bc8a82d8c5bf4bcc1cf32851e73ef6592438dfbc5b1f833c40`
 
-Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:419`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19765,7 +20026,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/
 
 SHA-256: `49438e4af23aa2177b245eaf60d7b071b53c41d30474898515fcd87a10d95b3b`
 
-Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:419`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19779,7 +20040,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/
 
 SHA-256: `b06de5a4de420af42b5f15b1b9c15f3e3e92f60d0c56cb1dd0cf5585391e70a5`
 
-Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:419`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19793,7 +20054,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/
 
 SHA-256: `ff3dd8ae5f372a4574fb043834f394a5337af592fed8dac6e90f940a39b74c37`
 
-Sources: [`packages/academic/research-controller/src/types.ts:408`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:419`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19872,7 +20133,7 @@ Sources: [`packages/academic/model/src/query-workflow.ts:184`](../packages/acade
 
 SHA-256: `5c0cb191b0eec9024f0ac0414d8898c37a42852943e87c3f4d8dc29fa8375d25`
 
-Sources: [`packages/academic/research-controller/src/types.ts:299`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:310`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19886,7 +20147,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:299`](../packages/
 
 SHA-256: `aeb94830c90a3b21896606634d8aa76463d3d32b81f01577631dd44baa789da9`
 
-Sources: [`packages/academic/research-controller/src/types.ts:300`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:311`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19939,7 +20200,7 @@ Sources: [`packages/academic/model/src/query-workflow.ts:370`](../packages/acade
 
 SHA-256: `7f6605d77f6a6146a7261c29ca9fedcc41674209793cd00caa08597b74fddead`
 
-Sources: [`packages/academic/research-controller/src/types.ts:441`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:452`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19952,7 +20213,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:441`](../packages/
 
 SHA-256: `890e7c90e6ba453873ddd77715f7715de002c2d476229855c9e1c93cc35c2790`
 
-Sources: [`packages/academic/model/src/query-workflow.ts:366`](../packages/academic/model/src/query-workflow.ts) · [`packages/academic/research-controller/src/types.ts:440`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/model/src/query-workflow.ts:366`](../packages/academic/model/src/query-workflow.ts) · [`packages/academic/research-controller/src/types.ts:451`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19965,7 +20226,7 @@ Sources: [`packages/academic/model/src/query-workflow.ts:366`](../packages/acade
 
 SHA-256: `ef093a3d91e967d50b64ae0598f0576bfa8919b3ed2b0c86bafc2f64a592c9b7`
 
-Sources: [`packages/academic/research-controller/src/types.ts:504`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:515`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20045,7 +20306,7 @@ Sources: [`packages/compaction/compaction/src/types.ts:82`](../packages/compacti
 
 SHA-256: `7e5d620e439bcb5da37d263c9b4c6e6368133df41e22f53cc7e6db56aeba78c0`
 
-Sources: [`packages/academic/research-controller/src/types.ts:517`](../packages/academic/research-controller/src/types.ts) · [`packages/academic/workflow/src/recovery-checkpoint.ts:62`](../packages/academic/workflow/src/recovery-checkpoint.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:528`](../packages/academic/research-controller/src/types.ts) · [`packages/academic/workflow/src/recovery-checkpoint.ts:62`](../packages/academic/workflow/src/recovery-checkpoint.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20066,7 +20327,7 @@ Array of [`{ stage, workVersionId }`](#persistence-type-sha256-7e5d620e439bcb5da
 
 SHA-256: `e3f4d1e5589d76eef1034aa681d8cecdef9f0e241ac0dce47f424a49b06619ed`
 
-Sources: [`packages/academic/research-controller/src/types.ts:406`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:417`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20078,7 +20339,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:406`](../packages/
 
 SHA-256: `4a0ef96f36cd52886ec7b0bb2e54cb70f1b59b9187d1d806b5c71b8a56437d1b`
 
-Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:418`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20091,7 +20352,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/
 
 SHA-256: `67729a6681c9ba9d4750df6924d9df8b5ba80f24169ad948f53758f054601f60`
 
-Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:418`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20104,7 +20365,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/
 
 SHA-256: `7953bd7774457f0b9b8264507ac516363aa06e72751c7aba7e1d4d77b36d1a98`
 
-Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:418`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20117,7 +20378,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/
 
 SHA-256: `d156dc8d68b7cd46e0e22abd9859fbc82b7f18f49318e58fcb7d24ff2b92f050`
 
-Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:418`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20130,7 +20391,7 @@ Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/
 
 SHA-256: `efd4f3ec92ab4bb0fe5e71cf0187e91af5c78534c15c86c5baeb9e393702d980`
 
-Sources: [`packages/academic/research-controller/src/types.ts:407`](../packages/academic/research-controller/src/types.ts)
+Sources: [`packages/academic/research-controller/src/types.ts:418`](../packages/academic/research-controller/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -21456,17 +21717,17 @@ SHA-256: `ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc`
 | `time` | required | `number` |
 | `type` | required | `"product/background-run-v1"` |
 
-<a id="persistence-type-sha256-46ee65aa64278ef7db6d42b3eaa08d46d52fd95b776c9ded3376d7439f757ecf"></a>
+<a id="persistence-type-sha256-cf7c60b15995aec0a6401cabcec231afa784e43f870b0d7b8260770cc863f83f"></a>
 
 <a id="persistence-type-eventproductcheckpoint-v1"></a>
 
 ### `{ type: "product/checkpoint-v1" }`
 
-SHA-256: `46ee65aa64278ef7db6d42b3eaa08d46d52fd95b776c9ded3376d7439f757ecf`
+SHA-256: `cf7c60b15995aec0a6401cabcec231afa784e43f870b0d7b8260770cc863f83f`
 
 | Property | Presence | Type |
 |---|---|---|
-| `data` | required | [`ProductInvestigationCheckpoint`](#persistence-type-sha256-d56645ad9ae0c41c116f68cee27c1dccdd1170720d344b21595b52dd18f53744) |
+| `data` | required | [`ProductInvestigationCheckpoint`](#persistence-type-sha256-14c9ae6d77d9721453d7a751896888f7ff1d00d05ae08534f7c536e1d73de2bf) |
 | `ignorable` | optional | `true` |
 | `seq` | required | `number` |
 | `time` | required | `number` |
@@ -21791,6 +22052,38 @@ SHA-256: `d92378b6c87400247b6e674bfe00d3d6cffbbe2474e2f702bc4f28d15cebfa6c`
 | `seq` | required | `number` |
 | `time` | required | `number` |
 | `type` | required | `"product/synthesis-result-v1"` |
+
+<a id="persistence-type-sha256-2129e03108a9ea61e324b3dd63015cba8ae0ccb54b8f8f434cf534843df16d3a"></a>
+
+<a id="persistence-type-eventproducttopic-review-request-v1"></a>
+
+### `{ type: "product/topic-review-request-v1" }`
+
+SHA-256: `2129e03108a9ea61e324b3dd63015cba8ae0ccb54b8f8f434cf534843df16d3a`
+
+| Property | Presence | Type |
+|---|---|---|
+| `data` | required | [`{ maxTokens?, model, planId, provider, … }`](#persistence-type-sha256-6ff128c15f6116ef5a4d827052c6e3b7bd7e2e150c6293ec76b5d17d8ce7fb0b) |
+| `ignorable` | optional | `true` |
+| `seq` | required | `number` |
+| `time` | required | `number` |
+| `type` | required | `"product/topic-review-request-v1"` |
+
+<a id="persistence-type-sha256-7df867d01e024740b8c7a380fd10519468bb0c7481fbe4865f0c51f0b481c79d"></a>
+
+<a id="persistence-type-eventproducttopic-review-result-v1"></a>
+
+### `{ type: "product/topic-review-result-v1" }`
+
+SHA-256: `7df867d01e024740b8c7a380fd10519468bb0c7481fbe4865f0c51f0b481c79d`
+
+| Property | Presence | Type |
+|---|---|---|
+| `data` | required | [`{ error, planId, requestSeq, status, … }`](#persistence-type-sha256-4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8) |
+| `ignorable` | optional | `true` |
+| `seq` | required | `number` |
+| `time` | required | `number` |
+| `type` | required | `"product/topic-review-result-v1"` |
 
 <a id="persistence-type-sha256-d5f4ad97e079710f63f37f7167a6a190a019efea1acec8332d39f5f429599c69"></a>
 

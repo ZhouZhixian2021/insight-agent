@@ -18,14 +18,23 @@
   en: 8f83bfbdc6a98e56
   zh: 555e600c0465cc16
 /deepseek-ai-dsh-authored-report/model-experience:
-  en: 86c0cc837615f078
-  zh: bd65ddf6f8b32326
-/deepseek-ai-dsh-authored-report/model-experience/kv-cache-effect:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-authored-report/model-experience/writing-and-correcting-a-report:
+  en: 0d6a572f347de3ad
+  zh: c931dc4613aa0486
+/deepseek-ai-dsh-authored-report/model-experience/writing-and-correcting-a-report/what-the-model-sees:
+  en: a42f54f724d17746
+  zh: 3a5ccefe959072cc
+/deepseek-ai-dsh-authored-report/model-experience/writing-and-correcting-a-report/token-effect:
+  en: 674c040f691cf659
+  zh: 7635e6a805924278
+/deepseek-ai-dsh-authored-report/model-experience/writing-and-correcting-a-report/kv-cache-effect:
   en: 45e3432de28804d4
   zh: 64d231e71a3ac50a
 /deepseek-ai-dsh-authored-report/known-limitations-and-deferred-work:
-  en: ad23c528762176bb
-  zh: 0942a316989021b3
+  en: 66c532f4e885eef1
+  zh: 01bc4467de523175
 /deepseek-ai-dsh-authored-report/known-limitations-and-deferred-work/dev-note:
   en: ea1ce16a573f2cf3
   zh: 3bcef5fecd082c8e

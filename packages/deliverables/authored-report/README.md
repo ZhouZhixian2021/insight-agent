@@ -25,7 +25,15 @@ Pass the catalog and the writing callback to `writeAuthoredHtml`. It resolves se
 
 ## Model Experience
 
-A writer receives its caller's evidence and style instructions. A local repair request adds the rejected fragments, their identifiers and the reason each fragment failed validation.
+### Writing and correcting a report
+
+#### What the model sees
+
+The caller supplies its evidence and writing instructions to `writeAuthoredHtml`. A local repair request adds the rejected HTML fragments, their identifiers and the reason each failed validation.
+
+#### Token effect
+
+A fragment correction includes the writing materials and the rejected fragments. Only replacements for those fragments need to be returned.
 
 #### KV Cache effect
 
@@ -33,7 +41,7 @@ Repairs reuse the original material payload. Rendered HTML, image bytes and Mark
 
 ## Known Limitations and Deferred Work
 
-Validation checks source identities and permitted static markup. Deciding whether a passage supports an interpretation remains the responsibility of paper review and synthesis.
+- Validation checks source identities and permitted static markup. Paper review and synthesis determine whether a passage supports an interpretation.
 
 <a id="dev-note"></a>
 ### Dev Note

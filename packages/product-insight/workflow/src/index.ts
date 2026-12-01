@@ -18,7 +18,7 @@ import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages,
   splitFailedProductFragment,
   PRODUCT_PAGE_FRAGMENT_CHARACTERS, PRODUCT_PAGE_FRAGMENT_OVERLAP_CHARACTERS,
   type ProductDiscoveryResult, type ProductEvidenceDraft, type ProductPageFetchAdapters, type ProductPageFetchResult,
-  type OfficialFeedResult, type OfficialLink, type ProductPageFragment,
+  type OfficialFeedResult, type OfficialLink, type ProductPageFragment, type TopicReviewLink, type TopicSourceResult,
 } from '@deepseek-ai/dsh-product-insight-source'
 import type { WebSearchRequest, WebSearchResult } from '@deepseek-ai/dsh-web'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
@@ -59,10 +59,13 @@ export interface Config {
   writingReferenceFile?: string
   /** Total text and image model slots per investigation, shared equally while both branches have work. */
   materialModelConcurrency?: number
+  /** Experimental metadata review for subjects without an official site. */
+  topicReviewEnabled?: boolean
 }
 export const Config: z<Config> = z.object({
   writingReferenceFile: z.string().min(1),
   materialModelConcurrency: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(DEFAULT_MATERIAL_MODEL_CONCURRENCY),
+  topicReviewEnabled: z.boolean().default(false),
 })
 
 /** Reject malformed product execution blocks without changing approval state. */
@@ -70,7 +73,8 @@ export function apply(ctx: Context, config: Config = {}): void {
   registerSearchRecognition(ctx)
   const materialModelConcurrency = config.materialModelConcurrency ?? DEFAULT_MATERIAL_MODEL_CONCURRENCY
   registerProductInvestigationTool(ctx,
-    (input, adapters, signal) => runApprovedProductInvestigation({ ...input, materialModelConcurrency }, adapters, signal),
+    (input, adapters, signal) => runApprovedProductInvestigation({ ...input, materialModelConcurrency,
+      topicReviewEnabled: config.topicReviewEnabled === true }, adapters, signal),
     signal => readProductWritingReference(config.writingReferenceFile, ctx.get('officeToPdf'), signal))
   ctx.on('tools/execute', async (exec, next) => {
     if (exec.name === 'exit_plan_mode') {
@@ -95,6 +99,8 @@ export interface ProductInvestigationInput {
   readonly maxResultsPerQuery: number
   /** Per-investigation concurrency for page reading, review and visual model requests. */
   readonly materialModelConcurrency?: number
+  /** Explicit experiment switch; production discovery retains its established screen by default. */
+  readonly topicReviewEnabled?: boolean
   /** Observed preliminary search links from the same planning turn. */
   readonly initialSources?: WebSearchResult['sources']
   readonly extractionMethod: ProductEvidence['extractionMethod']
@@ -147,6 +153,11 @@ export interface ProductInvestigationAdapters {
   /** Reads one keyless news feed for the product name; omission leaves search and the official source. */
   readonly newsFeed?: (query: string, accept: (link: OfficialLink) => boolean,
     signal?: AbortSignal) => Promise<readonly OfficialLink[]>
+  /** Reads the structured record for a subject without a site; omission leaves it to search alone. */
+  readonly topicFeed?: (query: string, signal?: AbortSignal) => Promise<TopicSourceResult>
+  /** Judge topic-source metadata against the approved question before reading its page. */
+  readonly reviewTopicLinks?: (question: string, query: string, links: readonly TopicReviewLink[],
+    signal?: AbortSignal) => Promise<readonly { readonly url: string; readonly judgment: 'direct' | 'possible' | 'unrelated'; readonly reason: string }[]>
   readonly saveText: (page: CandidatePage, text: string, contentHash: string) => Promise<string>
   /** Stage captured images early and bind their report IDs after source order is known. */
   readonly openImageReader?: (signal: AbortSignal, schedule: ScheduleImageModel, capacity: number) => ProductImageReader
@@ -214,7 +225,8 @@ export interface ProductInvestigationResult {
 export async function runApprovedProductInvestigation(input: {
   readonly sessionId: string
   readonly events: readonly SessionEvent[]
-} & Pick<ProductInvestigationInput, 'maxResultsPerQuery' | 'extractionMethod' | 'checkpoint' | 'sourceRevalidation' | 'materialModelConcurrency'>,
+} & Pick<ProductInvestigationInput, 'maxResultsPerQuery' | 'extractionMethod' | 'checkpoint' | 'sourceRevalidation'
+  | 'materialModelConcurrency' | 'topicReviewEnabled'>,
 adapters: ProductInvestigationAdapters, signal?: AbortSignal): Promise<ProductInvestigationResult> {
   const { sessionId, events, ...options } = input
   const approved = latestApprovedProductPlan(events)
@@ -265,7 +277,10 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
   const discovery = input.checkpoint?.discovery
     ?? await discoverCandidatePages(input, { web: adapters.web, now: adapters.now,
       ...adapters.officialFeed === undefined ? {} : { officialFeed: adapters.officialFeed },
-      ...adapters.newsFeed === undefined ? {} : { newsFeed: adapters.newsFeed } }, operationSignal)
+      ...adapters.newsFeed === undefined ? {} : { newsFeed: adapters.newsFeed },
+      ...adapters.topicFeed === undefined ? {} : { topicFeed: adapters.topicFeed },
+      ...input.topicReviewEnabled !== true || adapters.reviewTopicLinks === undefined
+        ? {} : { reviewTopicLinks: adapters.reviewTopicLinks } }, operationSignal)
   let pages: ProductPageFetchResult
   const sourceRevalidation = input.sourceRevalidation
   let currentCheckpoint = input.checkpoint

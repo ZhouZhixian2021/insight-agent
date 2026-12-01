@@ -39,7 +39,14 @@ function sourceCatalog(input: ProductSynthesisInput): Map<string, Source> {
 }
 
 function materials(input: ProductSynthesisInput): ReportMaterials {
-  return { catalog: sourceCatalog(input), questions: input.questions.map(q => q.questionId),
+  const coverage = input.coverage
+  const sourceNote = coverage?.pagesUnread ? {
+    heading: '未读来源与报告边界',
+    description: `本轮入选 ${coverage.selectedPages} 页，成功读取正文 ${coverage.pagesRead} 页，未读到 ${coverage.pagesUnread} 页。`
+      + '以下页面未作为正文证据，相关结论可能因此缺少来源。',
+    items: coverage.unreadReasons.map(item => item.title + '：' + item.reason),
+  } : undefined
+  return { catalog: sourceCatalog(input), questions: input.questions.map(q => q.questionId), ...(sourceNote && { sourceNote }),
     ...(input.images && { images: input.images }), normalizeUrl: publicationUrl }
 }
 export type { HtmlRepairUnit } from '@deepseek-ai/dsh-authored-report'
@@ -72,7 +79,9 @@ export function productHtmlDraft(title: string, input: ProductSynthesisInput): A
     const sentence = '本轮资料尚不足以形成可引用的产品判断。'
     const document = '<!doctype html><html lang="zh-CN"><head><title>' + label + '</title></head><body><h1>' + label
       + '</h1><p>' + sentence + '</p></body></html>'
-    const { report } = inspectProductHtml(document, { scope: input.scope, questions: [] })
+    const { report } = inspectProductHtml(document, {
+      scope: input.scope, questions: [], ...(input.coverage && { coverage: input.coverage }),
+    })
     if (!report) throw Error('资料草稿缺少有效的标题或正文。')
     return { ...report, unanswered: input.questions.map(q => q.questionId), repairNote: sentence }
   }

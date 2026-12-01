@@ -125,6 +125,7 @@ Do not silently retain a covered baseline aspect if new evidence contradicts it.
  * @param config Selected model route.
  * @param policy Existing evidence model controls.
  * @param limits Frozen repair bounds.
+ * @param materials Shared model queue and optional reader for captured figures.
  * @returns Repair operation retaining the initial evidence and source hash.
  */
 export function createModelCoverageRepair(ctx: Context, session: Session, config: LlmCallConfig,
@@ -177,6 +178,7 @@ export { coverageRepairInstruction } from './coverage-extraction.ts'
  * @param config Selected model route.
  * @param policy Evidence parser and scope controls.
  * @param limits Frozen repair limits.
+ * @param materials Model slots and figure retrieval available to this reader.
  * @returns A reader retaining ordinary date, scope and source verification rules.
  */
 export function createModelCoverageCandidateReader(ctx: Context, session: Session, config: LlmCallConfig,

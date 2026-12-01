@@ -2839,6 +2839,8 @@ export interface Config {
   writingReferenceFile?: string
   /** Total text and image model slots per investigation, shared equally while both branches have work. */
   materialModelConcurrency?: number
+  /** Experimental metadata review for subjects without an official site. */
+  topicReviewEnabled?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-product-insight-workflow -->

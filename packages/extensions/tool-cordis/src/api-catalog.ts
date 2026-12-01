@@ -135,7 +135,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Persisted initial state and its independent background run ID.',
       },
       {
-        signature: '@Remote(\'getBackgroundRun\') async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunView>',
+        signature: '@Remote(\'getBackgroundRun\') async getBackgroundRun(key: AcademicBackgroundRunKey): Promise<AcademicBackgroundRunDisplay>',
         description: 'Read the latest Session-owned task state, including after a host restart.',
         parameters: [{ name: 'key', description: 'Session and background run identity.' }],
         returns: 'Latest durable state; an unclosed task from a previous host is marked interrupted.',
@@ -147,7 +147,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'At most 20 small discovery rows, oldest first, with live tasks overriding persisted snapshots.',
       },
       {
-        signature: '@Remote({ mode: \'stream\' }) async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunView>',
+        signature: '@Remote({ mode: \'stream\' }) async *watchBackgroundRun(key: AcademicBackgroundRunKey, signal: AbortSignal): AsyncIterable<AcademicBackgroundRunDisplay>',
         description: 'Subscribe to a task without taking ownership of its lifetime.',
         parameters: [{ name: 'key', description: 'Session and background run identity.' }, { name: 'signal', description: 'Subscriber lifetime; disconnect only ends this subscription.' }],
         returns: 'Current view followed by live updates, or one terminal/recovered view.',
@@ -4808,6 +4808,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AcademicBackgroundRunCancelRequest',
     declaration: 'export interface AcademicBackgroundRunCancelRequest extends AcademicBackgroundRunKey {\n    readonly reason: \'user_requested\';\n}',
+  },
+  {
+    name: 'AcademicBackgroundRunDisplay',
+    declaration: 'export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView {\n    readonly fulltextFinishedAt?: string;\n    readonly reading?: {\n        readonly papers: AcademicResearchRunValue[\'papers\'];\n        readonly failures: readonly (AcademicResearchRunValue[\'failures\'][number] & {\n            readonly message?: string;\n        })[];\n    };\n}',
   },
   {
     name: 'AcademicBackgroundRunId',

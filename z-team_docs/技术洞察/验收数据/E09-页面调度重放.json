@@ -1,0 +1,167 @@
+{
+  "sessionId": "session-c8b7918d-0b53-47e9-b992-ed26cf839474",
+  "samplePages": 25,
+  "totalRecordedModelSeconds": 5038,
+  "constantSixSlots": {
+    "originalOrderSeconds": 936,
+    "lengthFirstSeconds": 921,
+    "durationOracleSeconds": 879
+  },
+  "threeSlotsForFirst120Seconds": {
+    "originalOrderSeconds": 995,
+    "lengthFirstSeconds": 990,
+    "durationOracleSeconds": 935
+  },
+  "jobs": [
+    {
+      "candidateIndex": 1,
+      "textCharacters": 4364,
+      "durationSeconds": 125.80000000000001,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 2,
+      "textCharacters": 16040,
+      "durationSeconds": 345.24800000000005,
+      "calls": 3
+    },
+    {
+      "candidateIndex": 3,
+      "textCharacters": 4313,
+      "durationSeconds": 159.636,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 4,
+      "textCharacters": 4424,
+      "durationSeconds": 113.02600000000001,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 5,
+      "textCharacters": 3812,
+      "durationSeconds": 267.46799999999996,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 6,
+      "textCharacters": 4373,
+      "durationSeconds": 64.733,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 7,
+      "textCharacters": 4923,
+      "durationSeconds": 172.369,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 8,
+      "textCharacters": 5376,
+      "durationSeconds": 181.18099999999998,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 9,
+      "textCharacters": 23090,
+      "durationSeconds": 268.597,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 12,
+      "textCharacters": 4744,
+      "durationSeconds": 185.094,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 13,
+      "textCharacters": 5169,
+      "durationSeconds": 197.96,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 14,
+      "textCharacters": 4454,
+      "durationSeconds": 155.539,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 15,
+      "textCharacters": 1079,
+      "durationSeconds": 219.18699999999998,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 16,
+      "textCharacters": 4078,
+      "durationSeconds": 144.948,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 17,
+      "textCharacters": 4362,
+      "durationSeconds": 141.202,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 18,
+      "textCharacters": 12513,
+      "durationSeconds": 152.856,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 19,
+      "textCharacters": 26030,
+      "durationSeconds": 278.99699999999996,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 20,
+      "textCharacters": 582,
+      "durationSeconds": 95.13000000000001,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 22,
+      "textCharacters": 9355,
+      "durationSeconds": 144.954,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 23,
+      "textCharacters": 49273,
+      "durationSeconds": 355.058,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 25,
+      "textCharacters": 3284,
+      "durationSeconds": 253.195,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 26,
+      "textCharacters": 15839,
+      "durationSeconds": 288.754,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 28,
+      "textCharacters": 20054,
+      "durationSeconds": 388.673,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 29,
+      "textCharacters": 24633,
+      "durationSeconds": 217.55900000000003,
+      "calls": 2
+    },
+    {
+      "candidateIndex": 30,
+      "textCharacters": 2951,
+      "durationSeconds": 121.263,
+      "calls": 2
+    }
+  ]
+}

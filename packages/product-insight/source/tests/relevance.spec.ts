@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Product } from '@deepseek-ai/dsh-product-insight-model'
-import { MINIMUM_QUESTION_TERM_HITS, relevanceSignals, scoreCandidateRelevance } from '../src/relevance.ts'
+import { MINIMUM_QUESTION_TERM_HITS, relevanceSignals, scoreCandidateRelevance,
+  scoreTopicRelevance } from '../src/relevance.ts'
 
 const apple: Product = { schemaVersion: 1, productId: 'product' as Product['productId'],
   name: '苹果 M6 芯片', developer: 'Apple', officialUrl: 'https://www.apple.com/' }
@@ -82,5 +83,59 @@ describe('result relevance', () => {
     const verdict = scoreCandidateRelevance({ url: 'https://news.test/silicon', title: 'Apple silicon roadmap',
       snippet: '核心数略有提升' }, signals)
     expect(verdict.relevant).toBe(false)
+  })
+})
+
+describe('topic relevance without an official site', () => {
+  it('does not count a year or generic search wording as topic evidence', () => {
+    const query = ['2026 binary decompiler new tool deobfuscation']
+    const verdict = scoreTopicRelevance({ url: 'https://example.test/binary-game',
+      title: 'New binary game tool for 2026' }, query)
+    expect(verdict.relevant).toBe(false)
+    expect(verdict.reason).not.toContain('new,')
+  })
+
+  it('counts technical word forms once and admits a genuinely matching paper', () => {
+    const query = ['2026 binary decompiler new tool deobfuscation']
+    const verdict = scoreTopicRelevance({ url: 'https://arxiv.org/abs/2611.18892',
+      title: 'Coverage-Guided Feedback to Improve Decompilation',
+      snippet: 'The recovered binary behavior can differ after deobfuscation.' }, query)
+    expect(verdict.relevant).toBe(true)
+    expect(verdict.reason).toContain('binary, decompile')
+    expect(scoreTopicRelevance({ url: 'https://example.test/decompilers',
+      title: 'Decompilers and decompilation' }, ['decompiler decompilation']).relevant).toBe(true)
+    expect(scoreTopicRelevance({ url: 'https://example.test/matching',
+      title: 'Can LLMs recover symbols from decompiled binaries?' },
+    ['LLM decompilation symbol recovery 2026']).relevant).toBe(true)
+  })
+
+  it('keeps a distinctive single-word topic searchable but rejects modifier-only plans', () => {
+    expect(scoreTopicRelevance({ url: 'https://github.com/example/ghidra', title: 'Ghidra releases' },
+      ['ghidra release notes']).relevant).toBe(true)
+    expect(scoreTopicRelevance({ url: 'https://example.test/2026', title: 'New tools in 2026' },
+      ['2026 new tools']).relevant).toBe(false)
+    expect(scoreTopicRelevance({ url: 'https://example.test/unknown', title: 'Unknown' }, []).relevant).toBe(true)
+  })
+
+  it('requires the focused direction when broad topic words also match', () => {
+    expect(scoreTopicRelevance({ url: 'https://example.test/simtower',
+      title: 'SimTower, Decompiled and Rewritten', snippet: 'Rebuilt from a binary' },
+    ['2026 binary decompiler new tool deobfuscation']).relevant).toBe(false)
+    expect(scoreTopicRelevance({ url: 'https://example.test/llm',
+      title: 'LLM decompilation in malware detection' },
+    ['LLM decompilation symbol recovery 2026']).relevant).toBe(false)
+  })
+
+  it('requires evidence from both ends of a longer topic query', () => {
+    const query = ['graph neural network protein folding 2025']
+    expect(scoreTopicRelevance({ url: 'https://example.test/cosmic-web',
+      title: 'Graph neural network for cosmic web classification' }, query).relevant).toBe(false)
+    expect(scoreTopicRelevance({ url: 'https://example.test/protein-folding',
+      title: 'Graph neural network for protein folding' }, query).relevant).toBe(true)
+  })
+
+  it('does not combine one hit from each unrelated planned query', () => {
+    expect(scoreTopicRelevance({ url: 'https://example.test/binary-recovery', title: 'Binary recovery' },
+      ['binary decompiler', 'LLM recovery']).relevant).toBe(false)
   })
 })

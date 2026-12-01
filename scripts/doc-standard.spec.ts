@@ -55,6 +55,7 @@ const KIND_TEMPLATES: Readonly<Record<string, string>> = {
  * library; the check re-derives the entry shape so a stale entry fails loud.
  */
 const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
+  'packages/deliverables/authored-report': 'Report rendering and citation validation shared by product and academic writers.',
   'packages/academic/eval': 'Pure evidence-integrity evaluation and explicit review reconciliation.',
   'packages/academic/report': 'Pure Markdown generation over evaluated academic records.',
   'packages/academic/workflow': 'Paper-level hash handoff and evidence extraction; no plugin registration.',
