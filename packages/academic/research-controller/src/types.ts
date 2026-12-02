@@ -66,6 +66,8 @@ export interface AcademicResearchRunRequest {
   readonly researchBriefId: ResearchBriefId
   /** Existing interrupted run to continue from its latest durable checkpoint. Omit to start a new run. */
   readonly resumeRetrievalRunId?: RetrievalRunId
+  /** Attach to the existing task for this approval when admitted from a plan or its chat card. */
+  readonly reuseApprovedRun?: boolean
   /** Global deduplicated candidate-work bound for the complete run. */
   readonly maxResults?: number
   readonly synthetic: boolean
@@ -117,6 +119,14 @@ export interface AcademicBackgroundRunView extends AcademicBackgroundRunKey {
 
 /** Read-only card facts joined from the run's committed observation and recovery records. */
 export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView {
+  /** Library queries and distinct works observed for this run. A shared work counts for each contributing library. */
+  readonly sourceCoverage?: readonly {
+    readonly provider: string
+    readonly succeeded: number | null
+    readonly failed: number | null
+    readonly works: number | null
+    readonly selected: number | null
+  }[]
   /** First observation at which every paper on the frozen list finished acquisition. */
   readonly fulltextFinishedAt?: string
   /** Individual committed outcomes before the terminal result becomes available. */

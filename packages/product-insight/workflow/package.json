@@ -18,6 +18,7 @@
     "pdfjs-dist": "6.3.289"
   },
   "peerDependencies": {
+    "@deepseek-ai/dsh-api-academic-research-controller": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-jobs": "workspace:*",
@@ -32,8 +33,9 @@
     "@deepseek-ai/dsh-web": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   },
-  "peerDependenciesMeta": { "@deepseek-ai/dsh-office-to-pdf": { "optional": true } },
+  "peerDependenciesMeta": { "@deepseek-ai/dsh-office-to-pdf": { "optional": true }, "@deepseek-ai/dsh-api-academic-research-controller": { "optional": true } },
   "devDependencies": {
+    "@deepseek-ai/dsh-api-academic-research-controller": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-jobs": "workspace:*",

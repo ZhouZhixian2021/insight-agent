@@ -34,6 +34,8 @@ export interface HttpFetchLimits {
    * the citation policy enables it deliberately.
    */
   followCrossOriginRedirects?: boolean
+  /** Permit a caller-owned pair of public origins while retaining validation and pinning for every hop. */
+  allowRedirectHop?: (from: URL, to: URL) => boolean
   /** `User-Agent` header sent on every request. */
   userAgent: string
 }
@@ -75,24 +77,36 @@ export class HttpFetchProvider implements WebFetchProvider {
    * Read a public raster image within the configured transport limits.
    * @param url - Absolute HTTP(S) address of the original image.
    * @param signal - Optional cancellation signal for the request and body read.
-   * @returns Complete image bytes and the supported media type declared by the response.
+   * @param renderSvg Optional static SVG rasterizer for callers accepting vector figures.
+   * @returns Validated raster content or a caller-rendered PNG.
    */
-  async fetchImage(url: string, signal?: AbortSignal): Promise<{
+  async fetchImage(url: string, signal?: AbortSignal, renderSvg?: (bytes: Uint8Array) => Promise<Uint8Array>): Promise<{
     readonly data: Uint8Array
     readonly mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif'
   }> {
     using d = deadline(signal, this.limits.timeoutMs, 'WEB_FETCH_TIMEOUT')
-    return await this.followAndRead(url, d.signal, async (response) => {
+    return await this.followAndRead(url, d.signal, async (response, finalUrl) => {
       const mediaType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
-      if (!response.ok || !(mediaType === 'image/png' || mediaType === 'image/jpeg'
+      const vector = renderSvg && (mediaType === 'image/svg+xml'
+        || (mediaType === 'text/plain' || mediaType === 'application/octet-stream') && /\.svg$/iu.test(finalUrl.pathname))
+      if (!response.ok || !(vector || mediaType === 'image/png' || mediaType === 'image/jpeg'
         || mediaType === 'image/webp' || mediaType === 'image/gif')) {
         await response.body?.cancel()
         throw new WebError('Resource did not return a supported image', 'WEB_UNSUPPORTED_CONTENT_TYPE')
       }
       const body = await this.readCapped(response, d.signal)
       if (body.truncatedByBytes) throw new WebError('Image was truncated', 'WEB_FETCH_TOO_LARGE')
+      if (vector && renderSvg) {
+        const data = await renderSvg(body.bytes)
+        d.signal.throwIfAborted()
+        if (data.length > this.limits.maxResponseBytes) throw new WebError('Rendered figure exceeds image budget', 'WEB_FETCH_TOO_LARGE')
+        return { data, mediaType: 'image/png' } as const
+      }
+      if (mediaType !== 'image/png' && mediaType !== 'image/jpeg' && mediaType !== 'image/webp' && mediaType !== 'image/gif') {
+        throw new WebError('Resource did not return a supported image', 'WEB_UNSUPPORTED_CONTENT_TYPE')
+      }
       return { data: body.bytes, mediaType } as const
-    }, 'image/png,image/jpeg,image/webp,image/gif')
+    }, 'image/png,image/jpeg,image/webp,image/gif' + (renderSvg ? ',image/svg+xml' : ''))
   }
 
   /** Apply the redirect policy to each hop before reading the final response. */
@@ -125,7 +139,8 @@ export class HttpFetchProvider implements WebFetchProvider {
           let validatedTarget: URL
           try {
             validatedTarget = validateFetchUrl(target.toString())
-            if (!isSameOrigin(validatedTarget, currentUrl) && this.limits.followCrossOriginRedirects !== true) {
+            if (!isSameOrigin(validatedTarget, currentUrl) && this.limits.followCrossOriginRedirects !== true
+              && !this.limits.allowRedirectHop?.(currentUrl, validatedTarget)) {
               throw new WebError(
                 `cross-origin redirect to ${validatedTarget.origin} is not followed automatically; retry against that URL directly`,
                 'WEB_REDIRECT_BLOCKED',

@@ -177,9 +177,9 @@ export interface Config {
   readonly publicationYears?: string
   /** Per-request timeout in milliseconds. Defaults to `20000`. */
   readonly timeoutMs?: number
-  /** Total attempts for network failures or per-attempt timeouts. Defaults to `1`. */
+  /** Total search attempts for rate limits, network failures or per-attempt timeouts. Defaults to `1`. */
   readonly maxAttempts?: number
-  /** Delay before a repeated transport attempt, in milliseconds. Defaults to `0`. */
+  /** Minimum spacing between search starts and transport retries, in milliseconds. Defaults to `0`. */
   readonly retryDelayMs?: number
   /** Maximum records requested per query; semantic mode caps this at `50` and keyword mode at `100`. Defaults to `50`. */
   readonly maxResults?: number
@@ -2832,14 +2832,14 @@ export interface Config {
 ## `@deepseek-ai/dsh-product-insight-workflow`
 
 - `inject`: `tools`
-- `source`: [`packages/product-insight/workflow/src/index.ts:57`](../packages/product-insight/workflow/src/index.ts)
+- `source`: [`packages/product-insight/workflow/src/index.ts:58`](../packages/product-insight/workflow/src/index.ts)
 
 ```ts config-catalog
 /** Operator settings for product research and report writing. */
 export interface Config {
   /** Absolute file path or a name in the package references directory. */
   writingReferenceFile?: string
-  /** Total text and image model slots per investigation, shared equally while both branches have work. */
+  /** Concurrent webpages, each holding its slot for joint reading and independent text review. */
   materialModelConcurrency?: number
   /** Experimental metadata review for subjects without an official site. */
   topicReviewEnabled?: boolean
@@ -4949,6 +4949,7 @@ export interface Config {
 <!-- BEGIN GENERATED config-catalog:no-config -->
 | `package` | `inject` | `source` |
 | --- | --- | --- |
+| `@deepseek-ai/dsh-academic-bundle` | `tools` · `academicResearchController` | [`packages/academic/bundle/src/index.ts`](../packages/academic/bundle/src/index.ts) |
 | `@deepseek-ai/dsh-academic-client-remote` | — | [`packages/academic/client-remote/src/index.ts`](../packages/academic/client-remote/src/index.ts) |
 | `@deepseek-ai/dsh-acp-app` | `cmdlineArgs` | [`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts) |
 | `@deepseek-ai/dsh-agent` | — | [`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts) |
@@ -5094,7 +5095,6 @@ export interface Config {
 | `package` | `inject` | `source` |
 | --- | --- | --- |
 | `@deepseek-ai/dsh-academic-analysis` | — | [`packages/academic/analysis/src/index.ts`](../packages/academic/analysis/src/index.ts) |
-| `@deepseek-ai/dsh-academic-bundle` | — | [`packages/academic/bundle/src/index.ts`](../packages/academic/bundle/src/index.ts) |
 | `@deepseek-ai/dsh-academic-eval` | — | [`packages/academic/eval/src/index.ts`](../packages/academic/eval/src/index.ts) |
 | `@deepseek-ai/dsh-academic-evidence` | — | [`packages/academic/evidence/src/index.ts`](../packages/academic/evidence/src/index.ts) |
 | `@deepseek-ai/dsh-academic-ingestion` | — | [`packages/academic/ingestion/src/index.ts`](../packages/academic/ingestion/src/index.ts) |

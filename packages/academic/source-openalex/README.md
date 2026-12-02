@@ -47,8 +47,8 @@ The composition must make this plugin resolvable and mount the [source service](
 | `searchMode` | `keyword` | `keyword` or explicitly selected `semantic`; no automatic fallback |
 | `publicationYears` | unset | Optional `YYYY-YYYY` publication-year filter, not a first-public filter |
 | `timeoutMs` | `20000` | Request and response-body deadline in milliseconds |
-| `maxAttempts` | `1` | Total attempts for network failures or per-attempt timeouts; valid range `1`–`3` |
-| `retryDelayMs` | `0` | Delay before another network attempt; maximum `30000` |
+| `maxAttempts` | `1` | Total attempts for rate limits, network failures or per-attempt timeouts; valid range `1`–`3` |
+| `retryDelayMs` | `0` | Minimum spacing between search starts and transport retries; maximum `30000` |
 | `maxResults` | `50` | Per-request ceiling, at most 100 for keyword and 50 for semantic search |
 | `maxCachedRecords` | `1000` | Full-text location cache capacity, at least `maxResults` |
 
@@ -58,7 +58,7 @@ Existing ACL, CVF, PMLR, and arXiv providers can remain mounted. Providers outsi
 
 Validated arXiv links contribute work-level identifiers so existing ingestion can merge an already-retrieved arXiv record and its first-public date. This does not fetch missing metadata automatically or assign the preprint identifier/URL to a published version. Publication venues come from published locations, not repository hosting names; conference ranking and exact revision remain unverified. `searchAll()` reports counts of unknown dates, venues, version types, and missing or failed full-text resolution in its existing `limitations` field.
 
-The provider distinguishes cancellation, timeout, rate limit, malformed JSON/metadata, network failure, and other HTTP errors. It repeats only network failures and its own per-attempt timeout within the configured attempt bound; HTTP responses, parsing failures, rate limits, and caller cancellation are not retried. `searchAll()` records source failures without discarding other sources. A date filter can exclude an old paper when OpenAlex's merged record uses a later publication date; leave it unset when discovery must not exclude such records, then verify eligibility against authoritative metadata. All `firstPublicDate` values remain unknown rather than treating aggregate dates as verified first-public dates.
+The provider distinguishes cancellation, timeout, rate limit, malformed JSON/metadata, network failure, and other HTTP errors. Searches share a start interval and cooldown. HTTP 429 honors `Retry-After` (seconds or HTTP date), with exponential backoff when absent. A cooldown longer than `timeoutMs` defers the library immediately. Short cooldowns, network failures and request timeouts can be retried within `maxAttempts`. `searchAll()` records source failures without discarding other sources. A date filter can exclude an old paper when OpenAlex's merged record uses a later publication date; leave it unset when discovery must not exclude such records, then verify eligibility against authoritative metadata. All `firstPublicDate` values remain unknown rather than treating aggregate dates as verified first-public dates.
 
 -----
 
@@ -93,7 +93,7 @@ No direct effect; the consuming workflow owns prompt construction.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Incomplete discovery** — index coverage and ranking may omit required papers; the provider performs no planning or pagination, and retries only transient transport failures when explicitly configured. Semantic search availability is upstream-dependent.
+- **Incomplete discovery** — index coverage and ranking may omit required papers; the provider performs no planning or pagination, and retries transient transport failures and rate limits within the configured attempt count. Semantic search availability is upstream-dependent.
 - **Unverified chronology** — publication dates can reflect merged later records. Strict `first_public_release` selection requires another authoritative source.
 - **Incomplete full text** — missing URLs stay missing; no generic DOI redirect traversal or automatic official-site search is implemented. Download and semantic evidence extraction can still fail.
 - **Ephemeral URL cache** — restart or eviction requires discovery again; URLs are not persisted in the public work model. Concurrent workloads beyond the configured capacity need workflow-owned durable resolution.

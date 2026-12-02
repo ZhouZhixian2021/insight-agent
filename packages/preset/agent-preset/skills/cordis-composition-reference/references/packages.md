@@ -8,6 +8,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@deepseek-ai/dsh-academic-bundle` | no | Academic research composition: source providers, research controller, browser interface and research preset |
 | `@deepseek-ai/dsh-academic-client-remote` | no | Academic browser Remote namespace registration |
 | `@deepseek-ai/dsh-academic-source` | yes | Abstract scholarly-source access capability seam (ctx.academicSource) for the DeepSeek Harness — provider registry, registration-order-independent selection, request/result vocabulary, and the AcademicSourceError taxonomy |
 | `@deepseek-ai/dsh-academic-source-acl` | yes | ACL Anthology catalog provider for academic search and full-text PDF acquisition |
@@ -351,7 +352,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
-| `@deepseek-ai/dsh-product-insight-bundle` | no | Selectable insight agent preset for products, conferences and technology topics over the shared Web tools |
+| `@deepseek-ai/dsh-product-insight-bundle` | no | Selectable insight agent preset for web investigations and academic literature reviews |
 | `@deepseek-ai/dsh-product-insight-workflow` | yes | Approved product investigation orchestration |
 
 ## ptc-runtime

@@ -32,8 +32,8 @@ function submitted(event: Parameters<ConversationNodeDefinition['match']>[0]): A
     catch (_error) { return null /* Invalid model JSON is retained by the generic tool view. */ }
   }
   if (!record(args) || typeof args.plan !== 'string') return null
-  const planKind = args.plan.includes('```academic-domain-survey-json') ? 'survey'
-    : args.plan.includes('```academic-research-brief-json') ? 'research' : null
+  const planKind = /^```academic-domain-survey-json[ \t]*\r?$/mu.test(args.plan) ? 'survey'
+    : /^```academic-research-brief-json[ \t]*\r?$/mu.test(args.plan) ? 'research' : null
   if (planKind === null) return null
   const approved = event.type === 'tool/ptc-dispatch' && !event.data.isError
     && record(event.data.meta) && event.data.meta.approved === true

@@ -131,6 +131,17 @@ describe('fixed research result presentation', () => {
     expect(screen.queryByText('人工审核通过')).toBeNull()
   })
 
+  it('shows actual library contributions inside the search disclosure', async () => {
+    const view = { ...scenarioView('partial_success'), sourceCoverage: [
+      { provider: 'arxiv', succeeded: 8, failed: 0, works: 770, selected: 12 },
+      { provider: 'openalex', succeeded: 0, failed: 8, works: 0, selected: 0 }] }
+    render(<RunPanel view={view} onCancel={vi.fn()} t={t} />)
+    await openDisclosure(zh.searchDetails)
+    const table = within(screen.getByRole('table', { name: zh.libraryCounts }))
+    expect(table.getByRole('rowheader', { name: 'arxiv' }).parentElement?.textContent).toBe('arxiv8077012')
+    expect(table.getByRole('rowheader', { name: 'openalex' }).parentElement?.textContent).toBe('openalex0800')
+  })
+
   it('pending has only a waiting message and cancel, without premature facts', () => {
     const cancel = vi.fn()
     render(<RunPanel view={{ phase: 'running' }} onCancel={cancel} t={t} />)

@@ -74,7 +74,9 @@ export async function fetchProductPages(candidates: readonly CandidatePage[], ad
       const previousHash = previousHashes.get(candidate.candidatePageId)
       const prepared = fetched.body.kind === 'pdf' ? await prepareProductPdf(fetched, maximumCharacters, signal)
         : prepareProductPage(fetched, maximumCharacters, adapters.reviewLayout && (previousHash ? { previousHash } : {}))
-      return { ...prepared, images: fetched.body.kind === 'html' ? productPageImages(fetched.body.content, fetched.url) : [] }
+      const images = fetched.body.kind === 'html' ? productPageImages(fetched.body.content, fetched.url)
+        .map(image => ({ ...image, candidatePageId: candidate.candidatePageId })) : []
+      return { ...prepared, images }
     }
     signal?.throwIfAborted()
     const request = { url: candidate.url }

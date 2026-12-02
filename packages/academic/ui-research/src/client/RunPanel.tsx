@@ -45,6 +45,11 @@ export function RunPanel({ view, onCancel, t, plannedSearches, trace, live = fal
     </RunDisclosure>
     <RunDisclosure label={t('searchDetails')}>
       {planDetails}
+      {view.sourceCoverage && <table><caption>{t('libraryCounts')}</caption>
+        <thead><tr>{(['providers','successfulQueries','failedQueries','deduplicatedWorks','selectedFromLibrary'] as const)
+          .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
+        <tbody>{view.sourceCoverage.map(row => <tr key={row.provider}><th scope="row">{row.provider}</th>
+          <td>{row.succeeded ?? '—'}</td><td>{row.failed ?? '—'}</td><td>{row.works ?? '—'}</td><td>{row.selected ?? '—'}</td></tr>)}</tbody></table>}
       {q6 != null && <Q6Live key={q6.retrievalRunId} projection={q6} t={t} />}
       {settled && <HybridRetrieval value={settled.hybridRetrieval} t={t} />}
       {q6 == null && <p>{t(settled ? 'q6_liveUnavailable' : 'q6_sectionPending')}</p>}
@@ -54,7 +59,8 @@ export function RunPanel({ view, onCancel, t, plannedSearches, trace, live = fal
       {trace ? <TracePanel key={`${trace.sessionId}:${trace.researchRunId}`} {...trace} t={t} /> : <p>{t('traceUnavailable')}</p>}
       {(view.progress || settled) && <RunDisclosure label={t('processDetails')}>
         {view.progress && <ProgressPanel progress={view.progress} recent={view.recent} t={t} />}
-        {settled && <SettledDiagnostics value={settled} t={t} plannedSearches={plannedSearches} />}
+        {settled && <SettledDiagnostics value={settled} hasSourceCoverage={!!view.sourceCoverage?.length}
+          t={t} plannedSearches={plannedSearches} />}
       </RunDisclosure>}
     </RunDisclosure>
   </div>
@@ -73,7 +79,8 @@ function Lines({ values, empty }: { readonly values: readonly string[]; readonly
   return values.length === 0 ? <p>{empty}</p> : <ul>{values.map((value, index) => <li key={index}>{value}</li>)}</ul>
 }
 
-function SettledDiagnostics({ value, t, plannedSearches }: Copy & {
+function SettledDiagnostics({ value, t, plannedSearches, hasSourceCoverage }: Copy & {
+  readonly hasSourceCoverage: boolean
   readonly value: AcademicResearchRunValue
   readonly plannedSearches: readonly AcademicPlannedSearch[] | undefined
 }) {
@@ -97,7 +104,7 @@ function SettledDiagnostics({ value, t, plannedSearches }: Copy & {
       <Lines values={value.synthesis.reasons} empty={t('noLimits')} /></section>}
     <section><h3>{t('coverage')}</h3>
       <dl className={css.stats}>{counts.map(key => <div key={key}><dt>{t(key)}</dt><dd>{coverage[key]}</dd></div>)}</dl>
-      <p>{t('providers')}: {run.providers.join(', ')}</p><p>{t('noBreakdown')}</p>
+      <p>{t('providers')}: {run.providers.join(', ')}</p>{!hasSourceCoverage && <p>{t('noBreakdown')}</p>}
       <p>{t(coverage.truncated ? 'truncated' : 'notTruncated')}</p>
       <h4>{t('limits')}</h4><Lines values={coverage.limitations} empty={t('noLimits')} />
     </section>

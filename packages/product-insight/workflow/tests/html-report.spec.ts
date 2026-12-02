@@ -93,7 +93,11 @@ it('changes only the rejected HTML unit inside a wrapped draft and keeps previou
   const report = await writeProductHtml(material,'{}',async (request, attempt, repair, validate) => {
     if (attempt === 1) return { text:authored,error:validate(authored).length ? 'invalid_output' : null }
     expect(repair).toBe(true)
-    const { repair: unit } = JSON.parse(request) as { repair: [{ id: string; original: string }] }
+    const packet = JSON.parse(request)
+    expect(packet).not.toHaveProperty('styleReference')
+    expect(packet.repair[0].context.join(' ')).toContain('第一段')
+    expect(packet.sources.some((s: { ids: string[] }) => s.ids.includes('P1'))).toBe(true)
+    const { repair: unit } = packet as { repair: [{ id: string; original: string }] }
     expect(unit).toHaveLength(1)
     expect(unit[0].original).toContain('第二段')
     const text = JSON.stringify([{ id:unit[0].id,html:'<p>修订段。[[cite:P1]]</p>' }])

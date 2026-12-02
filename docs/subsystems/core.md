@@ -501,7 +501,7 @@ async register(definition: PresetDefinition): Promise<() => Promise<void>>
  */
 inspectCompositions(ctx?: Context): AgentPresetInspection[]
 
-/** Read every declared preset, including activation failures.
+/** Read selectable declarations, including activation failures.
  * @returns Display metadata and loading diagnostics.
  */
 async list(): Promise<AgentPreset[]>
@@ -513,9 +513,10 @@ async list(): Promise<AgentPreset[]>
 
 /** Resolve an identity without starting an Agent.
  * @param id Explicit preset or the current default.
+ * @param recorded Restore the exact composition recorded in an existing session.
  * @returns Current metadata, including failure when activation failed.
  */
-async resolve(id?: string): Promise<AgentPreset>
+async resolve(id?: string, recorded?: boolean): Promise<AgentPreset>
 
 /** Read one declaration's child plugin list as YAML, for viewing only.
  * @param agentPreset Preset identity.

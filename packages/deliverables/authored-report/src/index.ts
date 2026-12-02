@@ -1,5 +1,8 @@
 import { parse, parseFragment, Parser, type DefaultTreeAdapterTypes as Tree, type Token } from 'parse5'
 
+import { fragmentIds, repairPacket, type RepairNote } from './repair-material.ts'
+export type { RepairNote } from './repair-material.ts'
+
 /** A captured source or paper version; IDs in a report resolve only in this catalog. */
 export interface ReportSource { url: string; title: string; key?: string; documentUrl?: string }
 /** Original illustration and its caption, keyed by the writer's citation identifier. */
@@ -15,6 +18,8 @@ export interface ReportImage {
 /** Source identities, images and optional reader notes for a single report. */
 export interface ReportMaterials {
   catalog: ReadonlyMap<string, ReportSource>
+  /** Supplies source notes only when a local citation or illustration repair is needed. */
+  repairNotes?: () => readonly RepairNote[]
   images?: readonly ReportImage[]
   questions: readonly string[]
   normalizeUrl?: (url: string) => string
@@ -76,8 +81,29 @@ function attributes(node: Element): string {
   }).join('')
 }
 
+function neighboringText(node: Element): string[] {
+  const result: string[] = []
+  for (const direction of [-1, 1]) {
+    let at = node
+    while (at.parentNode && 'tagName' in at.parentNode) {
+      const siblings = at.parentNode.childNodes
+      const offset = siblings.indexOf(at)
+      const adjacent = (direction < 0 ? siblings.slice(0, offset).reverse() : siblings.slice(offset + 1))
+        .find(s => element(s) && !discard.has(s.tagName) && s.tagName !== 'style' && textOf(s).trim())
+      if (adjacent) {
+        const value = textOf(adjacent).replace(/\s+/gu, ' ').trim()
+        result.push(direction < 0 ? value.slice(-520) : value.slice(0,520))
+        break
+      }
+      if (at.parentNode.tagName === 'body') break
+      at = at.parentNode
+    }
+  }
+  return result
+}
+
 /** Rejected fragment with offsets into the original document. */
-export interface HtmlRepairUnit { id: string; original: string; reason: string; start: number; end: number }
+export interface HtmlRepairUnit { id: string; original: string; reason: string; start: number; end: number; context?: readonly string[] }
 /** Local validation outcome with either the report or information for its repair. */
 export interface HtmlInspection { report?: AuthoredReport; issues: HtmlRepairUnit[]; problem?: string }
 
@@ -192,7 +218,8 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     const existing = issues.get(loc.startOffset)
     if (existing) existing.reason += ' ' + why
     else issues.set(loc.startOffset, { id: 'R' + String(issues.size + 1), start: start + loc.startOffset,
-      end: start + loc.endOffset, original: raw.slice(start + loc.startOffset, start + loc.endOffset), reason: why })
+      end: start + loc.endOffset, original: raw.slice(start + loc.startOffset, start + loc.endOffset),
+      reason: why, context: neighboringText(block) })
   }
   // Keep the citation group and the last character of its sentence together even on a narrow screen.
   const citedText = (value: string, owner: Element): string => {
@@ -390,6 +417,8 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
   if (first.error === null && inspected.report) return inspected.report
   if (inspected.issues.length && (first.error === null || first.error === 'invalid_output')) {
     const units = inspected.issues
+    const scope = repairPacket(units, input.repairNotes?.() ?? [...input.catalog].map(([id, source]) =>
+      ({ source: source.title, ids: [id], material: { url: source.url } })), (input.images ?? []).map(i => i.id))
     const merge = (text: string): string => {
       let edits: { id: string; html: string }[] = []
       try {
@@ -403,6 +432,7 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
         const candidates = edits.filter(e => e.id === unit.id)
         if (candidates.length !== 1 || typeof candidates[0]?.html !== 'string') continue
         const replacement = candidates[0].html.trim()
+        if (fragmentIds(replacement).some(id => !scope.allowed.get(unit.id)?.has(id))) continue
         const nodes = parseFragment(replacement).childNodes.filter(n => element(n) || 'value' in n && n.value.trim())
         const tag = unit.original.match(/^<([a-z0-9]+)/iu)?.[1]?.toLowerCase()
         const replacementNode = nodes[0]
@@ -411,8 +441,7 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
       }
       return draft
     }
-    const user = JSON.stringify({ ...JSON.parse(material), repair: units.map(({ id,original,reason }) => ({ id,original,reason })) })
-    const second = await call(user,2,true,text => validate(merge(text)))
+    const second = await call(scope.user,2,true,text => validate(merge(text)))
     signal?.throwIfAborted()
     let draft = second.error === null || second.error === 'invalid_output' ? merge(second.text) : first.text
     const repaired = inspect(draft)

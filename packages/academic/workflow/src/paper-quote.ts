@@ -1,5 +1,9 @@
 /** An offset-preserving index of one paper, used after the model has judged the paragraph. */
-interface Passage { readonly id: number; readonly text: string; readonly locator?: { readonly kind: string } }
+interface Passage {
+  readonly id: number
+  readonly text: string
+  readonly locator?: { readonly kind: string; readonly pdfPage?: number | null }
+}
 interface Occurrence { readonly id: number; readonly quote: string }
 interface View { text: string; offsets: number[]; ends: number[] }
 
@@ -43,7 +47,7 @@ export function paperQuoteIndex(passages: readonly Passage[]) {
   const shape = (s: string) => s.replace(/\bcannot\b/giu, 'can').replace(/n['’]t\b|\b(?:not|never|without|no)\b|没有|[不未无]/giu, '')
     .replace(/[+−-]?\d+(?:[.,]\d+)*/gu, '#').replace(/\s+/gu, ' ').trim()
   function find(pages: readonly Passage[], q: string) {
-    const found = new Map<string, Occurrence>()
+    const found = new Map<string, Occurrence & { page: Passage; start: number; end: number }>()
     const pdfQueries = new Set([view(q, false).text, view(q, true).text])
     const htmlQueries = [view(q, true, false).text]
     for (const page of pages) {
@@ -62,8 +66,8 @@ export function paperQuoteIndex(passages: readonly Passage[]) {
           const start = form.offsets[pos], end = form.ends[pos + needle.length - 1]
           if (start !== undefined && end !== undefined && form.offsets[pos - 1] !== start
             && form.ends[pos + needle.length] !== end && boundary(page.text, start, end)) {
-            found.set([page.id, start, end].join('/'), { id: page.id, quote: page.text.slice(start, end) })
-            if (found.size > 1) return found
+            found.set([page.id, start, end].join('/'), { id: page.id, quote: page.text.slice(start, end), page, start, end })
+            if (found.size === 4) return found
           }
           pos = form.text.indexOf(needle, pos + 1)
         }
@@ -71,20 +75,45 @@ export function paperQuoteIndex(passages: readonly Passage[]) {
     }
     return found
   }
-  return (id: unknown, quote: string): Occurrence | string => {
+  function ambiguous(reason: string, matches: ReturnType<typeof find>): string {
+    const locations = [...matches.values()].map(({ page, start, end }) => ({
+      passage: page.id, quoteStart: start, ...(page.locator?.pdfPage && { pdfPage: page.locator.pdfPage }),
+      before: page.text.slice(Math.max(0, start - 75), start), quote: page.text.slice(start, end),
+      after: page.text.slice(end, end + 75),
+    }))
+    return reason + ' 候选原文位置（最多四处）：' + JSON.stringify(locations)
+      + '。核对本段含义，选择具体位置时原样返回候选的 passage、quote、quoteStart；也可改引能唯一定位的完整原句。核对本段其余引文，不能确定时修订或舍弃。'
+  }
+  return (id: unknown, quote: string, quoteStart?: unknown): Occurrence | string => {
     if (!quote) return '引文为空。'
     const page = passages.find(p => p.id === id)
+    if (quoteStart !== undefined) {
+      if (!page || !Number.isSafeInteger(quoteStart)) return '引文位置无效，请对照提供的候选重新选择。'
+      const match = [...find([page], quote).values()].find(m => m.start === quoteStart && m.quote === quote)
+      if (!match) return '指定位置与逐字原文不符，请重新核对。'
+      // The evidence store retains the page and excerpt. Expand a repeated quote until both identify this occurrence.
+      for (const radius of [0, 24, 75, 150]) {
+        let start = Math.max(0, match.start - radius), end = Math.min(page.text.length, match.end + radius)
+        while (start && /[\p{L}\p{N}]/u.test(page.text.charAt(start - 1)) && /[\p{L}\p{N}]/u.test(page.text.charAt(start))) start--
+        while (end < page.text.length && /[\p{L}\p{N}]/u.test(page.text.charAt(end - 1))
+          && /[\p{L}\p{N}]/u.test(page.text.charAt(end))) end++
+        const excerpt = page.text.slice(start,end)
+        if (page.text.indexOf(excerpt) === start && page.text.indexOf(excerpt, start + 1) === -1
+          && boundary(page.text, start, end)) return { id: page.id, quote: excerpt }
+      }
+      return '候选附近的原句仍然重复，请选用能区分语义的其他完整原句。'
+    }
     if (page) {
       const offset = page.text.indexOf(quote)
       if (offset >= 0) {
-        if (page.text.indexOf(quote, offset + 1) >= 0) return '本段引文在指定位置多次出现，请补充相邻原文。'
+        if (page.text.indexOf(quote, offset + 1) >= 0) return ambiguous('本段引文在指定位置多次出现。', find([page], quote))
         if (boundary(page.text, offset, offset + quote.length)) return { id: page.id, quote }
         return '引文截断了原文的词语、数字或否定限定，请补全上下文。'
       }
       const local = find([page], quote)
       const located = local.values().next().value
-      if (local.size === 1 && located) return located
-      if (local.size > 1) return '排版还原后，同一页有多个匹配位置。'
+      if (local.size === 1 && located) return { id: located.id, quote: located.quote }
+      if (local.size > 1) return ambiguous('排版还原后，同一页有多个匹配位置。', local)
     }
     const matches = find(passages, quote)
     const match = matches.values().next().value
@@ -95,8 +124,8 @@ export function paperQuoteIndex(passages: readonly Passage[]) {
         const pattern = shape(view(quote, false).text)
         if (pattern && declared.includes(pattern)) return '原标注位置有相似内容，数字、词界或否定条件可能不同，请重新核对。'
       }
-      return match
+      return { id: match.id, quote: match.quote }
     }
-    return matches.size ? '同一篇论文有多个可能的引文位置，请明确原文片段。' : '原文没有逐字或等价排版的匹配，请核对数字、单位和否定词。'
+    return matches.size ? ambiguous('同一篇论文有多个可能的引文位置。', matches) : '原文没有逐字或等价排版的匹配，请核对数字、单位和否定词。'
   }
 }

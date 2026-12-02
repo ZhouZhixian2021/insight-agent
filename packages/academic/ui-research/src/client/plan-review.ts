@@ -14,7 +14,7 @@ export interface AcademicPlanPresentation {
  */
 export function academicPlanPresentation(owner: { review: PlanReview }): AcademicPlanPresentation | null {
   const { review } = owner
-  const matches = [...review.plan.matchAll(/(?:^|\n)```academic-research-brief-json\s*\n[\s\S]*?\n```(?=\n|$)/gu)]
+  const matches = [...review.plan.matchAll(/(?:^|\r?\n)```academic-research-brief-json[^\S\r\n]*\r?\n[\s\S]*?\r?\n```(?=\r?\n|$)/gu)]
   const handoff = matches.length === 1 ? matches[0] : undefined
   if (handoff === undefined) return null
   const text = review.plan.slice(0, handoff.index)

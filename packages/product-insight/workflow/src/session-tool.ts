@@ -4,11 +4,12 @@ import { addAbortListener } from 'node:events'
 import { isDeepStrictEqual } from 'node:util'
 
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-api-academic-research-controller'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { JobId, type JobOutcome, type JobRegistry } from '@deepseek-ai/dsh-jobs'
-import { BlockAssembler, LlmError, type LlmCallConfig, type PreparedLlmCall, type RequestUserInput } from '@deepseek-ai/dsh-llm'
-import type { CandidatePage, ProductClaim, ProductEvidence, ProductPlan,
-  ProductQuestionId, SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
+import { BlockAssembler, LlmError, type ImageBlock, type LlmCallConfig, type PreparedLlmCall, type RequestUserInput } from '@deepseek-ai/dsh-llm'
+import { insightPlanRoute, type CandidatePage, type ProductClaim, type ProductEvidence, type ProductPlan,
+  type ProductQuestionId, type SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
 import { discoverNewsLinks, discoverOfficialLinks, discoverTopicLinks, fetchProductPages, productTextRange,
   resolveProductPageCharacterLimit, sameProductPageFacts,
   type ProductEvidenceDraft, type ProductPageFetchResult, type ProductPageFragment, type TopicReviewLink } from '@deepseek-ai/dsh-product-insight-source'
@@ -26,7 +27,8 @@ import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint, Prod
 import type { ProductSemanticReview } from './claim-review.ts'
 import { checkCrossSourceJudgments, type ProductCrossSourceJudgment,
   type ProductQuestionVerification } from './claim-verification.ts'
-import { collectProductImages, openProductImageReader } from './visual-material.ts'
+import { collectProductImages } from './visual-material.ts'
+import { PageImageInputError, productPageFigures } from './page-images.ts'
 import { type ProductSynthesisInput } from './report.ts'
 import { writeProductHtml, type AuthoredProductReport } from './html-report.ts'
 import { htmlWritingRequest, productHtmlInstruction } from './html-writing.ts'
@@ -73,6 +75,8 @@ declare module '@deepseek-ai/dsh-session/types' {
       model: string
       system: string
       user: string
+      /** Native image blocks in the same order as the page-local figure metadata in user. */
+      images?: readonly ImageBlock[]
       maxTokens?: number
       reasoningEffort?: LlmCallConfig['reasoningEffort']
     }
@@ -341,7 +345,8 @@ export function registerProductInvestigationTool(ctx: Context,
     }
   }
   // The host consumes the committed approval after the planning turn has ended.
-  const pending = new WeakMap<NonNullable<ToolExecution['agent']>, ProductPlan['planId']>()
+  type PendingPlan = { route: 'web'; planId: ProductPlan['planId'] } | { route: 'academic'; callId: string; turn: number }
+  const pending = new WeakMap<NonNullable<ToolExecution['agent']>, PendingPlan>()
   const lifetime = new AbortController()
   ctx.effect(() => () => { lifetime.abort() }, 'product approval lifetime')
   ctx.on('tools/result', (exec, result) => {
@@ -349,20 +354,39 @@ export function registerProductInvestigationTool(ctx: Context,
       && typeof result.meta === 'object' && result.meta !== null
       && !Array.isArray(result.meta) && result.meta.approved === true) {
       const args = exec.arguments as { plan: string }
+      if (insightPlanRoute(args.plan) === 'academic') {
+        const turn = exec.agent.session.snapshotEvents().findLast(event => event.type === 'turn/start')
+        if (turn) pending.set(exec.agent, { route: 'academic', callId: String(exec.callId), turn: turn.data.turn })
+        return
+      }
       const { plan } = productPlanFromApproval({ sessionId: String(exec.agent.session.id),
         identity: String(exec.callId), markdown: args.plan, reviewedAt: new Date().toISOString() })
-      pending.set(exec.agent, plan.planId)
+      pending.set(exec.agent, { route: 'web', planId: plan.planId })
     }
   })
   ctx.on('agent/status', ({ agent, status }) => {
     void handleIdle(agent, status).catch((error: unknown) => {
-      ctx.logger.warn('Product background state save failed: %o', error)
+      ctx.logger.warn('Insight background handoff failed: %o', error)
     })
   })
   async function handleIdle(agent: NonNullable<ToolExecution['agent']>, status: string) {
-    const planId = pending.get(agent)
-    if (status !== 'idle' || planId === undefined) return
+    const handoff = pending.get(agent)
+    if (status !== 'idle' || handoff === undefined) return
     pending.delete(agent)
+    if (handoff.route === 'academic') {
+      const session = agent.session
+      const end = session.snapshotEvents().findLast(event => event.type === 'turn/end')
+      if (end?.data.turn !== handoff.turn || end.data.reason.kind !== 'completed') return
+      if (!await ctx.get('sessions')?.flush(session)) throw new Error('Academic plan approval was not durably saved')
+      const academic = ctx.get('academicResearchController')
+      if (!academic) throw new Error('Academic research controller is unavailable')
+      const brief = await academic.plan(session.id)
+      if (brief.researchBriefId !== `${session.id}:approved-plan:${handoff.callId}`) return
+      await academic.startBackgroundRun({ sessionId: session.id, researchBriefId: brief.researchBriefId,
+        synthetic: false, reuseApprovedRun: true }, lifetime.signal)
+      return
+    }
+    const { planId } = handoff
     try { await start(agent, lifetime.signal, planId) }
     catch (error) {
       ctx.logger.warn('Product approved investigation could not start: %o', error)
@@ -612,6 +636,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
   else if (sourceRevalidation !== undefined) onProgress(
     `正在依据保存快照从${recovered.schemaVersion === 4 ? '逐篇提要与全文审核' : ({ pages: '网页读取', evidence: '证据提取', claims: '结论审核', verification: '跨站核对' })[recovered.stage]}检查点续跑`)
   const extractionCache = new Map<string, { pageId: string; drafts: readonly ProductEvidenceDraft[] }>()
+  const figures = productPageFigures(ctx, session, model, plan.planId, events, persist, onProgress, signal)
   const result = await runInvestigation({ sessionId: key, events,
     maxResultsPerQuery: maximumDiscoveryResults, extractionMethod: { name: 'product-model', version: '1' },
     ...activeCheckpoint === undefined ? {} : { checkpoint: activeCheckpoint },
@@ -623,11 +648,16 @@ async function performProductInvestigation(ctx: Context, session: Session, model
       return Promise.resolve(text)
     },
     savePages, saveCheckpoint,
-    summarizePage: (page, snapshot, text, active, beforeNextRequest) => readReviewedProductPage(page, snapshot, text, plan,
+    summarizePage: async (page, snapshot, text, active, sources) => readReviewedProductPage(page, snapshot, text, plan,
       pageSummaryModel(ctx, session, model, plan.planId, page.candidatePageId, snapshot.contentHash, events, persist, active),
-      active, beforeNextRequest),
-    openImageReader: (active, schedule, capacity) =>
-      openProductImageReader(ctx, session, model, plan, events, persist, onProgress, active, schedule, capacity),
+      active, await figures.prepare(sources, snapshot.contentHash, active)),
+    savedImageCards: async (sources, active) => {
+      // Old checkpoints may have committed the text before their separately scheduled image reads.
+      const missing = recovered?.schemaVersion === 4 ? figures.missingLegacy(sources) : []
+      const legacy = missing.length
+        ? await collectProductImages(ctx, session, model, plan, missing, events, persist, onProgress, active) : []
+      return figures.cards(sources, legacy)
+    },
     extractImages: (images, active) => collectProductImages(ctx, session, model, plan, images, events, persist, onProgress, active),
     proposeEvidence: (page, text, questions, requestSignal, fragment, maximumDrafts) =>
       proposeEvidence(ctx, session, model, page, text, questions, persist, events,
@@ -833,18 +863,27 @@ async function awaitProductModel<T>(run: () => Promise<T>, signal: AbortSignal):
 
 /** Reserve the whole input first so the model's configured output maximum cannot displace the page. */
 async function fitPageCall(llm: Context['llm'], prepared: PreparedLlmCall, system: string, user: string,
-  signal?: AbortSignal): Promise<PreparedLlmCall> {
+  signal?: AbortSignal, images: readonly ImageBlock[] = []): Promise<PreparedLlmCall> {
+  if (images.length && !prepared.inputModalities?.includes('image')) throw new PageImageInputError('当前模型线路仅接收文字')
   const window = prepared.context?.contextWindow
   if (window === undefined) return prepared
-  const available = window - estimateContent([{ type: 'text', text: system }])
-    - estimateContent([{ type: 'text', text: user }]) - ROLE_OVERHEAD * 2
-  if (available < 1) throw new RangeError('完整材料加上提示词超过当前模型的上下文容量')
+  const prices = images.length ? llm.imageRequestPricing(prepared.config.provider, prepared.config.model)?.priceImages(images) : undefined
+  if (prices && prices.length !== images.length) throw Error('模型未给出完整的图片输入估算')
+  const imageTokens = prices ? prices.reduce((n, p) => n + p.visualTokens + estimateContent([{ type: 'text', text: p.text }]), 0)
+    : estimateContent(images)
+  const input = estimateContent([{ type: 'text', text: system }]) + estimateContent([{ type: 'text', text: user }])
+    + ROLE_OVERHEAD * 2 + imageTokens
+  const available = window - input
+  const overflow = () => images.length ? new PageImageInputError('本页图文超过当前模型的上下文容量') : new RangeError('完整材料加上提示词超过当前模型的上下文容量')
+  if (available < 1) throw overflow()
+  if (images.length) {
+    const envelope = JSON.stringify({ paragraphs: ['提要'], images: images.map((_, i) => ({ id: i + 1, summary: '图', facts: [] })) })
+    if (Math.min(available, prepared.config.maxTokens ?? available) < estimateContent([{ type: 'text', text: envelope }])) throw overflow()
+  }
   if (prepared.config.maxTokens === undefined || prepared.config.maxTokens <= available) return prepared
   // The transport binds configuration at prepare time, including the requested output budget.
   const fitted = await llm.prepareCall({ ...prepared.config, maxTokens: available }, signal)
-  if (!fitsProductModelInput(system, user, fitted.context?.contextWindow, fitted.config.maxTokens ?? 0)) {
-    throw new RangeError('当前模型线路无法容纳完整材料及输出')
-  }
+  if (input + (fitted.config.maxTokens ?? 0) > (fitted.context?.contextWindow ?? window)) throw overflow()
   return fitted
 }
 
@@ -852,21 +891,23 @@ async function fitPageCall(llm: Context['llm'], prepared: PreparedLlmCall, syste
 export function pageSummaryModel(ctx: Context, session: Session, config: LlmCallConfig, planId: string,
   candidatePageId: string, contentHash: string, events: readonly SessionEvent[], persist: () => Promise<void>,
   signal = new AbortController().signal): PageSummaryCall {
-  return async (phase, system, user, accept) => {
+  return async (phase, system, user, accept, figures = []) => {
     const llm = ctx.get('llm')
     if (!llm) throw new Error('网页提要所需的模型服务不可用')
+    const images: ImageBlock[] = figures.map(({ attachment }) => ({ type: 'image', attachment }))
     const prepared = await awaitProductModel(async () =>
-      fitPageCall(llm, await llm.prepareCall(config, signal), system, user, signal), signal)
+      fitPageCall(llm, await llm.prepareCall(config, signal), system, user, signal, images), signal)
     const { provider, model, reasoningEffort, maxTokens } = prepared.config
     const prior = events.findLast(e => e.type === 'product/page-summary-request-v1' && e.data.planId === planId
       && e.data.candidatePageId === candidatePageId && e.data.contentHash === contentHash && e.data.phase === phase
       && e.data.system === system && e.data.user === user && e.data.provider === provider && e.data.model === model
+      && isDeepStrictEqual(e.data.images ?? [], images)
       && e.data.reasoningEffort === reasoningEffort && e.data.maxTokens === maxTokens)
     const replay = prior && events.findLast(e => e.type === 'product/page-summary-result-v1' && e.data.requestSeq === prior.seq)
     if (replay?.type === 'product/page-summary-result-v1'
       && (replay.data.status === 'completed' || phase === 'review' && replay.data.invalidReview)) return accept(replay.data.text)
     const { seq: requestSeq } = session.append('product/page-summary-request-v1', { planId, candidatePageId, contentHash,
-      phase, system, user, provider, model, ...maxTokens === undefined ? {} : { maxTokens },
+      phase, system, user, provider, model, ...(images.length && { images }), ...maxTokens === undefined ? {} : { maxTokens },
       ...reasoningEffort === undefined ? {} : { reasoningEffort } })
     await persist()
     const base = { planId, candidatePageId, phase, requestSeq }
@@ -875,11 +916,11 @@ export function pageSummaryModel(ctx: Context, session: Session, config: LlmCall
     let stopped = false
     const value = await awaitProductModel(async () => {
       for await (const chunk of prepared.stream({ ...prepared.config, system, sessionId: session.id, signal,
-        messages: [{ role: 'user', content: [{ type: 'text', text: user }] }] })) {
+        messages: [{ role: 'user', content: [{ type: 'text', text: user }, ...images] }] })) {
         signal.throwIfAborted()
         assembler.push(chunk)
         if (chunk.type === 'finish') {
-          if (chunk.reason.kind === 'error') throw new Error(chunk.reason.failure.message)
+          if (chunk.reason.kind === 'error') throw new LlmError(chunk.reason.failure.message, chunk.reason.failure.code)
           if (chunk.reason.kind !== 'stop') throw new Error('模型输出未完成：' + chunk.reason.kind)
           stopped = true
         }
@@ -892,6 +933,9 @@ export function pageSummaryModel(ctx: Context, session: Session, config: LlmCall
         ...(error instanceof PageReviewOutputError ? { invalidReview: true as const } : {}),
         error: error instanceof Error ? error.message : String(error) })
       await persist()
+      if (images.length && error instanceof LlmError && ['IMAGE_OFFLOAD_REQUIRED', 'CONTEXT_WINDOW_EXCEEDED'].includes(error.code)) {
+        throw new PageImageInputError(error.message, { cause: error })
+      }
       throw error
     })
     session.append('product/page-summary-result-v1', { ...base, status: 'completed', text: output(), error: null })

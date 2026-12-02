@@ -128,7 +128,14 @@ Host service backing the generated `ctx.remote.academicResearch` namespace.
 @Remote({ mode: 'stream' }) runStream(request: AcademicResearchRunRequest, signal: AbortSignal): AsyncIterable<AcademicResearchRunFrame>
 
 /**
- * Start a Session-owned research task whose lifetime does not depend on the browser connection.
+ * Check whether an investigation in this Session is still using the academic workflow.
+ * @param sessionId - Session about to approve a new investigation.
+ * @returns Whether a background academic run is active in the current host.
+ */
+hasActiveResearch(sessionId: AcademicResearchRunRequest['sessionId']): boolean
+
+/**
+ * Start a Session-owned research task. Automatic starts for one approval reattach across callers and reloads.
  * @param request Approved plan identity and bounded run options.
  * @param signal Caller lifetime used only before admission; disconnect after admission leaves the task running.
  * @returns Persisted initial state and its independent background run ID.

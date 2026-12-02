@@ -1,11 +1,15 @@
 import { Context } from '@deepseek-ai/cordis'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { createCandidatePageId, createProductId, createProductPlanId, type CandidatePage } from '@deepseek-ai/dsh-product-insight-model'
+import { createCandidatePageId, createProductId, createProductPlanId, createSourceSnapshotId, type CandidatePage, type ProductPlan } from '@deepseek-ai/dsh-product-insight-model'
 import { fetchProductImage, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
 import SessionStore from '@deepseek-ai/dsh-session'
 import { afterEach, expect, it, vi } from 'vitest'
-import { collectProductImages, openProductImageReader } from '../src/visual-material.ts'
-import { ProductWorkQueue, reviewCapturedPages } from '../src/page-pipeline.ts'
+import { collectProductImages } from '../src/visual-material.ts'
+import { reviewCapturedPages } from '../src/page-pipeline.ts'
+import { PageImageInputError, productPageFigures } from '../src/page-images.ts'
+import { readReviewedProductPage } from '../src/page-summary.ts'
+import { pageSummaryModel } from '../src/session-tool.ts'
+import { inspectProductHtml } from '../src/html-report.ts'
 
 vi.mock('@deepseek-ai/dsh-product-insight-source', async importOriginal => ({
   ...await importOriginal<typeof import('@deepseek-ai/dsh-product-insight-source')>(), fetchProductImage: vi.fn(),
@@ -41,121 +45,137 @@ async function fixture(stream: (source: ProductPageImage, signal?: AbortSignal) 
   return { run, persist, session, ctx }
 }
 
-it('lends six model slots in either direction, reclaims them as work finishes and commits in candidate order', async () => {
-  const urls = Array.from({ length: 9 }, (_, i) => 'https://example.test/page' + String(i))
-  const photos = Array.from({ length: 8 }, (_, i) => 'photo' + String(i + 1))
+it('refills twelve page slots as each joint reading finishes and checkpoints in candidate order', async () => {
   const productId = createProductId(), date = '2026-11-24T00:00:00Z'
-  const candidates: CandidatePage[] = urls.map(url => ({ schemaVersion: 1, planId: plan.planId, productId,
-    candidatePageId: createCandidatePageId(), url, sourceType: 'other', discoveredAt: date, questionIds: [],
-    screening: { status: 'selected', reason: 'research', screenedAt: date } }))
-  const fetches = urls.map(() => Promise.withResolvers<undefined>())
-  const saved = new Set<string>(), active = new Set<string>(), releases = new Map<string, () => void>()
-  let peak = 0, releasing = false
-  const hold = async (name: string) => {
-    active.add(name)
-    peak = Math.max(peak, active.size)
-    if (!releasing) await new Promise<void>(resolve => releases.set(name, resolve))
-    active.delete(name)
-  }
-  const expectActive = async (texts: number, images: number) => vi.waitFor(() => {
-    expect([...active].filter(id => urls.includes(id))).toHaveLength(texts)
-    expect(active.size).toBe(texts + images)
-  })
-  const allowDownloads = Promise.withResolvers<undefined>()
-  vi.mocked(fetchProductImage).mockImplementation(async (url) => {
-    await allowDownloads.promise
-    return { mediaType: 'image/png', data: Buffer.from(url) }
-  })
-  const f = await fixture(async (source) => { await hold(source.caption); return [source.caption] })
-  const committed: string[] = []
-  let captured = false
+  const candidates: CandidatePage[] = Array.from({ length: 13 }, (_, i) => ({ schemaVersion: 1,
+    planId: plan.planId, productId, candidatePageId: createCandidatePageId(), url: 'https://example.test/page/' + i,
+    sourceType: 'other', discoveredAt: date, questionIds: [], screening: { status: 'selected', reason: 'research', screenedAt: date },
+  }))
+  const gates = candidates.map(() => Promise.withResolvers<undefined>())
+  const started: number[] = [], committed: string[] = []
+  let running = 0, peak = 0
   const run = reviewCapturedPages({ candidates, maximumCharacters: Number.MAX_SAFE_INTEGER,
-    adapters: { now: () => date, web: { fetch: async ({ url }) => {
-      const index = urls.indexOf(url)
-      await fetches[index]!.promise
-      const pictures = (index === 0 ? ['slow-image'] : index === 1 ? photos : [])
-        .map(id => '<figure><img src="/' + id + '.png"><figcaption>' + id + '</figcaption></figure>').join('')
-      return { url, statusCode: 200, truncated: false, body: { kind: 'html', content: '<article><p>Article</p>' + pictures + '</article>' } }
-    } }, saveText: async (page) => { saved.add(page.url); return page.url }, readText: async () => { throw Error('capture already in memory') },
-    openImageReader: (signal, schedule, capacity) =>
-      openProductImageReader(f.ctx, f.session, model, plan, [], f.persist, () => {}, signal, schedule, capacity),
-    },
-    summarize: async (page, snapshot) => {
-      expect(saved.has(page.url)).toBe(true)
-      await hold(page.url)
-      return { sourceSnapshotId: snapshot.sourceSnapshotId, candidatePageId: page.candidatePageId,
+    adapters: { now: () => date, readText: async () => { throw Error('Unexpected reread') }, saveText: async page => page.url,
+      web: { fetch: async ({ url }) => ({ url: url.replace('/page/', '/article/'), statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<article><p>' + url + '</p><figure><img src="/plot.png"><figcaption>' + url + '</figcaption></figure></article>' } }) } },
+    summarize: async (page, snapshot, text, _signal, sources) => {
+      expect(text).toContain(page.url)
+      expect(sources).toMatchObject([{ candidatePageId: page.candidatePageId, pageUrl: page.url.replace('/page/', '/article/'), caption: page.url }])
+      const i = candidates.indexOf(page)
+      started.push(i)
+      peak = Math.max(peak, ++running)
+      try { await gates[i]!.promise } finally { running-- }
+      return { candidatePageId: page.candidatePageId, sourceSnapshotId: snapshot.sourceSnapshotId,
         contentHash: snapshot.contentHash, paragraphs: [page.url] }
     },
-    onCaptured: async () => { captured = true },
+    onCaptured: async () => {},
     onSettled: async (_next, outcome) => { if (outcome && 'summary' in outcome) committed.push(...outcome.summary.paragraphs) },
   })
   try {
-    fetches[1]!.resolve(undefined)
-    await vi.waitFor(() => { expect(fetchProductImage).toHaveBeenCalledTimes(3) })
-    allowDownloads.resolve(undefined)
-    await expectActive(1, 5)
-    expect(captured).toBe(false)
-    releases.get(urls[1]!)!()
-    await expectActive(0, 6)
-    for (const gate of fetches.slice(2)) gate.resolve(undefined)
-    await vi.waitFor(() => { expect(saved.size).toBe(8) })
-    await expectActive(0, 6)
-    for (const name of photos.slice(0, 3)) releases.get(name)!()
-    await expectActive(3, 3)
-    const finishedText = [...active].find(id => urls.includes(id))!
-    releases.get(finishedText)!()
-    await vi.waitFor(() => { expect(active.has(finishedText)).toBe(false) })
-    await expectActive(3, 3)
-    for (const name of photos.slice(3, 5)) releases.get(name)!()
-    await vi.waitFor(() => { expect(active.has(photos[7]!)).toBe(true) })
-    await expectActive(3, 3)
-    for (const name of photos.slice(5, 7)) releases.get(name)!()
-    await expectActive(5, 1)
-    releases.get(photos[7]!)!()
-    await expectActive(6, 0)
-  } finally {
-    releasing = true
-    allowDownloads.resolve(undefined)
-    for (const gate of fetches) gate.resolve(undefined)
-    for (const release of releases.values()) release()
-    await run
-  }
-  const result = await run
-  expect(committed).toEqual(urls)
-  expect(peak).toBe(6)
-  expect(result.images.map(card => [card.id, card.caption])).toEqual(['slow-image', ...photos].map((caption, i) => ['I' + String(i + 1), caption]))
+    await vi.waitFor(() => expect(started).toHaveLength(12))
+    gates[started[11]!]!.resolve(undefined)
+    await vi.waitFor(() => expect(started).toHaveLength(13))
+    expect(committed).toEqual([])
+  } finally { for (const gate of gates) gate.resolve(undefined); await run }
+  expect(peak).toBe(12)
+  expect(committed).toEqual(candidates.map(page => page.url))
 })
 
-it('returns a borrowed slot between model requests and wakes a suspended review after an image fails', async () => {
-  const queue = new ProductWorkQueue(2, new AbortController().signal)
-  const reading = Promise.withResolvers<undefined>()
-  const releaseImage = Promise.withResolvers<undefined>(), nextText = Promise.withResolvers<undefined>()
-  const order: string[] = []
-  const first = queue.run('text', async () => nextText.promise)
-  const page = queue.run('text', async (beforeReview) => {
-    order.push('reading')
-    await reading.promise
-    await beforeReview()
-    order.push('review')
-  })
-  const imageWork = queue.run('image', async () => {
-    order.push('image')
-    await releaseImage.promise
-    throw Error('image failed')
-  })
-  const failed = expect(imageWork).rejects.toThrow('image failed')
-  try {
-    reading.resolve(undefined)
-    await vi.waitFor(() => { expect(order).toEqual(['reading', 'image']) })
-    releaseImage.resolve(undefined)
-    await failed
-    await page
-    expect(order).toEqual(['reading', 'image', 'review'])
-  } finally {
-    nextText.resolve(undefined)
-    releaseImage.resolve(undefined)
-    await Promise.allSettled([first, page, failed])
+it('sends native figures alongside their article, replays exact model inputs and embeds the chosen original offline', async () => {
+  const ctx = new Context()
+  roots.push(ctx)
+  await ctx.plugin(SessionStore)
+  const session = ctx.sessions.create(), date = '2026-12-01T00:00:00Z', signal = new AbortController().signal
+  const page: CandidatePage = {
+    schemaVersion: 1, candidatePageId: createCandidatePageId(), productId: createProductId(), planId: plan.planId,
+    url: 'https://example.test/article', sourceType: 'other', discoveredAt: date, questionIds: [],
+    screening: { status: 'selected', reason: 'test', screenedAt: date },
   }
+  const approved: ProductPlan = { ...plan, schemaVersion: 1, productId: page.productId, version: 1, questions: [],
+    approval: { status: 'approved', approvedPlanVersion: 1, reviewedBy: 'user', reviewedAt: date, comment: null } }
+  const snapshot = { schemaVersion: 1, status: 'available', sourceSnapshotId: createSourceSnapshotId(), candidatePageId: page.candidatePageId,
+    contentHash: 'page-hash', contentRef: 'source-text', observedAt: date } as const
+  const sources = ['plot', 'missing', 'decoration'].map(name => ({ ...image(name), candidatePageId: page.candidatePageId, pageUrl: page.url }))
+  vi.mocked(fetchProductImage).mockImplementation(async (url) => {
+    if (url.endsWith('missing')) throw Error('HTTP 404')
+    return { mediaType: 'image/png', data: Buffer.from(url) }
+  })
+  const services = (await ctx.plugin({ name: 'page-reader-services', apply() {} })).ctx
+  services.provide('attachments', { saveImage: async ({ data }: { data: Uint8Array }) => ({ attachmentId: Buffer.from(data).toString() }) } as never)
+  const calls: GenerateOptions[] = []
+  services.provide('llm', { prepareCall: async () => ({ config: model, inputModalities: ['text', 'image'],
+    async *stream(request: GenerateOptions): AsyncIterable<StreamChunk> {
+      calls.push(request)
+      const blocks = request.messages[0]!.content
+      let reply = '{"checked":[1],"edits":[]}'
+      if (request.system?.includes('随附的本页原图')) {
+        expect(blocks.map(b => b.type)).toEqual(['text','image','image'])
+        expect(blocks[0]).toMatchObject({ text: expect.stringContaining('"pageText":"Complete article."') })
+        expect(blocks.filter(b => b.type === 'image').map(b => b.attachment.attachmentId)).toEqual([sources[0]!.imageUrl, sources[2]!.imageUrl])
+        reply = JSON.stringify({ paragraphs: ['文字提要'], images: [{ id: 3, summary: '装饰图', facts: [] },
+          { id: 1, summary: '实测图', facts: ['纵轴单位为秒'] }] })
+      } else {
+        expect(blocks.map(b => b.type)).toEqual(['text'])
+        if (request.system?.startsWith('完整阅读这一份网页')) reply = '文字提要'
+      }
+      yield { type: 'text-delta', index: 0, text: reply }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    } }) } as never)
+  const persist = async () => {}, progress = vi.fn()
+  const consumer = (await ctx.plugin({ name: 'product-page-reader-test', apply() {} })).ctx
+  const readers = () => productPageFigures(consumer, session, model, plan.planId, session.snapshotEvents(), persist, progress, signal)
+  async function run() {
+    const pool = readers()
+    const figures = await pool.prepare(sources, snapshot.contentHash, signal)
+    const reader = pageSummaryModel(consumer, session, model, plan.planId, page.candidatePageId,
+      snapshot.contentHash, session.snapshotEvents(), persist, signal)
+    const notes = await readReviewedProductPage(page, snapshot, 'Complete article.', approved, reader, signal, figures)
+    expect(notes.paragraphs).toEqual(['文字提要'])
+    return pool.cards(sources)
+  }
+  const cards = await run()
+  expect(cards).toMatchObject([{ id: 'I1', facts: ['纵轴单位为秒'], pageUrl: page.url }])
+  expect(progress).toHaveBeenCalledWith(expect.stringContaining('HTTP 404'))
+  expect(readers().cards(sources)).toEqual(cards)
+  expect(await run()).toEqual(cards)
+  expect(calls).toHaveLength(2)
+  expect(fetchProductImage).toHaveBeenCalledTimes(4)
+  expect(session.snapshotEvents().filter(e => e.type === 'product/page-image-observation-v1')).toHaveLength(3)
+  const html = '<!doctype html><html><head><title>实测</title></head><body><h1>实测</h1><p>见原图。[[cite:I1]]</p>'
+    + '<figure><img data-image="I1" alt="实测图"></figure><ol data-report-sources></ol></body></html>'
+  expect(inspectProductHtml(html, { scope: plan.scope, questions: [], images: cards }).report?.html).toContain('src="' + cards[0]!.dataUrl + '"')
+
+  const groups: number[][] = [], saved = vi.fn()
+  const prepared = await readers().prepare([sources[0]!, sources[2]!], snapshot.contentHash, signal)
+  const limited = await readReviewedProductPage(page, snapshot, 'Complete article.', approved, async (phase, _system, input, accept, figures = []) => {
+    if (phase === 'review') return accept('{"checked":[1],"edits":[]}')
+    expect(JSON.parse(input)).toHaveProperty('pageText', 'Complete article.')
+    groups.push(figures.map(f => f.id))
+    if (figures.length > 1) throw new PageImageInputError('Image limit for this route')
+    return accept(JSON.stringify({ paragraphs: figures[0]!.id === 1 ? ['文字提要'] : [], images: [{ id: figures[0]!.id, summary: '可见内容', facts: [] }] }))
+  }, signal, { ...prepared, save: saved })
+  expect(groups).toEqual([[1, 2], [1], [2]])
+  expect(limited.paragraphs).toEqual(['文字提要'])
+  expect(saved).toHaveBeenCalledTimes(2)
+
+  const route = await ctx.llm.prepareCall(model, signal)
+  const prepareCall = vi.spyOn(ctx.llm, 'prepareCall').mockResolvedValue({ ...route, inputModalities: ['text'] })
+  const textOnly = await readers().prepare([image('text-only')], snapshot.contentHash, signal)
+  expect(textOnly.items).toEqual([])
+  expect(progress).toHaveBeenCalledWith(expect.stringContaining('仅接收文字'))
+  expect(fetchProductImage).toHaveBeenCalledTimes(4)
+
+  prepareCall.mockClear().mockRejectedValueOnce(new Error('image route unavailable')).mockResolvedValue(route)
+  const pool = readers()
+  const unavailable = await pool.prepare([image('a'), image('b')], snapshot.contentHash, signal)
+  expect(unavailable.items).toEqual([])
+  expect(prepareCall).toHaveBeenCalledTimes(1)
+  expect(session.snapshotEvents().filter(e => e.type === 'product/page-image-observation-v1'
+    && 'error' in e.data && e.data.error === 'image route unavailable')).toHaveLength(2)
+  const reader = pageSummaryModel(consumer, session, model, plan.planId, page.candidatePageId, snapshot.contentHash, [], persist, signal)
+  const text = await readReviewedProductPage(page, snapshot, 'Complete article.', approved, reader, signal, unavailable)
+  expect(text.paragraphs).toEqual(['文字提要'])
+  expect(fetchProductImage).toHaveBeenCalledTimes(4)
 })
 
 it('refills three slots as reads finish, coalesces matching originals and retains source IDs on resume', async () => {

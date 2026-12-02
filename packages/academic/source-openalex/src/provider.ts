@@ -21,6 +21,8 @@ export interface OpenAlexOptions {
 /** OpenAlex discovery with a bounded, instance-local map of previously returned full-text locations. */
 export class OpenAlexProvider implements AcademicSourceProvider {
   readonly id = 'openalex'
+  private nextSearchAt = 0
+  private cooldownUntil = 0
   private readonly candidates = new Map<string, readonly string[]>()
 
   /** @param options Explicit deployment settings; no credentials are included in result metadata. */
@@ -99,14 +101,26 @@ export class OpenAlexProvider implements AcademicSourceProvider {
     if (this.options.publicationYears !== undefined) url.searchParams.set('filter', `publication_year:${this.options.publicationYears}`)
     for (let attempt = 1; attempt <= this.options.maxAttempts; attempt++) {
       try {
-        return await this.searchOnce(url, limit, signal)
+        // Reserve a start synchronously, including when several runs share this provider.
+        for (;;) {
+          const now = Date.now(), wait = Math.max(this.nextSearchAt, this.cooldownUntil) - now
+          if (wait <= 0) { this.nextSearchAt = now + this.options.retryDelayMs; break }
+          if (this.cooldownUntil - now > this.options.timeoutMs) {
+            throw new AcademicSourceError('OpenAlex search deferred until ' + new Date(this.cooldownUntil).toISOString(), 'ACADEMIC_SOURCE_RATE_LIMIT')
+          }
+          await waitForRetry(wait, signal)
+        }
+        return await this.searchOnce(url, limit, attempt, signal)
       } catch (error: unknown) {
         /* v8 ignore next -- searchOnce classifies every fetch and parse failure before returning. */
         if (!(error instanceof AcademicSourceError)) throw error
         if (error.code === 'ACADEMIC_SOURCE_ABORTED') throw error
         const retryable = error.code === 'ACADEMIC_SOURCE_NETWORK_ERROR' || error.code === 'ACADEMIC_SOURCE_TIMEOUT'
-        if (!retryable || attempt === this.options.maxAttempts) throw error
-        await waitForRetry(this.options.retryDelayMs, signal)
+        if (attempt === this.options.maxAttempts) throw error
+        if (error.code === 'ACADEMIC_SOURCE_RATE_LIMIT') {
+          if (this.cooldownUntil - Date.now() > this.options.timeoutMs) throw error
+        } else if (retryable) await waitForRetry(this.options.retryDelayMs, signal)
+        else throw error
       }
     }
     /* v8 ignore next -- plugin validation requires at least one attempt. */
@@ -114,13 +128,19 @@ export class OpenAlexProvider implements AcademicSourceProvider {
   }
 
   /** Execute one bounded HTTP attempt and publish normalized locations only after it succeeds. */
-  private async searchOnce(url: URL, limit: number, signal?: AbortSignal): Promise<AcademicSourceSearchResult> {
+  private async searchOnce(url: URL, limit: number, attempt: number, signal?: AbortSignal): Promise<AcademicSourceSearchResult> {
     const controller = new AbortController()
     const operationSignal = signal === undefined ? controller.signal : AbortSignal.any([signal, controller.signal])
     const timer = setTimeout(() => { controller.abort() }, this.options.timeoutMs)
     try {
       const response = await this.request(url, operationSignal)
       if (!response.ok) {
+        if (response.status === 429) {
+          const raw = response.headers.get('retry-after')?.trim(), now = Date.now()
+          const until = raw && /^\d+$/u.test(raw) ? now + Number(raw) * 1000 : Date.parse(raw ?? '')
+          const fallback = now + Math.max(1000, this.options.retryDelayMs) * 2 ** (attempt - 1)
+          this.cooldownUntil = Math.max(this.cooldownUntil, Number.isFinite(until) && until <= 8.64e15 ? until : fallback)
+        }
         await response.body?.cancel()
         throw new AcademicSourceError(`OpenAlex search returned HTTP ${response.status}`,
           response.status === 429 ? 'ACADEMIC_SOURCE_RATE_LIMIT' : 'ACADEMIC_SOURCE_PROVIDER_ERROR')

@@ -1,14 +1,15 @@
 /** Bounded product investigation from an approved plan through cited report delivery. */
 import type { ProductInsight } from './insight-output.ts'
 import { ProductPageReviewError, type ReviewedProductPage } from './page-summary.ts'
-import { DEFAULT_MATERIAL_MODEL_CONCURRENCY, reviewCapturedPages, type ProductImageReader, type ScheduleImageModel } from './page-pipeline.ts'
+import { DEFAULT_MATERIAL_MODEL_CONCURRENCY, reviewCapturedPages } from './page-pipeline.ts'
 import { setTimeout as delay } from 'node:timers/promises'
 import { registerSearchRecognition } from './search-recognition.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-tools'
+import type {} from '@deepseek-ai/dsh-api-academic-research-controller'
 import { createEvidenceGapId, createProductFailureId, createProductReportId, createProductRunId,
-  isExecutableProductPlan, type AvailableSourceSnapshot, type CandidatePage, type Product,
+  insightPlanRoute, isExecutableProductPlan, type AvailableSourceSnapshot, type CandidatePage, type Product,
   type ProductClaim, type ProductEvidence, type ProductEvidenceGap, type ProductFailure, type ProductPlan,
   type ProductReportDelivery, type ProductRun, type ProductQuestionId, type SourceSnapshot,
 } from '@deepseek-ai/dsh-product-insight-model'
@@ -57,7 +58,7 @@ export const inject = ['tools']
 export interface Config {
   /** Absolute file path or a name in the package references directory. */
   writingReferenceFile?: string
-  /** Total text and image model slots per investigation, shared equally while both branches have work. */
+  /** Concurrent webpages, each holding its slot for joint reading and independent text review. */
   materialModelConcurrency?: number
   /** Experimental metadata review for subjects without an official site. */
   topicReviewEnabled?: boolean
@@ -83,7 +84,20 @@ export function apply(ctx: Context, config: Config = {}): void {
         throw new Error('当前产品调查仍在运行，请等待完成或明确取消后再批准新的计划。')
       }
       const args = exec.arguments as { readonly plan?: unknown } | null
-      const proposal = parseProductPlanMarkdown(typeof args?.plan === 'string' ? args.plan : '')
+      const markdown = typeof args?.plan === 'string' ? args.plan : ''
+      const route = insightPlanRoute(markdown)
+      if (route === 'ambiguous' || route === 'survey') {
+        throw new Error('每份计划只执行一种调查方式。请提交一个网页调查或论文精读执行块，再交给用户确认。')
+      }
+      const academic = ctx.get('academicResearchController')
+      if (exec.agent && academic?.hasActiveResearch(exec.agent.session.id)) {
+        throw new Error('当前论文精读仍在运行，请等待完成或取消后再批准新的计划。')
+      }
+      if (route === 'academic') {
+        if (!academic) throw new Error('当前环境未加载学术洞察服务，无法执行论文精读计划。')
+        return next() // The Academic controller validates the complete Brief before review.
+      }
+      const proposal = parseProductPlanMarkdown(markdown)
       if (proposal.focus && !proposal.searchQueries) {
         throw new Error('请在 searchQueries 中为每个问题列出独立的简短查询，分别查证不同内容，再提交审批。')
       }
@@ -97,7 +111,7 @@ export interface ProductInvestigationInput {
   readonly product: Product
   readonly plan: ProductPlan
   readonly maxResultsPerQuery: number
-  /** Per-investigation concurrency for page reading, review and visual model requests. */
+  /** Rolling number of webpages in joint reading or subsequent text review. */
   readonly materialModelConcurrency?: number
   /** Explicit experiment switch; production discovery retains its established screen by default. */
   readonly topicReviewEnabled?: boolean
@@ -159,13 +173,14 @@ export interface ProductInvestigationAdapters {
   readonly reviewTopicLinks?: (question: string, query: string, links: readonly TopicReviewLink[],
     signal?: AbortSignal) => Promise<readonly { readonly url: string; readonly judgment: 'direct' | 'possible' | 'unrelated'; readonly reason: string }[]>
   readonly saveText: (page: CandidatePage, text: string, contentHash: string) => Promise<string>
-  /** Stage captured images early and bind their report IDs after source order is known. */
-  readonly openImageReader?: (signal: AbortSignal, schedule: ScheduleImageModel, capacity: number) => ProductImageReader
+  /** Bind observations from the page readings to stable report IDs in capture order. */
+  readonly savedImageCards?: (images: NonNullable<ProductPageFetchResult['images']>, signal: AbortSignal) => Promise<ProductImageCard[]>
+  /** Separate image reading for historical evidence-based checkpoints. */
   readonly extractImages?: (images: NonNullable<ProductPageFetchResult['images']>, signal?: AbortSignal) => Promise<ProductImageCard[]>
   readonly readText: (contentRef: string) => Promise<string>
-  /** Read and review the complete page, yielding borrowed capacity before another model request. */
+  /** Read the complete page with its own article figures, then review its text summary. */
   readonly summarizePage?: (page: CandidatePage, snapshot: AvailableSourceSnapshot, text: string,
-    signal?: AbortSignal, beforeNextRequest?: () => Promise<void>) => Promise<ReviewedProductPage>
+    signal: AbortSignal, images: NonNullable<ProductPageFetchResult['images']>) => Promise<ReviewedProductPage>
   readonly proposeEvidence: (page: CandidatePage, text: string, questions: readonly {
     readonly questionId: ProductQuestionId
     readonly text: string

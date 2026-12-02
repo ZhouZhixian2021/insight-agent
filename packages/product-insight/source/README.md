@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this library to turn an approved product plan into candidate pages, acquire their complete text, and verify exact excerpts. It runs the approved search intents after approval, pools and screens their URLs alongside feeds, retains successful work when another search or fetch fails, and offers explicit additional searches to programmatic callers. The product preset supplies public search and page providers. Search snippets help discover pages but never become evidence; callers own persistence and model use.
+Use this library to turn an approved product plan into candidate pages, acquire their complete text, and verify exact excerpts. It runs the approved search intents after approval, pools and screens their URLs alongside feeds, retains successful work when another search or fetch fails, and offers explicit additional searches to programmatic callers. The product preset supplies public search and page providers. Search snippets help discover pages but never become evidence; callers own persistence and model use. Figures retain the candidate ID and final article URL so resumed reads pair each redirected page with its images.
 
 ## Table of Contents
 
@@ -24,6 +24,8 @@ Use this library to turn an approved product plan into candidate pages, acquire 
 
 <a id="use-this-package"></a>
 ## Use this package
+
+Article images are selected within the reading region, including uncaptioned author illustrations. Recommendation cards, app promotions and repository badges are skipped. Known GitHub file links can be read through the public Contents or media endpoints. Standalone SVG figures are stored as PNG with the original source URL.
 
 After approval, `discoverCandidatePages()` collects the official address, available feeds and web results with their titles and snippets. The public workflow collects up to 60 links per query or feed and applies the plan’s separate reading allowance after screening all returned leads. A failed source leaves other sources available. `fetchProductPages()` reads up to eight selected pages concurrently and saves the complete canonical text before publishing its snapshot. Without an explicit plan character bound, cleaned HTML and PDF text are not rejected at 12000/48000 characters, 16 MiB or 200 pages. Legacy explicit character bounds remain enforceable. `splitProductPageText()` remains a legacy fixed-window helper; new unbounded-plan execution uses model context capacity in the workflow. Excerpts are verified against complete saved text with physical PDF page numbers. Transport resource protection remains configurable: default response 64 MiB and body 16,777,216 characters; exceeding transport capacity is recorded, never silently treated as complete. Browser request and timeout protections remain.
 

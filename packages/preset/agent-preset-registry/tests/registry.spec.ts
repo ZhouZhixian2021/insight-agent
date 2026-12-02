@@ -55,6 +55,21 @@ describe('declarative preset revisions', () => {
     expect(ctx.tools.schemas(fresh).map(row => row.name)).toEqual(['replacement'])
   })
 
+  it('routes new selections and the saved default to an installed successor and can restore the original', async () => {
+    const ctx = await setup()
+    await declare(ctx, { ...contribution('standard'), replacedBy: 'insight' })
+    const existing = await agentOn(ctx, 'paper-history')
+    expect(ctx.agentPresets.defaultId).toBe('standard')
+    const unified = await declare(ctx, contribution('insight'))
+    expect(await ctx.agentPresets.remoteExportList()).toMatchObject({ presets: [{ id: 'insight', isDefault: true }] })
+    expect(ctx.agentPresets.composedPreset(existing.ctx)).toBe('standard')
+    expect((await ctx.agentPresets.resolve('standard', true)).id).toBe('standard')
+    const fresh = await agentOn(ctx, 'new-research')
+    expect(await ctx.agentPresets.select(fresh, 'standard')).toBe('insight')
+    await unified.dispose()
+    expect((await ctx.agentPresets.resolve('standard')).id).toBe('standard')
+  })
+
   it('removes definitions without revoking live bindings', async () => {
     const ctx = await setup()
     const definition = await declare(ctx, contribution('standard'))

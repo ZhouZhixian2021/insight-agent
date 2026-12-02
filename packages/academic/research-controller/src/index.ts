@@ -545,7 +545,16 @@ export class AcademicResearchController extends TypertRemoteService {
   }
 
   /**
-   * Start a Session-owned research task whose lifetime does not depend on the browser connection.
+   * Check whether an investigation in this Session is still using the academic workflow.
+   * @param sessionId - Session about to approve a new investigation.
+   * @returns Whether a background academic run is active in the current host.
+   */
+  hasActiveResearch(sessionId: AcademicResearchRunRequest['sessionId']): boolean {
+    return this.backgroundRuns.hasActiveSession(sessionId)
+  }
+
+  /**
+   * Start a Session-owned research task. Automatic starts for one approval reattach across callers and reloads.
    * @param request Approved plan identity and bounded run options.
    * @param signal Caller lifetime used only before admission; disconnect after admission leaves the task running.
    * @returns Persisted initial state and its independent background run ID.
@@ -555,11 +564,17 @@ export class AcademicResearchController extends TypertRemoteService {
     signal.throwIfAborted()
     const found = await this.ctx.sessionController.resolveAgent(request.sessionId)
     if ('error' in found) throw found.error
+    if (request.reuseApprovedRun && request.resumeRetrievalRunId === undefined) {
+      const projection = this.projection(found.agent.session)
+      const existing = projection.backgroundRunOrder.findLast(id =>
+        projection.backgroundRuns[id]?.researchBriefId === request.researchBriefId)
+      if (existing !== undefined) return this.getBackgroundRun({ sessionId: request.sessionId, backgroundRunId: existing })
+    }
     const approved = this.approvedPlan(String(request.sessionId), found.agent.session)
     if (approved.searches === undefined || approved.brief.researchBriefId !== request.researchBriefId) {
       throw new RemoteError('gateway/bad-request', '研究计划已更新或缺少检索方案，请重新打开学术研究确认计划。', {})
     }
-    if (this.backgroundRuns.hasActiveSession(request.sessionId)) {
+    if (this.hasActiveResearch(request.sessionId)) {
       throw new RemoteError('session/agent-busy', '当前会话已有正在运行的学术研究。',
         { reason: 'academic research already has an active background run' })
     }
@@ -575,7 +590,7 @@ export class AcademicResearchController extends TypertRemoteService {
         progress: { ...progress, sessionId: request.sessionId } }) },
       (observation) => { update({ retrievalRunId: observation.retrievalRunId,
         q6: academicQ6Projection(request.sessionId, observation) }) }).then(runValue),
-    view => view.q6?.fixedReadingList ? displayBackgroundRun(view, this.projection(found.agent.session)) : view)
+    view => displayBackgroundRun(view, this.projection(found.agent.session)))
   }
 
   /**

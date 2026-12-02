@@ -129,8 +129,14 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'ordered progress frames and at most one terminal result frame.',
       },
       {
+        signature: 'hasActiveResearch(sessionId: AcademicResearchRunRequest[\'sessionId\']): boolean',
+        description: 'Check whether an investigation in this Session is still using the academic workflow.',
+        parameters: [{ name: 'sessionId', description: 'Session about to approve a new investigation.' }],
+        returns: 'Whether a background academic run is active in the current host.',
+      },
+      {
         signature: '@Remote(\'startBackgroundRun\') async startBackgroundRun(request: AcademicResearchRunRequest, signal: AbortSignal): Promise<AcademicBackgroundRunView>',
-        description: 'Start a Session-owned research task whose lifetime does not depend on the browser connection.',
+        description: 'Start a Session-owned research task. Automatic starts for one approval reattach across callers and reloads.',
         parameters: [{ name: 'request', description: 'Approved plan identity and bounded run options.' }, { name: 'signal', description: 'Caller lifetime used only before admission; disconnect after admission leaves the task running.' }],
         returns: 'Persisted initial state and its independent background run ID.',
       },
@@ -283,7 +289,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'async list(): Promise<AgentPreset[]>',
-        description: 'Read every declared preset, including activation failures.',
+        description: 'Read selectable declarations, including activation failures.',
         parameters: [],
         returns: 'Display metadata and loading diagnostics.',
       },
@@ -294,9 +300,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Current presets, each marked when it is the default.',
       },
       {
-        signature: 'async resolve(id?: string): Promise<AgentPreset>',
+        signature: 'async resolve(id?: string, recorded?: boolean): Promise<AgentPreset>',
         description: 'Resolve an identity without starting an Agent.',
-        parameters: [{ name: 'id', description: 'Explicit preset or the current default.' }],
+        parameters: [{ name: 'id', description: 'Explicit preset or the current default.' }, { name: 'recorded', description: 'Restore the exact composition recorded in an existing session.' }],
         returns: 'Current metadata, including failure when activation failed.',
       },
       {
@@ -4811,7 +4817,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicBackgroundRunDisplay',
-    declaration: 'export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView {\n    readonly fulltextFinishedAt?: string;\n    readonly reading?: {\n        readonly papers: AcademicResearchRunValue[\'papers\'];\n        readonly failures: readonly (AcademicResearchRunValue[\'failures\'][number] & {\n            readonly message?: string;\n        })[];\n    };\n}',
+    declaration: 'export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView {\n    readonly sourceCoverage?: readonly {\n        readonly provider: string;\n        readonly succeeded: number | null;\n        readonly failed: number | null;\n        readonly works: number | null;\n        readonly selected: number | null;\n    }[];\n    readonly fulltextFinishedAt?: string;\n    readonly reading?: {\n        readonly papers: AcademicResearchRunValue[\'papers\'];\n        readonly failures: readonly (AcademicResearchRunValue[\'failures\'][number] & {\n            readonly message?: string;\n        })[];\n    };\n}',
   },
   {
     name: 'AcademicBackgroundRunId',
@@ -4971,7 +4977,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicResearchRunRequest',
-    declaration: 'export interface AcademicResearchRunRequest {\n    readonly sessionId: SessionId;\n    readonly researchBriefId: ResearchBriefId;\n    readonly resumeRetrievalRunId?: RetrievalRunId;\n    readonly maxResults?: number;\n    readonly synthetic: boolean;\n}',
+    declaration: 'export interface AcademicResearchRunRequest {\n    readonly sessionId: SessionId;\n    readonly researchBriefId: ResearchBriefId;\n    readonly resumeRetrievalRunId?: RetrievalRunId;\n    readonly reuseApprovedRun?: boolean;\n    readonly maxResults?: number;\n    readonly synthetic: boolean;\n}',
   },
   {
     name: 'AcademicResearchRunValue',
@@ -7151,7 +7157,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PresetDefinition',
-    declaration: 'export interface PresetDefinition {\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly plugins: readonly (Omit<EntryOptions, \'id\' | \'disabled\'> & {\n        id?: string;\n        disabled?: EntryOptions[\'disabled\'] | JsExpr;\n    })[];\n}',
+    declaration: 'export interface PresetDefinition {\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly replacedBy?: string;\n    readonly plugins: readonly (Omit<EntryOptions, \'id\' | \'disabled\'> & {\n        id?: string;\n        disabled?: EntryOptions[\'disabled\'] | JsExpr;\n    })[];\n}',
   },
   {
     name: 'PresetOption',

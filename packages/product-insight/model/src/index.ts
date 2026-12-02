@@ -14,7 +14,7 @@ export {
   createProductFailureId, createProductId, createProductPlanId, createProductQuestionId,
   createProductReportId, createProductRunId, createSourceSnapshotId,
 } from './ids.ts'
-export { isExecutableProductPlan } from './plan.ts'
+export { insightPlanRoute, isExecutableProductPlan } from './plan.ts'
 export { isProductFocusCategoryId, PRODUCT_FOCUS_CATEGORY_IDS } from './focus.ts'
 export { createProductBatchResult } from './results.ts'
 export { checkProductClaimFreshness } from './claim-freshness.ts'

@@ -3,6 +3,7 @@
   "compilerOptions": { "rootDir": "src", "outDir": "lib/types" },
   "include": ["src/**/*.ts"],
   "references": [
+    { "path": "../../academic/research-controller" },
     { "path": "../../deliverables/authored-report" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },

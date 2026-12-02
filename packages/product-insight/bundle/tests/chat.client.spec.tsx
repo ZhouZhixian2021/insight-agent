@@ -6,7 +6,7 @@ import { ConversationNodeAssembler } from '@deepseek-ai/dsh-client-ui-conversati
 import type { ChatSnapshot } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { processGroupDefinition } from '../../../client/ui-chat/src/client/conversation-nodes/process-groups.ts'
 import { chatViewDefinition } from '../../../client/ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts'
-import { exportProductHtml, ProductRunCard, productChatDefinition } from '../src/client/index.ts'
+import { exportProductHtml, InsightPlanMethod, ProductRunCard, productChatDefinition } from '../src/client/index.ts'
 import { ProductReport, productReportMarkdown } from '../src/client/ProductReport.tsx'
 import { productPriceMarkdown } from '../src/client/report-prices.ts'
 
@@ -47,6 +47,16 @@ const labels: Record<string, string> = { draft: '调查草稿', pages: '来源�
   htmlFootnotes: '脚注', title: '产品洞察调查', noReport: '无报告',
   followUpPrompt: '继续调查“{title}”中未回答的问题：{question}', followUp: '继续调查这个问题' }
 const t = ((key: string) => labels[key] ?? key) as never
+
+it('shows the executable method on the approval card before a background task exists', () => {
+  const review = (markdown: string) => ({ id: 'plan-review', question: 'Approve?', plan: markdown, approve: { label: 'Approve' } })
+  const ui = render(<InsightPlanMethod review={review(plan)} t={t} />)
+  expect(ui.container.textContent).toBe('webMethod')
+  ui.rerender(<InsightPlanMethod review={review('# 论文\n```academic-research-brief-json\n{}\n```')} t={t} />)
+  expect(ui.container.textContent).toBe('paperMethod')
+  ui.rerender(<InsightPlanMethod review={review('# Ordinary plan')} t={t} />)
+  expect(ui.container.textContent).toBe('')
+})
 const setDraft = vi.fn()
 const persistDraft = vi.fn()
 const submit = vi.fn()

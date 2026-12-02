@@ -10,6 +10,7 @@ export type RunView = (
   readonly progress?: AcademicResearchProgressView
   readonly recent?: readonly AcademicResearchProgressView[]
   readonly q6?: AcademicQ6Projection
+  readonly sourceCoverage?: NonNullable<AcademicBackgroundRunDisplay['sourceCoverage']>
   readonly reading?: NonNullable<AcademicBackgroundRunDisplay['reading']>
   readonly fulltextFinishedAt?: string
   readonly startedAt?: string

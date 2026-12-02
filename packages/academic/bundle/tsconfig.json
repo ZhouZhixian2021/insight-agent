@@ -8,6 +8,8 @@
     "src"
   ],
   "references": [
+    { "path": "../research-controller" },
+    { "path": "../../core/tools" },
     {
       "path": "../../../vendor/cordis"
     }

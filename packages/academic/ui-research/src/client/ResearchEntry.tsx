@@ -124,7 +124,10 @@ export function ResearchForm({ sessionId, expectedBriefId, knownTaskId, autoStar
     void Promise.allSettled([plan(sessionId), listBackgroundRuns(sessionId)]).then(([latestPlan, history]) => {
       if (!current) return
       if (latestPlan.status === 'fulfilled') setApproved(expectedBriefId === undefined || latestPlan.value.researchBriefId === expectedBriefId ? latestPlan.value : null)
-      else setPlanError(latestPlan.reason instanceof Error ? latestPlan.reason.message : t('planFailed'))
+      else if (knownTaskId === undefined && !(expectedBriefId !== undefined && history.status === 'fulfilled'
+        && history.value.some(row => row.researchBriefId === expectedBriefId))) {
+        setPlanError(latestPlan.reason instanceof Error ? latestPlan.reason.message : t('planFailed'))
+      }
       if (history.status === 'rejected') {
         setMessage(history.reason instanceof Error ? history.reason.message : t('requestFailed'))
         // A logged task can still be read; without one, admission stays disabled.
@@ -166,7 +169,8 @@ export function ResearchForm({ sessionId, expectedBriefId, knownTaskId, autoStar
         return
       }
       const initial = await startBackgroundRun({ sessionId,
-        researchBriefId: approved.researchBriefId, synthetic: false }, operation.signal)
+        researchBriefId: approved.researchBriefId, synthetic: false,
+        ...(expectedBriefId === undefined ? {} : { reuseApprovedRun: true }) }, operation.signal)
       if (active.current !== operation) return
       setLoading(false)
       await observe(operation, initial)

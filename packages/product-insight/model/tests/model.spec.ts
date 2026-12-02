@@ -2,7 +2,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { describe, expect, it } from 'vitest'
 import {
   checkProductClaimFreshness, createProductBatchResult, isExecutableProductPlan, isProductFocusCategoryId,
-  PRODUCT_FOCUS_CATEGORY_IDS,
+  insightPlanRoute, PRODUCT_FOCUS_CATEGORY_IDS,
   type CandidatePageId, type ProductClaim, type ProductClaimId, type ProductEvidence, type ProductEvidenceId,
   type ProductFailure, type ProductFailureId, type ProductPlan, type ProductPlanId,
   type ProductQuestionId, type ProductId, type SourceSnapshot, type SourceSnapshotId,
@@ -14,6 +14,18 @@ const questionId = brandString<ProductQuestionId>('question-1')
 const pageId = brandString<CandidatePageId>('page-1')
 const snapshotId = brandString<SourceSnapshotId>('snapshot-1')
 const evidenceId = brandString<ProductEvidenceId>('evidence-1')
+
+it('routes a single insight plan and excludes examples and conflicting approvals', () => {
+  const paper = '```academic-research-brief-json\r\n{}\r\n```'
+  const web = '```product-insight-plan-json\n{}\n```'
+  const legacy = '```json\n{"schemaVersion":1,"product":{"name":"example"},"questions":[]}\n```'
+  expect(insightPlanRoute(paper)).toBe('academic')
+  expect(insightPlanRoute(web)).toBe('web')
+  expect(insightPlanRoute(legacy)).toBe('web')
+  expect(insightPlanRoute('讨论 academic-research-brief-json')).toBeUndefined()
+  expect(insightPlanRoute('````markdown\n' + paper + '\n````\n' + web)).toBe('web')
+  for (const other of [web, legacy, paper]) expect(insightPlanRoute(paper + '\n' + other)).toBe('ambiguous')
+})
 
 const plan: ProductPlan = {
   schemaVersion: 1, planId, version: 2, productId,

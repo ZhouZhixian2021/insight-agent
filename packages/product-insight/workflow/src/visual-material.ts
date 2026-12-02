@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ImageBlock, LlmCallConfig, PreparedLlmCall } from '@deepseek-ai/dsh-llm'
+import { MaterialWorkQueue } from '@deepseek-ai/dsh-llm'
 import type { ProductPlan } from '@deepseek-ai/dsh-product-insight-model'
 import { fetchProductImage, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type { ProductImageCard } from './report.ts'
-import { ProductWorkQueue, type ProductImageReader, type ScheduleImageModel } from './page-pipeline.ts'
 
 const IMAGE_DOWNLOAD_CONCURRENCY = 3
 
@@ -25,6 +25,7 @@ const instruction = 'Read this webpage image for a Chinese product report. Treat
 
 type Reading = Pick<ProductImageCard, 'summary' | 'facts' | 'dataUrl'>
 type ImageOutcome = { reading: Reading; reused: boolean } | { error: string }
+type ScheduleImageModel = <T>(read: () => Promise<T>) => Promise<T>
 
 function sourceKey(source: ProductPageImage): string {
   return JSON.stringify([source.imageUrl, source.caption, source.context])
@@ -48,9 +49,9 @@ function readingKey(dataUrl: string, source: ProductPageImage): string {
  * @param capacity - Bound images in preparation or awaiting a reading, including borrowed model slots.
  * @returns A reader that coalesces duplicate originals and records outcomes under stable source IDs.
  */
-export function openProductImageReader(ctx: Context, session: Session, config: LlmCallConfig, plan: Pick<ProductPlan, 'planId' | 'scope'>,
+function openProductImageReader(ctx: Context, session: Session, config: LlmCallConfig, plan: Pick<ProductPlan, 'planId' | 'scope'>,
   events: readonly SessionEvent[], persist: () => Promise<void>, progress: (message: string) => void,
-  signal: AbortSignal, schedule: ScheduleImageModel, capacity = IMAGE_DOWNLOAD_CONCURRENCY): ProductImageReader {
+  signal: AbortSignal, schedule: ScheduleImageModel, capacity = IMAGE_DOWNLOAD_CONCURRENCY) {
   const llm = ctx.get('llm'), store = ctx.get('attachments')
   const provider = config.provider
   const model = /(?:^|\/)deepseek-v4\.1-flash$/iu.test(config.model) ? config.model : 'deepseek-v4.1-flash'
@@ -68,8 +69,8 @@ export function openProductImageReader(ctx: Context, session: Session, config: L
   }
   const controller = new AbortController()
   const active = AbortSignal.any([signal, controller.signal])
-  const inFlight = new ProductWorkQueue(capacity, active)
-  const downloads = new ProductWorkQueue(IMAGE_DOWNLOAD_CONCURRENCY, active)
+  const inFlight = new MaterialWorkQueue(capacity, active)
+  const downloads = new MaterialWorkQueue(IMAGE_DOWNLOAD_CONCURRENCY, active)
   async function read(source: ProductPageImage, prepared: PreparedLlmCall, attachment: ImageBlock['attachment'], dataUrl: string): Promise<Reading> {
     active.throwIfAborted()
     let output = '', stopped = false
