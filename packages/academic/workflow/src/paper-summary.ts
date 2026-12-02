@@ -84,15 +84,17 @@ function divide(passages: readonly Passage[]): [readonly Passage[], readonly Pas
   return [[{ ...p, text: p.text.slice(0, cut) }], [{ ...p, text: p.text.slice(cut) }]]
 }
 
-function accept(paragraph: DraftParagraph, row: Record<string, unknown>, resolveQuote: ReturnType<typeof paperQuoteIndex>,
-  questions: readonly string[]): Reviewed | string {
+/** Check every text and figure anchor in one review decision before admitting its paragraph. */
+export function checkReviewedParagraph(paragraph: DraftParagraph, row: Record<string, unknown>,
+  resolveQuote: ReturnType<typeof paperQuoteIndex>, questions: readonly string[]): Reviewed | string {
   const text = row.decision === 'keep' ? paragraph.text
     : row.decision === 'revise' && typeof row.reason === 'string' && row.reason.trim()
       && typeof row.replacement === 'string' ? row.replacement.trim() : ''
   if (!text) return '请明确保留、给出修订理由及完整替换段落，或说明删除原因。'
   const verifiedIds = row.figureIds ?? []
   if (!Array.isArray(verifiedIds) || verifiedIds.some(id => !paragraph.figureIds.includes(id)) ||
-    (row.decision === 'keep' && paragraph.figureIds.some(id => !verifiedIds.includes(id)))) return '请逐一核对本段引用的图片编号。'
+    (row.decision === 'keep' && paragraph.figureIds.some(id => !verifiedIds.includes(id)))) return '请逐一核对本段引用的图片编号。原段附图 id 为 ' + JSON.stringify(paragraph.figureIds)
+      + '，本次返回 ' + JSON.stringify(verifiedIds) + '。按所附图片的 id、原图号和图注对应核对；若部分图不能支持原句，修订该段并只列实际依据。'
   if (!Array.isArray(row.anchors) || !row.anchors.length && !verifiedIds.length) return '该段缺少可定位的原文或原图依据。'
   const questionIndexes = Array.isArray(row.questionIndexes) ? [...new Set(row.questionIndexes.filter(
     (i): i is number => Number.isSafeInteger(i) && i >= 0 && i < questions.length))] : []
@@ -100,8 +102,12 @@ function accept(paragraph: DraftParagraph, row: Record<string, unknown>, resolve
   const errors: string[] = []
   for (const [index, item] of row.anchors.entries()) {
     const anchor = object(item)
-    const found = resolveQuote(anchor?.passage, typeof anchor?.quote === 'string' ? anchor.quote.trim() : '')
-    if (typeof found === 'string') { errors.push(`引文 ${index + 1}：${found}`); continue }
+    const found = resolveQuote(anchor?.passage, typeof anchor?.quote === 'string' ? anchor.quote.trim() : '', anchor?.quoteStart)
+    if (typeof found === 'string') {
+      const attempted = typeof anchor?.quote === 'string' ? anchor.quote.slice(0, 210) : ''
+      errors.push(`引文 ${index + 1}（上一轮引文 ${JSON.stringify(attempted)}）：${found}`)
+      continue
+    }
     if (!anchors.some(a => a.segmentIndex === found.id - 1 && a.verbatimExcerpt === found.quote)) {
       anchors.push({ segmentIndex: found.id - 1, sourcedStatement: text, verbatimExcerpt: found.quote, questionIndexes, cardItems: [] })
     }
@@ -181,7 +187,7 @@ export async function readReviewedPaper(source: EvidenceExtractionInput, reader:
         if (row?.decision === 'omit' && typeof row.reason === 'string' && row.reason.trim()) {
           reject(firstSegmentIndex, draft.id - 1, row.reason); continue
         }
-        const verified = row ? accept(draft, row, resolveQuote, questions) : '补回该段唯一且完整的审核结果。'
+        const verified = row ? checkReviewedParagraph(draft, row, resolveQuote, questions) : '补回该段唯一且完整的审核结果。'
         if (typeof verified !== 'string') { accepted.set(draft.id, verified); continue }
         const diagnostic = verified
         if (attempt < 3) unresolved.push({ ...draft, diagnostic })

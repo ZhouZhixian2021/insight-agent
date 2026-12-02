@@ -75,7 +75,7 @@ class MinimalCompactionAdapter extends LlmAdapter {
 
 /** Each human request proposes a plan; approval concludes the turn for host execution. */
 class AcademicPlanAdapter extends MinimalCompactionAdapter {
-  readonly plan = readFileSync(join(REPO_ROOT, 'z-team_docs/学术洞察/interface-samples/academic-model-v1/academic-pe1-plan.sample.md'), 'utf8')
+  constructor(public plan = readFileSync(join(REPO_ROOT, 'z-team_docs/学术洞察/interface-samples/academic-model-v1/academic-pe1-plan.sample.md'), 'utf8')) { super() }
   override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     if (options.purpose !== undefined) {
       yield * super.stream(options)
@@ -510,7 +510,9 @@ describe('the shipped Web composition', () => {
   it('supplies the shipped presets, and only those, from the system root', async () => {
     const listed = await ctx.agentPresets.list()
 
-    expect(listed.map(preset => preset.id).sort()).toEqual(['academic', 'cordis', 'minimal', 'product-insight', 'ptc', 'standard'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'product-insight', 'ptc', 'standard'])
+    expect((await ctx.agentPresets.resolve('academic')).id).toBe('product-insight')
+    expect((await ctx.agentPresets.resolve('academic', true)).id).toBe('academic')
     expect(listed.every(preset => !('path' in preset))).toBe(true)
     expect(ctx.agentPresets.defaultId).toBe('standard')
   })
@@ -523,6 +525,14 @@ describe('the shipped Web composition', () => {
     try {
       const prompt = await ctx.systemPrompt.assemble({ scope: handle.agent, agent: handle.agent })
       const planning = prompt.sections.find(section => section.name === 'plan:policy')?.text
+      expect(planning).toContain('call ask_user_question with multi_select: true before exit_plan_mode')
+      expect(planning?.split('\n').filter(line => /^\*\*(?:Paper review|Web investigation) \//u.test(line))
+        .map(line => line.split(' For example,')[0])).toMatchInlineSnapshot(`
+          [
+            "**Paper review / 论文精读.** Choose this for literature reviews, surveys of research papers, or comparisons of academic methods and experiments based on full texts.",
+            "**Web investigation / 网页调查.** Choose this for products, industry news, deployments and technical questions answered from documentation, reviews or community sources. A research-related term or an incidental arXiv link does not make a task a literature review.",
+          ]
+        `)
       expect(planning?.split('\n').find(line => line.startsWith('**Keep the reader')))
         .toMatchInlineSnapshot('"**Keep the reader\'s question in the plan.** Preserve the comparison, decision or uncertainty the user wants to resolve, even when answering it takes several sources. A question such as “M6 的短时跑分表现能在持续负载下保持吗？这对长时间任务有什么影响？” belongs in the readable plan and in questions. Keep a simple lookup as a simple question. Derive the separate searchQueries from the material needed to answer each question. Once the user has chosen a focus for a broad topic, that choice narrows the topic: do not add a catch-all question about other trends, controversies, applications, or adjacent areas outside the chosen focus. Before submitting, map every readable and structured question and each query group to a confirmed direction or a named part of one compound direction; remove any item that lacks such a match. Do not fill the two-question minimum by reopening an excluded area; split a selected part into two answerable questions when necessary."')
       expect(toolNames(ctx, handle.agent)).toContain('run_product_investigation')
@@ -1002,6 +1012,150 @@ describe('the shipped Web composition', () => {
       ].sort())
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
     } finally {
+      await handle.dispose()
+    }
+  })
+
+  it('starts a paper review once through Insight without an open academic card', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'dsh-insight-paper-'))
+    onTestFinished(() => rm(cwd, { recursive: true, force: true }))
+    const template = readFileSync(join(REPO_ROOT, 'packages/academic/bundle/presets/academic/skills/academic-insight-report/references/research-brief.md'), 'utf8')
+    const sourceUrl = 'https://example.com/runtime/features'
+    const adapter = new class extends AcademicPlanAdapter {
+      private askedTerms = false
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        const instruction = options.system ?? ''
+        let text: string
+        if (instruction.startsWith('完整阅读这一份网页')) text = 'Example Runtime 可以离线导出。'
+        else if (instruction.startsWith('逐段对照同一网页')) text = '{"checked":[1],"edits":[]}'
+        else if (instruction.includes('你独立撰写并排版')) text = '<!doctype html><html lang="zh-CN"><head><title>部署调查</title></head>'
+          + '<body><h1>部署调查</h1><p>Example Runtime 可以离线导出。[[cite:P1]]</p><ol data-report-sources></ol></body></html>'
+        else {
+          if (options.purpose === undefined && !this.askedTerms) {
+            this.askedTerms = true
+            this.requests.push(options)
+            yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+            yield { type: 'block-end', index: 0, block: { type: 'tool-call', name: 'ask_user_question', id: ToolCallId('paper-terms'),
+              arguments: JSON.stringify({ questions: [{ id: 'search-terms', question: '选哪些论文检索词？', multi_select: true,
+                options: [{ label: 'CXL memory tiering' }, { label: 'kernel scheduling' }] }] }) } }
+            yield { type: 'finish', reason: { kind: 'tool-calls' } }
+            return
+          }
+          if (options.purpose === undefined && this.plan === template) {
+            const reply = options.messages.findLast(m => m.role === 'tool' && m.toolCallId === 'paper-terms')?.content[0]
+            if (reply?.type !== 'text') throw Error('Missing keyword selection')
+            const [{ selected, custom }] = (JSON.parse(reply.text) as { answers: [{ selected: string[]; custom: string }] }).answers
+            const terms = [...selected, custom]
+            this.plan = template.replace(/\x60{3}academic-research-brief-json\n([\s\S]*?)\n\x60{3}/u, (_match, raw: string) => {
+              const plan = JSON.parse(raw) as { searchPlan: { query: string }[] }
+              plan.searchPlan = terms.map(query => ({ ...plan.searchPlan[0]!, query }))
+              return '本轮检索词：' + terms.join('、') + '\n\n```academic-research-brief-json\n' + JSON.stringify(plan) + '\n```'
+            })
+          }
+          yield * super.stream(options); return
+        }
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }(template)
+    const provider = 'insight-academic-test'
+    const stop = ctx.llm.registerAdapter([provider], adapter)
+    onTestFinished(stop)
+    const sessionId = SessionId(`preset-insight-paper-${randomUUID()}`)
+    const handle = await ctx.agents.create({ sessionId, meta: { cwd },
+      agentOptions: { provider, model: provider },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'product-insight').then(() => undefined),
+    })
+    const review = vi.spyOn(ctx.userQuestions, 'ask').mockImplementation(async (request) => {
+      if (request.questions[0]?.id === 'search-terms') {
+        expect(request.questions[0].multiSelect).toBe(true)
+        expect(search).not.toHaveBeenCalled()
+        return { answers: [{ id: 'search-terms', selected: ['CXL memory tiering'], custom: 'NUMA balancing' }] }
+      }
+      return { answers: [{ id: 'plan-review', selected: ['Approve'] }] }
+    })
+    const release = Promise.withResolvers<undefined>()
+    const search = vi.spyOn(ctx.academicSource, 'searchProviders').mockImplementation(async (_request, providers) => {
+      await release.promise
+      return { providers, discoveredRecords: 0, works: [], truncated: false, limitations: [],
+        batch: { schemaVersion: 1, status: 'success', items: [], failures: [] } }
+    })
+    const web = ctx.agentPresets.serviceFor(handle.agent, 'web')!
+    const webSearch = vi.spyOn(web, 'search').mockResolvedValue({ sources: [{ url: sourceUrl, title: 'Example Runtime features' }], truncated: false })
+    const webFetch = vi.spyOn(web, 'fetch').mockImplementation(async request => ({ url: request.url, statusCode: 200, truncated: false,
+      body: { kind: 'html', content: request.url === sourceUrl
+        ? '<article><h1>Example Runtime features</h1><p>Example Runtime supports offline export.</p></article>' : '<html></html>' } }))
+    const { HttpFetchProvider } = createRequire(import.meta.url)(join(REPO_ROOT, 'packages/web/web-fetch-http/lib/index.js')) as typeof import('@deepseek-ai/dsh-web-fetch-http')
+    const http = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockImplementation(async request => ({
+      url: request.url, statusCode: 200, truncated: false, body: { kind: 'text', content: 'Paper full text' },
+    }))
+    const signal = new AbortController().signal
+    try {
+      await handle.agent.ctx.get('web')!.fetch({ url: 'https://example.com/paper' }, signal, { providerId: 'http' })
+      expect(http).toHaveBeenCalledTimes(1)
+      expect(webFetch).not.toHaveBeenCalled()
+      const tool = (name: string, args: Record<string, unknown>) => ctx.tools.execute({
+        callId: ToolCallId(randomUUID()), name, arguments: args, signal, agent: handle.agent,
+      })
+      const guide = await tool('read_academic_plan_template', {})
+      expect(guide.content[0]).toMatchObject({ type: 'text', text: template })
+      const mixed = await tool('exit_plan_mode', { plan: template + '\n\n```product-insight-plan-json\n{}\n```' })
+      expect(mixed.isError).toBe(true)
+      expect(review).not.toHaveBeenCalled()
+      handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: '请精读论文，比较实验结果。' }], source: { kind: 'user' } }))
+      await handle.agent.whenIdle()
+      const owner = ctx.academicResearchController
+      await vi.waitFor(() => { expect(search).toHaveBeenCalled() }, { timeout: 8_000 })
+      expect(search.mock.calls[0]?.[1]).toEqual(expect.arrayContaining(['arxiv', 'openalex']))
+      const brief = await owner.plan(sessionId)
+      expect(brief.researchBriefId).toBe(`${sessionId}:approved-plan:academic-plan-2`)
+      expect(adapter.plan).toContain('本轮检索词：CXL memory tiering、NUMA balancing')
+      const reattach = () => owner.startBackgroundRun({ sessionId, researchBriefId: brief.researchBriefId,
+        synthetic: false, reuseApprovedRun: true }, signal)
+      const [first, second] = await Promise.all([reattach(), reattach()])
+      expect(first.backgroundRunId).toBe(second.backgroundRunId)
+      expect(first.state).toBe('running')
+      const overlapping = await tool('exit_plan_mode', { plan: '# 新调查\n```product-insight-plan-json\n{}\n```' })
+      expect(overlapping.content[0]).toMatchObject({ text: expect.stringContaining('论文精读仍在运行') })
+      release.resolve(undefined)
+      await vi.waitFor(async () => {
+        expect(await owner.listBackgroundRuns(sessionId)).toEqual([expect.objectContaining({
+          researchBriefId: brief.researchBriefId, backgroundRunId: first.backgroundRunId, state: 'completed',
+        })])
+      })
+      expect((await reattach()).backgroundRunId).toBe(first.backgroundRunId)
+      expect(ctx.jobs.list(sessionId).filter(job => job.kind === 'product-insight')).toHaveLength(0)
+      expect(new Set(search.mock.calls.map(([request]) => request.query))).toEqual(new Set(['CXL memory tiering', 'NUMA balancing']))
+      expect(adapter.requests.filter(request => request.purpose === undefined)).toHaveLength(2)
+      expect(review).toHaveBeenCalledTimes(2)
+      expect(webSearch).not.toHaveBeenCalled()
+      const academicSearches = search.mock.calls.length
+      adapter.plan = '# 网页调查\n\n```product-insight-plan-json\n' + JSON.stringify({
+        schemaVersion: 1, product: { name: 'Example Runtime', developer: 'Example', officialUrl: sourceUrl },
+        scope: '部署与导出', questions: ['能否导出？', '能否离线使用？'], limits: { maximumCandidatePages: 2 },
+      }) + '\n```'
+      handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: '再查官网的部署条件。' }], source: { kind: 'user' } }))
+      await handle.agent.whenIdle()
+      await vi.waitFor(() => { expect(ctx.jobs.list(sessionId).filter(job => job.kind === 'product-insight')).toHaveLength(1) })
+      const job = ctx.jobs.list(sessionId).find(row => row.kind === 'product-insight')!
+      expect((await ctx.jobs.wait(job.id, 10_000, sessionId)).status).toBe('completed')
+      const report = handle.agent.session.snapshotEvents().findLast(event => event.type === 'product/report-v1')
+      expect(report?.data.html).toContain('<h1>部署调查</h1>')
+      expect(report?.data.html).toContain(sourceUrl)
+      const backgroundRun = await owner.getBackgroundRun({ sessionId, backgroundRunId: first.backgroundRunId })
+      expect(backgroundRun).toMatchObject({ researchBriefId: brief.researchBriefId })
+      expect((await reattach()).backgroundRunId).toBe(first.backgroundRunId)
+      expect(search).toHaveBeenCalledTimes(academicSearches)
+      expect(webSearch).toHaveBeenCalled()
+      expect(review).toHaveBeenCalledTimes(3)
+    } finally {
+      release.resolve(undefined)
+      review.mockRestore()
+      search.mockRestore()
+      webSearch.mockRestore()
+      webFetch.mockRestore()
+      http.mockRestore()
       await handle.dispose()
     }
   })

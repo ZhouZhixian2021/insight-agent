@@ -54,6 +54,8 @@ kind: "package-reference"
 
 需要关闭页面后仍继续研究时，在 `plan(sessionId)` 后调用 `startBackgroundRun(request)`，立即取得归属该 Session 的 `backgroundRunId`。`getBackgroundRun({ sessionId, backgroundRunId })` 读取最新状态，`listBackgroundRuns(sessionId)` 供刷新页面后找回近期运行，`watchBackgroundRun(key, signal)` 发送当前状态及后续更新。计划预览、近期运行列表、历史运行详情和 Trace 查询从只读 Session 观察还原，即使另一个 Web 进程持有 Session 写入句柄，也能重新打开已保存的结果。断开订阅不会取消研究；只有 `cancelBackgroundRun({ ...key, reason: 'user_requested' })` 才请求取消。
 
+自动启动时随获批计划 ID 传入 `reuseApprovedRun: true`。宿主和对话卡同时提交同一份批准，或任务完成后重新打开对话卡，都会取得同一个任务。显式恢复检索继续使用原有的恢复入口。
+
 每个订阅者只保留一份尚未消费的最新视图。消费较慢时，新的实时更新替换待消费视图，因此中间实时帧可能被合并；持久化进度事件不会因此丢失。订阅结束前会交付待消费的终态视图；中止订阅会释放观察者及待消费视图，不会取消研究。
 
 普通进度继续使用必读的 `academic/background-run-progress` 事件，保持原有身份、时间、检索运行 ID 和进度载荷。Q6 的 Session／运行／Brief 绑定相同且候选内容相等时，包括重新创建但内容相等的候选对象，必读的 `academic/background-run-q6-update` 事件保存进度以及除 `candidates` 外的完整 Q6 元数据。读取器从匹配的完整基底继承候选。完整的 `academic/background-run-state` 检查点保留原有 `schemaVersion: 1` 载荷，在初始化、候选内容变化、绑定或检索运行 ID 变化、取消意图和终态结算时写入。

@@ -7,7 +7,9 @@ import { ProductReport, productRaster, productReportMarkdown } from './ProductRe
 import type { ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { ChatNode, ChatNodeViewProps } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-user-questions/client'
+import { insightPlanRoute } from '@deepseek-ai/dsh-product-insight-model/plan'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-product-insight-workflow'
 import type {} from '@deepseek-ai/dsh-tools/types'
@@ -81,7 +83,7 @@ function submittedPlan(event: Parameters<ConversationNodeDefinition['match']>[0]
     try { args = JSON.parse(args) }
     catch (_error) { return null }
   }
-  if (!record(args) || typeof args.plan !== 'string' || !args.plan.includes('```product-insight-plan-json')) return null
+  if (!record(args) || typeof args.plan !== 'string' || insightPlanRoute(args.plan) !== 'web') return null
   const approved = event.type === 'tool/ptc-dispatch' && !event.data.isError
     && record(event.data.meta) && event.data.meta.approved === true
   return initial(String(event.type === 'tool/call' ? event.data.callId : event.data.subCallId),
@@ -242,6 +244,7 @@ export const productChatDefinition: ConversationNodeDefinition<ProductChatRun> =
 }
 
 const zh = {
+  webMethod: '调查方式 · 网页调查', paperMethod: '调查方式 · 论文精读',
   title: '洞察调查', waiting: '计划已批准，等待调查启动', running: '调查进行中', completed: '调查已完成',
   failed: '调查失败', cancelled: '调查已取消', final: '正式报告', draft: '调查草稿', blocked: '报告受阻',
   pages: '来源发现与网页抓取', evidence: '证据提取', review: '语义审核', verification: '独立佐证', report: '报告生成',
@@ -259,6 +262,7 @@ const zh = {
 } as const
 type ProductRunKey = keyof typeof zh
 const en: Record<ProductRunKey, string> = {
+  webMethod: 'Method · Web investigation', paperMethod: 'Method · Paper review',
   title: 'Insight investigation', waiting: 'Plan approved; waiting to start', running: 'Investigation running', completed: 'Investigation completed',
   failed: 'Investigation failed', cancelled: 'Investigation cancelled', final: 'Final report', draft: 'Investigation draft', blocked: 'Report blocked',
   pages: 'Source discovery and page capture', evidence: 'Evidence extraction', review: 'Semantic review', verification: 'Independent corroboration', report: 'Report synthesis',
@@ -530,10 +534,20 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
 /** Existing Conversation projection and Chat slot own updates and placement. */
 export const inject = ['slots', 'locale', 'uiConversation']
 
+/** Show the method selected by the executable plan alongside the approval controls. */
+export function InsightPlanMethod({ review, t }: Pick<PropsRuntime<'conversation.plan-review.actions'>, 'review'> & PropsLocale<'productRun'>) {
+  const route = insightPlanRoute(review.plan)
+  if (route !== 'web' && route !== 'academic') return null
+  return <span>{t(route === 'web' ? 'webMethod' : 'paperMethod')}</span>
+}
+
 /** Install the product investigation card in the standard Chat transcript. */
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('productRun', { zh, en }), 'productRun: locale')
   ctx.effect(() => ctx.uiConversation.events.register(productChatDefinition), 'productRun: chat definition')
+  ctx.slots.inject('conversation.plan-review.actions', () => ctx.slots.register({
+    name: 'conversation.plan-review.actions', id: 'insight-method', locale: 'productRun',
+  }, InsightPlanMethod))
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node', key: 'product-insight-run', locale: 'productRun',
   }, ProductRunCard))

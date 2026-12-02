@@ -25,9 +25,9 @@ export interface Config {
   readonly publicationYears?: string
   /** Per-request timeout in milliseconds. Defaults to `20000`. */
   readonly timeoutMs?: number
-  /** Total attempts for network failures or per-attempt timeouts. Defaults to `1`. */
+  /** Total search attempts for rate limits, network failures or per-attempt timeouts. Defaults to `1`. */
   readonly maxAttempts?: number
-  /** Delay before a repeated transport attempt, in milliseconds. Defaults to `0`. */
+  /** Minimum spacing between search starts and transport retries, in milliseconds. Defaults to `0`. */
   readonly retryDelayMs?: number
   /** Maximum records requested per query; semantic mode caps this at `50` and keyword mode at `100`. Defaults to `50`. */
   readonly maxResults?: number

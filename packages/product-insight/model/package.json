@@ -18,10 +18,15 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./plan": {
+      "types": "./lib/types/plan.d.ts",
+      "default": "./lib/types/plan.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "lib/index.js",
+    "lib/types/plan.js",
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",

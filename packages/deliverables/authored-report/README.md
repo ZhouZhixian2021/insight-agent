@@ -29,15 +29,15 @@ Pass the catalog and the writing callback to `writeAuthoredHtml`. It resolves se
 
 #### What the model sees
 
-The caller supplies its evidence and writing instructions to `writeAuthoredHtml`. A local repair request adds the rejected HTML fragments, their identifiers and the reason each failed validation.
+The caller supplies its evidence and writing instructions to `writeAuthoredHtml`. A local repair contains the rejected fragments, validation reasons, adjacent text and the evidence and original image identifiers available for each edit.
 
 #### Token effect
 
-A fragment correction includes the writing materials and the rejected fragments. Only replacements for those fragments need to be returned.
+A correction selects evidence cited by the fragment, nearby citations and relevant material for each named source. Only replacements for those fragments need to be returned.
 
 #### KV Cache effect
 
-Repairs reuse the original material payload. Rendered HTML, image bytes and Markdown stay out of subsequent writing prompts.
+Local repairs omit the complete reference document and unrelated material. Rendered HTML, image bytes and Markdown stay out of subsequent writing prompts.
 
 ## Known Limitations and Deferred Work
 

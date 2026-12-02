@@ -72,7 +72,19 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   /** Default preset for a subsequently created session. */
-  get defaultId(): string { return this.config.selectedDefault.get() ?? this.config.default }
+  get defaultId(): string { return this.selectionId(this.config.selectedDefault.get() ?? this.config.default) }
+
+  private selectionId(id: string): string {
+    const seen = new Set<string>()
+    let current = id
+    while (!seen.has(current)) {
+      seen.add(current)
+      const successor = this.definitions.get(current)?.config.replacedBy
+      if (!successor || !this.definitions.has(successor)) return current
+      current = successor
+    }
+    return id
+  }
 
   /** Register and eagerly load a definition; activation failure remains visible in the roster.
    * @param definition Parsed configuration supplied by the declaring plugin.
@@ -171,11 +183,12 @@ export class AgentPresetRegistry extends TypertRemoteService {
     }))
   }
 
-  /** Read every declared preset, including activation failures.
+  /** Read selectable declarations, including activation failures.
    * @returns Display metadata and loading diagnostics.
    */
   async list(): Promise<AgentPreset[]> {
-    const rows = await Promise.all([...this.definitions.values()].map(async (record) => {
+    const selectable = [...this.definitions.values()].filter(({ config }) => this.selectionId(config.id) === config.id)
+    const rows = await Promise.all(selectable.map(async (record) => {
       const broken = await this.diagnostic(record)
       return {
         id: record.config.id,
@@ -199,10 +212,11 @@ export class AgentPresetRegistry extends TypertRemoteService {
 
   /** Resolve an identity without starting an Agent.
    * @param id Explicit preset or the current default.
+   * @param recorded Restore the exact composition recorded in an existing session.
    * @returns Current metadata, including failure when activation failed.
    */
-  async resolve(id?: string): Promise<AgentPreset> {
-    const wanted = id ?? this.defaultId
+  async resolve(id?: string, recorded?: boolean): Promise<AgentPreset> {
+    const wanted = id === undefined ? this.defaultId : recorded ? id : this.selectionId(id)
     const record = this.definitions.get(wanted)
     if (record === undefined) throw new RemoteError('agent-preset/not-found', `Unknown agent preset: ${wanted}`,
       { agentPreset: wanted, available: [...this.definitions.keys()] })
@@ -347,6 +361,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
    */
   @Remote('select')
   async select(agent: Agent, agentPreset: string): Promise<string> {
+    agentPreset = this.selectionId(agentPreset)
     const turn = (this.switches.get(agent.id) ?? Promise.resolve()).then(async () => {
       const boundary = this.owner.sessionProjections.stateOf(agent.session, 'turnBoundary')
       if (boundary !== undefined && (boundary.openTurnStartSeq !== null || boundary.lastTurn > 0)) {

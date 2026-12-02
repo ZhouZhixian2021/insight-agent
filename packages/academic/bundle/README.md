@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This bundle adds Academic research to a DSH Web profile. It assembles source providers, the research controller, browser controls and the Academic agent preset. The shipped `web` profile includes it after the base and Web bundles. Custom profiles can include or omit the layer without editing the generic Web application. It requires the matching Harness services; it is not a standalone research engine.
+The Academic bundle supplies paper databases, the research controller, progress cards and reports. In the stock Web profile, **Insight** is the entry for new paper reviews and web investigations. Saved Academic Insight conversations retain their original composition and reports.
 
 ## Table of Contents
 
@@ -30,7 +30,7 @@ The checkout's `pnpm run insight:web` and `pnpm dsh web` select the shipped Web 
 
 The bundle resolves from the CLI installation. Another distribution must install the bundle and its workspace dependency closure at matching versions. Follow the [profile contract](../../boot/app-boot/README.md#profiles) for installation and resolution. Existing customized profiles follow the [migration guide](../../../docs/upgrade-guide/v0.2.1-rc.2/academic-bundle/guide.md).
 
-After launch, Academic appears in the preset selector and provides research planning, execution and report controls. The profile patch remains the place for local source policies and model budgets: it applies after the bundle. A patch replaces a row's entire configuration, so retain the other required fields when changing one setting.
+On the stock profile, select Insight and request a paper review. A profile that installs only the Academic bundle keeps its dedicated entry. Configure local source policies and model budgets in the profile patch. When replacing a configuration row, retain its other required fields.
 
 ## Understand the implementation
 

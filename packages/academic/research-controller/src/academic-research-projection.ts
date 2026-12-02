@@ -42,6 +42,7 @@ export interface AcademicResearchProjectionState {
   readonly latestApprovedPlan: AcademicApprovedPlanProjection | null
   readonly latestSearchPlan: AcademicSearchPlanEvent | null
   readonly recoveryRuns: Readonly<Record<string, RecoveryRunProjection>>
+  readonly sourceQueries: Readonly<Record<string, Record<string, Record<string, 'running' | 'success' | 'failed'>>>>
   readonly enhancedRunIds: readonly string[]
   readonly backgroundRunOrder: readonly string[]
   readonly backgroundRuns: Readonly<Record<string, AcademicBackgroundRunDisplay>>
@@ -60,6 +61,7 @@ const stateSchema: ZodType<AcademicResearchProjectionState> = z.object({
   recoveryRuns: z.record(z.string(), z.object({
     searchPlan: opaqueJson<AcademicSearchPlanEvent>().nullable(), events: z.array(opaqueJson<RecoveryEvent>()),
   }).strict()),
+  sourceQueries: z.record(z.string(), z.record(z.string(), z.record(z.string(), z.enum(['running', 'success', 'failed'])))),
   enhancedRunIds: z.array(z.string()),
   backgroundRunOrder: z.array(z.string()),
   backgroundRuns: z.record(z.string(), opaqueJson<AcademicBackgroundRunDisplay>()),
@@ -68,14 +70,14 @@ const stateSchema: ZodType<AcademicResearchProjectionState> = z.object({
 
 const EMPTY_STATE: AcademicResearchProjectionState = {
   sessionId: '', nativePlanCalls: {}, latestApprovedPlan: null, latestSearchPlan: null, recoveryRuns: {},
-  enhancedRunIds: [], backgroundRunOrder: [], backgroundRuns: {},
+  sourceQueries: {}, enhancedRunIds: [], backgroundRunOrder: [], backgroundRuns: {},
   domainSurveys: {},
 }
 
 /** The Academic Research host projection registered by its controller plugin. */
 export const academicResearchProjectionDefinition: ProjectionDefinition<'academicResearch'> = {
   key: 'academicResearch',
-  stateVersion: 5,
+  stateVersion: 6,
   stateSchema,
   init: header => ({ ...EMPTY_STATE, sessionId: String(header.id) }),
   apply: (state, event) => {
@@ -140,13 +142,14 @@ export const academicResearchProjectionDefinition: ProjectionDefinition<'academi
         const key = event.data.backgroundRunId
         const backgroundRunOrder = state.backgroundRuns[key] === undefined
           ? [...state.backgroundRunOrder, key] : state.backgroundRunOrder
-        return { ...state, backgroundRunOrder,
+        return { ...state, backgroundRunOrder, sourceQueries: observeQueries(state, event.data),
           backgroundRuns: { ...state.backgroundRuns, [key]: observeAcquisitionEnd(state.backgroundRuns[key], event.data) } }
       }
       case 'academic/background-run-progress': {
         const key = event.data.backgroundRunId
         const view = applyBackgroundRunProgress(state.backgroundRuns[key], event.data)
-        return { ...state, backgroundRuns: { ...state.backgroundRuns, [key]: observeAcquisitionEnd(state.backgroundRuns[key], view) } }
+        return { ...state, sourceQueries: observeQueries(state, view),
+          backgroundRuns: { ...state.backgroundRuns, [key]: observeAcquisitionEnd(state.backgroundRuns[key], view) } }
       }
       case 'academic/background-run-q6-update': {
         const key = event.data.backgroundRunId
@@ -167,14 +170,33 @@ export const academicResearchProjectionDefinition: ProjectionDefinition<'academi
  */
 export function displayBackgroundRun(view: AcademicBackgroundRunView,
   state: AcademicResearchProjectionState): AcademicBackgroundRunDisplay {
-  if (!view.retrievalRunId || !view.q6?.fixedReadingList) return view
+  if (!view.retrievalRunId) return view
   const saved = state.backgroundRuns[view.backgroundRunId]
   const fulltextFinishedAt = saved?.retrievalRunId === view.retrievalRunId ? saved.fulltextFinishedAt : undefined
-  const display = fulltextFinishedAt ? { ...view, fulltextFinishedAt } : view
-  if (view.result) return display
-  const checkpoint = state.recoveryRuns[view.retrievalRunId]?.events.findLast(e => e.type === 'academic/recovery-checkpoint')?.data
-  if (!checkpoint || checkpoint.plan.researchBriefId !== view.researchBriefId
-    || checkpoint.plan.researchBriefVersion !== view.q6.researchBriefVersion) return display
+  const latest = state.recoveryRuns[view.retrievalRunId]?.events.findLast(e => e.type === 'academic/recovery-checkpoint')?.data
+  const checkpoint = latest?.plan.researchBriefId === view.researchBriefId &&
+    (!view.q6 || latest?.plan.researchBriefVersion === view.q6.researchBriefVersion) ? latest : undefined
+  const results = state.sourceQueries[view.retrievalRunId] ?? {}
+  const providers = new Set([...Object.keys(results), ...checkpoint?.search?.providers ?? []])
+  const works = new Map<string, Set<string>>(), selected = new Map<string, Set<string>>()
+  const scheduled = new Set(checkpoint?.scheduledWorkVersionIds)
+  for (const version of checkpoint?.versions ?? []) for (const { provider } of version.sourceRecords) {
+    providers.add(provider)
+    for (const counts of scheduled.has(version.workVersionId) ? [works, selected] : [works]) {
+      const observed = counts.get(provider)
+      if (observed) observed.add(version.academicWorkId)
+      else counts.set(provider, new Set([version.academicWorkId]))
+    }
+  }
+  const sourceCoverage = [...providers].map((provider) => {
+    const statuses = Object.values(results[provider] ?? {})
+    return { provider, succeeded: statuses.length ? statuses.filter(s => s === 'success').length : null,
+      failed: statuses.length ? statuses.filter(s => s === 'failed').length : null,
+      works: checkpoint ? works.get(provider)?.size ?? 0 : null,
+      selected: checkpoint && (scheduled.size || view.result) ? selected.get(provider)?.size ?? 0 : null }
+  })
+  const display = { ...view, ...(fulltextFinishedAt ? { fulltextFinishedAt } : {}), ...(providers.size ? { sourceCoverage } : {}) }
+  if (view.result || !view.q6?.fixedReadingList || !checkpoint) return display
   return { ...display, reading: { papers: checkpoint.papers.map(paperResultView), failures: checkpoint.paperFailures.map((failure) => {
     const message = checkpoint.providerFailures.find(f => f.affectedWorkVersionId === failure.workVersionId)?.message
     return message ? { ...failure, message } : failure
@@ -196,6 +218,20 @@ export function paperResultView(paper: AcademicResearchDraftResult['papers'][num
         reviewedParagraphCount: paper.evidence.evidenceCard.reviewedParagraphs.length },
       rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
   }
+}
+
+function observeQueries(state: AcademicResearchProjectionState, view: AcademicBackgroundRunView): AcademicResearchProjectionState['sourceQueries'] {
+  const id = view.retrievalRunId, progress = view.progress
+  if (!id || !progress || progress.retrievalRunId !== id || view.sessionId !== state.sessionId) return state.sourceQueries
+  let providers = state.sourceQueries[id]
+  for (const a of progress.activities) {
+    if (a.kind !== 'provider' || a.operation !== 'academic_search' || a.queryIndex == null ||
+      (a.status !== 'running' && a.status !== 'success' && a.status !== 'failed')) continue
+    const queries = providers?.[a.providerId] ?? {}, prior = queries[a.queryIndex]
+    if (prior === a.status || (prior !== undefined && a.status === 'running')) continue
+    providers = { ...providers, [a.providerId]: { ...queries, [a.queryIndex]: a.status } }
+  }
+  return providers && providers !== state.sourceQueries[id] ? { ...state.sourceQueries, [id]: providers } : state.sourceQueries
 }
 
 // The workflow settles acquisition and reading together. Keep the observed end of acquisition for the card clock.

@@ -66632,7 +66632,7 @@
       "kind": "event",
       "event": "product/checkpoint-v1",
       "surface": false,
-      "digest": "cf7c60b15995aec0a6401cabcec231afa784e43f870b0d7b8260770cc863f83f",
+      "digest": "70a4901a49e8613040ddce096e75e59f75a0866275e237c32d5631ebeac2be85",
       "schema": {
         "root": 0,
         "nodes": [
@@ -67935,6 +67935,11 @@
           {
             "kind": "object",
             "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": true
+              },
               {
                 "name": "caption",
                 "type": 4,
@@ -69478,7 +69483,7 @@
       "kind": "event",
       "event": "product/image-reading-v1",
       "surface": false,
-      "digest": "963a0b8e5f9b87f1eace891fd46a8a674d372d0cd305c0607e8f53355d187c93",
+      "digest": "abb497feff53b1f80652caf3e3ec5abdea66cf54a516fdb2403baca28f80d9f6",
       "schema": {
         "root": 0,
         "nodes": [
@@ -69608,6 +69613,11 @@
           {
             "kind": "object",
             "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": true
+              },
               {
                 "name": "caption",
                 "type": 4,
@@ -69894,11 +69904,178 @@
       }
     },
     {
-      "key": "event:product/page-summary-request-v1",
+      "key": "event:product/page-image-asset-v1",
       "kind": "event",
-      "event": "product/page-summary-request-v1",
+      "event": "product/page-image-asset-v1",
       "surface": false,
-      "digest": "4f4fc5d0af48103e483d9fe9c3a8544251bc386fd37e300b71e69c93946f4091",
+      "digest": "57473c6fb250e83d969781ba7959a81f3905c9b3bad99890a1be6b5eae351f99",
+      "schema": {
+        "root": 0,
+        "nodes": [
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "data",
+                "type": 1,
+                "optional": false
+              },
+              {
+                "name": "ignorable",
+                "type": 11,
+                "optional": true
+              },
+              {
+                "name": "seq",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "time",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "type",
+                "type": 12,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "attachment",
+                "type": 2,
+                "optional": false
+              },
+              {
+                "name": "dataUrl",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "imageUrl",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "planId",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "attachmentId",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "bytes",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "height",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "mediaType",
+                "type": 5,
+                "optional": false
+              },
+              {
+                "name": "name",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "originalDimensions",
+                "type": 10,
+                "optional": true
+              },
+              {
+                "name": "width",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "string"
+          },
+          {
+            "kind": "primitive",
+            "type": "number"
+          },
+          {
+            "kind": "union",
+            "types": [
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "image/gif"
+          },
+          {
+            "kind": "literal",
+            "value": "image/jpeg"
+          },
+          {
+            "kind": "literal",
+            "value": "image/png"
+          },
+          {
+            "kind": "literal",
+            "value": "image/webp"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "height",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "width",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "literal",
+            "value": "product/page-image-asset-v1"
+          }
+        ]
+      }
+    },
+    {
+      "key": "event:product/page-image-observation-v1",
+      "kind": "event",
+      "event": "product/page-image-observation-v1",
+      "surface": false,
+      "digest": "24fe265ff96da24b091992c72c5c0391795025c9730fd6099fd8dafd62509f49",
       "schema": {
         "root": 0,
         "nodes": [
@@ -69917,17 +70094,195 @@
               },
               {
                 "name": "seq",
-                "type": 3,
+                "type": 8,
                 "optional": false
               },
               {
                 "name": "time",
-                "type": 3,
+                "type": 8,
                 "optional": false
               },
               {
                 "name": "type",
-                "type": 8,
+                "type": 9,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              2,
+              5
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "error",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "model",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "planId",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "provider",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "source",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "string"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "caption",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "context",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "imageUrl",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "pageUrl",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "facts",
+                "type": 6,
+                "optional": false
+              },
+              {
+                "name": "model",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "planId",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "provider",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "source",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "summary",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 3
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "primitive",
+            "type": "number"
+          },
+          {
+            "kind": "literal",
+            "value": "product/page-image-observation-v1"
+          }
+        ]
+      }
+    },
+    {
+      "key": "event:product/page-summary-request-v1",
+      "kind": "event",
+      "event": "product/page-summary-request-v1",
+      "surface": false,
+      "digest": "2b75ef9f4c04d957bb911e0d192a46ffb3bd88f50cf3d117a9c9adde1ebd8234",
+      "schema": {
+        "root": 0,
+        "nodes": [
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "data",
+                "type": 1,
+                "optional": false
+              },
+              {
+                "name": "ignorable",
+                "type": 13,
+                "optional": true
+              },
+              {
+                "name": "seq",
+                "type": 6,
+                "optional": false
+              },
+              {
+                "name": "time",
+                "type": 6,
+                "optional": false
+              },
+              {
+                "name": "type",
+                "type": 18,
                 "optional": false
               }
             ],
@@ -69947,8 +70302,13 @@
                 "optional": false
               },
               {
-                "name": "maxTokens",
+                "name": "images",
                 "type": 3,
+                "optional": true
+              },
+              {
+                "name": "maxTokens",
+                "type": 6,
                 "optional": true
               },
               {
@@ -69958,7 +70318,7 @@
               },
               {
                 "name": "phase",
-                "type": 4,
+                "type": 15,
                 "optional": false
               },
               {
@@ -69994,14 +70354,129 @@
             "type": "string"
           },
           {
+            "kind": "array",
+            "element": 4
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "attachment",
+                "type": 5,
+                "optional": false
+              },
+              {
+                "name": "offloaded",
+                "type": 13,
+                "optional": true
+              },
+              {
+                "name": "type",
+                "type": 14,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "attachmentId",
+                "type": 2,
+                "optional": false
+              },
+              {
+                "name": "bytes",
+                "type": 6,
+                "optional": false
+              },
+              {
+                "name": "height",
+                "type": 6,
+                "optional": false
+              },
+              {
+                "name": "mediaType",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "name",
+                "type": 2,
+                "optional": true
+              },
+              {
+                "name": "originalDimensions",
+                "type": 12,
+                "optional": true
+              },
+              {
+                "name": "width",
+                "type": 6,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
             "kind": "primitive",
             "type": "number"
           },
           {
             "kind": "union",
             "types": [
-              5,
-              6
+              8,
+              9,
+              10,
+              11
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "image/gif"
+          },
+          {
+            "kind": "literal",
+            "value": "image/jpeg"
+          },
+          {
+            "kind": "literal",
+            "value": "image/png"
+          },
+          {
+            "kind": "literal",
+            "value": "image/webp"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "height",
+                "type": 6,
+                "optional": false
+              },
+              {
+                "name": "width",
+                "type": 6,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "literal",
+            "value": "image"
+          },
+          {
+            "kind": "union",
+            "types": [
+              16,
+              17
             ]
           },
           {
@@ -70011,10 +70486,6 @@
           {
             "kind": "literal",
             "value": "review"
-          },
-          {
-            "kind": "literal",
-            "value": true
           },
           {
             "kind": "literal",
@@ -83145,7 +83616,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6Section"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:416"
+        "packages/academic/research-controller/src/types.ts:426"
       ]
     },
     {
@@ -83162,7 +83633,7 @@
       "digest": "035a4f4cb153fa0ec652d4f792b28f132e7cbe3238d4174f06cebcd657fe6eaf",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:139"
+        "packages/product-insight/workflow/src/session-tool.ts:143"
       ]
     },
     {
@@ -83195,7 +83666,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicClaimAssessmentView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:258"
+        "packages/academic/research-controller/src/types.ts:268"
       ]
     },
     {
@@ -83213,7 +83684,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicResearchStageResults"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:317"
+        "packages/academic/research-controller/src/types.ts:327"
       ]
     },
     {
@@ -83441,7 +83912,7 @@
       "digest": "0b9a2615753e95d015c2238b70047252abd8e52f751daee2f8d869ce083ee8d8",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:92"
+        "packages/product-insight/workflow/src/session-tool.ts:96"
       ]
     },
     {
@@ -83736,20 +84207,6 @@
     },
     {
       "digest": "14a4fb99c07a3cb5ef912065b7ba836da6bee3d3d82280e52c56cfe7f0d9436a",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "14c9ae6d77d9721453d7a751896888f7ff1d00d05ae08534f7c536e1d73de2bf",
-      "names": [
-        "packages/product-insight/workflow/src/index.ts#ProductInvestigationCheckpoint"
-      ],
-      "sources": [
-        "packages/product-insight/workflow/src/index.ts:114"
-      ]
-    },
-    {
-      "digest": "15027fe29fdda4bc06b9ce31f0096fe13b0e61bfdab657a6e3ad510e043414fb",
       "names": [],
       "sources": []
     },
@@ -84335,7 +84792,7 @@
       "digest": "21c14fcf2434ba80f8426a39d54c54ed97e9217614c8e080ddf13a0a82b33006",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:174"
+        "packages/product-insight/workflow/src/session-tool.ts:178"
       ]
     },
     {
@@ -84470,7 +84927,7 @@
       "digest": "2433ac6299d9191709edf043363b37e1b2d6742eaac9f5a3d0a7f4796e6fec93",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:419"
+        "packages/academic/research-controller/src/types.ts:429"
       ]
     },
     {
@@ -84490,6 +84947,11 @@
     },
     {
       "digest": "24ce31aa528272e59f21cd26da9eca08968bcc97529756a749bfdab71746d9c8",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "24fe265ff96da24b091992c72c5c0391795025c9730fd6099fd8dafd62509f49",
       "names": [],
       "sources": []
     },
@@ -84702,11 +85164,16 @@
         "packages/academic/research-controller/src/types.ts#AcademicReferenceViewKind"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:360"
+        "packages/academic/research-controller/src/types.ts:370"
       ]
     },
     {
       "digest": "2b1d281f6d65f856fbd6712bf9eab77dd9a9fafcdd41e0ac75aa04fe8d6070aa",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "2b75ef9f4c04d957bb911e0d192a46ffb3bd88f50cf3d117a9c9adde1ebd8234",
       "names": [],
       "sources": []
     },
@@ -84830,11 +85297,6 @@
       "sources": [
         "packages/attachment/attachment/src/types.ts:8"
       ]
-    },
-    {
-      "digest": "2f24746391fd5446569316e3ddab09b9e34fbe9b5c9efdb3bcb37a4b63f07673",
-      "names": [],
-      "sources": []
     },
     {
       "digest": "2f3c38671fc67619e39c156afb2cf0003ff9ede8f38e316635f89efc8e6ecaad",
@@ -84986,7 +85448,7 @@
       "digest": "346faf91a6ab92bc8a82d8c5bf4bcc1cf32851e73ef6592438dfbc5b1f833c40",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:419"
+        "packages/academic/research-controller/src/types.ts:429"
       ]
     },
     {
@@ -85088,6 +85550,11 @@
     },
     {
       "digest": "378f90f9f6022a0991928a1eaf7991094ea1920fe89a9248358a1da106e1a970",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "37aadef438c506969f26469cdf41e38d895016e0727e442ec5a6e40b2d9efb93",
       "names": [],
       "sources": []
     },
@@ -85213,6 +85680,11 @@
     },
     {
       "digest": "3a05a53ec18c06097d42bbee1b61ae2e8275ca4435c3c4e125e0aa10c100ae02",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "3a10c9ca125b3b0d0564c8f6f3b4837a8e88409dc13a39fbd5cae55fa8d38be9",
       "names": [],
       "sources": []
     },
@@ -85396,11 +85868,6 @@
       "sources": []
     },
     {
-      "digest": "3f5d64142309c31e87d3910fe7617291fe80b7a892de6892a8343c8ad90bfdf4",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "3f74ba74acd10644c1ed6947a411d8088bd2cfac74f61bb8540f96d68e31f004",
       "names": [],
       "sources": []
@@ -85477,7 +85944,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicResearchStageStatus"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:314"
+        "packages/academic/research-controller/src/types.ts:324"
       ]
     },
     {
@@ -85553,7 +86020,7 @@
       "digest": "44064bb7cd1fcef329bdf987d8c2e47608a158cbcff1e54181f2d77b1a7854ab",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:193"
+        "packages/product-insight/workflow/src/session-tool.ts:197"
       ]
     },
     {
@@ -85729,7 +86196,7 @@
       "digest": "488e7930a8704d9f69937786e651250b581b8086f5a7912981dd0841ee49ca63",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:274"
+        "packages/academic/research-controller/src/types.ts:284"
       ]
     },
     {
@@ -85756,7 +86223,7 @@
       "digest": "49438e4af23aa2177b245eaf60d7b071b53c41d30474898515fcd87a10d95b3b",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:419"
+        "packages/academic/research-controller/src/types.ts:429"
       ]
     },
     {
@@ -85792,7 +86259,7 @@
       "digest": "4a0ef96f36cd52886ec7b0bb2e54cb70f1b59b9187d1d806b5c71b8a56437d1b",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:418"
+        "packages/academic/research-controller/src/types.ts:428"
       ]
     },
     {
@@ -85980,7 +86447,7 @@
         "packages/academic/model/src/types.ts:43",
         "packages/academic/model/src/types.ts:57",
         "packages/academic/model/src/types.ts:7",
-        "packages/academic/research-controller/src/types.ts:90",
+        "packages/academic/research-controller/src/types.ts:92",
         "packages/api/session-controller/src/types.ts:409",
         "packages/attachment/attachment/src/brand.ts:6",
         "packages/compaction/compaction/src/brand.ts:4",
@@ -86021,7 +86488,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6CandidateEvaluationView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:444"
+        "packages/academic/research-controller/src/types.ts:454"
       ]
     },
     {
@@ -86110,13 +86577,8 @@
       "digest": "4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:59"
+        "packages/product-insight/workflow/src/session-tool.ts:61"
       ]
-    },
-    {
-      "digest": "4f4fc5d0af48103e483d9fe9c3a8544251bc386fd37e300b71e69c93946f4091",
-      "names": [],
-      "sources": []
     },
     {
       "digest": "4f507598cf476214aa7646ce7841a7064a9dcb05d0a1eaaefaf79c2b738f160f",
@@ -86385,6 +86847,11 @@
       "sources": []
     },
     {
+      "digest": "57473c6fb250e83d969781ba7959a81f3905c9b3bad99890a1be6b5eae351f99",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "576a2de8355eb09850963ff5953420b172e274d9283666eb7d889097db120796",
       "names": [],
       "sources": []
@@ -86417,7 +86884,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6Section"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:416"
+        "packages/academic/research-controller/src/types.ts:426"
       ]
     },
     {
@@ -86552,7 +87019,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6Section"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:416"
+        "packages/academic/research-controller/src/types.ts:426"
       ]
     },
     {
@@ -86630,7 +87097,7 @@
         "packages/product-insight/workflow/src/page-summary.ts#ReviewedProductPage"
       ],
       "sources": [
-        "packages/product-insight/workflow/src/page-summary.ts:4"
+        "packages/product-insight/workflow/src/page-summary.ts:6"
       ]
     },
     {
@@ -86678,7 +87145,7 @@
       "digest": "5c0cb191b0eec9024f0ac0414d8898c37a42852943e87c3f4d8dc29fa8375d25",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:310"
+        "packages/academic/research-controller/src/types.ts:320"
       ]
     },
     {
@@ -86963,15 +87430,6 @@
       "sources": []
     },
     {
-      "digest": "63c5d64013b3daf9d82d17647d407cce0a6fcde972187728a3b82a00a3747ad5",
-      "names": [
-        "packages/product-insight/source/src/page-content.ts#ProductPageImage"
-      ],
-      "sources": [
-        "packages/product-insight/source/src/page-content.ts:387"
-      ]
-    },
-    {
       "digest": "63e6d5c99627520e8bf610a46192cacdf5217519c0ceaecf3f8472f359581ec0",
       "names": [
         "packages/academic/model/src/trace.ts#AcademicTraceSpan"
@@ -87111,7 +87569,7 @@
       "digest": "67729a6681c9ba9d4750df6924d9df8b5ba80f24169ad948f53758f054601f60",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:418"
+        "packages/academic/research-controller/src/types.ts:428"
       ]
     },
     {
@@ -87187,6 +87645,15 @@
       "names": [],
       "sources": [
         "packages/llm/llm/src/types.ts:161"
+      ]
+    },
+    {
+      "digest": "69c495cd7dda246e06ef0a4ceeb203cf6b00fdf8110119798f30424e7c9177ab",
+      "names": [
+        "packages/product-insight/workflow/src/index.ts#ProductInvestigationCheckpoint"
+      ],
+      "sources": [
+        "packages/product-insight/workflow/src/index.ts:128"
       ]
     },
     {
@@ -87305,7 +87772,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6CandidateAssessmentView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:423"
+        "packages/academic/research-controller/src/types.ts:433"
       ]
     },
     {
@@ -87327,6 +87794,15 @@
       "digest": "6cf082d0fb6034dea61636787ff0ddf43b6e59aad71e644435a479bc9b83ad65",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "6d6473e1dc4e85510b5bf40261cb4edc19cd31f626bbe75fa30bff50fe2456c5",
+      "names": [
+        "packages/product-insight/source/src/page-fetch.ts#ProductPageFetchResult"
+      ],
+      "sources": [
+        "packages/product-insight/source/src/page-fetch.ts:26"
+      ]
     },
     {
       "digest": "6d7bacc6ad247fd2edd597629a2182da7aa43f93d63735b2d5fbd9425c51f60c",
@@ -87462,7 +87938,7 @@
       "digest": "6ff128c15f6116ef5a4d827052c6e3b7bd7e2e150c6293ec76b5d17d8ce7fb0b",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:48"
+        "packages/product-insight/workflow/src/session-tool.ts:50"
       ]
     },
     {
@@ -87473,6 +87949,11 @@
       "sources": [
         "packages/academic/model/src/query-workflow.ts:158"
       ]
+    },
+    {
+      "digest": "70a4901a49e8613040ddce096e75e59f75a0866275e237c32d5631ebeac2be85",
+      "names": [],
+      "sources": []
     },
     {
       "digest": "70b082fe78991edf13cf66e1b4d06cd2dcff9cacfd76f8cfb996bfb61939e7b2",
@@ -87558,7 +88039,7 @@
       "digest": "72f12daf03d2d6caa6182b36c22e1e357f86920dbb7b9c1965fb2d2178c05238",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:130"
+        "packages/product-insight/workflow/src/session-tool.ts:134"
       ]
     },
     {
@@ -87577,7 +88058,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicBackgroundRunQ6Update"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:144"
+        "packages/academic/research-controller/src/types.ts:154"
       ]
     },
     {
@@ -87611,7 +88092,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicResearchRunValue"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:513"
+        "packages/academic/research-controller/src/types.ts:523"
       ]
     },
     {
@@ -87662,7 +88143,7 @@
       "digest": "75b5c8541893578ff2b17e0b33126ca7625e550518e84521ffbbb403e6c9cf38",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:126"
+        "packages/product-insight/workflow/src/session-tool.ts:130"
       ]
     },
     {
@@ -87758,7 +88239,7 @@
       "digest": "7953bd7774457f0b9b8264507ac516363aa06e72751c7aba7e1d4d77b36d1a98",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:418"
+        "packages/academic/research-controller/src/types.ts:428"
       ]
     },
     {
@@ -87772,7 +88253,7 @@
       "digest": "7975486284f2851e9d8355e5c3386cd20351ae3515b6bb32ccc06bc2f4b21f6a",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:114"
+        "packages/product-insight/workflow/src/session-tool.ts:118"
       ]
     },
     {
@@ -87863,7 +88344,7 @@
       "digest": "7b72679f88690cda9ff470a30adda6f8c9c3ce047ff8d2a44c2fad62bb916759",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:185"
+        "packages/product-insight/workflow/src/session-tool.ts:189"
       ]
     },
     {
@@ -87976,7 +88457,7 @@
       "digest": "7e5d620e439bcb5da37d263c9b4c6e6368133df41e22f53cc7e6db56aeba78c0",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:528",
+        "packages/academic/research-controller/src/types.ts:538",
         "packages/academic/workflow/src/recovery-checkpoint.ts:62"
       ]
     },
@@ -88013,7 +88494,7 @@
       "digest": "7f6605d77f6a6146a7261c29ca9fedcc41674209793cd00caa08597b74fddead",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:452"
+        "packages/academic/research-controller/src/types.ts:462"
       ]
     },
     {
@@ -88279,6 +88760,13 @@
       "sources": []
     },
     {
+      "digest": "852ac1cd008771f46aa4f851353480ffee2b7bec9a5bd618be4314c7004d28e2",
+      "names": [],
+      "sources": [
+        "packages/product-insight/workflow/src/session-tool.ts:69"
+      ]
+    },
+    {
       "digest": "854db3efdfb0cd39d30953b28703e519c121f1115cebfffc40369fe86c406dd1",
       "names": [],
       "sources": []
@@ -88289,7 +88777,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicEvidenceSnapshotView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:216"
+        "packages/academic/research-controller/src/types.ts:226"
       ]
     },
     {
@@ -88389,6 +88877,11 @@
       ]
     },
     {
+      "digest": "884c0cf5f2c437d30fa3c1008ebb2fce2c0efbd2e78a1c181fb212068af4a13d",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "8874222cc188ee49de36d61f504d87431d8c9fd4090271999e44f55701ebb8cb",
       "names": [],
       "sources": []
@@ -88415,7 +88908,7 @@
       "names": [],
       "sources": [
         "packages/academic/model/src/query-workflow.ts:366",
-        "packages/academic/research-controller/src/types.ts:451"
+        "packages/academic/research-controller/src/types.ts:461"
       ]
     },
     {
@@ -88658,7 +89151,7 @@
       "digest": "8e6bbbe078d6fcf2afea465cacf71fe59f6d445d79a627d4fca1ecad8ca57a9e",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:172"
+        "packages/product-insight/workflow/src/session-tool.ts:176"
       ]
     },
     {
@@ -88747,7 +89240,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicResearchProgressView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:411"
+        "packages/academic/research-controller/src/types.ts:421"
       ]
     },
     {
@@ -88756,7 +89249,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicPaperResultView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:294"
+        "packages/academic/research-controller/src/types.ts:304"
       ]
     },
     {
@@ -88770,7 +89263,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicWebDiscoveryCandidateView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:348"
+        "packages/academic/research-controller/src/types.ts:358"
       ]
     },
     {
@@ -88796,7 +89289,7 @@
       "digest": "92b921daca464e6896fed3ab77d61ae6abbc3c61f58e25f9b075746aa1a42dba",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:148"
+        "packages/product-insight/workflow/src/session-tool.ts:152"
       ]
     },
     {
@@ -88824,7 +89317,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicHybridRetrievalView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:375"
+        "packages/academic/research-controller/src/types.ts:385"
       ]
     },
     {
@@ -88922,11 +89415,6 @@
       ]
     },
     {
-      "digest": "963a0b8e5f9b87f1eace891fd46a8a674d372d0cd305c0607e8f53355d187c93",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "9645cf93769a6dfb227bd400bd6cb9fa7bab9140f4a851e4ae92514ade6e3114",
       "names": [],
       "sources": []
@@ -88968,7 +89456,7 @@
       "digest": "97567ae98b40b4ebfd734e07febe577e8e0e24e5e66a7b0132b70a3f716ef4f4",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:492"
+        "packages/academic/research-controller/src/types.ts:502"
       ]
     },
     {
@@ -88984,6 +89472,11 @@
       ]
     },
     {
+      "digest": "97acbf470a9cd7701823f46992284e558d0988139f3c24a3f1c566b4591bf959",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "980982f87e2d69b235035f880b888bf58a39fdc79a14e7c0e19086cc2d859c7a",
       "names": [],
       "sources": []
@@ -88996,13 +89489,9 @@
       ]
     },
     {
-      "digest": "98bed41104ed8c0dbf06956e608ed50ed3e8bc3c282d9931da963bb5059d7463",
-      "names": [
-        "packages/product-insight/source/src/page-fetch.ts#ProductPageFetchResult"
-      ],
-      "sources": [
-        "packages/product-insight/source/src/page-fetch.ts:26"
-      ]
+      "digest": "98c4bc8834095fe634dff009955686945b9750659f110a14775276d7f373e088",
+      "names": [],
+      "sources": []
     },
     {
       "digest": "98c5429ea7f3087ad1a257ab249e5cad576239d994fd67c9fb5257f8ed71edea",
@@ -89020,7 +89509,7 @@
       ],
       "sources": [
         "packages/academic/evidence/src/types.ts:244",
-        "packages/academic/research-controller/src/types.ts:302"
+        "packages/academic/research-controller/src/types.ts:312"
       ]
     },
     {
@@ -89173,7 +89662,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicBackgroundRunProgress"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:130"
+        "packages/academic/research-controller/src/types.ts:140"
       ]
     },
     {
@@ -89223,13 +89712,6 @@
       "digest": "9eb15278f197e4514cae82357304a9321e5f9c6c16345cba640f41cfe9349e53",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "9ebaf160309f52d37686d7b2ce5608462152772bdd63f19ea80d4fa8cc83be3c",
-      "names": [],
-      "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:67"
-      ]
     },
     {
       "digest": "9edc162949abf93bd5ff049191b345454ba104f583937ce5580fb50f067d2b94",
@@ -89753,6 +90235,11 @@
       "sources": []
     },
     {
+      "digest": "abb497feff53b1f80652caf3e3ec5abdea66cf54a516fdb2403baca28f80d9f6",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "abd6ca62a5ab166553848324a23fef90eed7f59c8021bd63e7ea5bc6fd666b0c",
       "names": [
         "packages/web/web-search-deepseek/src/provider.ts#DeepSeekSearchLlmRequest"
@@ -89855,7 +90342,7 @@
       "digest": "aeb94830c90a3b21896606634d8aa76463d3d32b81f01577631dd44baa789da9",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:311"
+        "packages/academic/research-controller/src/types.ts:321"
       ]
     },
     {
@@ -89901,7 +90388,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicReferenceView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:363"
+        "packages/academic/research-controller/src/types.ts:373"
       ]
     },
     {
@@ -89934,7 +90421,7 @@
       "digest": "b06de5a4de420af42b5f15b1b9c15f3e3e92f60d0c56cb1dd0cf5585391e70a5",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:419"
+        "packages/academic/research-controller/src/types.ts:429"
       ]
     },
     {
@@ -90016,7 +90503,7 @@
       "digest": "b27d53c691456543265c4350e66409c49e052391a798772ea9ba55b9a706f925",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:420"
+        "packages/academic/research-controller/src/types.ts:430"
       ]
     },
     {
@@ -90033,7 +90520,7 @@
       "digest": "b2c29e77b797fa9c5b9a90a20c26fbc2e37d347c169204f949afb87e6b66a548",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:497"
+        "packages/academic/research-controller/src/types.ts:507"
       ]
     },
     {
@@ -90130,6 +90617,15 @@
       "sources": []
     },
     {
+      "digest": "b56d17c52856e7f1b938930185ede1407317f307557521813bc3295d6fed27f8",
+      "names": [
+        "packages/product-insight/source/src/page-content.ts#ProductPageImage"
+      ],
+      "sources": [
+        "packages/product-insight/source/src/page-content.ts:387"
+      ]
+    },
+    {
       "digest": "b56f6a885da3dc394c69a3e3cc5c0cfc4da15601b63fda4989eee8f40efc5be4",
       "names": [
         "packages/session/session-title/src/types.ts#SessionTitleEventData"
@@ -90152,7 +90648,7 @@
       "digest": "b584979e40bb5db4bb401cd31cbf903caf4fc9644f2c139dd559b9697788cc61",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:195"
+        "packages/product-insight/workflow/src/session-tool.ts:199"
       ]
     },
     {
@@ -90212,7 +90708,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicBackgroundRunView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:104"
+        "packages/academic/research-controller/src/types.ts:106"
       ]
     },
     {
@@ -90308,7 +90804,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicEvidenceSnapshotItemView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:208"
+        "packages/academic/research-controller/src/types.ts:218"
       ]
     },
     {
@@ -90420,7 +90916,7 @@
       "digest": "bd767c9c20e550f33fb58313e930037dae8d5b10705511262a135826fdeaf7e9",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:119"
+        "packages/product-insight/workflow/src/session-tool.ts:123"
       ]
     },
     {
@@ -90437,16 +90933,11 @@
       "digest": "be41d4ddc516ea1ac2f8ecc310aafa22de3717d0283185c8d0a0c8384ba5920d",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:162"
+        "packages/product-insight/workflow/src/session-tool.ts:166"
       ]
     },
     {
       "digest": "be466a82c69cc38737acbf1ed615e171473b8ddc4552c9db2dac8002115bd7eb",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "be96f0a7777951dfd01a0d3248654da6aa0c0767acac6551308a85db9446f934",
       "names": [],
       "sources": []
     },
@@ -90521,7 +91012,7 @@
       "digest": "c09d92628a3cfaab86f6107e462361f4308c9ea0a633eba4f4b9bc40110d5d48",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:105"
+        "packages/product-insight/workflow/src/session-tool.ts:109"
       ]
     },
     {
@@ -90678,7 +91169,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6RankingView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:470"
+        "packages/academic/research-controller/src/types.ts:480"
       ]
     },
     {
@@ -90731,7 +91222,7 @@
       "digest": "c5f0ae5113ff7161752814672b8f002383ce9d86293a15f18c3a1ce75afe1b85",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:295"
+        "packages/academic/research-controller/src/types.ts:305"
       ]
     },
     {
@@ -90751,6 +91242,11 @@
     },
     {
       "digest": "c748fb42c80a120038a8c587af80ec39924803c401364db11c8974d5bf6d0262",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "c79e0aeffe10c1a7792ceceb12409473c1c3ad87e8277b76024119a045119e29",
       "names": [],
       "sources": []
     },
@@ -90779,7 +91275,7 @@
       "digest": "c94ad7099e75847b605d26b4709d068fceac3b4462edcf2dc0c74260efead64a",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:80"
+        "packages/product-insight/workflow/src/session-tool.ts:84"
       ]
     },
     {
@@ -90849,6 +91345,11 @@
       "sources": []
     },
     {
+      "digest": "cc25d3388f1254f1d0056299dd70b125bf26ff2f329737324617deafbf7d22ad",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "cc4201747383f9e3c36e41bc0c23fd87cfc5f46cbbf3705b5304a67e08cc78ad",
       "names": [],
       "sources": []
@@ -90894,6 +91395,11 @@
       "sources": []
     },
     {
+      "digest": "cdd8e96c96f2c3eeae909eca6ec70932da3e5a462728e3b35af6c0bd8050c2c8",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "cdee10e87dbed8440d8b6935888624884878efc7af95402e94171b29f173dced",
       "names": [],
       "sources": [
@@ -90906,7 +91412,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicHybridRetrievalCounts"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:333"
+        "packages/academic/research-controller/src/types.ts:343"
       ]
     },
     {
@@ -90941,11 +91447,6 @@
     },
     {
       "digest": "cf3391cde721d3d4f2794084cc276e31548dd36cf0d253b1d8a5735bf322fb11",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "cf7c60b15995aec0a6401cabcec231afa784e43f870b0d7b8260770cc863f83f",
       "names": [],
       "sources": []
     },
@@ -91004,7 +91505,7 @@
       "digest": "d156dc8d68b7cd46e0e22abd9859fbc82b7f18f49318e58fcb7d24ff2b92f050",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:418"
+        "packages/academic/research-controller/src/types.ts:428"
       ]
     },
     {
@@ -91054,7 +91555,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6Projection"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:479"
+        "packages/academic/research-controller/src/types.ts:489"
       ]
     },
     {
@@ -91120,6 +91621,11 @@
       "sources": []
     },
     {
+      "digest": "d7646a22fb911b90ccf640afd736a7f90f388f458214370f4dce3d1088f461eb",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "d77fa9b415e148b1ceb8af29e1617b80b126b02f495c71e05bcc8e03822bdb65",
       "names": [
         "packages/academic/model/src/query-workflow.ts#HybridSearchConstraints"
@@ -91166,7 +91672,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicResearchReportView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:278"
+        "packages/academic/research-controller/src/types.ts:288"
       ]
     },
     {
@@ -91203,7 +91709,7 @@
       "digest": "d90920b14d3d321466273fbe9cf903f9e4fcac8f4f1ab67a63e81330ad50565e",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:209"
+        "packages/product-insight/workflow/src/session-tool.ts:213"
       ]
     },
     {
@@ -91299,7 +91805,7 @@
       "digest": "da32c103425c64279975f40d6e3235b6b65c114c72748c9a344d6fa936533b70",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/page-summary.ts:11"
+        "packages/product-insight/workflow/src/page-summary.ts:13"
       ]
     },
     {
@@ -91457,7 +91963,7 @@
       "digest": "de1ded7e50b1e320a8d8a6013c534fcecf25e920344291891044726e47296d55",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:150"
+        "packages/product-insight/workflow/src/session-tool.ts:154"
       ]
     },
     {
@@ -91496,7 +92002,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicHybridRetrievalStageResults"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:324"
+        "packages/academic/research-controller/src/types.ts:334"
       ]
     },
     {
@@ -91516,6 +92022,11 @@
     },
     {
       "digest": "def984fbab50468d67944ae37750f3dfa00bbd37d44aeeed0d6f94591bf9c587",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "df3d195eba0ae500fd1e6ae789edf27fa33fd6f1f06642a5f384e6e3fd2a155a",
       "names": [],
       "sources": []
     },
@@ -91637,7 +92148,7 @@
       ],
       "sources": [
         "packages/academic/model/src/types.ts:337",
-        "packages/academic/research-controller/src/types.ts:240"
+        "packages/academic/research-controller/src/types.ts:250"
       ]
     },
     {
@@ -91714,7 +92225,7 @@
       "digest": "e355ee6a1067e87964f49d7a20c43786074f771b10f30d20e565f89b78b19743",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:94"
+        "packages/product-insight/workflow/src/session-tool.ts:98"
       ]
     },
     {
@@ -91736,7 +92247,7 @@
       "digest": "e3f4d1e5589d76eef1034aa681d8cecdef9f0e241ac0dce47f424a49b06619ed",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:417"
+        "packages/academic/research-controller/src/types.ts:427"
       ]
     },
     {
@@ -91813,7 +92324,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6Section"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:416"
+        "packages/academic/research-controller/src/types.ts:426"
       ]
     },
     {
@@ -91927,7 +92438,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicBackgroundRunQ6Metadata"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:141"
+        "packages/academic/research-controller/src/types.ts:151"
       ]
     },
     {
@@ -91951,7 +92462,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicClaimView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:226"
+        "packages/academic/research-controller/src/types.ts:236"
       ]
     },
     {
@@ -91970,7 +92481,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6CandidateView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:462"
+        "packages/academic/research-controller/src/types.ts:472"
       ]
     },
     {
@@ -92174,7 +92685,7 @@
       "digest": "eef7d0b7e0d287af7db6c623f3dbde11f73fa7e9930705ffdc0c41951d7b34c9",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:200"
+        "packages/product-insight/workflow/src/session-tool.ts:204"
       ]
     },
     {
@@ -92186,7 +92697,7 @@
       "digest": "ef093a3d91e967d50b64ae0598f0576bfa8919b3ed2b0c86bafc2f64a592c9b7",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:515"
+        "packages/academic/research-controller/src/types.ts:525"
       ]
     },
     {
@@ -92234,7 +92745,7 @@
       "digest": "efd4f3ec92ab4bb0fe5e71cf0187e91af5c78534c15c86c5baeb9e393702d980",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:418"
+        "packages/academic/research-controller/src/types.ts:428"
       ]
     },
     {
@@ -92301,7 +92812,7 @@
       "digest": "f14ae6587bdefc0e2a6763d7adfcb1a3f5b6d4a89cb6d12f0763780b88515d7f",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:202"
+        "packages/product-insight/workflow/src/session-tool.ts:206"
       ]
     },
     {
@@ -92457,7 +92968,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicQ6Section"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:416"
+        "packages/academic/research-controller/src/types.ts:426"
       ]
     },
     {
@@ -92469,7 +92980,7 @@
       "digest": "f5cd6876ce148d5950cd6e56f89b00ce0789f9a7e9e366f9f0b95c0d1bf51ac6",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:124"
+        "packages/product-insight/workflow/src/session-tool.ts:128"
       ]
     },
     {
@@ -92558,6 +93069,11 @@
       "sources": []
     },
     {
+      "digest": "f8078934772496d599c15cc013a52498bd98cf66a283e55920631a7efcf8d1a0",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "f8417ddce45983669a881dbd6809e34013726cd679c01c73651173648942442b",
       "names": [],
       "sources": []
@@ -92621,7 +93137,7 @@
         "packages/academic/research-controller/src/types.ts#AcademicEvaluationView"
       ],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:271"
+        "packages/academic/research-controller/src/types.ts:281"
       ]
     },
     {
@@ -92877,7 +93393,7 @@
       "digest": "ff3dd8ae5f372a4574fb043834f394a5337af592fed8dac6e90f940a39b74c37",
       "names": [],
       "sources": [
-        "packages/academic/research-controller/src/types.ts:419"
+        "packages/academic/research-controller/src/types.ts:429"
       ]
     },
     {

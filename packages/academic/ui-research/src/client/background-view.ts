@@ -35,7 +35,9 @@ export function backgroundView(task: AcademicBackgroundRunDisplay, previous: Run
   const current = previous?.progress === undefined || task.progress != null && task.progress.sequence >= previous.progress.sequence
   const reading = (current ? task.reading : undefined) ?? previous?.reading
   const fulltextFinishedAt = previous?.fulltextFinishedAt ?? task.fulltextFinishedAt
-  const facts = { startedAt: task.startedAt, updatedAt: current ? task.updatedAt : previous?.updatedAt ?? task.updatedAt,
+  const sourceCoverage = (current ? task.sourceCoverage : undefined) ?? previous?.sourceCoverage
+  const facts = { ...(sourceCoverage ? { sourceCoverage } : {}), startedAt: task.startedAt,
+    updatedAt: current ? task.updatedAt : previous?.updatedAt ?? task.updatedAt,
     ...(reading && !task.result ? { reading } : {}), ...(fulltextFinishedAt ? { fulltextFinishedAt } : {}),
     ...progress === undefined ? {} : { progress },
     ...recent === undefined ? {} : { recent }, ...q6 === undefined ? {} : { q6 } }

@@ -385,16 +385,54 @@ function findReadingRoot(document: DefaultTreeAdapterTypes.Document): DefaultTre
 
 /** Article image plus adjacent author-supplied context. */
 export interface ProductPageImage {
+  /** Capture owner, also retained when a discovery URL redirects to the article. */
+  candidatePageId?: CandidatePage['candidatePageId']
   pageUrl: string
   imageUrl: string
   caption: string
   context: string
 }
 
+const nonArticleLabels = [
+  'recommend(?:s|ed|ations?)?', 'related[-_ ](?:articles|posts|stories|content)', 'sidebar', 'post[-_]side',
+  'app[-_ ](?:download|promo)', 'download[-_ ]app', 'social[-_ ]share', 'advert(?:ising|isement)?', 'complementary',
+].join('|')
+const nonArticleRegion = new RegExp(String.raw`(?:^|[\s_-])(?:${nonArticleLabels})(?:$|[\s_-])|相关推荐|热门推荐|客户端下载`, 'iu')
+
+// Publishers often put article text in a named div and recommendations alongside it.
+function imageChrome(node: DefaultTreeAdapterTypes.Element): boolean {
+  if (isNonReadingElement(node) || node.tagName === 'aside') return true
+  if (node.tagName === 'header') {
+    let parent = node.parentNode
+    while (parent && 'tagName' in parent && parent.tagName !== 'article') parent = parent.parentNode
+    if (!parent || !('tagName' in parent)) return true
+  }
+  return node.attrs.some(({ name, value }) =>
+    ['id', 'class', 'role', 'aria-label'].includes(name)
+    && nonArticleRegion.test(value))
+}
+
+function articleImageRoots(doc: DefaultTreeAdapterTypes.Document): DefaultTreeAdapterTypes.ChildNode[] {
+  const semantic = findReadingRoot(doc)
+  const bodies: DefaultTreeAdapterTypes.Element[] = []
+  function collect(node: DefaultTreeAdapterTypes.ChildNode): void {
+    if (!defaultTreeAdapter.isElementNode(node) || imageChrome(node)) return
+    if (node.attrs.some(({ name, value }) => name === 'itemprop' && value.split(/\s+/u).includes('articleBody')
+      || ['id', 'class'].includes(name) && /(?:^|\s)(?:(?:post|article|entry)[_-](?:body|content)|rich_media_content|markdown-body)(?:$|\s)/iu.test(value))) {
+      bodies.push(node)
+      return
+    }
+    node.childNodes.forEach(collect)
+  }
+  const roots = semantic ? [semantic] : doc.childNodes
+  roots.forEach(collect)
+  return bodies.length ? bodies : roots
+}
+
 /** Read article figures in document order, resolving public addresses against the fetched page. */
 export function productPageImages(html: string, pageUrl: string): ProductPageImage[] {
   const doc = parse(html)
-  const root = findReadingRoot(doc)
+  const roots = articleImageRoots(doc)
   const items: ProductPageImage[] = []
   const seen = new Set<string>()
   let heading = '', previous = ''
@@ -405,8 +443,7 @@ export function productPageImages(html: string, pageUrl: string): ProductPageIma
     return node.childNodes.map(visible).join(' ').replace(/\s+/gu, ' ').trim()
   }
   function visit(node: Node, caption = ''): void {
-    if (!defaultTreeAdapter.isElementNode(node) || isNonReadingElement(node)
-      || ['aside', 'header'].includes(node.tagName)) return
+    if (!defaultTreeAdapter.isElementNode(node) || imageChrome(node)) return
     if (/^h[1-6]$/u.test(node.tagName)) { heading = visible(node); previous = '' }
     if (node.tagName === 'figure') {
       const label = node.childNodes.find(n => defaultTreeAdapter.isElementNode(n) && n.tagName === 'figcaption')
@@ -420,6 +457,10 @@ export function productPageImages(html: string, pageUrl: string): ProductPageIma
       if (!URL.canParse(raw, pageUrl)) return
       const url = new URL(raw, pageUrl)
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || seen.has(url.href)) return
+      const canonical = attrs['data-canonical-src']
+      if (url.hostname === 'camo.githubusercontent.com' && canonical && URL.canParse(canonical)
+        && new URL(canonical).hostname === 'img.shields.io') return
+      if (url.hostname === 'img.shields.io' || url.hostname === 'github.com' && /\/actions\/workflows\/[^/]+\/badge\.svg$/iu.test(url.pathname)) return
       seen.add(url.href)
       items.push({ pageUrl, imageUrl: url.href, caption: caption || attrs.alt || '',
         context: [heading, previous.slice(-800), attrs.alt].filter(Boolean).join('\n') })
@@ -427,7 +468,7 @@ export function productPageImages(html: string, pageUrl: string): ProductPageIma
     for (const child of node.childNodes) visit(child, caption)
     if (node.tagName === 'p') previous = visible(node)
   }
-  for (const node of root ? [root] : doc.childNodes) visit(node)
+  for (const node of roots) visit(node)
   return items
 }
 

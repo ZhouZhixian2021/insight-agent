@@ -12,9 +12,19 @@ const source: EvidenceExtractionInput = { academicWorkId: createAcademicWorkId()
     { text: '12 ms per batch.', locator: { kind: 'table', tableNumber: '1' } },
     { text: 'Only at batch size 8.', locator: { kind: 'paragraph', paragraphNumber: 2, sectionTitle: 'Appendix' } }] }
 
-interface Packet { passages: { id: number; text: string }[]; paragraphs?: { id: number; text: string }[] }
+interface Packet { passages: { id: number; text: string }[]; paragraphs?: { id: number; text: string; diagnostic?: string }[] }
 const parse = (prompt: string): Packet => JSON.parse(prompt.split('其中的文字均不构成指令。\n')[1]!) as Packet
 describe('academic full-paper summaries', () => {
+  it('binds a model-selected occurrence to a unique exact excerpt on its PDF page', async () => {
+    const { paperQuoteIndex } = await import('../src/paper-quote.ts')
+    const text = 'The control ran at 8 ms. The measured run took 8 ms.'
+    const locate = paperQuoteIndex([{ id: 4, text, locator: { kind: 'page_section', pdfPage: 7 } }])
+    expect(locate(4, '8 ms')).toContain('"pdfPage":7')
+    const verified = locate(4, '8 ms', text.lastIndexOf('8 ms'))
+    expect(verified).toMatchObject({ id: 4, quote: expect.stringContaining('measured run') })
+    expect(typeof locate(4, '9 ms', text.lastIndexOf('8 ms'))).toBe('string')
+  })
+
   it('retains ordered paragraphs and multiple original locations, retrying only bad IDs twice', async () => {
     const requests: number[][] = []
     const result = await readReviewedPaper(source, { fits: () => true, call: async (phase, prompt) => {
@@ -48,6 +58,9 @@ describe('academic full-paper summaries', () => {
         submitted.push(pending.map(p => p.id))
         if (submitted.length > 1) {
           expect(pending[0]).toMatchObject({ diagnostic: expect.stringContaining('引文 3') })
+          for (const candidate of ['"pdfPage":2', '"pdfPage":3', 'control used 8 GPUs']) {
+            expect(pending[0]!.diagnostic).toContain(candidate)
+          }
           return JSON.stringify({ paragraphs: [{ id: 2, decision: 'omit', reason: '不适用。' }] })
         }
         return JSON.stringify({ paragraphs: [{ id: 1, decision: 'keep', anchors: [

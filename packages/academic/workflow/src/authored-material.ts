@@ -120,7 +120,12 @@ export async function academicWritingMaterials(input: AcademicSynthesisInput, ca
     }
   })
   const { brief, coverageSummary } = input
-  const materials: ReportMaterials = { catalog, images, questions: [], bindEvidence: true }
+  const materials: ReportMaterials = { catalog, images, questions: [], bindEvidence: true, repairNotes: () =>
+    papers.flatMap(p => [
+      ...p.paragraphs.map(paragraph => ({ source: p.title, ids: paragraph.anchors.map(a => a.id), material: paragraph })),
+      ...p.figures.map(f => ({ source: p.title, ids: [f.id], material: f })),
+      ...p.otherEvidence.map(e => ({ source: p.title, ids: [e.id], material: e })),
+    ]) }
   const request = JSON.stringify({ task: rules, styleOnlyReference: { fileName: 'os-review.html', content: reference },
     study: { topic: brief.topic,
       audience: brief.targetAudience, scope: brief.scopeDecision, period: brief.publicationWindow,

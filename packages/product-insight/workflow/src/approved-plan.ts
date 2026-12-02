@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { isProductFocusCategoryId } from '@deepseek-ai/dsh-product-insight-model'
+import { insightPlanRoute, isProductFocusCategoryId } from '@deepseek-ai/dsh-product-insight-model'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type { Product, ProductFocusCategoryId, ProductId, ProductPlan, ProductPlanFocus, ProductPlanId,
   ProductPlanLimits, ProductQuestionId, ProductSourceCriteria, ProductSourcePublisher } from '@deepseek-ai/dsh-product-insight-model'
@@ -69,7 +69,9 @@ Pick<ApprovedProductPlanInput, 'identity' | 'markdown' | 'reviewedAt'> | undefin
         reviewedAt: eventTime(event.time) }
     }
   }
-  return latest
+  // A later academic approval supersedes the previous plan for product start/resume tools.
+  const route = latest && insightPlanRoute(latest.markdown)
+  return route === undefined || route === 'web' ? latest : undefined
 }
 
 function eventTime(time: number): string {
@@ -240,22 +242,24 @@ function parseSearchQueries(value: Record<string, unknown>, questionCount: numbe
 
 function parseLimits(value: Record<string, unknown>, questionCount: number, legacyGapLimits: boolean):
 ProductPlanLimits & { readonly maximumCandidatePages: number } {
-  if (!isRecord(value.limits)) throw new RangeError('Product plan limits must be an object')
-  exactKeys(value.limits, ['maximumCandidatePages', 'maximumElapsedMinutes',
+  const requested = value.limits === undefined && !legacyGapLimits ? {} : value.limits
+  if (!isRecord(requested)) throw new RangeError('Product plan limits must be an object')
+  exactKeys(requested, ['maximumCandidatePages', 'maximumElapsedMinutes',
     'maximumPageCharacters', ...(legacyGapLimits ? ['maximumGapSearches', 'maximumGapReads'] : [])], 'Product plan limits')
   const limits: ProductPlanLimits & { readonly maximumCandidatePages: number } = {
-    maximumCandidatePages: positiveInteger(value.limits.maximumCandidatePages, 'maximumCandidatePages'),
-    ...value.limits.maximumElapsedMinutes === undefined ? {} : {
-      maximumElapsedMinutes: positiveNumber(value.limits.maximumElapsedMinutes, 'maximumElapsedMinutes'),
+    maximumCandidatePages: requested.maximumCandidatePages === undefined && !legacyGapLimits
+      ? 30 : positiveInteger(requested.maximumCandidatePages, 'maximumCandidatePages'),
+    ...requested.maximumElapsedMinutes === undefined ? {} : {
+      maximumElapsedMinutes: positiveNumber(requested.maximumElapsedMinutes, 'maximumElapsedMinutes'),
     },
-    ...value.limits.maximumPageCharacters === undefined ? {} : {
-      maximumPageCharacters: positiveInteger(value.limits.maximumPageCharacters, 'maximumPageCharacters'),
+    ...requested.maximumPageCharacters === undefined ? {} : {
+      maximumPageCharacters: positiveInteger(requested.maximumPageCharacters, 'maximumPageCharacters'),
     },
-    ...value.limits.maximumGapSearches === undefined ? {} : {
-      maximumGapSearches: positiveInteger(value.limits.maximumGapSearches, 'maximumGapSearches'),
+    ...requested.maximumGapSearches === undefined ? {} : {
+      maximumGapSearches: positiveInteger(requested.maximumGapSearches, 'maximumGapSearches'),
     },
-    ...value.limits.maximumGapReads === undefined ? {} : {
-      maximumGapReads: positiveInteger(value.limits.maximumGapReads, 'maximumGapReads'),
+    ...requested.maximumGapReads === undefined ? {} : {
+      maximumGapReads: positiveInteger(requested.maximumGapReads, 'maximumGapReads'),
     },
   }
   if (limits.maximumCandidatePages > 30) {

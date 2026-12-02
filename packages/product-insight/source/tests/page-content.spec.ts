@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AvailableSourceSnapshot, CandidatePage, CandidatePageId, ProductId,
   ProductPlanId, ProductQuestionId, SourceSnapshotId } from '@deepseek-ai/dsh-product-insight-model'
 import { extractProductPageEvidence, fetchProductPages, prepareProductPage, rankProductPageFragments,
@@ -26,8 +26,34 @@ describe('product page evidence', () => {
     const result = await fetchProductPages([candidate], { web: { fetch: async () => page },
       now: () => candidate.discoveredAt, saveText: async (_page, text) => { saved = text; return 'stored' } })
     expect(saved).toBe(prepareProductPage(page).text)
-    expect(result.images).toEqual([{ pageUrl: candidate.url, imageUrl: 'https://example.com/chart.png',
+    expect(result.images).toEqual([{ candidatePageId, pageUrl: candidate.url, imageUrl: 'https://example.com/chart.png',
       caption: 'Seconds', context: 'Benchmark\nThree runs.' }])
+  })
+
+  it('retains an uncaptioned editorial image and excludes neighbouring recommendation and app cards', async () => {
+    const { productPageImages } = await import('../src/page-content.ts')
+    const html = '<main><div class="post_body"><p>Measurements</p><img src="/diagram.png">'
+      + '<section class="related-posts"><img src="/teaser.png"></section></div>'
+      + '<div class="post_recommends"><img src="/cover.png"></div><div class="app-download"><img src="/qr.png"></div></main>'
+    expect(productPageImages(html, candidate.url)).toEqual([{ pageUrl: candidate.url,
+      imageUrl: 'https://example.com/diagram.png', caption: '', context: 'Measurements' }])
+  })
+
+  it('decodes a GitHub file only for its observed path and Git object hash, and retains a self-contained PNG', async () => {
+    const { fetchProductImage } = await import('../src/article-image.ts')
+    const { HttpFetchProvider } = await import('@deepseek-ai/dsh-web-fetch-http')
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="24"><text x="1" y="18">score</text></svg>')
+    const sha = createHash('sha1').update('blob ' + svg.length + '\0').update(svg).digest('hex')
+    const api = 'https://api.github.com/repos/example/repo/contents/figures/results.svg?ref=main'
+    const fetch = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockResolvedValue({ url: api, statusCode: 200, truncated: false,
+      body: { kind: 'text', content: JSON.stringify({ type: 'file', path: 'figures/results.svg', encoding: 'base64',
+        size: svg.length, sha, content: svg.toString('base64') }) } })
+    try {
+      const image = await fetchProductImage('https://github.com/example/repo/raw/main/figures/results.svg')
+      expect(fetch.mock.calls[0]?.[0].url).toBe(api)
+      expect(image.mediaType).toBe('image/png')
+      expect([...image.data.slice(0, 8)]).toEqual([137,80,78,71,13,10,26,10])
+    } finally { fetch.mockRestore() }
   })
 
   it('rotates ranked windows across approved questions and leaves unmatched text in source order', () => {

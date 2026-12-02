@@ -203,10 +203,11 @@ function planFromUnknownArguments(value: unknown): string | undefined {
   return typeof value.plan === 'string' ? value.plan : undefined
 }
 
-function parseBriefPayload(markdown: string, proposed = false): Omit<ResearchBrief, 'researchBriefId' | 'version' | 'approval'> & {
+function parseBriefPayload(plan: string, proposed = false): Omit<ResearchBrief, 'researchBriefId' | 'version' | 'approval'> & {
   searchPlan?: readonly AcademicPlannedSearch[]
   candidateScreening?: AcademicCandidateScreening
 } {
+  const markdown = plan.replace(/\r\n/gu, '\n')
   const pattern = new RegExp('(?:^|\\n)```' + BRIEF_FENCE + '\\s*\\n([\\s\\S]*?)\\n```(?=\\n|$)', 'gu')
   const matches = [...markdown.matchAll(pattern)]
   if (matches.length !== 1) {

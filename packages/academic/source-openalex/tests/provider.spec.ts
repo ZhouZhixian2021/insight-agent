@@ -101,7 +101,18 @@ describe('OpenAlex discovery', () => {
     expect(fetch).toHaveBeenCalledTimes(4)
   })
 
-  it('retries only network failures and per-attempt timeouts up to the configured bound', async () => {
+  it('honors a long Retry-After across queries and retries a short 429 within the attempt budget', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '120' } }))
+    vi.stubGlobal('fetch', fetch)
+    const provider = new OpenAlexProvider({ ...options, maxAttempts: 2 })
+    for (const query of ['first', 'second']) await expect(provider.search({ query })).rejects.toMatchObject({ code: 'ACADEMIC_SOURCE_RATE_LIMIT' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    fetch.mockReset().mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '0' } })).mockResolvedValueOnce(response())
+    await expect(new OpenAlexProvider({ ...options, maxAttempts: 2 }).search({ query: 'first' })).resolves.toMatchObject({ works: [expect.anything()] })
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries network failures and per-attempt timeouts up to the configured bound', async () => {
     const fetch = vi.fn().mockRejectedValueOnce(new Error('temporary network failure'))
       .mockResolvedValueOnce(response())
     vi.stubGlobal('fetch', fetch)

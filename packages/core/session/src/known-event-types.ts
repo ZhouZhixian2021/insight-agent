@@ -93,6 +93,8 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'product/image-reading-v1',
   'product/model-request-v1',
   'product/model-result-v1',
+  'product/page-image-asset-v1',
+  'product/page-image-observation-v1',
   'product/page-summary-request-v1',
   'product/page-summary-result-v1',
   'product/pages-v1',

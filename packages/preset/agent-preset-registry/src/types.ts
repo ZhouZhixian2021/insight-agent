@@ -20,7 +20,7 @@ export interface AgentPresetRow {
 
 /** The roster one deployment currently supplies. */
 export interface AgentPresetRoster {
-  /** Every current declaration, including activation failures. */
+  /** Selectable declarations, including activation failures. */
   readonly presets: readonly AgentPresetRow[]
 }
 

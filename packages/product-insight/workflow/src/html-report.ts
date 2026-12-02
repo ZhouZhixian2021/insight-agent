@@ -46,8 +46,26 @@ function materials(input: ProductSynthesisInput): ReportMaterials {
       + '以下页面未作为正文证据，相关结论可能因此缺少来源。',
     items: coverage.unreadReasons.map(item => item.title + '：' + item.reason),
   } : undefined
-  return { catalog: sourceCatalog(input), questions: input.questions.map(q => q.questionId), ...(sourceNote && { sourceNote }),
-    ...(input.images && { images: input.images }), normalizeUrl: publicationUrl }
+  const catalog = sourceCatalog(input)
+  const sourceLabel = (id: string, fallback: string): string => {
+    const page = catalog.get(id)
+    return page ? `${page.title} (${page.url})` : fallback
+  }
+  return { catalog, repairNotes: () => {
+    const pages = (input.pageSummaries ?? []).map(({ source, summary, limitation }) => ({
+      ids: [source.sourceId], source: sourceLabel(source.sourceId, source.title || source.url),
+      material: { source, summary, limitation },
+    }))
+    const evidence = new Map(input.questions.flatMap(q => q.evidence.map(item => [String(item.evidenceId), item] as const)))
+    const claims = [...synthesisAliases(input)].flatMap(([id, key]) => {
+      const note = evidence.get(key)
+      return note ? [{ ids: [id], source: sourceLabel(id, note.sourceId ?? id), material: note }] : []
+    })
+    const images = (input.images ?? []).map(({ id, pageUrl, caption, context, summary, facts }) =>
+      ({ ids: [id], source: sourceLabel(id, pageUrl), material: { caption, context, summary, facts } }))
+    return [...pages, ...claims, ...images]
+  }, questions: input.questions.map(q => q.questionId), ...(sourceNote && { sourceNote }),
+  ...(input.images && { images: input.images }), normalizeUrl: publicationUrl }
 }
 export type { HtmlRepairUnit } from '@deepseek-ai/dsh-authored-report'
 export type HtmlInspection = Omit<Inspection, 'report'> & { report?: AuthoredProductReport }

@@ -1,21 +1,12 @@
-import { MaterialWorkQueue as ProductWorkQueue } from '@deepseek-ai/dsh-llm'
+import { MaterialWorkQueue } from '@deepseek-ai/dsh-llm'
 import type { AvailableSourceSnapshot, CandidatePage } from '@deepseek-ai/dsh-product-insight-model'
 import { fetchProductPages, type ProductPageFetchAdapters, type ProductPageFetchResult, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint } from './index.ts'
 import type { ReviewedProductPage } from './page-summary.ts'
 import type { ProductImageCard } from './report.ts'
 
-/** Maximum simultaneous text and visual model operations in a default investigation. */
-export const DEFAULT_MATERIAL_MODEL_CONCURRENCY = 6
-
-export { ProductWorkQueue }
-
-export type ScheduleImageModel = <T>(read: () => Promise<T>) => Promise<T>
-export interface ProductImageReader {
-  enqueue(images: readonly ProductPageImage[]): void
-  collect(images: readonly ProductPageImage[]): Promise<ProductImageCard[]>
-  drain(): Promise<void>
-}
+/** Number of captured webpages that can be read and reviewed at once. */
+export const DEFAULT_MATERIAL_MODEL_CONCURRENCY = 12
 
 type PageOutcome = { summary: ReviewedProductPage } | { error: unknown; page: CandidatePage }
 
@@ -23,7 +14,7 @@ type PageOutcome = { summary: ReviewedProductPage } | { error: unknown; page: Ca
 export async function reviewCapturedPages(options: {
   candidates: readonly CandidatePage[]
   adapters: Pick<ProductPageFetchAdapters, 'web' | 'now' | 'saveText'>
-    & Pick<ProductInvestigationAdapters, 'readText' | 'openImageReader' | 'extractImages'>
+    & Pick<ProductInvestigationAdapters, 'readText' | 'savedImageCards'>
   summarize: NonNullable<ProductInvestigationAdapters['summarizePage']>
   maximumCharacters: number
   modelConcurrency?: number
@@ -36,24 +27,22 @@ export async function reviewCapturedPages(options: {
   const lifetime = new AbortController()
   const active = options.signal ? AbortSignal.any([options.signal, lifetime.signal]) : lifetime.signal
   const capacity = options.modelConcurrency ?? DEFAULT_MATERIAL_MODEL_CONCURRENCY
-  const slots = new ProductWorkQueue(capacity, active)
-  const imageReader = adapters.openImageReader?.(active, read => slots.run('image', read), capacity)
+  const slots = new MaterialWorkQueue(capacity, active)
   const tasks = new Map<string, Promise<PageOutcome>>()
-  const enqueue = (page: CandidatePage, snapshot: AvailableSourceSnapshot, load: () => string | Promise<string>) => {
-    const task = slots.run('text', async (beforeNextRequest) => {
+  const enqueue = (page: CandidatePage, snapshot: AvailableSourceSnapshot, load: () => string | Promise<string>,
+    images: readonly ProductPageImage[]) => {
+    const task = slots.run('text', async () => {
       const text = await load()
       active.throwIfAborted()
       if (!text.length || text.length > maximumCharacters) throw new RangeError('Saved product page has no readable text within the approved limit')
-      return options.summarize(page, snapshot, text, active, beforeNextRequest)
+      return options.summarize(page, snapshot, text, active, images)
     }).then(summary => ({ summary }), (error: unknown) => ({ page, error }))
     tasks.set(snapshot.candidatePageId, task)
   }
-  let imageTask: Promise<ProductImageCard[]> | undefined
   try {
     const pages = checkpoint?.pages ?? await fetchProductPages(candidates, { ...adapters, reviewLayout: {},
       onPageSaved(page, snapshot, text, images) {
-        enqueue(page, snapshot, () => text)
-        imageReader?.enqueue(images)
+        enqueue(page, snapshot, () => text, images)
       },
     }, active, maximumCharacters)
     await options.onCaptured(pages)
@@ -66,13 +55,10 @@ export async function reviewCapturedPages(options: {
         if (snapshot.status !== 'available') continue
         const page = byId.get(snapshot.candidatePageId)
         if (!page) throw new RangeError('Saved page has no discovered candidate')
-        enqueue(page, snapshot, () => adapters.readText(snapshot.contentRef))
+        const figures = pages.images?.filter(image => image.candidatePageId === undefined
+          ? image.pageUrl === page.url : image.candidatePageId === page.candidatePageId) ?? []
+        enqueue(page, snapshot, () => adapters.readText(snapshot.contentRef), figures)
       }
-    }
-    if (imageReader && pages.images?.length && !active.aborted) {
-      imageTask = imageReader.collect(pages.images)
-      // Observe a storage failure immediately, including while an earlier text page is still running.
-      void imageTask.catch((error: unknown) => { lifetime.abort(error) })
     }
     for (const [index, snapshot] of snapshots.entries()) {
       if (index < start) continue
@@ -83,14 +69,10 @@ export async function reviewCapturedPages(options: {
       if (options.signal?.aborted || lifetime.signal.aborted) break
       await options.onSettled(index + 1, outcome)
     }
-    let images: ProductImageCard[] = []
-    if (imageTask) images = await imageTask
-    else if (!imageReader && !active.aborted && pages.images?.length && adapters.extractImages) {
-      images = await adapters.extractImages(pages.images, active)
-    }
+    const images = active.aborted ? [] : await adapters.savedImageCards?.(pages.images ?? [], active) ?? []
     return { pages, images }
   } finally {
     lifetime.abort()
-    await Promise.allSettled([...tasks.values(), imageTask, imageReader?.drain()])
+    await Promise.allSettled(tasks.values())
   }
 }

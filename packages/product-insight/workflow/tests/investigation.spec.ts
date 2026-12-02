@@ -61,8 +61,8 @@ const adapters: ProductInvestigationAdapters = { now: () => '2026-11-06T00:00:00
   saveReport: async (markdown) => { reports.push(markdown); return 'report:1' } }
 
 describe('approved product investigation', () => {
-  it('defaults to six material model slots and accepts positive integer overrides', () => {
-    expect(Config({}).materialModelConcurrency).toBe(6)
+  it('defaults to twelve concurrent webpages and accepts positive integer overrides', () => {
+    expect(Config({}).materialModelConcurrency).toBe(12)
     expect(Config({}).topicReviewEnabled).toBe(false)
     expect(Config({ topicReviewEnabled: true }).topicReviewEnabled).toBe(true)
     expect(Config({ materialModelConcurrency: 2 }).materialModelConcurrency).toBe(2)
@@ -119,16 +119,14 @@ describe('approved product investigation', () => {
 
   it('withholds a page when every paragraph still lacks a valid decision after two repairs', async () => {
     let reviews = 0
-    const requestBoundary = vi.fn(async () => {})
     const result = await runProductInvestigation({ product, plan, maxResultsPerQuery: 5, extractionMethod: { name: 'test', version: '1' } },
       { ...adapters, summarizePage: (page, snapshot, text) => readReviewedProductPage(page, snapshot, text, plan,
         async (phase, _system, _user, accept) => {
           if (phase === 'reading') return accept('ordinary description\n\nonly this product')
           return accept(JSON.stringify(++reviews === 1 ? { checked: [], edits: [] } : { checked: [2],
             edits: [{ paragraph: 2, replacement: 'corrected', reason: 'unsupported qualifier', anchors: [{ id: 'P1', phrase: 'not in the source' }] }] }))
-        }, undefined, requestBoundary), synthesizeReport: async () => { throw new Error('Unexpected synthesis of an unchecked page') } })
+        }), synthesizeReport: async () => { throw new Error('Unexpected synthesis of an unchecked page') } })
     expect(reviews).toBe(3)
-    expect(requestBoundary).toHaveBeenCalledTimes(3)
     expect(result.pageSummaries).toEqual([])
     expect(result.run.failures.some(f => f.stage === 'analysis' && f.message.includes('全文审核'))).toBe(true)
     expect(result.delivery.status).toBe('blocked')
@@ -1322,6 +1320,12 @@ describe('product plan approval handoff', () => {
       reviewedAt: '1970-01-01T00:00:00.003Z' })
     expect(latestApprovedProductPlan(events)).toMatchObject({ identity: 'ptc-third',
       reviewedAt: '1970-01-01T00:00:00.004Z' })
+    const paper = call('paper', '# 论文精读\n\n```academic-research-brief-json\n{}\n```')
+    expect(latestApprovedProductPlan([...events, paper, result('paper', false, 5)] as SessionEvent[])).toMatchObject({ identity: 'ptc-third' })
+    const switched = [...events, paper, result('paper', true, 6)] as SessionEvent[]
+    expect(latestApprovedProductPlan(switched)).toBeUndefined()
+    expect(latestApprovedProductPlan([...switched, call('web-again', markdown(payload)), result('web-again', true, 7)] as SessionEvent[]))
+      .toMatchObject({ identity: 'web-again' })
   })
 
   it('reads planning-search pages after approval even when background search returns no links', async () => {
@@ -1372,6 +1376,14 @@ describe('product plan approval handoff', () => {
 
   const focusPayload = { ...payload, schemaVersion: 2,
     focus: { categories: ['performance', 'commercial'], custom: ['弱网下的稳定性'] } }
+
+  it('sets thirty candidate slots when a focus plan omits its reading budget and preserves an approved smaller budget', () => {
+    for (const limits of [undefined, {}]) {
+      expect(parseProductPlanMarkdown(markdown({ ...focusPayload, limits })).limits.maximumCandidatePages).toBe(30)
+    }
+    const smaller = parseProductPlanMarkdown(markdown({ ...focusPayload, limits: { maximumCandidatePages: 12 } }))
+    expect(smaller.limits.maximumCandidatePages).toBe(12)
+  })
 
   it('hands separate search intents to their approved questions and validates the alignment', () => {
     const searchQueries = [['Example CPU benchmark', 'Example sustained load'], ['Example UK price']]
