@@ -26,6 +26,7 @@ interface TopicRule {
   readonly intents: MaterialIntent[]
   readonly words: readonly string[]
   readonly years: ReadonlySet<string>
+  readonly seeksWinningSolution: boolean
 }
 
 interface RankedPage {
@@ -39,6 +40,7 @@ interface RankedPage {
   readonly entry: boolean
   readonly possible: boolean
   readonly direct: boolean
+  readonly winnerMaterial: boolean
   readonly publishedAt?: string
 }
 
@@ -78,6 +80,17 @@ function materialIntents(product: Product, queries: readonly string[] = []): Mat
   })
 }
 
+const WINNING_SOLUTION = /冠军|获奖方案|获奖队伍|第一名|\b(?:winner(?:s|'s)?|winning (?:team|solution|method)|first[ -]place|1st[ -]place)\b/iu
+const EDITION_YEAR = /(?<!\d)20\d{2}(?!\d)/gu
+
+/** A paper or team repository with an explicit placement; used only to rank candidates for winner questions. */
+function isWinnerMaterial(url: URL, title: string, snippet: string): boolean {
+  if (!WINNING_SOLUTION.test(title + ' ' + snippet)) return false
+  if (arxivPaper(url) || url.hostname === 'doi.org' && url.pathname.startsWith('/10.')) return true
+  return url.hostname === 'github.com' && /^\/[^/]+\/[^/]+\/?$/u.test(url.pathname)
+    && !/汇总|合集|资料整理|\b(?:awesome|roundup|collection)\b/iu.test(title)
+}
+
 function screenLink(parsed: URL | null, titles: readonly string[], verdict: RelevanceVerdict | undefined,
   focusDriven: boolean, trusted: boolean, trustedLead: boolean): Decision {
   if (!parsed) return { status: 'excluded', reason: 'Search result URL is not a valid HTTP(S) URL.' }
@@ -100,11 +113,14 @@ export class ProductCandidatePool {
   constructor(private readonly product: Product, private readonly plan: ProductPlan, private readonly now: () => string) {
     this.official = product.officialUrl ? new URL(product.officialUrl) : undefined
     this.identity = relevanceSignals(product, '')
-    this.topics = plan.questions.map(q => ({ id: q.questionId, intents: materialIntents(product, q.searchQueries),
-      signals: relevanceSignals(product, [q.text, ...(q.searchQueries ?? q.searchTerms ?? [])].join(' ')),
-      words: q.searchQueries ?? q.searchTerms ?? [],
-      years: new Set([q.text, ...(q.searchQueries ?? q.searchTerms ?? [])]
-        .flatMap(text => text.match(/\b20\d{2}\b/gu) ?? [])) }))
+    this.topics = plan.questions.map((q) => {
+      const words = q.searchQueries ?? q.searchTerms ?? []
+      const wording = [q.text, ...words].join(' ')
+      const seeksWinningSolution = WINNING_SOLUTION.test(wording)
+      const years = wording.match(EDITION_YEAR) ?? (seeksWinningSolution ? product.name.match(EDITION_YEAR) : null)
+      return { id: q.questionId, intents: materialIntents(product, q.searchQueries),
+        signals: relevanceSignals(product, wording), words, years: new Set(years ?? []), seeksWinningSolution }
+    })
   }
 
   /**
@@ -132,9 +148,10 @@ export class ProductCandidatePool {
     review?: TopicJudgment): string {
     const key = candidateKey(source.url)
     const parsed = parseCandidateUrl(source.url)
-    const lead: Lead = this.leads.get(key) ?? { url: parsed && arxivPaper(parsed) ? dedupUrl(parsed)
-      : parsed ? key : source.url,
-    titles: new Set<string>(), snippets: new Set<string>(), channel, rank, questionIds: new Set<ProductQuestionId>(),
+    const lead: Lead = this.leads.get(key) ?? {
+      url: parsed && (arxivPaper(parsed) || productMaterialAddress(source.url) !== source.url)
+        ? dedupUrl(parsed) : parsed ? key : source.url,
+      titles: new Set<string>(), snippets: new Set<string>(), channel, rank, questionIds: new Set<ProductQuestionId>(),
     }
     if (source.title) lead.titles.add(source.title)
     if (source.snippet) lead.snippets.add(source.snippet)
@@ -164,7 +181,8 @@ export class ProductCandidatePool {
     publishedAt?: string): RankedPage {
     const key = candidateKey(source.url)
     const original = parseCandidateUrl(source.url)
-    const parsed = original && arxivPaper(original) ? original : parseCandidateUrl(key)
+    const parsed = original && (arxivPaper(original) || productMaterialAddress(source.url) !== source.url)
+      ? original : parseCandidateUrl(key)
     const officialPage = this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
     const focusDriven = this.plan.focus !== undefined
     const namedSites = focusDriven ? this.plan.additionalSites : this.plan.sourcePublishers
@@ -210,6 +228,7 @@ export class ProductCandidatePool {
     }
     return { key, page, rank, hits: new Map(matches.map(m => [m.id, m.terms.size])), score: best.score,
       namesProduct: identity.relevant, materialQueries, entry,
+      winnerMaterial: parsed !== null && isWinnerMaterial(parsed, source.title ?? '', source.snippet ?? ''),
       possible: this.official === undefined && review === 'possible',
       direct: this.official === undefined && review === 'direct',
       ...(publishedAt && { publishedAt }) }
@@ -233,15 +252,21 @@ export class ProductCandidatePool {
     const represented = new Set<string>()
     const retained = new Map<string, CandidatePage>()
     for (const possible of [false, true]) {
-      const queues = this.topics.map(({ id, intents, years }) => {
-        const yearFit = (row: RankedPage): number => {
+      const queues = this.topics.map(({ id, intents, years, seeksWinningSolution }) => {
+        const sourceFit = (row: RankedPage): number => {
+          if (seeksWinningSolution) {
+            const editions = row.page.title?.match(EDITION_YEAR)
+            if (years.size && editions?.length && !editions.some(year => years.has(year))) return -1
+            if (productAndTopic(row, id) && (row.winnerMaterial || row.page.sourceType === 'official_product_page')) return 2
+            return editions?.some(year => years.has(year)) ? 1 : 0
+          }
           if (this.official !== undefined || years.size === 0) return 0
           const year = row.publishedAt?.slice(0, 4)
           return year === undefined ? 0 : years.has(year) ? 1 : -1
         }
         const pages = eligible.filter(row => row.possible === possible
           && (!row.page.questionIds.length || row.page.questionIds.includes(id)))
-          .sort((a, b) => Number(a.entry) - Number(b.entry) || yearFit(b) - yearFit(a)
+          .sort((a, b) => Number(a.entry) - Number(b.entry) || sourceFit(b) - sourceFit(a)
             || Number(productAndTopic(b, id)) - Number(productAndTopic(a, id))
             || (b.hits.get(id) ?? 0) - (a.hits.get(id) ?? 0) || byRelevance(a, b))
         const materialPages = pages.flatMap((row) => {
@@ -367,7 +392,7 @@ function isNavigationTitle(title: string): boolean {
 
 function dedupUrl(url: URL): string {
   const normalized = new URL(url)
-  normalized.hash = ''
+  if (!/^#(?:!|\/)/u.test(normalized.hash)) normalized.hash = ''
   for (const key of [...normalized.searchParams.keys()]) {
     if (/^utm_/iu.test(key) || key === 'gclid' || key === 'fbclid' || key === 'msclkid') normalized.searchParams.delete(key)
   }
@@ -376,7 +401,7 @@ function dedupUrl(url: URL): string {
 
 function arxivPaper(url: URL): { id: string; version?: string } | undefined {
   if (url.hostname !== 'arxiv.org' && url.hostname !== 'www.arxiv.org') return undefined
-  const match = /^\/(?:abs|pdf)\/(\d{4}\.\d{4,5})(v\d+)?(?:\.pdf)?\/?$/u.exec(url.pathname)
+  const match = /^\/(?:abs|pdf|html)\/([a-z][\w.-]*\/\d{7}|\d{4}\.\d{4,5})(v\d+)?(?:\.pdf)?\/?$/iu.exec(url.pathname)
   return match?.[1] ? { id: match[1], ...(match[2] ? { version: match[2] } : {}) } : undefined
 }
 
@@ -426,5 +451,33 @@ export function candidateKey(url: string, parsed = parseCandidateUrl(url)): stri
     canonical.pathname = `/abs/${paper.id}${paper.version ?? ''}`
     return dedupUrl(canonical)
   }
-  return dedupUrl(parsed)
+  const document = productMaterialAddress(url)
+  return dedupUrl(document === url ? parsed : new URL(document))
+}
+
+/** Read the actual paper behind an arXiv landing page or a GitHub PDF viewer, keeping explicit revisions. */
+export function productMaterialAddress(raw: string): string {
+  const url = parseCandidateUrl(raw)
+  if (!url) return raw
+  const paper = arxivPaper(url)
+  if (paper) return 'https://arxiv.org/pdf/' + paper.id + (paper.version ?? '')
+  const file = url.hostname === 'github.com' && /^\/([^/]+\/[^/]+)\/(?:blob|raw)\/(.+\.pdf)$/iu.exec(url.pathname)
+  if (file) return 'https://raw.githubusercontent.com/' + file[1] + '/' + file[2]
+  return raw
+}
+
+/** Identity of an observed document, preserving hash routes, distinct editions and non-tracking query parameters. */
+export function productMaterialKey(raw: string): string {
+  const target = productMaterialAddress(raw)
+  const url = parseCandidateUrl(target)
+  if (!url) return raw
+  return candidateKey(target, url)
+}
+
+/** Historical captures from a landing page establish reading that page only. New captures store the full-text address. */
+export function productCapturedMaterialKey(raw: string): string {
+  const url = parseCandidateUrl(raw)
+  if (url && productMaterialAddress(raw) !== raw && (arxivPaper(url) && url.pathname.startsWith('/abs/')
+    || url.hostname === 'github.com' && url.pathname.includes('/blob/'))) return 'viewer:' + dedupUrl(url)
+  return productMaterialKey(raw)
 }

@@ -23,6 +23,8 @@ The academic and product writers use this library to validate a complete static 
 
 Pass the catalog and the writing callback to `writeAuthoredHtml`. It resolves sentence citations, groups bibliography entries, sanitizes static markup and requests fragment replacements for invalid references. `inspectAuthoredHtml` checks a saved reply locally. Academic callers bind exact passage IDs and supply the selected original bytes when saving.
 
+Web reports can supply named reading links found in a captured page. When the writer places a reading link in the report, its observed address and reading status appear in both HTML and Markdown. The bibliography lists the sources actually cited.
+
 ## Model Experience
 
 ### Writing and correcting a report

@@ -66632,7 +66632,7 @@
       "kind": "event",
       "event": "product/checkpoint-v1",
       "surface": false,
-      "digest": "70a4901a49e8613040ddce096e75e59f75a0866275e237c32d5631ebeac2be85",
+      "digest": "24bfda38278b5d0083f107ba81fe43748ececde2749c75db4bd00bb934626d9a",
       "schema": {
         "root": 0,
         "nodes": [
@@ -66646,7 +66646,7 @@
               },
               {
                 "name": "ignorable",
-                "type": 104,
+                "type": 106,
                 "optional": true
               },
               {
@@ -66661,7 +66661,7 @@
               },
               {
                 "name": "type",
-                "type": 137,
+                "type": 149,
                 "optional": false
               }
             ],
@@ -66687,7 +66687,7 @@
               },
               {
                 "name": "evidence",
-                "type": 85,
+                "type": 87,
                 "optional": false
               },
               {
@@ -66702,7 +66702,7 @@
               },
               {
                 "name": "fragmentOrder",
-                "type": 103,
+                "type": 105,
                 "optional": true
               },
               {
@@ -66712,7 +66712,7 @@
               },
               {
                 "name": "gapReadCompleted",
-                "type": 104,
+                "type": 106,
                 "optional": true
               },
               {
@@ -66722,12 +66722,12 @@
               },
               {
                 "name": "pageSummaries",
-                "type": 105,
+                "type": 107,
                 "optional": true
               },
               {
                 "name": "pages",
-                "type": 108,
+                "type": 112,
                 "optional": false
               },
               {
@@ -66742,7 +66742,7 @@
               },
               {
                 "name": "priorVerifications",
-                "type": 117,
+                "type": 129,
                 "optional": true
               },
               {
@@ -66752,22 +66752,22 @@
               },
               {
                 "name": "reviews",
-                "type": 123,
+                "type": 135,
                 "optional": false
               },
               {
                 "name": "schemaVersion",
-                "type": 128,
+                "type": 140,
                 "optional": false
               },
               {
                 "name": "stage",
-                "type": 132,
+                "type": 144,
                 "optional": false
               },
               {
                 "name": "verifications",
-                "type": 117,
+                "type": 129,
                 "optional": false
               }
             ],
@@ -66917,15 +66917,15 @@
           },
           {
             "kind": "literal",
-            "value": "supports"
-          },
-          {
-            "kind": "literal",
             "value": "background"
           },
           {
             "kind": "literal",
             "value": "contradicts"
+          },
+          {
+            "kind": "literal",
+            "value": "supports"
           },
           {
             "kind": "object",
@@ -66994,11 +66994,11 @@
           },
           {
             "kind": "literal",
-            "value": "stale"
+            "value": "current"
           },
           {
             "kind": "literal",
-            "value": "current"
+            "value": "stale"
           },
           {
             "kind": "object",
@@ -67015,22 +67015,22 @@
               },
               {
                 "name": "searches",
-                "type": 64,
+                "type": 66,
                 "optional": false
               },
               {
                 "name": "topicRelevanceReviews",
-                "type": 69,
+                "type": 71,
                 "optional": true
               },
               {
                 "name": "topicSourceAttempts",
-                "type": 75,
+                "type": 77,
                 "optional": true
               },
               {
                 "name": "topicSourceLinks",
-                "type": 82,
+                "type": 84,
                 "optional": true
               }
             ],
@@ -67060,7 +67060,7 @@
               },
               {
                 "name": "status",
-                "type": 60,
+                "type": 62,
                 "optional": false
               }
             ],
@@ -67132,7 +67132,15 @@
           },
           {
             "kind": "literal",
+            "value": "upstream_error"
+          },
+          {
+            "kind": "literal",
             "value": "invalid_request"
+          },
+          {
+            "kind": "literal",
+            "value": "authentication_failed"
           },
           {
             "kind": "literal",
@@ -67144,11 +67152,11 @@
           },
           {
             "kind": "literal",
-            "value": "authentication_failed"
+            "value": "parse_failed"
           },
           {
             "kind": "literal",
-            "value": "parse_failed"
+            "value": "rate_limited"
           },
           {
             "kind": "literal",
@@ -67157,14 +67165,6 @@
           {
             "kind": "literal",
             "value": "unknown"
-          },
-          {
-            "kind": "literal",
-            "value": "upstream_error"
-          },
-          {
-            "kind": "literal",
-            "value": "rate_limited"
           },
           {
             "kind": "union",
@@ -67179,18 +67179,6 @@
           },
           {
             "kind": "literal",
-            "value": "screening"
-          },
-          {
-            "kind": "literal",
-            "value": "discovery"
-          },
-          {
-            "kind": "literal",
-            "value": "extraction"
-          },
-          {
-            "kind": "literal",
             "value": "fetch"
           },
           {
@@ -67199,7 +67187,19 @@
           },
           {
             "kind": "literal",
+            "value": "discovery"
+          },
+          {
+            "kind": "literal",
             "value": "report"
+          },
+          {
+            "kind": "literal",
+            "value": "screening"
+          },
+          {
+            "kind": "literal",
+            "value": "extraction"
           },
           {
             "kind": "array",
@@ -67221,6 +67221,11 @@
               {
                 "name": "discoveryChannel",
                 "type": 4,
+                "optional": true
+              },
+              {
+                "name": "followedFrom",
+                "type": 50,
                 "optional": true
               },
               {
@@ -67250,18 +67255,43 @@
               },
               {
                 "name": "screening",
-                "type": 50,
+                "type": 52,
                 "optional": false
               },
               {
                 "name": "sourceType",
-                "type": 55,
+                "type": 57,
                 "optional": false
               },
               {
                 "name": "title",
                 "type": 4,
                 "optional": true
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 51
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
               },
               {
                 "name": "url",
@@ -67286,7 +67316,7 @@
               },
               {
                 "name": "status",
-                "type": 51,
+                "type": 53,
                 "optional": false
               }
             ],
@@ -67295,14 +67325,14 @@
           {
             "kind": "union",
             "types": [
-              52,
-              53,
-              54
+              54,
+              55,
+              56
             ]
           },
           {
             "kind": "literal",
-            "value": "excluded"
+            "value": "needs_review"
           },
           {
             "kind": "literal",
@@ -67310,15 +67340,15 @@
           },
           {
             "kind": "literal",
-            "value": "needs_review"
+            "value": "excluded"
           },
           {
             "kind": "union",
             "types": [
-              56,
-              57,
               58,
-              59
+              59,
+              60,
+              61
             ]
           },
           {
@@ -67340,14 +67370,10 @@
           {
             "kind": "union",
             "types": [
-              61,
-              62,
-              63
+              63,
+              64,
+              65
             ]
-          },
-          {
-            "kind": "literal",
-            "value": "failed"
           },
           {
             "kind": "literal",
@@ -67358,8 +67384,12 @@
             "value": "success"
           },
           {
+            "kind": "literal",
+            "value": "failed"
+          },
+          {
             "kind": "array",
-            "element": 65
+            "element": 67
           },
           {
             "kind": "object",
@@ -67396,7 +67426,7 @@
               },
               {
                 "name": "status",
-                "type": 66,
+                "type": 68,
                 "optional": false
               },
               {
@@ -67410,10 +67440,10 @@
           {
             "kind": "union",
             "types": [
-              61,
-              63,
-              67,
-              68
+              64,
+              65,
+              69,
+              70
             ]
           },
           {
@@ -67426,14 +67456,14 @@
           },
           {
             "kind": "array",
-            "element": 70
+            "element": 72
           },
           {
             "kind": "object",
             "properties": [
               {
                 "name": "judgment",
-                "type": 71,
+                "type": 73,
                 "optional": false
               },
               {
@@ -67462,9 +67492,9 @@
           {
             "kind": "union",
             "types": [
-              72,
-              73,
-              74
+              74,
+              75,
+              76
             ]
           },
           {
@@ -67473,15 +67503,15 @@
           },
           {
             "kind": "literal",
-            "value": "unrelated"
-          },
-          {
-            "kind": "literal",
             "value": "possible"
           },
           {
+            "kind": "literal",
+            "value": "unrelated"
+          },
+          {
             "kind": "array",
-            "element": 76
+            "element": 78
           },
           {
             "kind": "object",
@@ -67528,12 +67558,12 @@
               },
               {
                 "name": "source",
-                "type": 77,
+                "type": 79,
                 "optional": false
               },
               {
                 "name": "status",
-                "type": 81,
+                "type": 83,
                 "optional": false
               }
             ],
@@ -67542,9 +67572,9 @@
           {
             "kind": "union",
             "types": [
-              78,
-              79,
-              80
+              80,
+              81,
+              82
             ]
           },
           {
@@ -67553,29 +67583,29 @@
           },
           {
             "kind": "literal",
-            "value": "arxiv"
+            "value": "hacker-news"
           },
           {
             "kind": "literal",
-            "value": "hacker-news"
+            "value": "arxiv"
           },
           {
             "kind": "union",
             "types": [
-              61,
-              63
+              64,
+              65
             ]
           },
           {
             "kind": "array",
-            "element": 83
+            "element": 85
           },
           {
             "kind": "object",
             "properties": [
               {
                 "name": "link",
-                "type": 84,
+                "type": 86,
                 "optional": false
               },
               {
@@ -67601,7 +67631,7 @@
               },
               {
                 "name": "source",
-                "type": 77,
+                "type": 79,
                 "optional": false
               },
               {
@@ -67624,7 +67654,7 @@
           },
           {
             "kind": "array",
-            "element": 86
+            "element": 88
           },
           {
             "kind": "object",
@@ -67646,12 +67676,12 @@
               },
               {
                 "name": "extractionMethod",
-                "type": 87,
+                "type": 89,
                 "optional": false
               },
               {
                 "name": "locator",
-                "type": 88,
+                "type": 90,
                 "optional": false
               },
               {
@@ -67666,7 +67696,7 @@
               },
               {
                 "name": "readingContext",
-                "type": 95,
+                "type": 97,
                 "optional": true
               },
               {
@@ -67711,9 +67741,9 @@
           {
             "kind": "union",
             "types": [
-              89,
               91,
-              93
+              93,
+              95
             ]
           },
           {
@@ -67726,7 +67756,7 @@
               },
               {
                 "name": "kind",
-                "type": 90,
+                "type": 92,
                 "optional": false
               },
               {
@@ -67756,7 +67786,7 @@
               },
               {
                 "name": "kind",
-                "type": 92,
+                "type": 94,
                 "optional": false
               }
             ],
@@ -67776,7 +67806,7 @@
               },
               {
                 "name": "kind",
-                "type": 94,
+                "type": 96,
                 "optional": false
               },
               {
@@ -67801,7 +67831,7 @@
               },
               {
                 "name": "origin",
-                "type": 96,
+                "type": 98,
                 "optional": false
               },
               {
@@ -67815,22 +67845,18 @@
           {
             "kind": "union",
             "types": [
-              38,
-              97,
-              98,
+              40,
               99,
               100,
               101,
-              102
+              102,
+              103,
+              104
             ]
           },
           {
             "kind": "literal",
-            "value": "estimate"
-          },
-          {
-            "kind": "literal",
-            "value": "secondary_reporting"
+            "value": "vendor_statement"
           },
           {
             "kind": "literal",
@@ -67838,7 +67864,7 @@
           },
           {
             "kind": "literal",
-            "value": "vendor_statement"
+            "value": "estimate"
           },
           {
             "kind": "literal",
@@ -67847,6 +67873,10 @@
           {
             "kind": "literal",
             "value": "reference_summary"
+          },
+          {
+            "kind": "literal",
+            "value": "secondary_reporting"
           },
           {
             "kind": "array",
@@ -67858,7 +67888,7 @@
           },
           {
             "kind": "array",
-            "element": 106
+            "element": 108
           },
           {
             "kind": "object",
@@ -67874,17 +67904,42 @@
                 "optional": false
               },
               {
+                "name": "followUpLinks",
+                "type": 109,
+                "optional": true
+              },
+              {
                 "name": "paragraphs",
                 "type": 21,
                 "optional": false
               },
               {
                 "name": "partialReview",
-                "type": 107,
+                "type": 111,
                 "optional": true
               },
               {
                 "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 110
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
                 "type": 4,
                 "optional": false
               }
@@ -67901,7 +67956,7 @@
               },
               {
                 "name": "unresolved",
-                "type": 103,
+                "type": 105,
                 "optional": false
               }
             ],
@@ -67917,12 +67972,12 @@
               },
               {
                 "name": "images",
-                "type": 109,
+                "type": 113,
                 "optional": true
               },
               {
                 "name": "snapshots",
-                "type": 111,
+                "type": 115,
                 "optional": false
               }
             ],
@@ -67930,7 +67985,7 @@
           },
           {
             "kind": "array",
-            "element": 110
+            "element": 114
           },
           {
             "kind": "object",
@@ -67973,7 +68028,7 @@
               },
               {
                 "name": "items",
-                "type": 112,
+                "type": 116,
                 "optional": false
               },
               {
@@ -67983,7 +68038,7 @@
               },
               {
                 "name": "status",
-                "type": 60,
+                "type": 62,
                 "optional": false
               }
             ],
@@ -67991,50 +68046,14 @@
           },
           {
             "kind": "array",
-            "element": 113
+            "element": 117
           },
           {
             "kind": "union",
             "types": [
-              114,
-              115
+              118,
+              128
             ]
-          },
-          {
-            "kind": "object",
-            "properties": [
-              {
-                "name": "candidatePageId",
-                "type": 4,
-                "optional": false
-              },
-              {
-                "name": "failureId",
-                "type": 4,
-                "optional": false
-              },
-              {
-                "name": "observedAt",
-                "type": 4,
-                "optional": false
-              },
-              {
-                "name": "schemaVersion",
-                "type": 22,
-                "optional": false
-              },
-              {
-                "name": "sourceSnapshotId",
-                "type": 4,
-                "optional": false
-              },
-              {
-                "name": "status",
-                "type": 61,
-                "optional": false
-              }
-            ],
-            "indices": []
           },
           {
             "kind": "object",
@@ -68057,6 +68076,11 @@
               {
                 "name": "declaredPublisher",
                 "type": 4,
+                "optional": true
+              },
+              {
+                "name": "materialLinks",
+                "type": 119,
                 "optional": true
               },
               {
@@ -68096,19 +68120,115 @@
               },
               {
                 "name": "status",
-                "type": 116,
+                "type": 127,
                 "optional": false
               }
             ],
             "indices": []
           },
           {
+            "kind": "array",
+            "element": 120
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "context",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 121,
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              122,
+              123,
+              124,
+              125,
+              126
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "dataset"
+          },
+          {
+            "kind": "literal",
+            "value": "document"
+          },
+          {
+            "kind": "literal",
+            "value": "official"
+          },
+          {
+            "kind": "literal",
+            "value": "paper"
+          },
+          {
+            "kind": "literal",
+            "value": "code"
+          },
+          {
             "kind": "literal",
             "value": "available"
           },
           {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "observedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 65,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
             "kind": "array",
-            "element": 118
+            "element": 130
           },
           {
             "kind": "object",
@@ -68125,7 +68245,7 @@
               },
               {
                 "name": "judgments",
-                "type": 119,
+                "type": 131,
                 "optional": false
               },
               {
@@ -68138,7 +68258,7 @@
           },
           {
             "kind": "array",
-            "element": 120
+            "element": 132
           },
           {
             "kind": "object",
@@ -68155,7 +68275,7 @@
               },
               {
                 "name": "relation",
-                "type": 121,
+                "type": 133,
                 "optional": false
               }
             ],
@@ -68164,10 +68284,10 @@
           {
             "kind": "union",
             "types": [
-              14,
+              15,
               16,
-              73,
-              122
+              76,
+              134
             ]
           },
           {
@@ -68176,7 +68296,7 @@
           },
           {
             "kind": "array",
-            "element": 124
+            "element": 136
           },
           {
             "kind": "object",
@@ -68198,7 +68318,7 @@
               },
               {
                 "name": "verdict",
-                "type": 125,
+                "type": 137,
                 "optional": false
               }
             ],
@@ -68207,26 +68327,26 @@
           {
             "kind": "union",
             "types": [
-              122,
-              126,
-              127
+              134,
+              138,
+              139
             ]
-          },
-          {
-            "kind": "literal",
-            "value": "supported"
           },
           {
             "kind": "literal",
             "value": "unsupported"
           },
           {
+            "kind": "literal",
+            "value": "supported"
+          },
+          {
             "kind": "union",
             "types": [
               22,
-              129,
-              130,
-              131
+              141,
+              142,
+              143
             ]
           },
           {
@@ -68244,15 +68364,15 @@
           {
             "kind": "union",
             "types": [
-              133,
-              134,
-              135,
-              136
+              145,
+              146,
+              147,
+              148
             ]
           },
           {
             "kind": "literal",
-            "value": "evidence"
+            "value": "verification"
           },
           {
             "kind": "literal",
@@ -68260,7 +68380,7 @@
           },
           {
             "kind": "literal",
-            "value": "verification"
+            "value": "evidence"
           },
           {
             "kind": "literal",
@@ -70075,7 +70195,7 @@
       "kind": "event",
       "event": "product/page-image-observation-v1",
       "surface": false,
-      "digest": "24fe265ff96da24b091992c72c5c0391795025c9730fd6099fd8dafd62509f49",
+      "digest": "aa64c596ea1817f4601acbc87531c00a98857ba1eea3cc51af7a47fb593f512d",
       "schema": {
         "root": 0,
         "nodes": [
@@ -70215,6 +70335,11 @@
                 "name": "provider",
                 "type": 3,
                 "optional": false
+              },
+              {
+                "name": "reviewedAgainstOriginal",
+                "type": 7,
+                "optional": true
               },
               {
                 "name": "source",
@@ -70645,7 +70770,7 @@
       "kind": "event",
       "event": "product/pages-v1",
       "surface": false,
-      "digest": "e526e5619fe0f1f2a7cdf258172392b648389395edf5276df2e8e60648ca99a6",
+      "digest": "f7946d377a8a9d576cab92fcded1be82e490cd22027a8a81353a4da8c1e68e73",
       "schema": {
         "root": 0,
         "nodes": [
@@ -70659,22 +70784,22 @@
               },
               {
                 "name": "ignorable",
-                "type": 23,
+                "type": 33,
                 "optional": true
               },
               {
                 "name": "seq",
-                "type": 24,
+                "type": 34,
                 "optional": false
               },
               {
                 "name": "time",
-                "type": 24,
+                "type": 34,
                 "optional": false
               },
               {
                 "name": "type",
-                "type": 25,
+                "type": 35,
                 "optional": false
               }
             ],
@@ -70695,7 +70820,7 @@
               },
               {
                 "name": "snapshots",
-                "type": 17,
+                "type": 19,
                 "optional": false
               }
             ],
@@ -70724,6 +70849,11 @@
                 "optional": true
               },
               {
+                "name": "followedFrom",
+                "type": 5,
+                "optional": true
+              },
+              {
                 "name": "planId",
                 "type": 4,
                 "optional": false
@@ -70740,22 +70870,22 @@
               },
               {
                 "name": "questionIds",
-                "type": 5,
-                "optional": false
-              },
-              {
-                "name": "schemaVersion",
-                "type": 6,
-                "optional": false
-              },
-              {
-                "name": "screening",
                 "type": 7,
                 "optional": false
               },
               {
+                "name": "schemaVersion",
+                "type": 8,
+                "optional": false
+              },
+              {
+                "name": "screening",
+                "type": 9,
+                "optional": false
+              },
+              {
                 "name": "sourceType",
-                "type": 12,
+                "type": 14,
                 "optional": false
               },
               {
@@ -70774,6 +70904,31 @@
           {
             "kind": "primitive",
             "type": "string"
+          },
+          {
+            "kind": "array",
+            "element": 6
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
           },
           {
             "kind": "array",
@@ -70798,7 +70953,7 @@
               },
               {
                 "name": "status",
-                "type": 8,
+                "type": 10,
                 "optional": false
               }
             ],
@@ -70807,10 +70962,14 @@
           {
             "kind": "union",
             "types": [
-              9,
-              10,
-              11
+              11,
+              12,
+              13
             ]
+          },
+          {
+            "kind": "literal",
+            "value": "selected"
           },
           {
             "kind": "literal",
@@ -70821,16 +70980,12 @@
             "value": "needs_review"
           },
           {
-            "kind": "literal",
-            "value": "selected"
-          },
-          {
             "kind": "union",
             "types": [
-              13,
-              14,
               15,
-              16
+              16,
+              17,
+              18
             ]
           },
           {
@@ -70851,13 +71006,13 @@
           },
           {
             "kind": "array",
-            "element": 18
+            "element": 20
           },
           {
             "kind": "union",
             "types": [
-              19,
-              21
+              21,
+              31
             ]
           },
           {
@@ -70884,6 +71039,11 @@
                 "optional": true
               },
               {
+                "name": "materialLinks",
+                "type": 22,
+                "optional": true
+              },
+              {
                 "name": "observedAt",
                 "type": 4,
                 "optional": false
@@ -70895,7 +71055,7 @@
               },
               {
                 "name": "schemaVersion",
-                "type": 6,
+                "type": 8,
                 "optional": false
               },
               {
@@ -70920,11 +71080,71 @@
               },
               {
                 "name": "status",
-                "type": 20,
+                "type": 30,
                 "optional": false
               }
             ],
             "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 23
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "context",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 24,
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              25,
+              26,
+              27,
+              28,
+              29
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "code"
+          },
+          {
+            "kind": "literal",
+            "value": "dataset"
+          },
+          {
+            "kind": "literal",
+            "value": "document"
+          },
+          {
+            "kind": "literal",
+            "value": "official"
+          },
+          {
+            "kind": "literal",
+            "value": "paper"
           },
           {
             "kind": "literal",
@@ -70950,7 +71170,7 @@
               },
               {
                 "name": "schemaVersion",
-                "type": 6,
+                "type": 8,
                 "optional": false
               },
               {
@@ -70960,7 +71180,7 @@
               },
               {
                 "name": "status",
-                "type": 22,
+                "type": 32,
                 "optional": false
               }
             ],
@@ -83707,6 +83927,15 @@
       ]
     },
     {
+      "digest": "06010cb26881e37ab6a392deb1c7b22be3c57f7ab7f9239ea531744d5a4c2a0e",
+      "names": [
+        "packages/product-insight/model/src/types.ts#ProductBatchResult"
+      ],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:297"
+      ]
+    },
+    {
       "digest": "061b58aab4f8e60ab1f1b959483aefc74b6742fe1390668350199fe4caff16d6",
       "names": [],
       "sources": [
@@ -83742,6 +83971,13 @@
       "sources": []
     },
     {
+      "digest": "06ebe4959ab275d79e8d7d775d6f42ced37e22460fb9d8fa4b70d28cd6c3971b",
+      "names": [],
+      "sources": [
+        "packages/product-insight/workflow/src/page-summary.ts:14"
+      ]
+    },
+    {
       "digest": "06f826fd35a64c9a468b2097ad5255da85329532bd87143bce27a6ce75489020",
       "names": [],
       "sources": []
@@ -83756,6 +83992,15 @@
       "names": [],
       "sources": [
         "packages/academic/model/src/types.ts:64"
+      ]
+    },
+    {
+      "digest": "07c8d8c46e3259fbe6dccc8034c5a0f6d9308367e49a6611a0f11edea4cba59a",
+      "names": [
+        "packages/product-insight/model/src/types.ts#ProductBatchResult"
+      ],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:297"
       ]
     },
     {
@@ -83884,15 +84129,6 @@
       "digest": "0b412409bbeeddc7d95592f09cfa1db2497c3c85b2ad51d551ecc3a204b44699",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "0b566b05f068127a0e5bbf225a6f2c40d0b4b4038a1e3f735cc278f80a89ee78",
-      "names": [
-        "packages/product-insight/model/src/types.ts#ProductBatchResult"
-      ],
-      "sources": [
-        "packages/product-insight/model/src/types.ts:284"
-      ]
     },
     {
       "digest": "0b62c36120971b1cc4b90a3658ff3b19b77e94747976dbf18351876f3738a7ce",
@@ -84090,7 +84326,7 @@
       "digest": "11f3073383e223a0b3e02c769513b5ee839d074e41a3085739cfc3288781b932",
       "names": [],
       "sources": [
-        "packages/product-insight/model/src/types.ts:150"
+        "packages/product-insight/model/src/types.ts:152"
       ]
     },
     {
@@ -84187,7 +84423,7 @@
         "packages/product-insight/source/src/index.ts#ProductTopicSourceAttempt"
       ],
       "sources": [
-        "packages/product-insight/source/src/index.ts:71"
+        "packages/product-insight/source/src/index.ts:74"
       ]
     },
     {
@@ -84294,15 +84530,6 @@
       "digest": "1731bc35adde599b1bf32e628b30f6166247400899dc62dfca3cec875d8c70ad",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "175fcbdb2ffc67b3474adb63547ab2fb550a80e99bc1155150afc320121a26be",
-      "names": [
-        "packages/product-insight/model/src/types.ts#ProductBatchResult"
-      ],
-      "sources": [
-        "packages/product-insight/model/src/types.ts:284"
-      ]
     },
     {
       "digest": "176465659bce9f931c8f9d7d18bbff7f004287807aacd522e7caf78ecdba7f35",
@@ -84445,6 +84672,11 @@
     },
     {
       "digest": "1acd50553cebd66a11396a1b835d2b9f954704d4ebb5de912a634cfbd50f7449",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "1afe8f3a30c717c99e5555dc41768b3566efbdd9fe6930a3481d07d052311e31",
       "names": [],
       "sources": []
     },
@@ -84761,7 +84993,7 @@
         "packages/product-insight/model/src/types.ts#ProductClaim"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:254"
+        "packages/product-insight/model/src/types.ts:267"
       ]
     },
     {
@@ -84946,12 +85178,12 @@
       "sources": []
     },
     {
-      "digest": "24ce31aa528272e59f21cd26da9eca08968bcc97529756a749bfdab71746d9c8",
+      "digest": "24bfda38278b5d0083f107ba81fe43748ececde2749c75db4bd00bb934626d9a",
       "names": [],
       "sources": []
     },
     {
-      "digest": "24fe265ff96da24b091992c72c5c0391795025c9730fd6099fd8dafd62509f49",
+      "digest": "24ce31aa528272e59f21cd26da9eca08968bcc97529756a749bfdab71746d9c8",
       "names": [],
       "sources": []
     },
@@ -84973,6 +85205,16 @@
       "digest": "2589df47c8334ae82836c998de603bf99c632d18303e361854547e12a6bccf0b",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "25f77e0b19a24f7d878b0d9b870bd003f93658c8f44fdd445b281a1f33e555bd",
+      "names": [
+        "packages/product-insight/model/src/types.ts#AvailableSourceSnapshot"
+      ],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:185",
+        "packages/product-insight/model/src/types.ts:210"
+      ]
     },
     {
       "digest": "2602cc04d23691ff577bf853578e3aaddf5bec9a207ac1c74bc370a6a10a986f",
@@ -85003,7 +85245,7 @@
       "digest": "267999acf534edb20dacd57a7bd713812021f71fbf3458aad03263342ca348fa",
       "names": [],
       "sources": [
-        "packages/product-insight/model/src/types.ts:218"
+        "packages/product-insight/model/src/types.ts:231"
       ]
     },
     {
@@ -85054,6 +85296,13 @@
       "digest": "28055a9dc5bdb156b4fd43ed5bdc7faa49e78a800b5090b3d911519dab542428",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "2808f28d284b30607c1b5248e0ab00a62744dda3dd1da90e775e5586ed605147",
+      "names": [],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:160"
+      ]
     },
     {
       "digest": "287211846beea1eccb5f9acee00d20388a38fcb2e95858fa2332d6f58529379a",
@@ -85186,6 +85435,15 @@
       "digest": "2befc74bb11f85062aea038c98a163849e829a752dbeb7b06408f6fc1ed2ce7d",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "2c007ed7a6a480dbd4b6f3a50451e8f3092cdb3d5e70abe61ed84be88c331767",
+      "names": [
+        "packages/product-insight/source/src/index.ts#ProductDiscoveryResult"
+      ],
+      "sources": [
+        "packages/product-insight/source/src/index.ts:52"
+      ]
     },
     {
       "digest": "2c09912cb38595d1758310ce595a6db00beaf9b75fcfa793bec5b5355bfe0895",
@@ -85386,6 +85644,11 @@
     },
     {
       "digest": "3242b6a9221b282500c10daad188a1942fd68c83b385390781dcd714a92c0026",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "325845783cc909dd5f01ae5aa436e23c4bb560fea09f714d78eace2efd4ee46e",
       "names": [],
       "sources": []
     },
@@ -85684,11 +85947,6 @@
       "sources": []
     },
     {
-      "digest": "3a10c9ca125b3b0d0564c8f6f3b4837a8e88409dc13a39fbd5cae55fa8d38be9",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "3a29e130df5181ac0cee63cf7797baf76696c3c85a02c3c235f74e50804fe205",
       "names": [
         "packages/academic/evidence/src/fragment-types.ts#EvidenceFragmentAttempt"
@@ -85906,15 +86164,6 @@
       "sources": []
     },
     {
-      "digest": "406f20a5d25c78c8675c021be2a3993c36e156f2ae4c820b326f5c5639a04206",
-      "names": [
-        "packages/product-insight/model/src/types.ts#CandidatePage"
-      ],
-      "sources": [
-        "packages/product-insight/model/src/types.ts:140"
-      ]
-    },
-    {
       "digest": "4074c66605cd95d99f668c7131d175577244ddb1d9a3f29b1e5632b3fa63ff8f",
       "names": [],
       "sources": []
@@ -86030,6 +86279,11 @@
     },
     {
       "digest": "445cc29acf349ee76561e6e993a9ddeb912d98cbe9451e302846b389417ff7d3",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "446bb3eee982c9970452e0aafaf6c80386c436a3efc76302120598cbd5b881ab",
       "names": [],
       "sources": []
     },
@@ -86559,6 +86813,11 @@
       ]
     },
     {
+      "digest": "4eaf27f3e01561277e30fa60059ae02b40d79d4ddbd43337ccf6c306893a3741",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "4ed218cdad1d2611812247b22c9b0d5de6dbe1c128a280d2226949c6c6aa3dc7",
       "names": [],
       "sources": []
@@ -86703,7 +86962,7 @@
         "packages/product-insight/model/src/types.ts#ProductEvidenceRelation"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:230"
+        "packages/product-insight/model/src/types.ts:243"
       ]
     },
     {
@@ -87092,15 +87351,6 @@
       "sources": []
     },
     {
-      "digest": "5b379876cdc80aeb2c87b789fe090e150b1825a814a0c2a18736d6ddafb8922b",
-      "names": [
-        "packages/product-insight/workflow/src/page-summary.ts#ReviewedProductPage"
-      ],
-      "sources": [
-        "packages/product-insight/workflow/src/page-summary.ts:6"
-      ]
-    },
-    {
       "digest": "5b432e0430758f09062b0c35a55e8b9854d73574ea7d74bd4b5abe5be8c998b2",
       "names": [],
       "sources": []
@@ -87190,7 +87440,7 @@
       ],
       "sources": [
         "packages/academic/model/src/results.ts:35",
-        "packages/product-insight/model/src/types.ts:281"
+        "packages/product-insight/model/src/types.ts:294"
       ]
     },
     {
@@ -87349,6 +87599,11 @@
       ]
     },
     {
+      "digest": "612bbc75e575a0935d9731162ad8f76fa56f030dbbe9479c748aad96a919cbf8",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "6148c9f76eb30c7d665d98af5c0607da91eb0ef8f9d634d7eb85135f80c0aea8",
       "names": [],
       "sources": []
@@ -87456,7 +87711,7 @@
       "digest": "64581f8323d5b472439c99ee61823f888cb200bd6f573d16aabe1e0a00c8df0e",
       "names": [],
       "sources": [
-        "packages/product-insight/model/src/types.ts:203"
+        "packages/product-insight/model/src/types.ts:216"
       ]
     },
     {
@@ -87573,6 +87828,11 @@
       ]
     },
     {
+      "digest": "67ac7515c20d137f2ca7268f065b611f0752be3c8aa4212235147c3b1bff0013",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "67d5f73ceae82f5265258142ad6cf172de2c1fef93ba551b7f0454e0a93bffe0",
       "names": [
         "packages/llm/llm/src/call-config.ts#LlmCallConfig"
@@ -87648,13 +87908,9 @@
       ]
     },
     {
-      "digest": "69c495cd7dda246e06ef0a4ceeb203cf6b00fdf8110119798f30424e7c9177ab",
-      "names": [
-        "packages/product-insight/workflow/src/index.ts#ProductInvestigationCheckpoint"
-      ],
-      "sources": [
-        "packages/product-insight/workflow/src/index.ts:128"
-      ]
+      "digest": "698cb08efa44f72feb77d6338b6d91cb05603fe089ea535b6a21c7f6637e2293",
+      "names": [],
+      "sources": []
     },
     {
       "digest": "69d238a6e9b08d67f601b1825962963d8d3523cb69ebf6208c697dc5d058c199",
@@ -87796,15 +88052,6 @@
       "sources": []
     },
     {
-      "digest": "6d6473e1dc4e85510b5bf40261cb4edc19cd31f626bbe75fa30bff50fe2456c5",
-      "names": [
-        "packages/product-insight/source/src/page-fetch.ts#ProductPageFetchResult"
-      ],
-      "sources": [
-        "packages/product-insight/source/src/page-fetch.ts:26"
-      ]
-    },
-    {
       "digest": "6d7bacc6ad247fd2edd597629a2182da7aa43f93d63735b2d5fbd9425c51f60c",
       "names": [
         "packages/academic/model/src/trace.ts#AcademicTraceDuration"
@@ -87824,6 +88071,13 @@
       "digest": "6dbf6113a569996e9aef49e97f39de6f0b55be5fb0f07ada0a0d9b59741ff770",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "6e1dd79a60f9d25ca495063703399f2d39ad2b26c1a5a9a3b446520ac83e3c7a",
+      "names": [],
+      "sources": [
+        "packages/product-insight/workflow/src/session-tool.ts:130"
+      ]
     },
     {
       "digest": "6e52dd55a1d48954ed5464ec46fe34d9eb65f709baabc9561e7a279910b0c406",
@@ -87949,11 +88203,6 @@
       "sources": [
         "packages/academic/model/src/query-workflow.ts:158"
       ]
-    },
-    {
-      "digest": "70a4901a49e8613040ddce096e75e59f75a0866275e237c32d5631ebeac2be85",
-      "names": [],
-      "sources": []
     },
     {
       "digest": "70b082fe78991edf13cf66e1b4d06cd2dcff9cacfd76f8cfb996bfb61939e7b2",
@@ -88140,13 +88389,6 @@
       "sources": []
     },
     {
-      "digest": "75b5c8541893578ff2b17e0b33126ca7625e550518e84521ffbbb403e6c9cf38",
-      "names": [],
-      "sources": [
-        "packages/product-insight/workflow/src/session-tool.ts:130"
-      ]
-    },
-    {
       "digest": "75fc9bd7335075d6cbd529d43c39ba467b3ff9d6fe821bd742db88ddeff312ab",
       "names": [],
       "sources": []
@@ -88180,6 +88422,15 @@
       "names": [],
       "sources": [
         "packages/academic/model/src/types.ts:68"
+      ]
+    },
+    {
+      "digest": "77bb30fde0f757db37369033728e3a81cd4b120093ee626b59d384a000ec710e",
+      "names": [
+        "packages/product-insight/workflow/src/index.ts#ProductInvestigationCheckpoint"
+      ],
+      "sources": [
+        "packages/product-insight/workflow/src/index.ts:128"
       ]
     },
     {
@@ -88844,7 +89095,7 @@
         "packages/product-insight/model/src/types.ts#ProductClaimEvidenceLink"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:233"
+        "packages/product-insight/model/src/types.ts:246"
       ]
     },
     {
@@ -89046,7 +89297,7 @@
         "packages/product-insight/model/src/types.ts#ProductEvidence"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:206"
+        "packages/product-insight/model/src/types.ts:219"
       ]
     },
     {
@@ -89574,7 +89825,7 @@
       "digest": "9a09d2261814a02f3cfc6e98f5bcb065b192c0896fcfefd82128cd8fbacb8d5d",
       "names": [],
       "sources": [
-        "packages/product-insight/source/src/index.ts:55"
+        "packages/product-insight/source/src/index.ts:58"
       ]
     },
     {
@@ -89753,7 +90004,7 @@
         "packages/product-insight/model/src/types.ts#ProductFailure"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:160"
+        "packages/product-insight/model/src/types.ts:164"
       ]
     },
     {
@@ -89857,16 +90108,6 @@
       "sources": []
     },
     {
-      "digest": "a26b684b0c4d6af8b025d10039675b7a74dd2e405bf531dd41c42bb305544fa1",
-      "names": [
-        "packages/product-insight/model/src/types.ts#AvailableSourceSnapshot"
-      ],
-      "sources": [
-        "packages/product-insight/model/src/types.ts:173",
-        "packages/product-insight/model/src/types.ts:197"
-      ]
-    },
-    {
       "digest": "a2b49331716ba0a7078b026d145306a70eae64b7313c3e6204bd931e75ec3bb1",
       "names": [],
       "sources": [
@@ -89877,6 +90118,20 @@
       "digest": "a2be0f0cb59f0d4a06557d45847d1938aced238baa77a6da416e590b8b958553",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "a33351f73e8aea9e38cb286230be33a0541044097f416054196aad1b14a8a154",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "a34f1bcb13f3a5c1cfd50d4a5138b2bdad8b46911dc60d0b6fa66d8c51089c74",
+      "names": [
+        "packages/product-insight/model/src/types.ts#CandidatePage"
+      ],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:142"
+      ]
     },
     {
       "digest": "a373300de06f82b4c8889d5f0e062b0a820a7d79d809df2c007b6bf535064f48",
@@ -89930,7 +90185,7 @@
         "packages/product-insight/workflow/src/report.ts#ProductImageCard"
       ],
       "sources": [
-        "packages/product-insight/workflow/src/report.ts:40"
+        "packages/product-insight/workflow/src/report.ts:41"
       ]
     },
     {
@@ -90123,6 +90378,11 @@
       "sources": []
     },
     {
+      "digest": "aa64c596ea1817f4601acbc87531c00a98857ba1eea3cc51af7a47fb593f512d",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "aa752d32bec0e883455d590b9869dcb09b3e98a6a93ea342e91bf941fc5dba88",
       "names": [
         "packages/academic/model/src/types.ts#ParagraphLocator"
@@ -90221,15 +90481,6 @@
       "sources": []
     },
     {
-      "digest": "ab999de6fda53fc4a9401fb81e0a05d02b7e5b8a952f44a42967f5fa30cdd9a5",
-      "names": [
-        "packages/product-insight/source/src/index.ts#ProductDiscoveryResult"
-      ],
-      "sources": [
-        "packages/product-insight/source/src/index.ts:49"
-      ]
-    },
-    {
       "digest": "aba175fb20ffc71112c55efe70458ff5d7dbfb83501892b4ba8d077f0ea5d7ba",
       "names": [],
       "sources": []
@@ -90255,6 +90506,15 @@
       ],
       "sources": [
         "packages/academic/model/src/query-workflow.ts:195"
+      ]
+    },
+    {
+      "digest": "acc4f8c405ef5766431b09cd92b146cbeb174b85644a4946bdf0b55da4bfc1cf",
+      "names": [
+        "packages/product-insight/workflow/src/page-summary.ts#ReviewedProductPage"
+      ],
+      "sources": [
+        "packages/product-insight/workflow/src/page-summary.ts:7"
       ]
     },
     {
@@ -90426,11 +90686,6 @@
     },
     {
       "digest": "b0796bcce068ca9d191b4854a75bc560a09cf7ecfc972131d1f0994f36abc8fc",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "b0add5bed0ea9ff9ef02dcea58194d27fde311b5d4575a326a1eb7dcad607ef5",
       "names": [],
       "sources": []
     },
@@ -90622,7 +90877,7 @@
         "packages/product-insight/source/src/page-content.ts#ProductPageImage"
       ],
       "sources": [
-        "packages/product-insight/source/src/page-content.ts:387"
+        "packages/product-insight/source/src/page-content.ts:410"
       ]
     },
     {
@@ -90780,7 +91035,7 @@
       "digest": "b940f803b7c850c5bd8958f093816b11e5514eaf3d589881dd7a84106bda5ff7",
       "names": [],
       "sources": [
-        "packages/product-insight/model/src/types.ts:202"
+        "packages/product-insight/model/src/types.ts:215"
       ]
     },
     {
@@ -90952,7 +91207,7 @@
         "packages/product-insight/model/src/types.ts#ProductReadingContext"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:223"
+        "packages/product-insight/model/src/types.ts:236"
       ]
     },
     {
@@ -91135,7 +91390,7 @@
       "digest": "c33c929c3bb145bdf84e467ffe3c4161e50ce2392ac0dd9c50a356ae37aabd5b",
       "names": [],
       "sources": [
-        "packages/product-insight/model/src/types.ts:187"
+        "packages/product-insight/model/src/types.ts:200"
       ]
     },
     {
@@ -91145,11 +91400,6 @@
     },
     {
       "digest": "c405811d119a2bce3b80ce80685ce905fddb6f36f6ec37766f4281a669bbb493",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "c4255df29b808fe7b67dd780c51e0883f55523390e5d2cb6e2c5677d7c49ad31",
       "names": [],
       "sources": []
     },
@@ -91294,6 +91544,15 @@
       "sources": []
     },
     {
+      "digest": "c9b765453ee7ac5c0f6eddeca517d60e295ab93c0a8542fc3ec2f7bfc3d563f2",
+      "names": [
+        "packages/product-insight/source/src/page-fetch.ts#ProductPageFetchResult"
+      ],
+      "sources": [
+        "packages/product-insight/source/src/page-fetch.ts:26"
+      ]
+    },
+    {
       "digest": "ca085dba2c877feceebf3c62f9d39c6c2a4d2314d97b94b3927a780fe8fe2bb2",
       "names": [],
       "sources": []
@@ -91319,15 +91578,6 @@
       "digest": "cb1c8959e1726f82f9a3d2ef2bc90bf8c451a98fd56175e956022124c770c818",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "cb438617659dc6723564f0a9d25e338eea47640449835842735d0a22757439e9",
-      "names": [
-        "packages/product-insight/model/src/types.ts#SourceSnapshot"
-      ],
-      "sources": [
-        "packages/product-insight/model/src/types.ts:172"
-      ]
     },
     {
       "digest": "cbbe8377ee744964537dbafd83607219e58ba79a13f6db0d0645c7ad3d5e8a09",
@@ -91493,7 +91743,7 @@
         "packages/product-insight/source/src/index.ts#ProductTopicRelevanceReview"
       ],
       "sources": [
-        "packages/product-insight/source/src/index.ts:62"
+        "packages/product-insight/source/src/index.ts:65"
       ]
     },
     {
@@ -91507,6 +91757,11 @@
       "sources": [
         "packages/academic/research-controller/src/types.ts:428"
       ]
+    },
+    {
+      "digest": "d1699e876ade2ae831e1db3d9c03183204fc95aa8d9b4070d0a3883be3f85920",
+      "names": [],
+      "sources": []
     },
     {
       "digest": "d28765f87d6b6ab408e0b2f3e7e297791b004b806d8e302c49903ebae815feb2",
@@ -91527,6 +91782,11 @@
     },
     {
       "digest": "d2f534ad8a86888b7af9090550f68d21a8b3c5c85f28105a48ee234f3aa46296",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "d3002d14cc1c75e12e3a53da414b41d54e7c4501b57cbe7057bacc5898d8fb88",
       "names": [],
       "sources": []
     },
@@ -91645,7 +91905,7 @@
         "packages/product-insight/model/src/types.ts#ProductSourceLocator"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:200"
+        "packages/product-insight/model/src/types.ts:213"
       ]
     },
     {
@@ -91805,7 +92065,7 @@
       "digest": "da32c103425c64279975f40d6e3235b6b65c114c72748c9a344d6fa936533b70",
       "names": [],
       "sources": [
-        "packages/product-insight/workflow/src/page-summary.ts:13"
+        "packages/product-insight/workflow/src/page-summary.ts:16"
       ]
     },
     {
@@ -91982,6 +92242,15 @@
       "sources": []
     },
     {
+      "digest": "de46fca7d34e82fd3f27562e6f1802f6b6925eb1eb80693bed7ab6ff0e89bbf0",
+      "names": [
+        "packages/product-insight/model/src/types.ts#SourceSnapshot"
+      ],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:184"
+      ]
+    },
+    {
       "digest": "deaae5cd30987d4f49398e8f9d994c125907e7f928300745fb1dbf15f145d0e7",
       "names": [],
       "sources": []
@@ -92123,7 +92392,7 @@
         "packages/product-insight/model/src/types.ts#ProductClaimEvidenceSnapshotItem"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:240"
+        "packages/product-insight/model/src/types.ts:253"
       ]
     },
     {
@@ -92333,11 +92602,6 @@
       "sources": []
     },
     {
-      "digest": "e526e5619fe0f1f2a7cdf258172392b648389395edf5276df2e8e60648ca99a6",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "e531ce40683e0890ec91c6669529e486c616afcd0206a2e36b59ca7db0341668",
       "names": [],
       "sources": []
@@ -92514,6 +92778,11 @@
       "sources": []
     },
     {
+      "digest": "eb0ceade0dc89d1097db194f4f92c1845377962958f379f1910ff0cd205eb843",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "eb14274aaa4bfae2443e7d70c943969f0c51e4239b3185035351bccf88ceb7bf",
       "names": [],
       "sources": [
@@ -92531,7 +92800,7 @@
         "packages/product-insight/model/src/types.ts#ProductClaimEvidenceSnapshot"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:247"
+        "packages/product-insight/model/src/types.ts:260"
       ]
     },
     {
@@ -92565,6 +92834,11 @@
     },
     {
       "digest": "ecf2fccff4001aa6eb40542470640ab9f96cc32f7e7c3280ac5740a2e381ca7b",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "ecfed58b1f67904fe5a5fd04ee89e098edf83013e048807e26d8c563e953571d",
       "names": [],
       "sources": []
     },
@@ -92625,7 +92899,7 @@
         "packages/product-insight/model/src/types.ts#ProductSourceType"
       ],
       "sources": [
-        "packages/product-insight/model/src/types.ts:137"
+        "packages/product-insight/model/src/types.ts:139"
       ]
     },
     {
@@ -92649,7 +92923,7 @@
         "packages/product-insight/source/src/index.ts#ProductSearchAttempt"
       ],
       "sources": [
-        "packages/product-insight/source/src/index.ts:37"
+        "packages/product-insight/source/src/index.ts:40"
       ]
     },
     {
@@ -92776,7 +93050,7 @@
       "digest": "f0870bf448096c844f730b0e624ad7fcb7c8c4ba0feb03515ecd7d38a2eb56bd",
       "names": [],
       "sources": [
-        "packages/product-insight/model/src/types.ts:201"
+        "packages/product-insight/model/src/types.ts:214"
       ]
     },
     {
@@ -92871,6 +93145,15 @@
       "digest": "f230c0b583e23b25ee0a61dbe4c05e95c1e2ae44b27939501eb9e03696f0c278",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "f233ddb9a38d01a8b901a2009351489e76142c5769525b181a58db8eb1f41869",
+      "names": [
+        "packages/product-insight/model/src/types.ts#ProductMaterialLink"
+      ],
+      "sources": [
+        "packages/product-insight/model/src/types.ts:176"
+      ]
     },
     {
       "digest": "f2511d79be05bc19fa8c960ef480056a2bbc8b7cf4911dca388173d51ea0d63f",
@@ -93069,7 +93352,7 @@
       "sources": []
     },
     {
-      "digest": "f8078934772496d599c15cc013a52498bd98cf66a283e55920631a7efcf8d1a0",
+      "digest": "f7946d377a8a9d576cab92fcded1be82e490cd22027a8a81353a4da8c1e68e73",
       "names": [],
       "sources": []
     },
@@ -93099,6 +93382,11 @@
     },
     {
       "digest": "f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "f8b569193c7e532d68304dea1a53a0fc440cc6233172675ce76e56b0081e1b32",
       "names": [],
       "sources": []
     },
@@ -93251,11 +93539,6 @@
       "sources": [
         "packages/academic/workflow/src/coverage-types.ts:80"
       ]
-    },
-    {
-      "digest": "fc73373aeaabe5ec32d44a3f612e2222241adac2eacdac550b3cfa25ce3066b5",
-      "names": [],
-      "sources": []
     },
     {
       "digest": "fc914d39e902eba8ea86d3812d09f22b7d5b63a45243f6e248409d9ecb21a5e7",

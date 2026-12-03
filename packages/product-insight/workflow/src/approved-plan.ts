@@ -15,6 +15,7 @@ export interface ApprovedProductPlanInput {
   readonly identity: string
   readonly markdown: string
   readonly reviewedAt: string
+  readonly userRequest?: string
 }
 
 /** Stable product and executable plan reconstructed from one approval. */
@@ -46,32 +47,86 @@ export interface ReviewedProductPlan {
  * @returns The reviewed plan content and identity, or undefined when none was approved.
  */
 export function latestApprovedProductPlan(events: readonly SessionEvent[]):
-Pick<ApprovedProductPlanInput, 'identity' | 'markdown' | 'reviewedAt'> | undefined {
-  const calls = new Map<string, string>()
-  let latest: Pick<ApprovedProductPlanInput, 'identity' | 'markdown' | 'reviewedAt'> | undefined
+Omit<ApprovedProductPlanInput, 'sessionId'> | undefined {
+  const calls = new Map<string, Pick<ApprovedProductPlanInput, 'markdown' | 'userRequest'>>()
+  const readerMessages: string[] = []
+  const clarificationCalls = new Set<string>()
+  let planning = false
+  let latest: Omit<ApprovedProductPlanInput, 'sessionId'> | undefined
+  const proposal = (markdown: string) => ({ markdown,
+    ...(readerMessages.length && { userRequest: readerMessages.join('\n\n') }) })
+  const clearRequest = () => {
+    readerMessages.length = 0
+    clarificationCalls.clear()
+  }
   for (const event of events) {
-    if (event.type === 'tool/call' && event.data.name === 'exit_plan_mode') {
+    const mode = planModeSelection(event)
+    if (mode !== undefined) {
+      planning = mode
+      if (!mode) clearRequest()
+    } else if (event.type === 'turn/start' && !planning) clearRequest()
+    else if (event.type === 'user/message') {
+      const source = event.data.source
+      if (source.kind === 'user') {
+        const text = event.data.content.filter(block => block.type === 'text').map(block => block.text).join('\n')
+        if (text.trim()) readerMessages.push(text)
+      } else if (String(source.kind) === 'user-question-reply' && 'callId' in source && clarificationCalls.has(String(source.callId))) {
+        readerMessages.push(...selectedAnswers(event.data.content))
+      }
+    } else if (event.type === 'tool/call' && event.data.name === 'ask_user_question') {
+      clarificationCalls.add(String(event.data.callId))
+    } else if (event.type === 'tool/ptc-dispatch' && event.data.name === 'ask_user_question' && !event.data.isError) {
+      clarificationCalls.add(String(event.data.subCallId))
+      readerMessages.push(...selectedAnswers(event.data.content))
+    } else if (event.type === 'tool/call' && event.data.name === 'exit_plan_mode') {
+      planning = true
       try {
         const args: unknown = JSON.parse(event.data.arguments)
-        if (isRecord(args) && typeof args.plan === 'string') calls.set(String(event.data.callId), args.plan)
+        if (isRecord(args) && typeof args.plan === 'string') calls.set(String(event.data.callId), proposal(args.plan))
       } catch { /* Invalid arguments cannot approve a plan. */ }
     } else if (event.type === 'tool/result') {
       const identity = String(event.data.message.toolCallId)
-      const markdown = calls.get(identity)
-      if (markdown !== undefined && !event.data.message.isError
+      if (clarificationCalls.has(identity) && !event.data.message.isError) {
+        readerMessages.push(...selectedAnswers(event.data.message.content))
+      }
+      const call = calls.get(identity)
+      if (call !== undefined && !event.data.message.isError
         && isRecord(event.data.meta) && event.data.meta.approved === true) {
-        latest = { identity, markdown, reviewedAt: eventTime(event.time) }
+        latest = { identity, ...call, reviewedAt: eventTime(event.time) }
+        planning = false
+        clearRequest()
       }
     } else if (event.type === 'tool/ptc-dispatch' && event.data.name === 'exit_plan_mode'
       && !event.data.isError && isRecord(event.data.meta) && event.data.meta.approved === true
       && isRecord(event.data.arguments) && typeof event.data.arguments.plan === 'string') {
-      latest = { identity: String(event.data.subCallId), markdown: event.data.arguments.plan,
+      latest = { identity: String(event.data.subCallId), ...proposal(event.data.arguments.plan),
         reviewedAt: eventTime(event.time) }
+      planning = false
+      clearRequest()
     }
   }
   // A later academic approval supersedes the previous plan for product start/resume tools.
   const route = latest && insightPlanRoute(latest.markdown)
   return route === undefined || route === 'web' ? latest : undefined
+}
+
+/** Retain only the submitted choices and free text from the clarification tool. */
+function selectedAnswers(content: SessionEvent<'user/message'>['data']['content']): string[] {
+  const text = content.find(block => block.type === 'text')?.text
+  if (!text) return []
+  let value: unknown
+  try { value = JSON.parse(text) } catch { return [] }
+  if (!isRecord(value) || !Array.isArray(value.answers)) return []
+  return value.answers.filter(isRecord).flatMap(answer => [
+    ...Array.isArray(answer.selected) ? answer.selected : [],
+    answer.custom,
+  ].filter((item): item is string => typeof item === 'string' && !!item.trim()))
+}
+
+/** Optional plan-mode records span clarification turns; older logs may only contain the approval calls. */
+function planModeSelection(event: { readonly type: string; readonly data: unknown }): boolean | undefined {
+  return event.type === 'plan/mode' && isRecord(event.data) && typeof event.data.active === 'boolean'
+    ? event.data.active : undefined
 }
 
 function eventTime(time: number): string {
@@ -97,6 +152,7 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
     product: { schemaVersion: 1, productId, ...payload.product },
     plan: { schemaVersion: 1, planId, productId, version: 1,
       scope: payload.scope,
+      ...(input.userRequest && { userRequest: input.userRequest }),
       questions: payload.questions.map((text, index) => ({
         questionId: brandString<ProductQuestionId>(`${planId}:question:${index + 1}`), text,
         ...payload.searchTerms?.[index]?.length ? { searchTerms: payload.searchTerms[index] } : {},

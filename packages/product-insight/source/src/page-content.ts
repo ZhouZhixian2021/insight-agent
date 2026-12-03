@@ -3,10 +3,11 @@ import { createHash } from 'node:crypto'
 import { addAbortListener } from 'node:events'
 
 import { createProductEvidenceId, type AvailableSourceSnapshot, type CandidatePage,
-  type ProductEvidence, type ProductQuestionId, type ProductSourceLocator } from '@deepseek-ai/dsh-product-insight-model'
+  type ProductEvidence, type ProductMaterialLink, type ProductQuestionId, type ProductSourceLocator } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebFetchResult } from '@deepseek-ai/dsh-web'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { defaultTreeAdapter, parse, type DefaultTreeAdapterTypes } from 'parse5'
+import { MaterialLinkCollector } from './material-links.ts'
 
 /** Maximum canonical text sent in one product evidence model request. */
 export const PRODUCT_PAGE_FRAGMENT_CHARACTERS = 12_000
@@ -145,6 +146,7 @@ export interface PreparedProductPage {
   readonly url: string
   readonly text: string
   readonly contentHash: string
+  readonly materialLinks: readonly ProductMaterialLink[]
   readonly sourcePublishedAt?: string
   readonly sourceUpdatedAt?: string
   readonly productVersionLabel?: string
@@ -177,15 +179,18 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
   }
   if (fetched.truncated) throw new RangeError('Product page fetch was truncated')
   let text: string
-  let metadata: Omit<PreparedProductPage, 'url' | 'text' | 'contentHash'> = {}
+  let metadata: PageMetadata = {}
+  const links = new MaterialLinkCollector(fetched.url)
   switch (fetched.body.kind) {
     case 'html': {
       metadata = pageMetadata(fetched.body.content)
+      const doc = parse(fetched.body.content)
+      collectArticleLinks(doc, links, fetched.url)
       text = htmlText(fetched.body.content)
       // Keep the canonical string of pages that already fit, including sources cited by saved evidence.
       const useArticle = maximumCharacters === Number.MAX_SAFE_INTEGER || maximumCharacters !== undefined && text.length > maximumCharacters
       if (reviewLayout || useArticle) {
-        const root = useArticle ? findReadingRoot(parse(fetched.body.content)) : undefined
+        const root = useArticle ? findReadingRoot(doc) : undefined
         if (root || reviewLayout) {
           let article = root ? readableArticleText(root, Boolean(reviewLayout)) || text : htmlText(fetched.body.content, true)
           if (reviewLayout?.previousHash && pageTextHash(article) !== reviewLayout.previousHash) {
@@ -199,9 +204,10 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
     }
     case 'text':
       text = fetched.body.content.trim()
-      if (text.includes('](')) {
-        text = stripMarkdownDestinations(text)
+      if (text.includes('](') || /^\s{0,3}\[[^\]\n]+\]:/mu.test(text)) {
+        text = stripMarkdownDestinations(text, links)
       }
+      links.scan(text)
       break
     case 'pdf': throw new RangeError('Product page PDF extraction requires asynchronous preparation')
     default: return assertNever(fetched.body)
@@ -210,7 +216,7 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
   if (maximumCharacters !== undefined && text.length > maximumCharacters) {
     throw new ProductPageTextLimitError()
   }
-  return { url: fetched.url, text, contentHash: pageTextHash(text), ...metadata }
+  return { url: fetched.url, text, contentHash: pageTextHash(text), materialLinks: [...links.links.values()], ...metadata }
 }
 
 function pageTextHash(text: string): string {
@@ -232,15 +238,30 @@ export async function prepareProductPdf(fetched: WebFetchResult, maximumCharacte
   try {
     const document = await loading.promise
     const pages: string[] = []
+    const links = new MaterialLinkCollector(fetched.url)
     let length = 0
     for (let number = 1; number <= document.numPages; number++) {
       signal?.throwIfAborted()
       const page = await document.getPage(number)
       const { items } = await page.getTextContent()
-      const text = items.flatMap(item => 'str' in item ? [item.str] : []).join(' ').replace(/\s+/gu, ' ').trim()
+      const runs = items.filter(item => 'str' in item)
+      const text = runs.map(run => run.str).join(' ').replace(/\s+/gu, ' ').trim()
       length += text.length + 1
       if (length > maximumCharacters) throw new RangeError('Product page exceeds the approved text limit')
       pages.push(text)
+      // Some PDFs print the title only; retain the associated URI from its actual link annotation.
+      const annotations: { subtype?: string; url?: string; rect?: number[] }[] =
+        await page.getAnnotations({ intent: 'display' }).catch(() => [])
+      for (const { subtype, url, rect } of annotations) {
+        if (subtype !== 'Link' || !url || rect?.length !== 4) continue
+        const [left, bottom, right, top] = rect as [number, number, number, number]
+        const label = runs.filter(({ transform, width, height }) => {
+          const [x, y] = transform.slice(4) as [number, number]
+          return x < right && x + width > left && y <= top && y + Math.abs(height) >= bottom
+        }).map(run => run.str).join(' ')
+        links.add(url, label, label)
+      }
+      links.scan(text)
     }
     if (!pages.some(Boolean)) throw new RangeError('Product PDF has no readable text')
     const declarations = await document.getMetadata().catch(() => undefined)
@@ -260,7 +281,8 @@ export async function prepareProductPdf(fetched: WebFetchResult, maximumCharacte
       if (typeof entry === 'string' && entry.trim() && entry.trim().length <= 200) values.set(name, entry.trim())
     }
     const text = `\f${pages.join('\f')}`
-    return { url: fetched.url, text, contentHash: pageTextHash(text), ...scopeMetadata(values) }
+    return { url: fetched.url, text, contentHash: pageTextHash(text),
+      materialLinks: [...links.links.values()], ...scopeMetadata(values) }
   } catch (error) {
     signal?.throwIfAborted()
     if (error instanceof RangeError) throw error
@@ -288,7 +310,8 @@ Extract<ProductSourceLocator, { kind: 'text_range' }> | undefined {
 }
 
 /** Retain only named, bounded HTML declarations; absent or malformed values stay unknown. */
-function pageMetadata(html: string): Omit<PreparedProductPage, 'url' | 'text' | 'contentHash'> {
+type PageMetadata = Omit<PreparedProductPage, 'url' | 'text' | 'contentHash' | 'materialLinks'>
+function pageMetadata(html: string): PageMetadata {
   const values = new Map<string, string>()
   for (const tag of html.matchAll(/<meta\b[^>]*>/giu)) {
     const attributes = new Map([...tag[0].matchAll(/([a-z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/giu)]
@@ -300,7 +323,7 @@ function pageMetadata(html: string): Omit<PreparedProductPage, 'url' | 'text' | 
   return scopeMetadata(values)
 }
 
-function scopeMetadata(values: ReadonlyMap<string, string>): Omit<PreparedProductPage, 'url' | 'text' | 'contentHash'> {
+function scopeMetadata(values: ReadonlyMap<string, string>): PageMetadata {
   const published = normalizedDate(values.get('article:published_time') ?? values.get('datepublished'))
   const updated = normalizedDate(values.get('article:modified_time') ?? values.get('datemodified'))
   const productVersionLabel = values.get('product:version')
@@ -400,7 +423,7 @@ const nonArticleLabels = [
 const nonArticleRegion = new RegExp(String.raw`(?:^|[\s_-])(?:${nonArticleLabels})(?:$|[\s_-])|相关推荐|热门推荐|客户端下载`, 'iu')
 
 // Publishers often put article text in a named div and recommendations alongside it.
-function imageChrome(node: DefaultTreeAdapterTypes.Element): boolean {
+function articleChrome(node: DefaultTreeAdapterTypes.Element): boolean {
   if (isNonReadingElement(node) || node.tagName === 'aside') return true
   if (node.tagName === 'header') {
     let parent = node.parentNode
@@ -412,11 +435,11 @@ function imageChrome(node: DefaultTreeAdapterTypes.Element): boolean {
     && nonArticleRegion.test(value))
 }
 
-function articleImageRoots(doc: DefaultTreeAdapterTypes.Document): DefaultTreeAdapterTypes.ChildNode[] {
+function articleRoots(doc: DefaultTreeAdapterTypes.Document): DefaultTreeAdapterTypes.ChildNode[] {
   const semantic = findReadingRoot(doc)
   const bodies: DefaultTreeAdapterTypes.Element[] = []
   function collect(node: DefaultTreeAdapterTypes.ChildNode): void {
-    if (!defaultTreeAdapter.isElementNode(node) || imageChrome(node)) return
+    if (!defaultTreeAdapter.isElementNode(node) || articleChrome(node)) return
     if (node.attrs.some(({ name, value }) => name === 'itemprop' && value.split(/\s+/u).includes('articleBody')
       || ['id', 'class'].includes(name) && /(?:^|\s)(?:(?:post|article|entry)[_-](?:body|content)|rich_media_content|markdown-body)(?:$|\s)/iu.test(value))) {
       bodies.push(node)
@@ -429,10 +452,46 @@ function articleImageRoots(doc: DefaultTreeAdapterTypes.Document): DefaultTreeAd
   return bodies.length ? bodies : roots
 }
 
+/** Retain visible named resources before stripping anchor destinations from the canonical text. */
+function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: MaterialLinkCollector, pageUrl: string): void {
+  const html = doc.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'html')
+  const head = html && defaultTreeAdapter.isElementNode(html)
+    && html.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'head')
+  const base = head && defaultTreeAdapter.isElementNode(head)
+    && head.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'base'
+      && node.attrs.some(attr => attr.name === 'href'))
+  const href = base && defaultTreeAdapter.isElementNode(base) && base.attrs.find(attr => attr.name === 'href')?.value
+  const baseUrl = href && URL.canParse(href, pageUrl) ? new URL(href, pageUrl).href : pageUrl
+  const pieces: string[] = []
+  const anchors: { href: string; start: number; end: number }[] = []
+  let offset = 0
+  function append(value: string): void { pieces.push(value); offset += value.length }
+  function visit(node: DefaultTreeAdapterTypes.ChildNode): void {
+    if (defaultTreeAdapter.isTextNode(node)) { append(node.value.replace(/\s+/gu, ' ')); return }
+    if (!defaultTreeAdapter.isElementNode(node) || articleChrome(node)) return
+    const block = readingBlockTags.has(node.tagName)
+    if (block) append('\n')
+    const start = offset
+    for (const child of node.childNodes) visit(child)
+    const href = node.tagName === 'a' && node.attrs.find(a => a.name === 'href')?.value
+    if (href) anchors.push({ href, start, end: offset })
+    if (block) append('\n')
+  }
+  articleRoots(doc).forEach(visit)
+  const visible = pieces.join('')
+  for (const { href, start, end } of anchors) {
+    const before = visible.slice(Math.max(0, start - 100), start).split('\n').at(-1) ?? ''
+    const after = visible.slice(end, end + 100).split('\n')[0] ?? ''
+    const label = visible.slice(start, end).trim()
+    links.add(href, label, before + label + after, baseUrl)
+  }
+  links.scan(visible)
+}
+
 /** Read article figures in document order, resolving public addresses against the fetched page. */
 export function productPageImages(html: string, pageUrl: string): ProductPageImage[] {
   const doc = parse(html)
-  const roots = articleImageRoots(doc)
+  const roots = articleRoots(doc)
   const items: ProductPageImage[] = []
   const seen = new Set<string>()
   let heading = '', previous = ''
@@ -443,7 +502,7 @@ export function productPageImages(html: string, pageUrl: string): ProductPageIma
     return node.childNodes.map(visible).join(' ').replace(/\s+/gu, ' ').trim()
   }
   function visit(node: Node, caption = ''): void {
-    if (!defaultTreeAdapter.isElementNode(node) || imageChrome(node)) return
+    if (!defaultTreeAdapter.isElementNode(node) || articleChrome(node)) return
     if (/^h[1-6]$/u.test(node.tagName)) { heading = visible(node); previous = '' }
     if (node.tagName === 'figure') {
       const label = node.childNodes.find(n => defaultTreeAdapter.isElementNode(n) && n.tagName === 'figcaption')
@@ -505,9 +564,11 @@ function readableArticleText(root: DefaultTreeAdapterTypes.Element, tableRows: b
 }
 
 /** Drop inline link and image destinations while retaining visible text and document order. */
-function stripMarkdownDestinations(text: string): string {
+function stripMarkdownDestinations(text: string, links: MaterialLinkCollector): string {
   const edits: { start: number; end: number; replacement: string }[] = []
-  const pending = [...fromMarkdown(text).children]
+  const nodes = fromMarkdown(text).children
+  const definitions = new Map(nodes.flatMap(node => node.type === 'definition' ? [[node.identifier, node.url] as const] : []))
+  const pending = [...nodes]
   while (pending.length > 0) {
     const node = pending.pop()
     if (node === undefined) break
@@ -516,9 +577,15 @@ function stripMarkdownDestinations(text: string): string {
     if ('children' in node) for (const child of node.children) pending.push(child)
     if (start === undefined || end === undefined) continue
     if (node.type === 'image') edits.push({ start, end, replacement: node.alt ?? '' })
-    if (node.type !== 'link' || text[start] !== '[') continue
+    if (node.type !== 'linkReference' && node.type !== 'link' || text[start] !== '[') continue
     const labelStart = node.children[0]?.position?.start.offset
     const labelEnd = node.children.at(-1)?.position?.end.offset
+    const destination = node.type === 'linkReference' ? definitions.get(node.identifier) : node.url
+    if (destination && labelStart !== undefined && labelEnd !== undefined) {
+      links.add(destination, text.slice(labelStart, labelEnd), text.slice(Math.max(text.lastIndexOf('\n', start) + 1, start - 80),
+        Math.min(text.indexOf('\n', end) < 0 ? text.length : text.indexOf('\n', end), end + 80)))
+    }
+    if (node.type === 'linkReference') continue
     if (labelStart === undefined || labelEnd === undefined) {
       edits.push({ start, end, replacement: '' })
     } else {

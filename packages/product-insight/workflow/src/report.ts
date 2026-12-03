@@ -1,9 +1,11 @@
 /** Evaluate delivery separately from investigation settlement and render only cited records. */
 import { checkProductClaimFreshness, type AvailableSourceSnapshot, type CandidatePage, type Product, type ProductClaim,
-  type ProductEvidence, type ProductEvidenceGap, type ProductFailure, type ProductPlan } from '@deepseek-ai/dsh-product-insight-model'
-import { sameProductPageFacts, searchAppliesToProductQuestion, type ProductDiscoveryResult,
+  type ProductEvidence, type ProductEvidenceGap, type ProductFailure, type ProductMaterialLink, type ProductPlan,
+} from '@deepseek-ai/dsh-product-insight-model'
+import { productCapturedMaterialKey, productMaterialKey, sameProductPageFacts, searchAppliesToProductQuestion, type ProductDiscoveryResult,
   type ProductPageFetchResult } from '@deepseek-ai/dsh-product-insight-source'
 import type { ProductSemanticReview } from './claim-review.ts'
+import { httpUrl } from '@deepseek-ai/dsh-authored-report'
 import { insightEvidence, type ProductInsight } from './insight-output.ts'
 import { sectionBlocks } from './section-layout.ts'
 import { pageSource, type ReviewedProductPage } from './page-summary.ts'
@@ -50,6 +52,10 @@ export interface ProductImageCard {
 
 /** Approved questions with reviewed source evidence and disclosed limitations. */
 export interface ProductSynthesisInput {
+  readonly userRequest?: string
+  readonly focus?: ProductPlan['focus']
+  /** Resources named by reviewed pages, separate from evidence that the writer may cite. */
+  readonly readingLinks?: readonly WritingReadingLink[]
   /** Corrected notes with page-level citation IDs, shared once across sections. */
   readonly pageSummaries?: readonly { source: WritingSource; summary: string; limitation?: string }[]
   readonly images?: readonly ProductImageCard[]
@@ -66,12 +72,76 @@ export interface ProductSynthesisInput {
   }[]
 }
 
-/** Selected pages that could and could not support the final report. */
-export interface ProductSourceCoverage {
+interface WritingReadingLink extends ProductMaterialLink {
+  id: string
+  mentionedBy: string[]
+  /** Captured referring pages that did not produce a citable summary. */
+  otherReferrers?: string[]
+  status: 'reviewed' | 'captured' | 'unread' | 'fetch_failed'
+  reviewedSourceId?: string
+}
+
+function pageReadingLinks(materials: ReturnType<typeof reviewedPageMaterials>, input: ProductReportInput): WritingReadingLink[] {
+  const reviewed = new Map(materials.map(({ page, sourceId }) => [productCapturedMaterialKey(page.url), sourceId]))
+  const candidates = new Map(input.discovery.candidates.items.map(p => [p.candidatePageId, p]))
+  const snapshots = new Map(input.pages.snapshots.items.map(s => [s.candidatePageId, s]))
+  const failed = new Set<string>()
+  const selected = new Map<CandidatePage['candidatePageId'], Set<string>>()
+  for (const note of input.pageSummaries ?? []) {
+    if (note.followUpLinks) selected.set(note.candidatePageId, new Set(note.followUpLinks.map(link => link.url)))
+  }
+  for (const page of candidates.values()) {
+    if (snapshots.get(page.candidatePageId)?.status === 'failed') failed.add(productCapturedMaterialKey(page.url))
+    for (const ref of page.followedFrom ?? []) {
+      const urls = selected.get(ref.candidatePageId) ?? new Set<string>()
+      urls.add(ref.url)
+      selected.set(ref.candidatePageId, urls)
+    }
+  }
+  const captures = input.pages.snapshots.items.flatMap((snapshot) => {
+    const page = candidates.get(snapshot.candidatePageId)
+    return page && snapshot.status === 'available' ? [{ page, snapshot }] : []
+  })
+  const captured = new Set(captures.map(({ page }) => productCapturedMaterialKey(page.url)))
+  const links = new Map<string, WritingReadingLink>()
+  for (const { snapshot, page } of captures) {
+    if (page.discoveryChannel === 'material-link') continue
+    const sourceId = materials.find(m => m.snapshot.sourceSnapshotId === snapshot.sourceSnapshotId)?.sourceId
+    // Historical readers persisted all observed links without selecting any for follow-up.
+    const selectedUrls = selected.get(page.candidatePageId)
+    for (const resource of snapshot.materialLinks ?? []) {
+      if (!httpUrl(resource.url) || selectedUrls && !selectedUrls.has(resource.url)) continue
+      const observed = productCapturedMaterialKey(resource.url)
+      const target = productMaterialKey(resource.url)
+      const key = captured.has(observed) || (!captured.has(target) && failed.has(observed)) ? observed : target
+      let link = links.get(key)
+      if (!link) {
+        const reviewedSourceId = reviewed.get(key)
+        link = { ...resource, id: 'L' + String(links.size + 1), mentionedBy: [],
+          status: reviewedSourceId ? 'reviewed' : captured.has(key) ? 'captured' : failed.has(key) ? 'fetch_failed' : 'unread',
+          ...(reviewedSourceId && { reviewedSourceId }) }
+        links.set(key, link)
+      }
+      const referring = sourceId ? link.mentionedBy : (link.otherReferrers ??= [])
+      const identity = sourceId ?? page.url
+      if (!referring.includes(identity)) referring.push(identity)
+    }
+  }
+  return [...links.values()]
+}
+
+/** Acquisition counts for one set of selected pages. */
+interface ReadingCoverage {
   readonly selectedPages: number
   readonly pagesRead: number
   readonly pagesUnread: number
   readonly unreadReasons: readonly { readonly title: string; readonly reason: string }[]
+}
+
+/** Separate the approved first-round sample from materials named by those pages. */
+export interface ProductSourceCoverage extends ReadingCoverage {
+  /** One-hop original materials are tracked outside the approved first-round page count. */
+  readonly followUps?: ReadingCoverage
 }
 
 type WritingSource = Pick<CandidatePage, 'url' | 'title' | 'sourceType'>
@@ -111,7 +181,7 @@ function reviewedPageMaterials(input: ProductReportInput) {
     const partial = note.partialReview
     const limitation = [
       partial && `提要部分通过，原有 ${partial.total} 段，已核对 ${partial.total - partial.unresolved.length} 段，其中 ${note.paragraphs.length} 段可用于写作。第 ${partial.unresolved.join('、')} 段未完成核对，已略去。`,
-      input.sourceRevalidation && !sameProductPageFacts(snapshot, refreshed) && '该页在恢复时已变化或无法再次确认。提要对应本次保存的原文版本。',
+      refreshed && !sameProductPageFacts(snapshot, refreshed) && '该页在恢复时已变化或无法再次确认。提要对应本次保存的原文版本。',
     ].filter(Boolean).join(' ')
     return [{ page, snapshot, note, sourceId: `P${index + 1}`, limitation }]
   })
@@ -120,11 +190,15 @@ function reviewedPageMaterials(input: ProductReportInput) {
 /** Build source-supported writing material independently of final delivery status. */
 export function productSynthesisInput(input: ProductReportInput): ProductSynthesisInput {
   const coverage = productSourceCoverage(input)
+  const intent = { ...(input.plan.userRequest && { userRequest: input.plan.userRequest }),
+    ...(input.plan.focus && { focus: input.plan.focus }) }
   if (input.pageSummaries !== undefined) {
-    const pageSummaries = reviewedPageMaterials(input).map(({ page, snapshot, sourceId, note, limitation }) => ({
+    const materials = reviewedPageMaterials(input)
+    const readingLinks = pageReadingLinks(materials, input)
+    const pageSummaries = materials.map(({ page, snapshot, sourceId, note, limitation }) => ({
       source: { sourceId, ...pageSource(page, snapshot) }, summary: note.paragraphs.join('\n\n'), ...(limitation ? { limitation } : {}),
     }))
-    return { scope: input.plan.scope, pageSummaries, coverage,
+    return { ...intent, scope: input.plan.scope, pageSummaries, coverage, ...(readingLinks.length && { readingLinks }),
       ...(input.images?.length ? { images: input.images } : {}),
       ...(input.plan.sourceCriteria ? { sourceCriteria: input.plan.sourceCriteria } : {}),
       questions: input.plan.questions.map(q => ({ questionId: q.questionId, question: q.text, evidence: [] })) }
@@ -165,8 +239,8 @@ export function productSynthesisInput(input: ProductReportInput): ProductSynthes
     return { questionId: question.questionId, question: question.text, limitations: [...new Set(limitations)],
       evidence: writing.evidence }
   })
-  return { ...(input.images?.length ? { images: input.images } : {}), scope: input.plan.scope, questions, sources: writing.sources,
-    coverage,
+  return { ...intent, ...(input.images?.length ? { images: input.images } : {}), scope: input.plan.scope,
+    questions, sources: writing.sources, coverage,
     ...input.plan.sourceCriteria === undefined ? {} : { sourceCriteria: input.plan.sourceCriteria } }
 }
 
@@ -175,17 +249,22 @@ function productSourceCoverage(input: ProductReportInput): ProductSourceCoverage
   const selected = input.discovery.candidates.items.filter(page => page.screening.status === 'selected')
   const snapshots = new Map(input.pages.snapshots.items.map(item => [item.candidatePageId, item]))
   const failures = new Map(input.failures.map(failure => [failure.failureId, failure]))
-  const unreadReasons = selected.flatMap((page) => {
-    const snapshot = snapshots.get(page.candidatePageId)
-    if (snapshot?.status === 'available') return []
-    const failure = snapshot?.status === 'failed' ? failures.get(snapshot.failureId) : undefined
-    const reason = failure?.message.includes('HTTP 403') ? 'HTTP 403，访问受限'
-      : failure?.message.includes('跳转到其他来源') ? '跳转到其他来源，网址待复核'
-        : snapshot?.status === 'failed' ? '正文获取失败' : '正文获取未完成'
-    return [{ title: page.title ?? page.url, reason }]
-  })
-  return { selectedPages: selected.length, pagesRead: selected.length - unreadReasons.length,
-    pagesUnread: unreadReasons.length, unreadReasons }
+  const count = (pages: CandidatePage[]): ReadingCoverage => {
+    const unreadReasons = pages.flatMap((page) => {
+      const snapshot = snapshots.get(page.candidatePageId)
+      if (snapshot?.status === 'available') return []
+      const failure = snapshot?.status === 'failed' ? failures.get(snapshot.failureId) : undefined
+      const reason = failure?.message.includes('HTTP 403') ? 'HTTP 403，访问受限'
+        : failure?.message.includes('跳转到其他来源') ? '跳转到其他来源，网址待复核'
+          : snapshot?.status === 'failed' ? '正文获取失败' : '正文获取未完成'
+      return [{ title: page.title ?? page.url, reason }]
+    })
+    return { selectedPages: pages.length, pagesRead: pages.length - unreadReasons.length,
+      pagesUnread: unreadReasons.length, unreadReasons }
+  }
+  const firstRound = count(selected.filter(page => page.discoveryChannel !== 'material-link'))
+  const followUps = selected.filter(page => page.discoveryChannel === 'material-link')
+  return followUps.length ? { ...firstRound, followUps: count(followUps) } : firstRound
 }
 
 /** Disclose source limitations without changing the report delivery state. */
@@ -536,14 +615,17 @@ function productDeliveryReason(reason: string): string {
 
 /** Show settled search and acquisition facts without treating search metadata as evidence. */
 function renderDiscoveryDisclosure(input: ProductReportInput): string[] {
-  const selected = input.discovery.candidates.items.filter(page => page.screening.status !== 'excluded')
+  const firstRound = input.discovery.candidates.items.filter(page => page.discoveryChannel !== 'material-link')
+  const selected = firstRound.filter(page => page.screening.status !== 'excluded')
   const snapshots = new Map(input.pages.snapshots.items.map(item => [item.candidatePageId, item]))
   const available = selected.filter(page => snapshots.get(page.candidatePageId)?.status === 'available').length
   const failed = selected.filter(page => snapshots.get(page.candidatePageId)?.status === 'failed').length
   const pending = selected.length - available - failed
   const lines = ['## 检索与取证范围', '',
     '搜索结果仅用于发现候选网页；下文引用来自已获取并核对的网页正文。检索未报告截断也不代表覆盖全部公开资料。', '',
-    `候选网页 ${input.discovery.candidates.items.length} 个；入选 ${selected.length} 个；已获取正文 ${available} 个；获取失败 ${failed} 个；未完成获取 ${pending} 个。`, '']
+    `候选网页 ${firstRound.length} 个；入选 ${selected.length} 个；已获取正文 ${available} 个；获取失败 ${failed} 个；未完成获取 ${pending} 个。`, '']
+  const followUps = productSourceCoverage(input).followUps
+  if (followUps) lines.push(`另跟进原始资料 ${followUps.selectedPages} 份，取得正文 ${followUps.pagesRead} 份，未读到 ${followUps.pagesUnread} 份。`, '')
   if (input.failures.length) {
     const stages: Record<string, string> = { discovery: '网页发现', screening: '网页筛选', fetch: '正文获取',
       extraction: input.pageSummaries ? '逐篇提要' : '证据提取', analysis: input.pageSummaries ? '全文审核' : '语义审核与分析', report: '报告生成' }

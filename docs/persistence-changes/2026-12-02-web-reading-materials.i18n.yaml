@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-02-web-reading-materials.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-02-web-reading-materials.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-02-web-reading-materials:
+  en: d6e9117e7e7aee6c
+  zh: 89024d9184103b6e
+/2026-12-02-web-reading-materials/summary:
+  en: 81deeac8b1096f29
+  zh: 3d037f0656ac8210
+/2026-12-02-web-reading-materials/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-02-web-reading-materials/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-02-web-reading-materials/compatibility:
+  en: c4d475332716b43e
+  zh: 60d110df148d6df1
+/2026-12-02-web-reading-materials/verification:
+  en: d5fb77d248484b8a
+  zh: 9d528f20b65a6211
+/2026-12-02-web-reading-materials/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { collectProductImages } from '../src/visual-material.ts'
 import { reviewCapturedPages } from '../src/page-pipeline.ts'
 import { PageImageInputError, productPageFigures } from '../src/page-images.ts'
-import { readReviewedProductPage } from '../src/page-summary.ts'
+import { readReviewedProductPage, reviewSavedPageImages } from '../src/page-summary.ts'
 import { pageSummaryModel } from '../src/session-tool.ts'
 import { inspectProductHtml } from '../src/html-report.ts'
 
@@ -113,7 +113,20 @@ it('sends native figures alongside their article, replays exact model inputs and
         expect(blocks[0]).toMatchObject({ text: expect.stringContaining('"pageText":"Complete article."') })
         expect(blocks.filter(b => b.type === 'image').map(b => b.attachment.attachmentId)).toEqual([sources[0]!.imageUrl, sources[2]!.imageUrl])
         reply = JSON.stringify({ paragraphs: ['文字提要'], images: [{ id: 3, summary: '装饰图', facts: [] },
-          { id: 1, summary: '实测图', facts: ['纵轴单位为秒'] }] })
+          { id: 1, summary: '实测图', facts: ['纵轴单位为分钟', '图示总处理量'] }] })
+      } else if (request.system?.includes('同次核对随附原图')) {
+        expect(blocks.map(b => b.type)).toEqual(['text','image'])
+        expect(blocks[1]).toMatchObject({ attachment: { attachmentId: sources[0]!.imageUrl } })
+        const input = JSON.parse(blocks[0]!.type === 'text' ? blocks[0]!.text : '')
+        if (input.repairRound) {
+          expect(input.paragraphs.map((p: { id: number }) => p.id)).toEqual([3])
+          reply = JSON.stringify({ checked: [3], edits: [{ paragraph: 3, replacement: '纵轴单位为秒',
+            reason: '纵轴为 s', anchors: [['I1', '纵轴单位 s']] }] })
+        } else {
+          expect(input.paragraphs.map((p: { id: number }) => p.id)).toEqual([1, 2, 3, 4])
+          reply = JSON.stringify({ checked: [1, 2, 4], edits: [{ paragraph: 4, replacement: '',
+            reason: '图中无总处理量', anchors: [] }] })
+        }
       } else {
         expect(blocks.map(b => b.type)).toEqual(['text'])
         if (request.system?.startsWith('完整阅读这一份网页')) reply = '文字提要'
@@ -138,7 +151,7 @@ it('sends native figures alongside their article, replays exact model inputs and
   expect(progress).toHaveBeenCalledWith(expect.stringContaining('HTTP 404'))
   expect(readers().cards(sources)).toEqual(cards)
   expect(await run()).toEqual(cards)
-  expect(calls).toHaveLength(2)
+  expect(calls).toHaveLength(3)
   expect(fetchProductImage).toHaveBeenCalledTimes(4)
   expect(session.snapshotEvents().filter(e => e.type === 'product/page-image-observation-v1')).toHaveLength(3)
   const html = '<!doctype html><html><head><title>实测</title></head><body><h1>实测</h1><p>见原图。[[cite:I1]]</p>'
@@ -158,6 +171,37 @@ it('sends native figures alongside their article, replays exact model inputs and
   expect(limited.paragraphs).toEqual(['文字提要'])
   expect(saved).toHaveBeenCalledTimes(2)
 
+  const savedReview = vi.fn()
+  const capacity = await readReviewedProductPage(page, snapshot, 'Complete article.', approved, async (phase, _system, input, accept, images = []) => {
+    if (phase === 'reading') return accept(JSON.stringify({ paragraphs: ['已核实文字'], images: images.map(f => ({
+      id: f.id, summary: '图像标题', facts: ['活动日期'] })) }))
+    if (images.some(f => f.id === 1)) throw new PageImageInputError('原图无法放入审核请求')
+    return accept(JSON.stringify({ checked: JSON.parse(input).paragraphs.map((p: { id: number }) => p.id), edits: [] }))
+  }, signal, { ...prepared, save: savedReview })
+  expect(capacity.paragraphs).toEqual(['已核实文字'])
+  expect(savedReview.mock.calls.map(([fig, result]) => [fig.id, result])).toEqual([
+    [1, { error: expect.stringContaining('原图无法放入审核请求') }],
+    [2, { summary: '图像标题', facts: ['活动日期'], reviewedAgainstOriginal: true }],
+  ])
+
+  // An old checkpoint has the reading and original, but no independent review.
+  const old = { source: sources[0]!, contentHash: snapshot.contentHash, ...model, planId: plan.planId,
+    summary: '参赛截图', facts: ['8 月 2–8 日', '两个标识共现'] }
+  session.append('product/page-image-observation-v1', old)
+  const historical = readers()
+  expect(historical.cards(sources)).toEqual([])
+  expect(historical.needsReview(old.source)).toBe(true)
+  const oldOriginal = await historical.prepare([old.source], snapshot.contentHash, signal)
+  await reviewSavedPageImages(page, snapshot, 'Complete article.', approved, async (phase, _system, input, accept, images) => {
+    expect(phase).toBe('review')
+    expect(images?.map(i => i.attachment.attachmentId)).toEqual([old.source.imageUrl])
+    expect(JSON.parse(input).paragraphs.map((p: { text: string }) => p.text)).toEqual([old.summary, ...old.facts])
+    return accept(JSON.stringify({ checked: [1, 2, 3], edits: [{ paragraph: 2, replacement: '8 月 9–13 日',
+      reason: '会标原图日期', anchors: [['I1', '会标右上角日期']] }] }))
+  }, oldOriginal, historical.previousObservation, signal)
+  expect(readers().needsReview(old.source)).toBe(false)
+  expect(readers().cards(sources)).toMatchObject([{ summary: old.summary, facts: ['8 月 9–13 日', '两个标识共现'] }])
+
   const route = await ctx.llm.prepareCall(model, signal)
   const prepareCall = vi.spyOn(ctx.llm, 'prepareCall').mockResolvedValue({ ...route, inputModalities: ['text'] })
   const textOnly = await readers().prepare([image('text-only')], snapshot.contentHash, signal)
@@ -176,6 +220,45 @@ it('sends native figures alongside their article, replays exact model inputs and
   const text = await readReviewedProductPage(page, snapshot, 'Complete article.', approved, reader, signal, unavailable)
   expect(text.paragraphs).toEqual(['文字提要'])
   expect(fetchProductImage).toHaveBeenCalledTimes(4)
+})
+
+it('magnifies a located date from captured pixels and retries the original alone when the extra view cannot fit', async () => {
+  const original = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVQYlWNgCF1FGmIY1bCK+qEEAFA3f4EVsODcAAAAAElFTkSuQmCC', 'base64')
+  vi.mocked(fetchProductImage).mockResolvedValue({ data: original, mediaType: 'image/png' })
+  const { ctx, session, persist } = await fixture(async () => [])
+  const save = vi.spyOn(ctx.attachments, 'saveImage')
+  const date = '2026-12-02T00:00:00Z', signal = new AbortController().signal
+  const source = { ...image('date'), candidatePageId: createCandidatePageId() }
+  const page: CandidatePage = { schemaVersion: 1, planId: plan.planId, productId: createProductId(),
+    candidatePageId: source.candidatePageId, url: source.pageUrl, sourceType: 'other', discoveredAt: date, questionIds: [],
+    screening: { status: 'selected', screenedAt: date, reason: 'Workshop and meeting dates' } }
+  const approved: ProductPlan = { schemaVersion: 1, ...plan, productId: page.productId, version: 1, questions: [],
+    approval: { status: 'approved', approvedPlanVersion: 1, reviewedBy: 'user', reviewedAt: date, comment: null } }
+  const snapshot = { schemaVersion: 1, status: 'available', observedAt: date, candidatePageId: page.candidatePageId,
+    sourceSnapshotId: createSourceSnapshotId(), contentHash: 'date', contentRef: 'article' } as const
+  const pool = productPageFigures(ctx, session, model, plan.planId, [], persist, () => {}, signal)
+  const pictures = await pool.prepare([source], snapshot.contentHash, signal)
+  const region = [0.5, 0, 1, 0.5], sizes: number[] = []
+  const notes = await readReviewedProductPage(page, snapshot, 'Workshop on August 12.', approved, async (phase, _system, input, accept, figures) => {
+    if (phase === 'reading') return accept(JSON.stringify({ paragraphs: ['活动在 8 月 12 日'], images: [
+      { id: 1, summary: '会标', facts: ['8 月 2–8 日'], detailRegion: region },
+    ] }))
+    const review = JSON.parse(input)
+    expect(review.figures.map((f: { id: number }) => f.id)).toEqual([1])
+    sizes.push(figures!.length)
+    if (review.detailViews) {
+      expect(review.detailViews).toEqual([{ originalId: 1, region }])
+      throw new PageImageInputError('One image maximum')
+    }
+    return accept(JSON.stringify({ checked: [1, 2, 3], edits: [{ paragraph: 3, replacement: '8 月 9–13 日',
+      reason: '会标日期', anchors: [['I1', '会标右上角']] }] }))
+  }, signal, pictures)
+  expect(sizes).toEqual([2, 1])
+  expect(save).toHaveBeenCalledTimes(2)
+  const detail = Buffer.from(save.mock.calls[1]![0].data)
+  expect([detail.readUInt32BE(16), detail.readUInt32BE(20)]).toEqual([24, 12])
+  expect(notes.paragraphs).toEqual(['活动在 8 月 12 日'])
+  expect(pool.cards([source])).toMatchObject([{ facts: ['8 月 9–13 日'], dataUrl: 'data:image/png;base64,' + original.toString('base64') }])
 })
 
 it('refills three slots as reads finish, coalesces matching originals and retains source IDs on resume', async () => {

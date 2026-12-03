@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import { MaterialWorkQueue } from '@deepseek-ai/dsh-llm'
 import type { AvailableSourceSnapshot, CandidatePage } from '@deepseek-ai/dsh-product-insight-model'
-import { fetchProductPages, type ProductPageFetchAdapters, type ProductPageFetchResult, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
+import { fetchProductPages, PRODUCT_PAGE_FETCH_CONCURRENCY, productTextMaterialLinks, type ProductPageFetchAdapters, type ProductPageFetchResult, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
+import { MaterialFollowUps } from './material-follow-ups.ts'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint } from './index.ts'
 import type { ReviewedProductPage } from './page-summary.ts'
 import type { ProductImageCard } from './report.ts'
@@ -10,6 +12,25 @@ export const DEFAULT_MATERIAL_MODEL_CONCURRENCY = 12
 
 type PageOutcome = { summary: ReviewedProductPage } | { error: unknown; page: CandidatePage }
 
+/** Earlier snapshots only stored text. Recover visible material links without fetching the page again. */
+async function restoreMaterialLinks(pages: ProductPageFetchResult, candidates: readonly CandidatePage[],
+  readText: ProductInvestigationAdapters['readText'], signal: AbortSignal): Promise<ProductPageFetchResult> {
+  const items = []
+  for (const snapshot of pages.snapshots.items) {
+    if (signal.aborted) return pages
+    if (snapshot.status === 'available' && snapshot.materialLinks === undefined) {
+      const page = candidates.find(candidate => candidate.candidatePageId === snapshot.candidatePageId)
+      const text = await readText(snapshot.contentRef).catch(() => undefined)
+      if (page && text && snapshot.contentHash === `sha256:${createHash('sha256').update(text).digest('hex')}`) {
+        items.push({ ...snapshot, materialLinks: productTextMaterialLinks(text, page.url) })
+        continue
+      }
+    }
+    items.push(snapshot)
+  }
+  return { ...pages, snapshots: { ...pages.snapshots, items } }
+}
+
 /** Start captured materials immediately; publish source numbers and recovery cursors in candidate order. */
 export async function reviewCapturedPages(options: {
   candidates: readonly CandidatePage[]
@@ -17,10 +38,12 @@ export async function reviewCapturedPages(options: {
     & Pick<ProductInvestigationAdapters, 'readText' | 'savedImageCards'>
   summarize: NonNullable<ProductInvestigationAdapters['summarizePage']>
   maximumCharacters: number
+  /** Historical plans that authorized only named publishers retain their host boundary. */
+  allowedHosts?: readonly string[]
   modelConcurrency?: number
   checkpoint?: ProductInvestigationCheckpoint
   signal?: AbortSignal
-  onCaptured: (pages: ProductPageFetchResult) => Promise<void>
+  onCaptured: (pages: ProductPageFetchResult, candidates: readonly CandidatePage[], update?: boolean) => Promise<void>
   onSettled: (nextIndex: number, outcome?: PageOutcome) => Promise<void>
 }): Promise<{ pages: ProductPageFetchResult; images: ProductImageCard[] }> {
   const { candidates, adapters, checkpoint, maximumCharacters } = options
@@ -28,51 +51,120 @@ export async function reviewCapturedPages(options: {
   const active = options.signal ? AbortSignal.any([options.signal, lifetime.signal]) : lifetime.signal
   const capacity = options.modelConcurrency ?? DEFAULT_MATERIAL_MODEL_CONCURRENCY
   const slots = new MaterialWorkQueue(capacity, active)
+  const fetchSlots = new MaterialWorkQueue(PRODUCT_PAGE_FETCH_CONCURRENCY, active)
+  const pool = new MaterialFollowUps(candidates, adapters.now, options.allowedHosts)
   const tasks = new Map<string, Promise<PageOutcome>>()
+  const captures: Promise<void>[] = []
+  const additional: ProductPageFetchResult[] = []
+  let base: ProductPageFetchResult | undefined
+  let initialized = false, revision = 0, published = 0
+  let writes = Promise.resolve()
+  const serialize = (write: () => Promise<void>) => {
+    writes = writes.then(write)
+    // Producers may finish before the ordered checkpoint consumer reaches them.
+    void writes.catch(() => lifetime.abort())
+    return writes
+  }
+  function currentPages(): ProductPageFetchResult {
+    if (!base) throw new Error('Cannot publish follow-ups before the initial capture')
+    if (!additional.length) return base
+    const items = [...base.snapshots.items, ...additional.flatMap(batch => batch.snapshots.items)]
+    const failures = [...base.snapshots.failures, ...additional.flatMap(batch => batch.snapshots.failures)]
+    return { snapshots: { schemaVersion: 1, items, failures, status: failures.length === 0 ? 'success'
+      : items.some(s => s.status === 'available') ? 'partial_success' : 'failed' },
+    images: [...base.images ?? [], ...additional.flatMap(batch => batch.images ?? [])], cancelled: active.aborted }
+  }
+  function publishChange() {
+    revision++
+    if (!initialized) return
+    void serialize(async () => {
+      if (published === revision || active.aborted) return
+      published = revision
+      await options.onCaptured(currentPages(), pool.list(), true)
+    })
+  }
+  const capture = (pages: readonly CandidatePage[]) => fetchProductPages(pages, { ...adapters, reviewLayout: {},
+    withCaptureSlot: async (work) => {
+      try { await fetchSlots.run('text', work) } catch (error) { if (!active.aborted) throw error }
+    },
+    onPageSaved: (page, snapshot, text, images) => enqueue(page, snapshot, () => text, images),
+  }, active, maximumCharacters)
+  function schedule(page: CandidatePage) {
+    const captured = capture([page]).then((batch) => {
+      if (!batch.snapshots.items.length || active.aborted) return
+      additional.push(batch)
+      publishChange()
+    })
+    captures.push(captured)
+    void captured.catch(() => lifetime.abort())
+  }
   const enqueue = (page: CandidatePage, snapshot: AvailableSourceSnapshot, load: () => string | Promise<string>,
     images: readonly ProductPageImage[]) => {
+    const select = (links: ReviewedProductPage['followUpLinks']) => {
+      if (!active.aborted && pool.select(page, snapshot, links, schedule)) publishChange()
+    }
     const task = slots.run('text', async () => {
       const text = await load()
       active.throwIfAborted()
       if (!text.length || text.length > maximumCharacters) throw new RangeError('Saved product page has no readable text within the approved limit')
-      return options.summarize(page, snapshot, text, active, images)
-    }).then(summary => ({ summary }), (error: unknown) => ({ page, error }))
+      return options.summarize(page, snapshot, text, active, images, select)
+    }).then((summary) => {
+      select(summary.followUpLinks)
+      return { summary }
+    }, (error: unknown) => ({ page, error }))
     tasks.set(snapshot.candidatePageId, task)
   }
   try {
-    const pages = checkpoint?.pages ?? await fetchProductPages(candidates, { ...adapters, reviewLayout: {},
-      onPageSaved(page, snapshot, text, images) {
-        enqueue(page, snapshot, () => text, images)
-      },
-    }, active, maximumCharacters)
-    await options.onCaptured(pages)
-    const snapshots = pages.snapshots.items
+    base = checkpoint ? await restoreMaterialLinks(checkpoint.pages, candidates, adapters.readText, active)
+      : await capture(candidates)
+    published = revision
+    await options.onCaptured(currentPages(), pool.list())
+    initialized = true
+    if (published !== revision) publishChange()
+    const snapshots = base.snapshots.items
     const start = !checkpoint || checkpoint.stage === 'pages' ? 0
       : checkpoint.stage === 'evidence' ? checkpoint.nextIndex : snapshots.length
     if (checkpoint && !active.aborted) {
       const byId = new Map(candidates.map(page => [page.candidatePageId, page]))
-      for (const snapshot of snapshots.slice(start)) {
+      const savedIds = new Set(snapshots.map(s => s.candidatePageId))
+      for (const page of candidates) if (page.discoveryChannel === 'material-link' && !savedIds.has(page.candidatePageId)) schedule(page)
+      const savedSummaries = new Map(checkpoint.pageSummaries?.map(note => [note.candidatePageId, note]))
+      for (const [index, snapshot] of snapshots.entries()) {
         if (snapshot.status !== 'available') continue
         const page = byId.get(snapshot.candidatePageId)
         if (!page) throw new RangeError('Saved page has no discovered candidate')
-        const figures = pages.images?.filter(image => image.candidatePageId === undefined
+        if (index < start) {
+          if (pool.select(page, snapshot, savedSummaries.get(page.candidatePageId)?.followUpLinks, schedule)) publishChange()
+          continue
+        }
+        const figures = base.images?.filter(image => image.candidatePageId === undefined
           ? image.pageUrl === page.url : image.candidatePageId === page.candidatePageId) ?? []
         enqueue(page, snapshot, () => adapters.readText(snapshot.contentRef), figures)
       }
     }
-    for (const [index, snapshot] of snapshots.entries()) {
-      if (index < start) continue
-      if (active.aborted) break
+    async function settle(snapshot: ProductPageFetchResult['snapshots']['items'][number], next: number) {
       const outcome = await tasks.get(snapshot.candidatePageId)
       if (snapshot.status === 'available' && !outcome) throw new Error('Saved page is missing its review task')
-      // The signal may change while waiting for a task. Do not advance the cursor on cancellation.
-      if (options.signal?.aborted || lifetime.signal.aborted) break
-      await options.onSettled(index + 1, outcome)
+      if (!active.aborted) await serialize(() => options.onSettled(next, outcome))
+    }
+    for (const [offset, snapshot] of snapshots.slice(start).entries()) {
+      if (active.aborted) break
+      await settle(snapshot, start + offset + 1)
+    }
+    // Every first-round decision has now settled. Linked documents cannot enqueue another layer.
+    await Promise.all(captures)
+    await writes
+    const pages = currentPages()
+    for (const [offset, snapshot] of pages.snapshots.items.slice(snapshots.length).entries()) {
+      if (active.aborted) break
+      await settle(snapshot, snapshots.length + offset + 1)
     }
     const images = active.aborted ? [] : await adapters.savedImageCards?.(pages.images ?? [], active) ?? []
     return { pages, images }
   } finally {
     lifetime.abort()
+    await Promise.allSettled(captures)
     await Promise.allSettled(tasks.values())
+    await writes
   }
 }

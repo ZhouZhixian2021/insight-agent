@@ -5,7 +5,7 @@ interface Fragment { id: string; original: string; reason: string; context?: rea
 
 /** Material aliases actually referenced by a fragment, including figure placements. */
 export function fragmentIds(html: string): string[] {
-  return [...html.matchAll(/\[\[\s*cite\s*:\s*([^\]]+)\]\]|\bdata-image\s*=\s*["']([^"']+)["']/giu)]
+  return [...html.matchAll(/\[\[\s*cite\s*:\s*([^\]]+)\]\]|\bdata-(?:image|reading)\s*=\s*["']([^"']+)["']/giu)]
     .flatMap(m => (m[1] ?? m[2] ?? '').toUpperCase().split(/[\s,，、;；]+/u)).filter(Boolean)
 }
 

@@ -109,6 +109,37 @@ it('pairs interleaved full-page reviews with their own drafts and replays both r
     '"reading/completed reading/completed reading/completed review/completed review/completed review/completed"')
 })
 
+it('selects observed primary materials in the page reading and never follows a second hop', async () => {
+  const f = await fixture([])
+  const plan: ProductPlan = { schemaVersion: 1, version: 1, productId: f.page.productId, planId: f.page.planId,
+    scope: 'Compare the experiment designs', questions: f.questions, approval: { status: 'approved', approvedPlanVersion: 1,
+      reviewedBy: 'user', reviewedAt: f.page.discoveredAt, comment: null } }
+  const links = Array.from({ length: 5 }, (_, index) => ({ url: 'https://team.example/experiment/' + index,
+    kind: 'document' as const, label: 'Setup ' + index, context: 'Team experiment report' }))
+  const snapshot = { schemaVersion: 1, status: 'available', observedAt: f.page.discoveredAt, candidatePageId: f.page.candidatePageId,
+    sourceSnapshotId: createSourceSnapshotId(), contentHash: 'hash', contentRef: 'stored', materialLinks: links } as const
+  const selected = links.map((link, index) => ({ id: 'L' + (index + 1), reason: 'Check ' + link.label }))
+  const run = (candidate: CandidatePage) => readReviewedProductPage(
+    candidate, snapshot, text, plan, async (phase, _system, user, accept) => {
+      const input = JSON.parse(user)
+      if (phase === 'review') {
+        expect(input).not.toHaveProperty('linkedMaterials')
+        return accept(JSON.stringify({ checked: [1], edits: [] }))
+      }
+      if (candidate.discoveryChannel === 'material-link') expect(input).not.toHaveProperty('linkedMaterials')
+      else expect(input.linkedMaterials).toEqual(links.map((link, index) => ({ id: selected[index]!.id, ...link })))
+      return accept(JSON.stringify({ paragraphs: candidate.discoveryChannel === 'material-link' ? [text] : [],
+        followUpLinks: [...selected, selected[0], { id: 'L400', reason: 'Missing' },
+          { url: 'https://invented.example', reason: 'Invented' }] }))
+    })
+  expect(await run(f.page)).toMatchObject({ paragraphs: [], followUpLinks: links.map((link, index) => ({
+    url: link.url, reason: selected[index]!.reason,
+  })) })
+  const child = await run({ ...f.page, discoveryChannel: 'material-link' })
+  expect(child.paragraphs).toEqual([text])
+  expect(child).not.toHaveProperty('followUpLinks')
+})
+
 it('replays settled paragraph decisions across an interrupted repair and accepts a grounded second repair', async () => {
   const f = await fixture(['Enterprise only.\n\nBasic costs $10.', JSON.stringify({ checked: [1, 2],
     edits: [{ paragraph: 1, replacement: 'Enterprise supports offline use.', reason: 'Scope', anchors: [{ id: 'P1', phrase: 'investigation scope' }] }] }),

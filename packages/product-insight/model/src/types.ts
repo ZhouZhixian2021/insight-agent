@@ -117,6 +117,8 @@ export interface ProductPlan {
   readonly productId: ProductId
   readonly questions: readonly ProductQuestion[]
   readonly scope: string
+  /** Verbatim reader messages from the approved planning session, including follow-up clarifications. */
+  readonly userRequest?: string
   readonly limits?: ProductPlanLimits
   /** Confirmed directions for plans written after the focus vocabulary existed; absent on legacy plans. */
   readonly focus?: ProductPlanFocus
@@ -154,6 +156,8 @@ export interface CandidatePage {
   }
   readonly publisher?: string
   readonly discoveryChannel?: string
+  /** First-round pages that selected this observed destination and the question each hoped to resolve. */
+  readonly followedFrom?: readonly { readonly candidatePageId: CandidatePageId; readonly url: string; readonly reason: string }[]
 }
 
 /** Recorded failure; retryability does not authorize exceeding plan limits. */
@@ -166,6 +170,14 @@ export interface ProductFailure {
   readonly retryable: boolean
   readonly occurredAt: string
   readonly candidatePageId?: CandidatePageId
+}
+
+/** A resource named by a captured page; its destination has not necessarily been read. */
+export interface ProductMaterialLink {
+  readonly kind: 'paper' | 'code' | 'dataset' | 'official' | 'document'
+  readonly url: string
+  readonly label: string
+  readonly context: string
 }
 
 /** One page fetch attempt. Failed attempts never invent content or a content hash. */
@@ -183,6 +195,7 @@ export type SourceSnapshot =
     readonly productVersionLabel?: string
     readonly sourceRegionLabel?: string
     readonly declaredPublisher?: string
+    readonly materialLinks?: readonly ProductMaterialLink[]
   }
   | {
     readonly schemaVersion: 1
