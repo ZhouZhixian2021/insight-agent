@@ -4,7 +4,7 @@ export type {
   Product, ProductBatchResult, ProductBatchStatus, ProductClaim, ProductClaimEvidenceLink,
   ProductClaimEvidenceSnapshot, ProductClaimEvidenceSnapshotItem, ProductClaimId, ProductEvidence,
   ProductEvidenceGap, ProductEvidenceId, ProductEvidenceRelation, ProductReadingContext, ProductFailure, ProductFailureId,
-  ProductFocusCategoryId, ProductId, ProductPlan, ProductPlanApproval, ProductPlanFocus, ProductPlanId,
+  ProductFocusCategoryId, ProductId, ProductMaterialLink, ProductPlan, ProductPlanApproval, ProductPlanFocus, ProductPlanId,
   ProductPlanLimits, ProductQuestion, ProductQuestionId, ProductReport, ProductReportDelivery,
   ProductReportId, ProductRun, ProductRunId, ProductSourceCriteria, ProductSourceLocator,
   ProductSourcePublisher, ProductSourceType, SourceSnapshot, SourceSnapshotId,

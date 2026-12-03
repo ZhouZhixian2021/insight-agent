@@ -35,7 +35,7 @@ import { htmlWritingRequest, productHtmlInstruction } from './html-writing.ts'
 import { inspectProductSynthesis, type SynthesisResponse } from './synthesis-output.ts'
 import { PRODUCT_READING_INSTRUCTION, PRODUCT_REVIEW_INSTRUCTION } from './writing.ts'
 import type { ProductWritingReference } from './writing-reference.ts'
-import { PageReviewOutputError, readReviewedProductPage, type PageSummaryCall } from './page-summary.ts'
+import { PageReviewOutputError, readReviewedProductPage, reviewSavedPageImages, type PageSummaryCall } from './page-summary.ts'
 import { parseTopicReviews, reviewTopicBatches, topicReviewRequest, TOPIC_REVIEW_SYSTEM } from './topic-review.ts'
 
 declare module '@deepseek-ai/dsh-jobs' {
@@ -616,11 +616,14 @@ async function performProductInvestigation(ctx: Context, session: Session, model
       signal, AbortSignal.timeout(Math.min(Math.ceil(remaining), 2_147_483_647)),
     ])
     onProgress('正在重新核对已保存的产品来源')
-    const fresh = await fetchProductPages(recovered.discovery.candidates.items, {
+    const observed = new Set(recovered.pages.snapshots.items.filter(s => s.status === 'available').map(s => s.candidatePageId))
+    const fresh = await fetchProductPages(recovered.discovery.candidates.items.filter(p => observed.has(p.candidatePageId)), {
       web: productWeb, now, saveText,
       ...(recovered.schemaVersion === 4 && { reviewLayout: { previousSnapshots: recovered.pages.snapshots.items } }),
     }, deadline, maximumPageCharacters)
-    await savePages(recovered.discovery.candidates.items, fresh.snapshots.items)
+    await savePages(recovered.discovery.candidates.items, [
+      ...recovered.pages.snapshots.items.filter(s => s.status === 'failed'), ...fresh.snapshots.items,
+    ])
     const elapsedMilliseconds = recovered.elapsedMilliseconds + Math.max(0, performance.now() - started)
     if (deadline.aborted || fresh.cancelled || fresh.snapshots.failures.length > 0) {
       await saveCheckpoint({ ...recovered, elapsedMilliseconds })
@@ -648,15 +651,29 @@ async function performProductInvestigation(ctx: Context, session: Session, model
       return Promise.resolve(text)
     },
     savePages, saveCheckpoint,
-    summarizePage: async (page, snapshot, text, active, sources) => readReviewedProductPage(page, snapshot, text, plan,
+    summarizePage: async (page, snapshot, text, active, sources, onFollowUpLinks) => readReviewedProductPage(page, snapshot, text, plan,
       pageSummaryModel(ctx, session, model, plan.planId, page.candidatePageId, snapshot.contentHash, events, persist, active),
-      active, await figures.prepare(sources, snapshot.contentHash, active)),
+      active, await figures.prepare(sources, snapshot.contentHash, active), onFollowUpLinks),
     savedImageCards: async (sources, active) => {
-      // Old checkpoints may have committed the text before their separately scheduled image reads.
-      const missing = recovered?.schemaVersion === 4 ? figures.missingLegacy(sources) : []
-      const legacy = missing.length
-        ? await collectProductImages(ctx, session, model, plan, missing, events, persist, onProgress, active) : []
-      return figures.cards(sources, legacy)
+      if (recovered?.schemaVersion === 4) {
+        for (const snapshot of recovered.pages.snapshots.items) {
+          if (snapshot.status !== 'available') continue
+          const page = recovered.discovery.candidates.items.find(p => p.candidatePageId === snapshot.candidatePageId)
+          if (!page) continue
+          const missing = sources.filter((s) => {
+            const samePage = s.candidatePageId === undefined ? s.pageUrl === page.url : s.candidatePageId === page.candidatePageId
+            return samePage && figures.needsReview(s)
+          })
+          if (!missing.length) continue
+          const text = texts.get(snapshot.contentRef)
+          if (!text) { onProgress('旧图像观察缺少对应网页快照，未纳入报告：' + page.url); continue }
+          const originals = await figures.prepare(missing, snapshot.contentHash, active)
+          await reviewSavedPageImages(page, snapshot, text, plan,
+            pageSummaryModel(ctx, session, model, plan.planId, page.candidatePageId, snapshot.contentHash, events, persist, active),
+            originals, figures.previousObservation, active)
+        }
+      }
+      return figures.cards(sources)
     },
     extractImages: (images, active) => collectProductImages(ctx, session, model, plan, images, events, persist, onProgress, active),
     proposeEvidence: (page, text, questions, requestSignal, fragment, maximumDrafts) =>
@@ -965,9 +982,8 @@ export function reconcileProductSourceRevalidation(saved: ProductInvestigationCh
 } {
   if (fresh.cancelled) throw new Error('Product source revalidation was interrupted')
   const unchanged = fresh.snapshots.failures.length === 0
-    && saved.discovery.candidates.items.filter(page => page.screening.status !== 'excluded').every(page =>
-      sameProductPageFacts(saved.pages.snapshots.items.find(item => item.candidatePageId === page.candidatePageId),
-        fresh.snapshots.items.find(item => item.candidatePageId === page.candidatePageId)))
+    && saved.pages.snapshots.items.filter(s => s.status === 'available').every(snapshot => sameProductPageFacts(snapshot,
+      fresh.snapshots.items.find(item => item.candidatePageId === snapshot.candidatePageId)))
   return { checkpoint: { ...saved, elapsedMilliseconds }, unchanged }
 }
 

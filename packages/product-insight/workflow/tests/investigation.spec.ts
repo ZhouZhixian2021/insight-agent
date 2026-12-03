@@ -117,6 +117,98 @@ describe('approved product investigation', () => {
     expect(phases).toHaveLength(2)
   })
 
+  it('hands captured resource links to the writer even when a referring page yielded no reviewed paragraphs', async () => {
+    const recap = 'https://example.com/recap', target = 'https://example.com/technical-paper'
+    const dataset = 'https://huggingface.co/datasets/example/data'
+    const abstract = 'https://arxiv.org/abs/2609.16548', pdf = 'https://arxiv.org/pdf/2609.16548'
+    let material: ReturnType<typeof productSynthesisInput> | undefined
+    const result = await runProductInvestigation({ product, plan, maxResultsPerQuery: 5, extractionMethod: { name: 'test', version: '1' } }, {
+      ...adapters, web: {
+        search: async () => ({ sources: [recap, target].map(url => ({ url, title: 'Example technical results' })), truncated: false }),
+        fetch: async ({ url }) => ({ url, statusCode: 200, truncated: false, body: { kind: 'html', content:
+          pageHtml(url === recap ? '<a href="' + target + '">Technical paper</a>' :
+            '<a href="' + dataset + '">Dataset</a> <a href="' + recap + '">Official site</a>'
+              + '<a href="' + abstract + '">Paper abstract</a> <a href="' + pdf + '">Paper PDF</a>', 'Example') } }),
+      },
+      summarizePage: async (page, snapshot) => ({ candidatePageId: page.candidatePageId, contentHash: snapshot.contentHash,
+        sourceSnapshotId: snapshot.sourceSnapshotId, paragraphs: page.url === recap ? ['作者报告了实验结果。'] : [] }),
+      writeHtmlReport: async (input) => { material = input; return { html: '', markdown: 'report', unanswered: [] } },
+    })
+    expect(material?.pageSummaries).toHaveLength(1)
+    const summaryId = material?.pageSummaries?.[0]?.source.sourceId
+    expect(material?.readingLinks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ url: target, status: 'captured', mentionedBy: [summaryId] }),
+      expect.objectContaining({ url: dataset, status: 'unread', otherReferrers: [target] }),
+      expect.objectContaining({ url: recap, status: 'reviewed', reviewedSourceId: summaryId, otherReferrers: [target] }),
+    ]))
+    // Old sessions could save the abstract page alone even when its paper PDF was also mentioned.
+    const candidates = result.discovery.candidates
+    const historical = productSynthesisInput({ ...result, product, plan, failures: [], cancelled: false,
+      discovery: { ...result.discovery, candidates: { ...candidates, items: candidates.items.map(page =>
+        page.url === recap ? { ...page, url: abstract } : page) } } })
+    expect(historical.readingLinks?.find(link => link.url === abstract)?.status).toBe('reviewed')
+    expect(historical.readingLinks?.find(link => link.url === pdf)?.status).toBe('unread')
+  })
+
+  it('follows one observed hop outside the primary limit, reuses shared targets and resumes pending captures', async () => {
+    const first = 'https://example.com/recap', second = 'https://example.com/analysis'
+    const target = 'https://review.test/experiment', missing = 'https://review.test/missing'
+    const grandchild = 'https://review.test/bibliography', invented = 'https://review.test/not-observed'
+    const request = { product, plan: { ...plan, focus: { categories: [], custom: ['Technical results'] },
+      limits: { maximumCandidatePages: 2 } }, maxResultsPerQuery: 5, extractionMethod: { name: 'test', version: '1' } }
+    const checkpoints: ProductInvestigationCheckpoint[] = [], fetched: string[] = []
+    const gate = Promise.withResolvers<undefined>(), childStarted = Promise.withResolvers<undefined>()
+    let writing: ReturnType<typeof productSynthesisInput> | undefined
+    const setup: ProductInvestigationAdapters = { ...adapters, web: {
+      search: async () => ({ sources: [first, second].map(url => ({ url, title: 'Example technical results' })), truncated: false }),
+      fetch: async ({ url }) => {
+        fetched.push(url)
+        if (url === target) { childStarted.resolve(undefined); await gate.promise }
+        if (url === missing) throw new Error('HTTP 403')
+        const leads = url === target ? [grandchild] : url === first ? [target] : [target, missing]
+        return { url, statusCode: 200, truncated: false, body: { kind: 'html', content: pageHtml(
+          '<p>Example technical results.</p>' + leads.map(link => '<p><a href="' + link + '">Technical paper</a></p>').join(''), 'Example') } }
+      },
+    }, summarizePage: async (page, snap, _text, _signal, _images, onFollowUpLinks) => {
+      const followUpLinks = [...snap.materialLinks ?? [], { url: invented }].map(link => ({ url: link.url, reason: '实验条件' }))
+      onFollowUpLinks?.(followUpLinks)
+      if (page.url === first || page.url === second) await childStarted.promise
+      return { candidatePageId: page.candidatePageId, sourceSnapshotId: snap.sourceSnapshotId,
+        contentHash: snap.contentHash, paragraphs: [page.url + ' results'], followUpLinks }
+    }, saveCheckpoint: async (cp) => { checkpoints.push(cp) },
+    writeHtmlReport: async (input) => { writing = input; return { html: '', markdown: 'report', unanswered: [] } } }
+    const task = runProductInvestigation(request, setup)
+    try { await vi.waitFor(() => expect(checkpoints.some(cp => cp.stage === 'evidence' && cp.nextIndex === 2)).toBe(true)) }
+    finally { gate.resolve(undefined) }
+    const result = await task
+    expect(fetched.toSorted()).toEqual([first, second, target, missing].toSorted())
+    expect(result.pageSummaries).toHaveLength(3)
+    expect(writing?.coverage).toMatchObject({ selectedPages: 2, pagesRead: 2,
+      followUps: { selectedPages: 2, pagesRead: 1, pagesUnread: 1 } })
+    const cited = writing?.pageSummaries?.find(row => row.source.url === target)?.source.sourceId
+    expect(cited).toMatch(/^P\d+$/u)
+    expect(writing?.readingLinks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ url: target, status: 'reviewed', reviewedSourceId: cited }),
+      expect.objectContaining({ url: missing, status: 'fetch_failed' }),
+    ]))
+    expect(result.discovery.candidates.items.find(page => page.url === target)).toMatchObject({
+      discoveryChannel: 'material-link', followedFrom: expect.arrayContaining([
+        { candidatePageId: result.discovery.candidates.items.find(p => p.url === first)!.candidatePageId, url: target, reason: '实验条件' },
+        { candidatePageId: result.discovery.candidates.items.find(p => p.url === second)!.candidatePageId, url: target, reason: '实验条件' },
+      ]) })
+    expect(result.pages.snapshots.failures).toHaveLength(1)
+    const pending = checkpoints.find(cp => cp.stage === 'evidence' && cp.nextIndex === 2
+      && !cp.pages.snapshots.items.some(s =>
+        s.candidatePageId === cp.discovery.candidates.items.find(p => p.url === target)?.candidatePageId))!
+    expect(pending).toBeDefined()
+    fetched.length = 0
+    const resumed = await runProductInvestigation({ ...request, checkpoint: pending }, setup)
+    expect(fetched).toContain(target)
+    expect(fetched.filter(url => url === target)).toHaveLength(1)
+    expect(fetched.every(url => url === target || url === missing)).toBe(true)
+    expect(resumed.pageSummaries).toHaveLength(3)
+  })
+
   it('withholds a page when every paragraph still lacks a valid decision after two repairs', async () => {
     let reviews = 0
     const result = await runProductInvestigation({ product, plan, maxResultsPerQuery: 5, extractionMethod: { name: 'test', version: '1' } },
@@ -1353,6 +1445,29 @@ describe('product plan approval handoff', () => {
     expect(search).toHaveBeenCalled()
     expect(result.delivery.status).toBe('final')
     expect(result.evidence).toHaveLength(1)
+  })
+
+  it('keeps clarifications across planning turns, freezes the approved request, and isolates separate investigations', () => {
+    const message = (text: string, kind = 'user') => ({ type: 'user/message', data: {
+      source: { kind }, content: [{ type: 'text', text }] } })
+    const request = '查 TAAC，尤其想了解两支冠军的技术，另外讲一下 KDD。'
+    const update = '请用中文。'
+    const proposal = { type: 'tool/call', data: { name: 'exit_plan_mode', callId: 'approved',
+      arguments: JSON.stringify({ plan: markdown(payload) }) } }
+    const mode = (active: boolean) => ({ type: 'plan/mode', data: { active } })
+    const answers = JSON.stringify({ answers: [{ id: 'focus', selected: ['技术细节'], custom: '对比两队的基线' }] })
+    const history = [message('查 M6'), { type: 'turn/start' }, mode(true), message(request),
+      { type: 'tool/call', data: { name: 'ask_user_question', callId: 'focus-choice' } },
+      { type: 'tool/result', data: { message: { toolCallId: 'focus-choice', content: [{ type: 'text', text: answers }] } } },
+      message('网页搜索可用', 'system-prompt'), { type: 'turn/start' }, message(update), proposal, message('另一条指令'),
+      { type: 'tool/result', time: 3, data: { message: { toolCallId: 'approved' }, meta: { approved: true } } },
+      { type: 'turn/start' }, message('新任务')] as SessionEvent[]
+    const approved = latestApprovedProductPlan(history)!
+    expect(productPlanFromApproval({ sessionId: 'chat', ...approved }).plan.userRequest)
+      .toBe([request, '技术细节', '对比两队的基线', update].join('\n\n'))
+    expect(latestApprovedProductPlan([...history, mode(true), { type: 'tool/ptc-dispatch', time: 9,
+      data: { name: 'exit_plan_mode', subCallId: 'next', arguments: { plan: markdown(payload) },
+        isError: false, meta: { approved: true } } }] as SessionEvent[])?.userRequest).toBe('新任务')
   })
 
   it('rebuilds stable identities only from an explicitly reviewed plan', () => {

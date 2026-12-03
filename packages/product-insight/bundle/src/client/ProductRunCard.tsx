@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-user-questions/client'
 import { insightPlanRoute } from '@deepseek-ai/dsh-product-insight-model/plan'
+import type { CandidatePage, ProductFailure, SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-product-insight-workflow'
 import type {} from '@deepseek-ai/dsh-tools/types'
@@ -43,6 +44,9 @@ export interface ProductChatRun {
   readonly stage: number
   readonly candidatePages: number
   readonly availablePages: number
+  readonly followedPages?: { readonly selected: number; readonly available: number; readonly failed: number }
+  readonly materialTrail?: { readonly candidates: readonly CandidatePage[]; readonly snapshots: readonly SourceSnapshot[] }
+  readonly materialFailures?: readonly ProductFailure[]
   readonly evidence: number
   readonly summaryMode?: boolean
   readonly claims: number
@@ -114,6 +118,24 @@ function stageNumber(value: unknown): number {
 
 function count(value: unknown): number { return Array.isArray(value) ? value.length : 0 }
 
+function pageProgress(candidates?: readonly CandidatePage[], snapshots?: readonly SourceSnapshot[]) {
+  if (!candidates || !snapshots) return {}
+  const followed = new Set(candidates.filter(page => page.discoveryChannel === 'material-link')
+    .map(page => page.candidatePageId))
+  const available = snapshots.filter(page => page.status === 'available')
+  const trail = available.some(page => page.materialLinks?.length) ? { materialTrail: { candidates, snapshots } } : {}
+  if (!followed.size) return { candidatePages: candidates.length, availablePages: available.length, ...trail }
+  const followOutcomes = [...new Map(snapshots.filter(page => followed.has(page.candidatePageId))
+    .map(page => [page.candidatePageId, page.status] as const)).values()]
+  return {
+    ...trail,
+    candidatePages: candidates.filter(page => !followed.has(page.candidatePageId) && page.screening?.status !== 'excluded').length,
+    availablePages: available.filter(page => !followed.has(page.candidatePageId)).length,
+    followedPages: { selected: followed.size, available: followOutcomes.filter(status => status === 'available').length,
+      failed: followOutcomes.filter(status => status === 'failed').length },
+  }
+}
+
 function applyEvent(state: ProductChatRun, event: Parameters<ConversationNodeDefinition['match']>[0]): ProductChatRun {
   const data: Record<string, unknown> = record(event.data) ? event.data : {}
   if (event.type.startsWith('product/') && !(state.trace ?? []).some(entry => entry.seq === event.seq)) {
@@ -158,10 +180,11 @@ function applyEvent(state: ProductChatRun, event: Parameters<ConversationNodeDef
     }
     case 'product/pages-v1':
       return { ...state, ...(planId === undefined ? {} : { planId }), stage: Math.max(1, state.stage),
-        candidatePages: count(data.candidates), availablePages: Array.isArray(data.snapshots)
-          ? data.snapshots.filter(item => record(item) && item.status === 'available').length : state.availablePages }
+        ...pageProgress(event.data.candidates, event.data.snapshots) }
     case 'product/checkpoint-v1':
       return { ...state, ...(planId === undefined ? {} : { planId }), stage: Math.max(stageNumber(data.stage), state.stage),
+        ...pageProgress(event.data.discovery?.candidates?.items, event.data.pages?.snapshots?.items),
+        ...(Array.isArray(event.data.failures) && { materialFailures: event.data.failures.filter(failure => failure.stage === 'fetch') }),
         ...(data.schemaVersion === 4 ? { summaryMode: true, claims: Math.max(state.claims, count(data.pageSummaries)),
           evidence: Math.max(state.evidence, count(data.pageSummaries)) }
           : data.schemaVersion === 1 || data.schemaVersion === 2 || data.schemaVersion === 3 ? { summaryMode: false } : {}),
@@ -250,6 +273,8 @@ const zh = {
   pages: '来源发现与网页抓取', evidence: '证据提取', review: '语义审核', verification: '独立佐证', report: '报告生成',
   summaryStage: '逐篇提要与全文审核', readingPhase: '逐篇提要', reviewPhase: '全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
   pending: '待开始', active: '进行中', done: '已完成', sourcePages: '候选页 / 可用正文', evidenceCount: '有效证据',
+  firstRoundPages: '首轮入选 / 取得正文', followedPages: '跟进原始资料', followCaptured: '取得正文', followFailed: '抓取失败',
+  materialTrail: '网页中的资料链接', linkOnly: '仅发现链接', awaitingCapture: '尚无抓取结果', materialPurpose: '跟进目的',
   claimCount: '已审核结论', verificationCount: '跨来源核验', failureCount: '失败操作', elapsed: '已用时', seconds: '秒',
   blockers: '未达标原因', reportContent: '报告正文', download: '下载 Markdown', downloadHtml: '下载 HTML',
   htmlContents: '目录', htmlSummary: '调查摘要', htmlCopy: '复制代码', htmlCopied: '已复制', htmlFootnotes: '脚注',
@@ -268,6 +293,8 @@ const en: Record<ProductRunKey, string> = {
   pages: 'Source discovery and page capture', evidence: 'Evidence extraction', review: 'Semantic review', verification: 'Independent corroboration', report: 'Report synthesis',
   summaryStage: 'Page summaries and full-text review', readingPhase: 'Page summary', reviewPhase: 'Full-text review', summariesRead: 'Pages summarized', summariesReviewed: 'Pages reviewed',
   pending: 'Pending', active: 'Running', done: 'Completed', sourcePages: 'Candidates / captured pages', evidenceCount: 'Accepted evidence',
+  firstRoundPages: 'Initially selected / captured', followedPages: 'Original sources selected for follow-up', followCaptured: 'Captured', followFailed: 'Failed to capture',
+  materialTrail: 'Resource links found on pages', linkOnly: 'Discovered link only', awaitingCapture: 'No capture result yet', materialPurpose: 'Reason for following',
   claimCount: 'Reviewed claims', verificationCount: 'Cross-source checks', failureCount: 'Failed operations', elapsed: 'Elapsed', seconds: 'seconds',
   blockers: 'Delivery blockers', reportContent: 'Report content', download: 'Download Markdown', downloadHtml: 'Download HTML',
   htmlContents: 'Contents', htmlSummary: 'Investigation summary', htmlCopy: 'Copy code', htmlCopied: 'Copied', htmlFootnotes: 'Footnotes',
@@ -278,6 +305,48 @@ const en: Record<ProductRunKey, string> = {
   draftOccupied: 'The composer has a draft. Send or clear it first.',
   followUpReady: 'The follow-up is in the composer. Edit and send it when ready.',
   followUpPrompt: 'Continue investigating this unanswered question from “{title}”: {question}\n\nFirst prepare a narrower new plan. Check source pages and citations; prioritize any source leads I provide. Do not treat the previous report or search snippets as new evidence.',
+}
+
+function MaterialLink({ url, label }: { url: string; label: string }) {
+  return /^https?:\/\//iu.test(url) ? <a href={url} target="_blank" rel="noreferrer">{label || url}</a> : <>{label || url}</>
+}
+
+function MaterialTrail({ trail, failures, t }: { trail: NonNullable<ProductChatRun['materialTrail']>
+  failures?: readonly ProductFailure[] | undefined } & PropsLocale<'productRun'>) {
+  const [open, setOpen] = useState(false)
+  const groups = useMemo(() => {
+    if (!open) return null
+    const parents = new Map(trail.candidates.map(page => [page.candidatePageId, page]))
+    const targets = new Map(trail.candidates.filter(page => page.screening?.status !== 'excluded').map(page => [page.url, page]))
+    for (const page of trail.candidates) for (const via of page.followedFrom ?? []) targets.set(via.url, page)
+    const snapshots = new Map(trail.snapshots.map(snapshot => [snapshot.candidatePageId, snapshot]))
+    const messages = new Map(failures?.map(failure => [failure.failureId, failure.message]))
+    return [...snapshots.values()].flatMap((snapshot) => {
+      if (snapshot.status !== 'available' || !snapshot.materialLinks?.length) return []
+      const parent = parents.get(snapshot.candidatePageId)
+      if (!parent) return []
+      const links = snapshot.materialLinks.toSorted((a, b) => Number(targets.has(b.url)) - Number(targets.has(a.url)))
+      return <details key={parent.candidatePageId}>
+        <summary>{parent.title || parent.url} · {snapshot.materialLinks.length}</summary>
+        <MaterialLink url={parent.url} label={parent.url} />
+        <ul>{links.map((link) => {
+          const target = targets.get(link.url)
+          const capture = target && snapshots.get(target.candidatePageId)
+          const status = capture ? (capture.status === 'available' ? 'followCaptured' : 'followFailed')
+            : (target ? 'awaitingCapture' : 'linkOnly')
+          const reason = target?.followedFrom?.find(via => via.candidatePageId === parent.candidatePageId && via.url === link.url)?.reason
+          const error = capture?.status === 'failed' && messages.get(capture.failureId)
+          return <li key={link.url}><MaterialLink url={link.url} label={link.label} /> · {t(status)}
+            {error && <> · {error}</>}
+            {reason && <div>{t('materialPurpose')} · {reason}</div>}
+          </li>
+        })}</ul>
+      </details>
+    })
+  }, [open, trail, failures, t])
+  return <details className={css.details} onToggle={(event) => { setOpen(event.currentTarget.open) }}>
+    <summary>{t('materialTrail')}</summary>{groups}
+  </details>
 }
 
 function ProductFollowUpQuestions({ run, t, useInput, inputActions }: Pick<ChatNodeViewProps<'product-insight-run'>,
@@ -492,13 +561,16 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
         <span>{t(label)}</span><small>{t(state)}</small></li>
     })}</ol>
     <dl className={css.stats}>
-      <div><dt>{t('sourcePages')}</dt><dd>{capturingDuringReview ? `— / ≥${readingPages}` : `${run.candidatePages} / ${run.availablePages}`}</dd></div>
+      <div><dt>{t(run.followedPages ? 'firstRoundPages' : 'sourcePages')}</dt><dd>{capturingDuringReview ? `— / ≥${readingPages}` : `${run.candidatePages} / ${run.availablePages}`}</dd></div>
+      {run.followedPages && <div><dt>{t('followedPages')}</dt><dd>{run.followedPages.selected}</dd>
+        <small>{t('followCaptured')} {run.followedPages.available} · {t('followFailed')} {run.followedPages.failed}</small></div>}
       <div><dt>{t(run.summaryMode ? 'summariesRead' : 'evidenceCount')}</dt><dd>{run.evidence}</dd></div>
       <div><dt>{t(run.summaryMode ? 'summariesReviewed' : 'claimCount')}</dt><dd>{run.claims}</dd></div>
       {run.verifications > 0 && <div><dt>{t('verificationCount')}</dt><dd>{run.verifications}</dd></div>}
       <div><dt>{t('failureCount')}</dt><dd>{run.failures}</dd></div>
       <div><dt>{t('elapsed')}</dt><dd>{Math.round(run.elapsedMilliseconds / 1000)} {t('seconds')}</dd></div>
     </dl>
+    {run.materialTrail && <MaterialTrail trail={run.materialTrail} failures={run.materialFailures} t={t} />}
     <details className={css.details}>
       <summary>{t('trace')} · {run.trace?.length ?? 0}</summary>
       <p>{t('traceNote')}</p>

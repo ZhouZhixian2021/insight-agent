@@ -13,6 +13,8 @@ English | [中文](README.zh.md)
 
 Select **Insight** in DSH and describe what you want to learn. The planning model proposes a web investigation for current product, industry or deployment information, or a paper review for questions about published methods and experiments. The approval card shows the method. Each approval starts one background task. If the request explicitly requires both methods, the planner asks which part to do first. Each task has its own progress, sources and downloadable report.
 
+The web plan records reader priorities, retrieval questions and needed sources. The writer receives the original request and follow-up messages from that planning session and organizes the report around available material and any format or order the reader specified.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

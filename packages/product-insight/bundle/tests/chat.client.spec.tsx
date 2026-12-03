@@ -41,6 +41,8 @@ const planId = 'session-1:approved-product-plan:product-call'
 const labels: Record<string, string> = { draft: '调查草稿', pages: '来源发现与网页抓取', evidence: '证据提取',
   summaryStage: '逐篇提要与全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
   review: '语义审核', verification: '独立佐证', report: '报告生成', done: '已完成', sourcePages: '候选页 / 可用正文',
+  firstRoundPages: '首轮入选 / 取得正文', followedPages: '跟进原始资料', followCaptured: '取得正文', followFailed: '抓取失败',
+  materialTrail: '网页中的资料链接', linkOnly: '仅发现链接', awaitingCapture: '尚无抓取结果', materialPurpose: '跟进目的',
   evidenceCount: '有效证据', claimCount: '已审核结论', verificationCount: '跨来源核验', failureCount: '失败操作',
   elapsed: '已用时', seconds: '秒', blockers: '未达标原因', reportContent: '报告正文', download: '下载 Markdown',
   downloadHtml: '下载 HTML', htmlContents: '目录', htmlSummary: '调查摘要', htmlCopy: '复制代码', htmlCopied: '已复制',
@@ -203,6 +205,53 @@ it.each([1, 2, 3])('shows excerpt stages when resuming a version %i checkpoint d
   expect(screen.queryByRole('button', { name: '继续调查这个问题' })).toBeNull()
 })
 
+it('keeps linked originals outside the first-round count during capture and checkpoint replay', async () => {
+  const base = 'https://example.org'
+  const links = [
+    { url: base + '/directory', label: 'Code directory' }, { url: base + '/paper', label: 'Original study' },
+    { url: base + '/dataset', label: 'Training data' },
+  ]
+  const candidates = [
+    { candidatePageId: 'parent', url: base + '/article', title: 'Article', screening: { status: 'selected' } },
+    { candidatePageId: 'irrelevant', screening: { status: 'excluded' } },
+    ...['paper', 'dataset'].map(candidatePageId => ({ candidatePageId, url: base + '/full/' + candidatePageId,
+      discoveryChannel: 'material-link', followedFrom: [{ candidatePageId: 'parent', url: base + '/' + candidatePageId,
+        reason: 'Check ' + candidatePageId }] })),
+  ]
+  const initial = [{ candidatePageId: 'parent', status: 'available', materialLinks: links }]
+  const settled = [...initial, { candidatePageId: 'paper', status: 'available' }, { candidatePageId: 'dataset', status: 'failed', failureId: 'f1' }]
+  const events = [
+    { type: 'product/pages-v1', data: { planId, candidates, snapshots: initial } },
+    { type: 'product/checkpoint-v1', data: { planId, stage: 'evidence', schemaVersion: 4,
+      failures: [{ failureId: 'f1', stage: 'fetch', message: 'HTTP 403' }],
+      discovery: { candidates: { items: candidates } }, pages: { snapshots: { items: settled } } } },
+  ]
+  for (const [i, event] of events.entries()) {
+    const assembler = new ConversationNodeAssembler({ entries: () => [productChatDefinition], fallbackEntry: () => undefined },
+      { entries: () => [chatViewDefinition] },
+      { entries: () => [processGroupDefinition], forTarget: () => processGroupDefinition })
+    const seq = 1 as SessionLiveEventEntry['event']['seq']
+    assembler.replaceWindow([{ type: 'event', event: { ...event, seq, time: 1 } }] as SessionLiveEventEntry[], false)
+    assembler.activateTarget('chat')
+    const node = (assembler.snapshot('chat') as ChatSnapshot).nodes.values().find(item => item.kind === 'product-insight-run')!
+    const view = render(<ProductRunCard node={node as never} t={t} useInput={useInput} inputActions={inputActions} />)
+    expect(screen.getByText('首轮入选 / 取得正文').nextElementSibling?.textContent).toBe('1 / 1')
+    expect(screen.getByText('跟进原始资料').nextElementSibling?.textContent).toBe('2')
+    expect(screen.getByText(`取得正文 ${i} · 抓取失败 ${i}`)).toBeDefined()
+    const trail = screen.getByText('网页中的资料链接')
+    expect(trail.closest('details')?.open).toBe(false)
+    fireEvent.click(trail)
+    fireEvent.click(await screen.findByText('Article · 3'))
+    const paper = screen.getByRole('link', { name: 'Original study' })
+    expect(paper.getAttribute('href')).toBe(base + '/paper')
+    expect(paper.closest('li')?.textContent).toContain('Check paper')
+    expect(screen.getByRole('link', { name: 'Training data' }).closest('li')?.textContent)
+      .toContain(i ? '抓取失败 · HTTP 403' : '尚无抓取结果')
+    expect(screen.getByRole('link', { name: 'Code directory' }).closest('li')?.textContent).toContain('仅发现链接')
+    view.unmount()
+  }
+})
+
 it('keeps an existing composer draft when a settled question is selected', () => {
   setDraft.mockClear()
   const occupiedInput = ((selector: (state: { draft: string; attachmentIds: string[] }) => unknown) =>
@@ -288,16 +337,31 @@ it('downloads the authored document verbatim with the investigation state kept i
   expect(exportProductHtml({ ...run, reportHtml: '<html><body>未知文档</body></html>' }, t)).not.toContain('未知文档')
 })
 
-it('opens cited pages from a saved authored report in the preview and both downloads', async () => {
+it('replays a saved report with separate evidence and further reading links in the preview and both downloads', async () => {
   const site = 'https://example.test/docs?model=m6&edition=pro'
+  const paper = 'https://arxiv.org/abs/2609.16548'
+  const label = 'QueryFormer（论文 · 本轮未读）'
   const html = '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy"'
     + ' content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">'
     + '<title>报告</title></head><body><nav><a href="#chapter">目录</a></nav><h1 id="chapter">报告</h1><p>正文<sup><a href="#s1">[1]</a></sup></p>'
-    + '<p>旧编号<sup><a href="#missing">[9]</a></sup></p><ol><li id="s1"><a href="' + site + '">规格页</a></li></ol></body></html>'
-  const run = { callId: 'old', title: '报告', approved: true, runState: 'completed', stage: 6,
-    candidatePages: 1, availablePages: 1, evidence: 1, claims: 1, verifications: 0, failures: 0, elapsedMilliseconds: 1,
-    deliveryStatus: 'final', reasons: [], report: '正文[\\[1\\]](<#s1>)。旧编号[\\[9\\]](<#missing>)。', reportHtml: html } as const
-  const { container } = render(<ProductRunCard node={{ id: 'old', data: run } as never} t={t} useInput={useInput} inputActions={inputActions} />)
+    + '<p>旧编号<sup><a href="#missing">[9]</a></sup></p><p><a class="dsh-reading-link" href="' + paper + '">' + label
+    + '</a></p><ol><li id="s1"><a href="' + site + '">规格页</a></li></ol></body></html>'
+  const furtherReading = '[' + label + '](<' + paper + '>)'
+  const markdown = '正文[\\[1\\]](<#s1>)。旧编号[\\[9\\]](<#missing>)。\n\n' + furtherReading
+  const events = [
+    { type: 'tool/call', data: { name: 'exit_plan_mode', callId: 'product-call', arguments: JSON.stringify({ plan }) } },
+    { type: 'product/report-v1', data: { planId, contentRef: planId + ':report', markdown, html } },
+    { type: 'product/run-settlement-v1', data: { planId, runId: 'run', status: 'final',
+      reportRef: planId + ':report', reasons: [], unansweredQuestions: [] } },
+  ]
+  const assembler = new ConversationNodeAssembler({ entries: () => [productChatDefinition], fallbackEntry: () => undefined },
+    { entries: () => [chatViewDefinition] },
+    { entries: () => [processGroupDefinition], forTarget: () => processGroupDefinition })
+  assembler.replaceWindow(events.map((event, seq) => ({ type: 'event', event: { ...event, seq: seq + 1, time: seq } })) as SessionLiveEventEntry[], false)
+  assembler.activateTarget('chat')
+  const node = (assembler.snapshot('chat') as ChatSnapshot).nodes.values().find(item => item.kind === 'product-insight-run')!
+  const run = node.data as Parameters<typeof exportProductHtml>[0]
+  const { container } = render(<ProductRunCard node={node as never} t={t} useInput={useInput} inputActions={inputActions} />)
   const details = screen.getByText('报告正文').closest('details')!
   details.open = true
   fireEvent(details, new Event('toggle'))
@@ -308,6 +372,9 @@ it('opens cited pages from a saved authored report in the preview and both downl
     expect(doc.querySelector('p a')?.getAttribute('target')).toBe('_blank')
     expect(doc.querySelector('nav a')?.getAttribute('href')).toBe('#chapter')
     expect(doc.querySelector('[href="#missing"]')).toBeNull()
+    expect(doc.querySelector('.dsh-reading-link')?.textContent).toBe(label)
+    expect(doc.querySelector('.dsh-reading-link')?.getAttribute('href')).toBe(paper)
+    expect(doc.querySelector('sup .dsh-reading-link')).toBeNull()
   }
   const download = vi.fn().mockReturnValue('blob:local')
   vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: download, revokeObjectURL: vi.fn() }))
@@ -319,7 +386,7 @@ it('opens cited pages from a saved authored report in the preview and both downl
   const reader = new FileReader()
   const loaded = new Promise<string | ArrayBuffer | null>((resolve) => { reader.onload = () => { resolve(reader.result) } })
   reader.readAsText(download.mock.calls[0]![0] as Blob)
-  expect(await loaded).toBe('正文[\\[1\\]](<' + site + '>)。旧编号\\[9\\]。')
+  expect(await loaded).toBe('正文[\\[1\\]](<' + site + '>)。旧编号\\[9\\]。\n\n' + furtherReading)
 })
 
 it('exports and downloads a self-contained safe HTML report', () => {

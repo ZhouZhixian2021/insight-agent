@@ -12,6 +12,8 @@ import { topicSourceTerms } from './topic-sources.ts'
 
 export { name, inject, Config, apply } from './web-provider.ts'
 export type { SearchObservation } from './search-recovery.ts'
+export { productTextMaterialLinks } from './material-links.ts'
+export { productCapturedMaterialKey, productMaterialAddress, productMaterialKey, withinDomain } from './candidate-pool.ts'
 
 export { prepareProductPage, extractProductPageEvidence, productTextRange, selectProductGapFragment,
   rankProductPageFragments, splitProductPageText, splitFailedProductFragment,
@@ -19,7 +21,8 @@ export { prepareProductPage, extractProductPageEvidence, productTextRange, selec
 export type { ProductPageImage, PreparedProductPage, ProductEvidenceDraft, ProductEvidenceExtractionResult,
   ProductPageFragment, RejectedProductEvidenceDraft } from './page-content.ts'
 export { fetchProductImage } from './web-provider.ts'
-export { fetchProductPages, sameProductPageFacts } from './page-fetch.ts'
+export { cropProductImageDetail, type FigureDetailRegion } from './article-image.ts'
+export { fetchProductPages, PRODUCT_PAGE_FETCH_CONCURRENCY, sameProductPageFacts } from './page-fetch.ts'
 export type { ProductPageFetchAdapters, ProductPageFetchResult } from './page-fetch.ts'
 export { discoverOfficialLinks, OFFICIAL_FEED_PATHS } from './official-feed.ts'
 export type { OfficialFeedOptions, OfficialFeedResult, OfficialLink } from './official-feed.ts'

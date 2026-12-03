@@ -1,7 +1,7 @@
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { describe, expect, it, vi } from 'vitest'
 import type { Product, ProductId, ProductPlan, ProductPlanId, ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
-import { candidateKey, ProductCandidatePool } from '../src/candidate-pool.ts'
+import { candidateKey, productCapturedMaterialKey, productMaterialAddress, productMaterialKey, ProductCandidatePool } from '../src/candidate-pool.ts'
 import { discoverCandidatePages, productSearchQuery, searchAppliesToProductQuestion } from '../src/index.ts'
 
 const productId = brandString<ProductId>('product')
@@ -42,6 +42,18 @@ describe('arXiv candidate identity', () => {
 
   it('retains the original PDF address when it arrived first', () => {
     expect(selected([{ url: pdf, title: paper }, { url: version, title: paper }])[0]?.url).toBe(pdf)
+  })
+
+  it('shares a reading slot between a PDF viewer and its original file while keeping historical abstract reads distinct', () => {
+    const viewer = 'https://github.com/example/recap/blob/main/TAAC_2026.pdf'
+    const raw = 'https://raw.githubusercontent.com/example/recap/main/TAAC_2026.pdf'
+    expect(productMaterialAddress(viewer)).toBe(raw)
+    expect(selected([{ url: viewer, title: paper }, { url: raw, title: paper, ids: [second] }]))
+      .toMatchObject([{ url: viewer, questionIds: [first, second] }])
+    expect(productMaterialAddress(version)).toBe(pdf)
+    expect(productMaterialKey(version.replace('/abs/', '/html/'))).toBe(productMaterialKey(pdf))
+    expect(productCapturedMaterialKey(version)).not.toBe(productMaterialKey(pdf))
+    expect(productMaterialKey('https://example.com/#/task')).not.toBe(productMaterialKey('https://example.com/#/rules'))
   })
 
   it('keeps distinct versions, changed titles and unrelated hosts separate', () => {
@@ -295,6 +307,21 @@ describe('product page discovery', () => {
         judgment: 'direct' as const, reason: 'Directly relevant to the approved method.' })) })
     expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
       .toEqual([requested.url])
+  })
+
+  it('prefers same-edition team material over roundups and other editions for winning methods', async () => {
+    const { officialUrl: _site, ...subject } = product
+    const topicPlan = { ...plan, focus: { categories: ['performance' as const] }, limits: { maximumCandidatePages: 2 },
+      questions: [{ questionId: first, text: 'How did the winning solution work?', searchQueries: ['TAAC winning solution'] }] }
+    const sources = [
+      { url: 'https://github.com/winner/TAAC2020', title: 'TAAC2020 winning solution' },
+      { url: 'https://press.test/roundup', title: 'TAAC 2026 winning solution roundup' },
+      { url: 'https://arxiv.org/abs/2609.16548', title: 'Winning solution for KDD Cup TAAC' },
+      { url: 'https://github.com/competitor/taac2026', title: 'TAAC2026 winning solution implementation' },
+    ]
+    const result = await discoverCandidatePages({ product: { ...subject, name: 'TAAC 2026' }, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources, truncated: false }) } })
+    expect(result.candidates.items.map(page => page.url).sort()).toEqual(sources.slice(2).map(source => source.url).sort())
   })
 
   it('reviews shortlisted web pages and refills a reading slot after an unrelated judgment', async () => {

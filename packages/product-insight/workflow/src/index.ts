@@ -13,7 +13,7 @@ import { createEvidenceGapId, createProductFailureId, createProductReportId, cre
   type ProductClaim, type ProductEvidence, type ProductEvidenceGap, type ProductFailure, type ProductPlan,
   type ProductReportDelivery, type ProductRun, type ProductQuestionId, type SourceSnapshot,
 } from '@deepseek-ai/dsh-product-insight-model'
-import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages,
+import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages, productMaterialAddress,
   rankProductPageFragments,
   resolveProductPageCharacterLimit, splitProductPageText,
   splitFailedProductFragment,
@@ -180,7 +180,8 @@ export interface ProductInvestigationAdapters {
   readonly readText: (contentRef: string) => Promise<string>
   /** Read the complete page with its own article figures, then review its text summary. */
   readonly summarizePage?: (page: CandidatePage, snapshot: AvailableSourceSnapshot, text: string,
-    signal: AbortSignal, images: NonNullable<ProductPageFetchResult['images']>) => Promise<ReviewedProductPage>
+    signal: AbortSignal, images: NonNullable<ProductPageFetchResult['images']>,
+    onFollowUpLinks?: (links: NonNullable<ReviewedProductPage['followUpLinks']>) => void) => Promise<ReviewedProductPage>
   readonly proposeEvidence: (page: CandidatePage, text: string, questions: readonly {
     readonly questionId: ProductQuestionId
     readonly text: string
@@ -289,13 +290,19 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
     : AbortSignal.timeout(Math.min(Math.ceil(remainingMilliseconds), 2_147_483_647))
   const operationSignal = deadline === undefined ? signal : signal === undefined
     ? deadline : AbortSignal.any([signal, deadline])
-  const discovery = input.checkpoint?.discovery
+  let discovery = input.checkpoint?.discovery
     ?? await discoverCandidatePages(input, { web: adapters.web, now: adapters.now,
       ...adapters.officialFeed === undefined ? {} : { officialFeed: adapters.officialFeed },
       ...adapters.newsFeed === undefined ? {} : { newsFeed: adapters.newsFeed },
       ...adapters.topicFeed === undefined ? {} : { topicFeed: adapters.topicFeed },
       ...input.topicReviewEnabled !== true || adapters.reviewTopicLinks === undefined
         ? {} : { reviewTopicLinks: adapters.reviewTopicLinks } }, operationSignal)
+  if (summarizePage && !input.checkpoint) {
+    discovery = { ...discovery, candidates: { ...discovery.candidates, items: discovery.candidates.items.map((page) => {
+      const url = productMaterialAddress(page.url)
+      return url === page.url ? page : { ...page, url }
+    }) } }
+  }
   let pages: ProductPageFetchResult
   const sourceRevalidation = input.sourceRevalidation
   let currentCheckpoint = input.checkpoint
@@ -383,17 +390,25 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
       }
     }
   }
-  const onCaptured = async (captured: ProductPageFetchResult): Promise<void> => {
+  const onCaptured = async (captured: ProductPageFetchResult, candidates = discovery.candidates.items, update = false): Promise<void> => {
     pages = captured
-    if (!input.checkpoint) {
-      failures.push(...pages.snapshots.failures)
-      await adapters.savePages(discovery.candidates.items, pages.snapshots.items)
-      if (!discovery.cancelled && !pages.cancelled && !operationSignal?.aborted) await checkpoint('pages', 0)
+    discovery = { ...discovery, candidates: { ...discovery.candidates, items: candidates } }
+    if (!input.checkpoint || update) {
+      const recorded = new Set(failures.map(failure => failure.failureId))
+      failures.push(...pages.snapshots.failures.filter(failure => !recorded.has(failure.failureId)))
+      if (!update) await adapters.savePages(discovery.candidates.items, pages.snapshots.items)
+      if (!discovery.cancelled && !pages.cancelled && !operationSignal?.aborted) {
+        await checkpoint(currentCheckpoint?.stage ?? 'pages', currentCheckpoint?.nextIndex ?? 0)
+      }
     }
   }
   let images: ProductImageCard[] = []
   if (summarizePage && pageSummaries) {
     const reviewed = await reviewCapturedPages({ candidates: discovery.candidates.items, adapters,
+      ...input.plan.focus === undefined && { allowedHosts: [
+        ...input.product.officialUrl ? [new URL(input.product.officialUrl).hostname] : [],
+        ...input.plan.sourcePublishers?.map(publisher => publisher.domain) ?? [],
+      ] },
       ...(input.materialModelConcurrency !== undefined && { modelConcurrency: input.materialModelConcurrency }),
       summarize: summarizePage, maximumCharacters: maximumPageCharacters, onCaptured,
       ...(input.checkpoint && { checkpoint: input.checkpoint }), ...(operationSignal && { signal: operationSignal }),
@@ -408,6 +423,9 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
         await checkpoint('evidence', next)
       } })
     pages = reviewed.pages
+    if (discovery.candidates.items.some(p => p.discoveryChannel === 'material-link') && !operationSignal?.aborted) {
+      await adapters.savePages(discovery.candidates.items, pages.snapshots.items)
+    }
     images = reviewed.images
   } else {
     pages = input.checkpoint?.pages ?? await fetchProductPages(discovery.candidates.items, adapters, operationSignal, maximumPageCharacters)

@@ -106,3 +106,24 @@ export async function renderStaticSvg(bytes: Uint8Array): Promise<Uint8Array> {
   if (png.length > imageBytes) throw new WebError('Rendered figure exceeds image budget', 'WEB_FETCH_TOO_LARGE')
   return png
 }
+
+/** Coordinates relative to the displayed original, from its top-left to bottom-right corner. */
+export type FigureDetailRegion = readonly [number, number, number, number]
+
+/** Magnify a reader-selected detail from captured bytes, preserving displayed orientation.
+ * @param data - Captured raster before model-side normalization.
+ * @param region - Left, top, right and bottom fractions of the original.
+ * @returns Losslessly encoded PNG of the selected pixels.
+ */
+export async function cropProductImageDetail(data: Buffer, region: FigureDetailRegion): Promise<Buffer> {
+  const { default: sharp } = await import('sharp')
+  const original = sharp(data, { failOn: 'error' }).autoOrient()
+  const { autoOrient: { width, height } } = await original.metadata()
+  const [x1, y1, x2, y2] = region
+  const left = Math.floor(x1 * width), top = Math.floor(y1 * height)
+  const w = Math.ceil(x2 * width) - left, h = Math.ceil(y2 * height) - top
+  const scale = Math.min(3, 1200 / Math.max(w, h))
+  return original.extract({ left, top, width: w, height: h })
+    .resize({ width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), fit: 'fill' })
+    .png().toBuffer()
+}

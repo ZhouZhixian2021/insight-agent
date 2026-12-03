@@ -5,6 +5,8 @@ export type { RepairNote } from './repair-material.ts'
 
 /** A captured source or paper version; IDs in a report resolve only in this catalog. */
 export interface ReportSource { url: string; title: string; key?: string; documentUrl?: string }
+/** A named resource observed in a captured source, offered separately from sentence citations. */
+export interface ReportReadingLink { url: string; label: string; statusLabel: string }
 /** Original illustration and its caption, keyed by the writer's citation identifier. */
 export interface ReportImage {
   id: string
@@ -18,6 +20,7 @@ export interface ReportImage {
 /** Source identities, images and optional reader notes for a single report. */
 export interface ReportMaterials {
   catalog: ReadonlyMap<string, ReportSource>
+  readingLinks?: ReadonlyMap<string, ReportReadingLink>
   /** Supplies source notes only when a local citation or illustration repair is needed. */
   repairNotes?: () => readonly RepairNote[]
   images?: readonly ReportImage[]
@@ -149,6 +152,9 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
   if (!title || !matches(body, 'h1').some(h => textOf(h).trim())
     || !textOf(body).trim()) return { issues: [], problem: '需要完整的 HTML 文档、文档标题和有内容的正文标题。' }
   const catalog = input.catalog
+  const readingLinks = new Map([...input.readingLinks ?? []].filter(([, link]) => httpUrl(link.url)))
+  const readingAnchor = (link: ReportReadingLink) => '<a class="dsh-reading-link" href="' + esc(link.url)
+    + '" target="_blank" rel="noopener noreferrer">' + esc(link.label) + '（' + esc(link.statusLabel) + '）</a>'
   const sourceIdForUrl = (href: string) => {
     if (!httpUrl(href)) return undefined
     const url = input.normalizeUrl?.(href) ?? href
@@ -247,6 +253,15 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     }
     if (!element(n) || discard.has(n.tagName)) return ''
     const tag = n.tagName
+    const readingId = attr(n, 'data-reading')
+    if (tag === 'a' && readingId !== undefined) {
+      const link = readingLinks.get(readingId.trim().toUpperCase())
+      if (!link || inLink || owner.tagName === 'sup' || citationLabel.test(textOf(n).trim())) {
+        issue(n, '延伸阅读须使用实际提供的 L 编号和独立的普通链接；事实角标请引用已读材料。')
+        return ''
+      }
+      return readingAnchor(link)
+    }
     const originalCaption = originalCaptions.get(n)
     if (originalCaption) return '<figcaption>' + esc(originalCaption) + '</figcaption>'
     if (attr(n, 'data-report-sources') !== undefined && ['ol','ul','div','section'].includes(tag)) {
@@ -303,6 +318,8 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
       if (/^#[^\s"'<>]+$/u.test(href)) attrs += ' href="' + esc(href) + '"'
       else if (href) {
         const id = sourceIdForUrl(href)
+        const reading = !id && !numbered && [...readingLinks.values()].find(link => link.url === href)
+        if (reading) return readingAnchor(reading)
         if (!id) { issue(n, '链接不在本轮来源中，请改为有依据的句末引用或去掉未经提供的链接。'); return children }
         return (numbered ? '' : children) + citationsFor([id])
       }

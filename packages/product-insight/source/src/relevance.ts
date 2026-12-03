@@ -131,8 +131,13 @@ function topicFamily(word: string): readonly string[] {
   return TOPIC_WORD_FAMILIES.find(family => family.includes(word)) ?? [word]
 }
 
+/** Search engines and repository names spell event editions both as TAAC2026 and TAAC 2026. */
+function separateEditionYear(text: string): string {
+  return text.replace(/([a-z])(?=20\d{2}(?!\d))/giu, '$1 ')
+}
+
 function topicWords(searchWords: readonly string[]): readonly string[] {
-  const tokens = searchWords.flatMap(query => query.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+  const tokens = searchWords.flatMap(query => separateEditionYear(query).toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
     .filter(word => word.length > 1 && !/^20\d{2}$/u.test(word) && !TOPIC_QUERY_MODIFIERS.has(word))
   return [...new Set(tokens.map(word => topicFamily(word)[0] ?? word))]
 }
@@ -155,7 +160,7 @@ export function scoreTopicRelevance(candidate: RelevanceCandidate,
   // keeps the earlier behaviour instead of emptying the pool.
   if (searchWords.length === 0) return { relevant: true, score: 0,
     reason: 'The question planned no search words; the page is admitted.' }
-  const haystack = candidateText(candidate)
+  const haystack = separateEditionYear(candidateText(candidate))
   const verdicts = searchWords.map((query) => {
     const words = topicWords([query])
     if (words.length === 0) return { relevant: false, score: 0,

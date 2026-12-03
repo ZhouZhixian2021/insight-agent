@@ -41,6 +41,42 @@ it('adds unread-page coverage to the finished HTML and Markdown without citing u
   expect(report.html).not.toContain('href="https://example.com/unread"')
 })
 
+it('keeps observed paper and website links accessible without treating them as evidence', async () => {
+  const paper = { id: 'L1', kind: 'paper' as const, label: 'QueryFormer', url: 'https://arxiv.org/abs/2609.16548',
+    context: '获奖团队论文', mentionedBy: ['P1'], status: 'unread' as const }
+  const official = { ...paper, kind: 'official' as const, id: 'L2', label: '大赛主页', url: 'https://algo.qq.com/#intro' }
+  const input = { ...material, userRequest: '尤其想了解冠军技术', readingLinks: [paper, official] }
+  const request = JSON.parse(htmlWritingRequest(input, await readProductWritingReference()))
+  expect(request.userRequest).toBe(input.userRequest)
+  expect(request.readingLinks).toEqual([paper, official])
+  const { html, markdown } = inspectProductHtml(doc('<p>验证集结果。[[cite:P1]] <a data-reading="L1"></a></p>'), input).report!
+  expect(html.match(/<sup class="dsh-cite">/gu)).toHaveLength(1)
+  expect(html.match(/href="https:\/\/arxiv.org\/abs\/2609.16548"/gu)).toHaveLength(1)
+  expect(markdown).toContain('[QueryFormer（论文 · 本轮未读）](<https://arxiv.org/abs/2609.16548>)')
+  expect(html).not.toContain(official.url)
+  expect(markdown).not.toContain(official.url)
+  expect(inspectProductHtml(doc('<p>只有延伸阅读。<a data-reading="L1"></a></p>'), input).report).toBeUndefined()
+  for (const wrong of ['[[cite:L1]]', '<a data-reading="L99"></a>', '<a href="' + paper.url + '">[9]</a>']) {
+    expect(inspectProductHtml(doc('<p>结论。[[cite:P1]]' + wrong + '</p>'), input).issues).toHaveLength(1)
+  }
+})
+
+it('cites a reviewed original directly and separates failed follow-ups from the initial page count', () => {
+  const original = { ...material.pageSummaries![0]!.source, sourceId: 'P2', title: '方法与实验', url: url + '/paper' }
+  const missing = { id: 'L1', kind: 'document' as const, label: '实验补充', url: url + '/appendix',
+    context: '附录', mentionedBy: ['P1'], status: 'fetch_failed' as const }
+  const input: ProductSynthesisInput = { ...material, readingLinks: [missing],
+    pageSummaries: [...material.pageSummaries!, { source: original, summary: '原论文记录 42 秒。' }],
+    coverage: { selectedPages: 1, pagesRead: 1, pagesUnread: 0, unreadReasons: [],
+      followUps: { selectedPages: 2, pagesRead: 1, pagesUnread: 1, unreadReasons: [{ title: '实验补充', reason: 'HTTP 403' }] } } }
+  const { html, markdown } = inspectProductHtml(doc('<p>实验用时 42 秒。[[cite:P2]] <a data-reading="L1"></a></p>'), input).report!
+  expect(html).toContain('href="' + original.url + '"')
+  expect(markdown).toContain('首轮入选 1 页')
+  expect(markdown).toContain('另跟进原始资料 2 份，取得正文 1 份，未读到 1 份')
+  expect(markdown).toContain('实验补充（资料 · 本轮未取得正文）')
+  expect(inspectProductHtml(doc('<p>实验结果。[[cite:L1]]</p>'), input).issues).toHaveLength(1)
+})
+
 it('sorts each sentence’s citations by their bibliography numbers and links duplicate aliases once', () => {
   const sources = Array.from({ length: 11 }, (_, i) => ({
     sourceId: 'P' + String(11 - i), title: '来源 ' + String(i + 1), url: url + '/' + String(i + 1),

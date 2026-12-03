@@ -17,6 +17,8 @@ export interface ProductPageFetchAdapters {
   readonly saveText: (page: CandidatePage, text: string, contentHash: string) => Promise<string>
   /** Enqueue downstream work once this individual capture has been saved. */
   readonly onPageSaved?: (page: CandidatePage, snapshot: AvailableSourceSnapshot, text: string, images: readonly ProductPageImage[]) => void
+  /** Optional shared capture slots covering acquisition, PDF parsing and durable text storage. */
+  readonly withCaptureSlot?: (work: () => Promise<void>) => Promise<void>
   /** Preserve HTML row boundaries for summary review, recognizing the previous representation on resume. */
   readonly reviewLayout?: { previousSnapshots?: readonly SourceSnapshot[] }
   readonly now: () => string
@@ -43,7 +45,7 @@ export function sameProductPageFacts(saved: SourceSnapshot | undefined, fetched:
     && saved.sourceRegionLabel === fetched.sourceRegionLabel && saved.declaredPublisher === fetched.declaredPublisher
 }
 
-const PRODUCT_PAGE_FETCH_CONCURRENCY = 8
+export const PRODUCT_PAGE_FETCH_CONCURRENCY = 8
 
 /**
  * Refill up to eight capture slots as each page settles. Publish the batch in candidate order.
@@ -93,37 +95,43 @@ export async function fetchProductPages(candidates: readonly CandidatePage[], ad
   const entries = selected.entries()
   let stopped = false
   const stopping = () => stopped || signal?.aborted
+  async function captureOne(index: number, candidate: CandidatePage): Promise<void> {
+    let prepared: Awaited<ReturnType<typeof acquire>>, snapshot: AvailableSourceSnapshot
+    try {
+      prepared = await acquire(candidate)
+      signal?.throwIfAborted()
+      const contentRef = await adapters.saveText(candidate, prepared.text, prepared.contentHash)
+      signal?.throwIfAborted()
+      if (contentRef.trim().length === 0) throw new RangeError('Saved page content reference is empty')
+      snapshot = { schemaVersion: 1, sourceSnapshotId: createSourceSnapshotId(),
+        candidatePageId: candidate.candidatePageId, observedAt: adapters.now(), status: 'available',
+        contentRef, contentHash: prepared.contentHash,
+        materialLinks: prepared.materialLinks,
+        ...prepared.sourcePublishedAt === undefined ? {} : { sourcePublishedAt: prepared.sourcePublishedAt },
+        ...prepared.sourceUpdatedAt === undefined ? {} : { sourceUpdatedAt: prepared.sourceUpdatedAt },
+        ...prepared.productVersionLabel === undefined ? {} : { productVersionLabel: prepared.productVersionLabel },
+        ...prepared.sourceRegionLabel === undefined ? {} : { sourceRegionLabel: prepared.sourceRegionLabel },
+        ...prepared.declaredPublisher === undefined ? {} : { declaredPublisher: prepared.declaredPublisher } }
+    } catch (error) {
+      if (signal?.aborted) return
+      const failure: ProductFailure = { schemaVersion: 1, failureId: createProductFailureId(),
+        stage: 'fetch', category: category(error), message: error instanceof Error ? error.message : String(error),
+        retryable: !(error instanceof RangeError), occurredAt: adapters.now(),
+        candidatePageId: candidate.candidatePageId }
+      settled[index] = { failure, snapshot: { schemaVersion: 1, sourceSnapshotId: createSourceSnapshotId(),
+        candidatePageId: candidate.candidatePageId, observedAt: adapters.now(), status: 'failed',
+        failureId: failure.failureId } }
+      return
+    }
+    settled[index] = { snapshot, images: prepared.images }
+    if (!stopping()) adapters.onPageSaved?.(candidate, snapshot, prepared.text, prepared.images)
+  }
   async function worker(): Promise<void> {
     for (const [index, candidate] of entries) {
       if (stopping()) return
-      let prepared: Awaited<ReturnType<typeof acquire>>, snapshot: AvailableSourceSnapshot
-      try {
-        prepared = await acquire(candidate)
-        signal?.throwIfAborted()
-        const contentRef = await adapters.saveText(candidate, prepared.text, prepared.contentHash)
-        signal?.throwIfAborted()
-        if (contentRef.trim().length === 0) throw new RangeError('Saved page content reference is empty')
-        snapshot = { schemaVersion: 1, sourceSnapshotId: createSourceSnapshotId(),
-          candidatePageId: candidate.candidatePageId, observedAt: adapters.now(), status: 'available',
-          contentRef, contentHash: prepared.contentHash,
-          ...prepared.sourcePublishedAt === undefined ? {} : { sourcePublishedAt: prepared.sourcePublishedAt },
-          ...prepared.sourceUpdatedAt === undefined ? {} : { sourceUpdatedAt: prepared.sourceUpdatedAt },
-          ...prepared.productVersionLabel === undefined ? {} : { productVersionLabel: prepared.productVersionLabel },
-          ...prepared.sourceRegionLabel === undefined ? {} : { sourceRegionLabel: prepared.sourceRegionLabel },
-          ...prepared.declaredPublisher === undefined ? {} : { declaredPublisher: prepared.declaredPublisher } }
-      } catch (error) {
-        if (signal?.aborted) return
-        const failure: ProductFailure = { schemaVersion: 1, failureId: createProductFailureId(),
-          stage: 'fetch', category: category(error), message: error instanceof Error ? error.message : String(error),
-          retryable: !(error instanceof RangeError), occurredAt: adapters.now(),
-          candidatePageId: candidate.candidatePageId }
-        settled[index] = { failure, snapshot: { schemaVersion: 1, sourceSnapshotId: createSourceSnapshotId(),
-          candidatePageId: candidate.candidatePageId, observedAt: adapters.now(), status: 'failed',
-          failureId: failure.failureId } }
-        continue
-      }
-      settled[index] = { snapshot, images: prepared.images }
-      if (!stopping()) adapters.onPageSaved?.(candidate, snapshot, prepared.text, prepared.images)
+      const work = () => captureOne(index, candidate)
+      if (adapters.withCaptureSlot) await adapters.withCaptureSlot(work)
+      else await work()
     }
   }
   const workers = Array.from({ length: Math.min(selected.length, PRODUCT_PAGE_FETCH_CONCURRENCY) }, () =>

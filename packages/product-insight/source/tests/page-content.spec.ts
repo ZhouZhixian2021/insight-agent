@@ -3,7 +3,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { describe, expect, it, vi } from 'vitest'
 import type { AvailableSourceSnapshot, CandidatePage, CandidatePageId, ProductId,
   ProductPlanId, ProductQuestionId, SourceSnapshotId } from '@deepseek-ai/dsh-product-insight-model'
-import { extractProductPageEvidence, fetchProductPages, prepareProductPage, rankProductPageFragments,
+import { extractProductPageEvidence, fetchProductPages, prepareProductPage, productTextMaterialLinks, rankProductPageFragments,
   sameProductPageFacts, splitFailedProductFragment, splitProductPageText,
   PRODUCT_PAGE_FRAGMENT_OVERLAP_CHARACTERS } from '../src/index.ts'
 
@@ -18,6 +18,39 @@ const fetched = { url: candidate.url, statusCode: 200, truncated: false,
   body: { kind: 'html' as const, content: '<article><h1>Features</h1><p>Fast search &amp; export.</p><script>ignore</script></article>' } }
 
 describe('product page evidence', () => {
+  it('keeps identified article resources on the saved snapshot, independently of prose and navigation', async () => {
+    const html = '<nav><a href="https://github.com/menu/noise">Code</a></nav><article>'
+      + '<p>赛事资料：<a href="/competition#intro">大赛主页</a></p>'
+      + '<p><a href="https://github.com/team/project/blob/main/paper/report.pdf">赛后综述</a></p>'
+      + '<p><a href="https://huggingface.co/datasets/team/test">样例数据</a></p>'
+      + '<p><a href="https://github.com/team/project">实现</a></p>'
+      + '<p>原始评测记录在<a href="https://team.example/run/7">这里</a>。</p>'
+      + '<p><a href="https://team.example/chart.svg">实验</a><a href="/login">账户</a></p>'
+      + '<p><a href="javascript:alert(1)">代码仓库</a><a href="http://127.0.0.1/secret">官网</a></p>'
+      + '<aside><a href="https://arxiv.org/abs/2001.00001">猜你喜欢</a></aside></article>'
+    const page = { ...fetched, body: { kind: 'html' as const, content: html } }
+    const result = await fetchProductPages([candidate], { now: () => candidate.discoveredAt,
+      web: { fetch: async () => page }, saveText: async () => 'saved' })
+    expect((result.snapshots.items[0] as AvailableSourceSnapshot).materialLinks?.map(link => [link.kind, link.url])).toEqual([
+      ['official', 'https://example.com/competition#intro'], ['paper', 'https://github.com/team/project/blob/main/paper/report.pdf'],
+      ['dataset', 'https://huggingface.co/datasets/team/test'], ['code', 'https://github.com/team/project'],
+      ['document', 'https://team.example/run/7'],
+    ])
+  })
+
+  it('recovers visible publication links and the competition site from saved text without extending the URL into the next title', () => {
+    const text = '官方综述：https: //github.com/team/repo/blob/main/paper/TAAC_2026.pdf中文解读\n'
+      + 'Other：https: //arxiv.org/ abs/ 2609.01655QueryFormer: Winning Solution：https: //arxiv.org/ abs/ 2609.16548，'
+      + '\nQueryFormer (arXiv:2609.16548)\nhttps://algo.qq.com/#intro 大赛主页。'
+    const links = productTextMaterialLinks(text, candidate.url)
+    expect(links.map(link => link.url)).toEqual(['https://github.com/team/repo/blob/main/paper/TAAC_2026.pdf',
+      'https://arxiv.org/abs/2609.01655', 'https://arxiv.org/abs/2609.16548', 'https://algo.qq.com/#intro'])
+    expect(links[2]).toMatchObject({ label: 'QueryFormer: Winning Solution', kind: 'paper' })
+    expect(links[3]?.kind).toBe('official')
+    const markdown = prepareProductPage({ ...fetched, body: { kind: 'text', content: 'Visit [大赛主页](/competition).' } })
+    expect(markdown.text).toBe('Visit 大赛主页.')
+    expect(markdown.materialLinks[0]?.url).toBe('https://example.com/competition')
+  })
   it('retains article figure context without changing the saved text', async () => {
     const content = '<article><h2>Benchmark</h2><p>Three runs.</p><figure><img src="/chart.png">'
       + '<figcaption>Seconds</figcaption></figure><nav><img src="/menu.png"></nav></article>'

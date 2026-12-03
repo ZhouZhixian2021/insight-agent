@@ -21,7 +21,8 @@ export function productHtmlInstruction(): string {
 export function htmlWritingRequest(input: ProductSynthesisInput, styleReference: ProductWritingReference): string {
   const aliases = synthesisAliases(input)
   const evidence = new Map(input.questions.flatMap(q => q.evidence.map(item => [String(item.evidenceId), item] as const)))
-  return JSON.stringify({ styleReference, scope: input.scope, sourceCriteria: input.sourceCriteria,
+  return JSON.stringify({ styleReference, userRequest: input.userRequest, focus: input.focus,
+    scope: input.scope, sourceCriteria: input.sourceCriteria, readingLinks: input.readingLinks,
     coverage: input.coverage,
     researchQuestions: input.questions.map(({ question, limitations }, i) => ({ id: 'Q' + String(i + 1), question, limitations })),
     ...(input.pageSummaries ? { pageSummaries: input.pageSummaries } : { sources: input.sources,

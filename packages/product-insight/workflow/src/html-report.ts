@@ -40,18 +40,26 @@ function sourceCatalog(input: ProductSynthesisInput): Map<string, Source> {
 
 function materials(input: ProductSynthesisInput): ReportMaterials {
   const coverage = input.coverage
-  const sourceNote = coverage?.pagesUnread ? {
+  const followUps = coverage?.followUps
+  const sourceNote = coverage && (coverage.pagesUnread || followUps?.pagesUnread) ? {
     heading: '未读来源与报告边界',
-    description: `本轮入选 ${coverage.selectedPages} 页，成功读取正文 ${coverage.pagesRead} 页，未读到 ${coverage.pagesUnread} 页。`
+    description: `首轮入选 ${coverage.selectedPages} 页，成功读取正文 ${coverage.pagesRead} 页，未读到 ${coverage.pagesUnread} 页。`
+      + (followUps ? `另跟进原始资料 ${followUps.selectedPages} 份，取得正文 ${followUps.pagesRead} 份，未读到 ${followUps.pagesUnread} 份。` : '')
       + '以下页面未作为正文证据，相关结论可能因此缺少来源。',
-    items: coverage.unreadReasons.map(item => item.title + '：' + item.reason),
+    items: [...coverage.unreadReasons.map(item => item.title + '：' + item.reason),
+      ...(followUps?.unreadReasons ?? []).map(item => '跟进资料 · ' + item.title + '：' + item.reason)],
   } : undefined
   const catalog = sourceCatalog(input)
+  const resourceKinds = { paper: '论文', code: '代码', dataset: '数据集', official: '官网', document: '资料' }
+  const readingStatus = { reviewed: '本轮已读', captured: '已获取页面，未形成审核提要', unread: '本轮未读',
+    fetch_failed: '本轮未取得正文' }
+  const readingLinks = new Map((input.readingLinks ?? []).map(link => [link.id, { ...link,
+    statusLabel: resourceKinds[link.kind] + ' · ' + readingStatus[link.status] }]))
   const sourceLabel = (id: string, fallback: string): string => {
     const page = catalog.get(id)
     return page ? `${page.title} (${page.url})` : fallback
   }
-  return { catalog, repairNotes: () => {
+  return { catalog, readingLinks, repairNotes: () => {
     const pages = (input.pageSummaries ?? []).map(({ source, summary, limitation }) => ({
       ids: [source.sourceId], source: sourceLabel(source.sourceId, source.title || source.url),
       material: { source, summary, limitation },
@@ -63,7 +71,8 @@ function materials(input: ProductSynthesisInput): ReportMaterials {
     })
     const images = (input.images ?? []).map(({ id, pageUrl, caption, context, summary, facts }) =>
       ({ ids: [id], source: sourceLabel(id, pageUrl), material: { caption, context, summary, facts } }))
-    return [...pages, ...claims, ...images]
+    const links = [...readingLinks.values()].map(link => ({ ids: [link.id], source: link.label, material: link }))
+    return [...pages, ...claims, ...images, ...links]
   }, questions: input.questions.map(q => q.questionId), ...(sourceNote && { sourceNote }),
   ...(input.images && { images: input.images }), normalizeUrl: publicationUrl }
 }

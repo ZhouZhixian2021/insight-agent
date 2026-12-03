@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Use this library to turn an approved product plan into candidate pages, acquire their complete text, and verify exact excerpts. It runs the approved search intents after approval, pools and screens their URLs alongside feeds, retains successful work when another search or fetch fails, and offers explicit additional searches to programmatic callers. The product preset supplies public search and page providers. Search snippets help discover pages but never become evidence; callers own persistence and model use. Figures retain the candidate ID and final article URL so resumed reads pair each redirected page with its images.
 
+For winning-solution questions, candidate ranking considers editions named in titles and prioritizes relevant papers, winning implementations and official pages. These signals rank discovered leads; the page itself supplies attribution and technical details.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)
