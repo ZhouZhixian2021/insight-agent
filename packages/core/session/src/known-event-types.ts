@@ -47,6 +47,7 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'academic/evidence-result',
   'academic/publication-date-context-v1',
   'academic/recovery-checkpoint',
+  'academic/recovery-checkpoint-delta-v1',
   'academic/run-settlement',
   'academic/search-plan',
   'academic/synthesis-request',

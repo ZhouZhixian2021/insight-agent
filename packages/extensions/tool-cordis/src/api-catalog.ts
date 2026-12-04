@@ -4853,7 +4853,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AcademicDirectSearchProvider',
-    declaration: 'export type AcademicDirectSearchProvider = \'openalex\' | \'arxiv\' | \'browser\';',
+    declaration: 'export type AcademicDirectSearchProvider = HybridDirectSearchProvider;',
   },
   {
     name: 'AcademicDomainSurveyPlanView',
@@ -6306,6 +6306,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'HostConnectionRpc',
     declaration: 'export interface HostConnectionRpc {\n    handle(channel: string, handler: ConnectionRpcHandler): () => Promise<void>;\n    intercept(channel: \'/api\', matches: ConnectionRpcEndpointMatcher, handler: ConnectionRpcHandler): () => Promise<void>;\n}',
+  },
+  {
+    name: 'HybridDirectSearchProvider',
+    declaration: 'export type HybridDirectSearchProvider = typeof ACADEMIC_DIRECT_SEARCH_PROVIDERS[number];',
   },
   {
     name: 'HybridSearchConstraints',

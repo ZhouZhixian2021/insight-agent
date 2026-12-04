@@ -32,9 +32,9 @@ kind: "package-reference"
 
 新调查只查询每条检索词获批的学术数据库。沿用旧混合计划启动时，执行其中的学术数据库查询，跳过仅有普通网页搜索的方向。如果旧计划只有普通网页搜索，需要重新确认一份包含学术数据库的计划。已执行的检索与诊断继续保存在 Session 中。
 
-第 10 版计划只描述研究和检索。控制器在一轮内合并各来源的论文并去重，优先利用整个合格候选池中已有的题名与摘要判断。有空位时才核对下一批候选；确认跑题或审核调用失败时，可在元数据审核预算内另选。摘要信息不足但已核过的论文仍可按原有的不确定候选额度进入精读。最终一次锁定最多 12 篇，计划批准的上限较小时按较小值选取。
+第 10 版计划合并一轮获批检索结果并去重。首批候审包括初排靠前、靠近入选边界和匹配获批研究对象及机制的论文。依据题名和摘要判断论文对各方向的直接贡献，确定阅读顺序时优先补充材料较少的方向。
 
-正文获取前保存整份名单，每篇处理结束后记录结果。恢复时继续处理名单内尚未完成的论文。下载失败或某一方向材料少都不会触发替补或新检索。历史自适应检查点按原先的策略恢复。
+目标为最多 12 篇不同论文的可读全文。获取失败时，按排序递补下一篇合格论文。已审核备选用尽后，可在获批候选范围内继续核对同一检索池中的候选。首个恢复检查点保存候选池，后续检查点引用它并记录选文和阅读进度的变化。恢复时还原排序、未结算的尝试和已结算的结果。全文取得后，提要或审核失败不会释放全文名额。
 
 原生计划结果与 `tool/ptc-dispatch` 结算必须具有明确的 `approved: true` 结果元数据才视为批准。放弃评审不授权研究。缺少该元数据的历史结果需要重新评审，原存储记录保持不变。PTC 批准身份直接使用记录中的 `subCallId`，不作改写。读取器消费标准格式迁移后的当前逻辑事件，不接受已退役的 `tool/code-dispatch` 标签。Web 默认使用原生工具，其既有进程级 `DSH_TOOLS_MODE=ptc` 设置也会作用于学术预设。候选模型请求声明 `academic-candidate-review` 消息来源。
 
@@ -46,7 +46,7 @@ kind: "package-reference"
 
 研究运行完成后，调用方可通过 `academicResearch.enhanceEvidence({ sessionId, retrievalRunId, workVersionId })` 选择一篇有证据的论文，单独执行二级补充。Controller 重新获取该论文已选的全文候选，并在调用模型前拒绝内容哈希变化，随后持久记录选择。默认整次最多 180 秒、单次模型尝试最多 60 秒、输出上限 8,192 token；这些数值可配置。返回值只说明新增证据数与未完成范围数，原报告和评测保持不变。同一轮第二次选择会被拒绝，包括此前失败或取消的情况；已提交的片段仍保留在 Session 中。
 
-对于第 5 版计划，Controller 先应用已批准的确定性元数据排除规则并检查全文地址，再请求 Session 已选模型审核去重候选的规范学术标题和摘要。已排除或全文地址不可解析的候选保留词项评估、排序记录与原因，不调用模型。纯选择器在跨轮共用的 `candidateReviewMaximumWorks` 额度（默认 24 篇）内先分配问题覆盖名额，再按词项初排补齐；该额度独立于 Plan 候选上限，候选截断在最终排序后执行。审核预算外的合格论文保留词项初筛与明确未审核状态。每个初轮学术查询保留至多 `initialSearchMaximumAcademicResultsPerQuery` 条原始记录（默认 100），有效候选上限更大时使用后者；来源截断仍可能遗漏后续记录。精简提示词要求范围判断和问题匹配，只在能原样复制时附带引文；解析器核对每段实际提供的引文是否出现在准确的学术标题或摘要原文中，无法核验的排除保持待审。发现查询只用于路由。选择、准确请求、结算结果和已验证判断均在参与评分前持久保存。模型、超时与非法输出失败保留该论文的词项初筛；存储失败或取消停止派发并等待在途调用结束。初轮和证据缺口轮共用审核预算，实际派发即占用额度，调用失败也计入。`candidateReviewMaxTokens` 默认 8,192，`candidateReviewAttemptTimeoutMs` 默认 150,000 毫秒，两者均为部署配置。
+在历史自适应选文流程中，Controller 先应用已批准的确定性元数据排除规则并检查全文地址，再请求 Session 已选模型审核去重候选的规范学术标题和摘要。已排除或全文地址不可解析的候选保留词项评估、排序记录与原因，不调用模型。纯选择器在跨轮共用的 `candidateReviewMaximumWorks` 额度（默认 24 篇）内先分配问题覆盖名额，再按词项初排补齐；该额度独立于 Plan 候选上限，候选截断在最终排序后执行。审核预算外的合格论文保留词项初筛与明确未审核状态。每个初轮学术查询保留至多 `initialSearchMaximumAcademicResultsPerQuery` 条原始记录（默认 100），有效候选上限更大时使用后者；来源截断仍可能遗漏后续记录。精简提示词要求范围判断和问题匹配，只在能原样复制时附带引文；解析器核对每段实际提供的引文是否出现在准确的学术标题或摘要原文中，无法核验的排除保持待审。发现查询只用于路由。选择、准确请求、结算结果和已验证判断均在参与评分前持久保存。模型、超时与非法输出失败保留该论文的词项初筛；存储失败或取消停止派发并等待在途调用结束。初轮和证据缺口轮共用审核预算，实际派发即占用额度，调用失败也计入。`candidateReviewMaxTokens` 默认 8,192，`candidateReviewAttemptTimeoutMs` 默认 150,000 毫秒，两者均为部署配置。
 
 本包导出实时进度接入使用的第 1 版 `AcademicResearchProgressView` 与 `AcademicResearchRunFrame` 浏览器接口。每个进度帧都是完整且序号单调递增的快照，固定包含检索、筛选、全文、证据抽取、洞察分析和报告六个阶段；全文与证据并发时通过 `activeStages` 同时表达。接口只包含观察到的数量、检索操作活动、论文／版本身份和已运行时间，不估算完成百分比。学术 Provider 直接搜索、Web 发现、引用识别和每一条引用核验使用不同操作名；核验事实还携带从一开始的条目位置。工作流生产共用的运行内字段；候选选择期间还报告有上限的审核完成／计划数量、失败和跳过数量；模型适配器尚未报告的分段与重试字段可以缺席或为 `null`。`academicResearch.runStream` 现在通过同一个 Remote 操作传输这些快照和唯一最终结果；原有一元 `academicResearch.run` 在 Web 切换到流之前保留为兼容入口。
 
@@ -60,7 +60,7 @@ kind: "package-reference"
 
 普通进度继续使用必读的 `academic/background-run-progress` 事件，保持原有身份、时间、检索运行 ID 和进度载荷。Q6 的 Session／运行／Brief 绑定相同且候选内容相等时，包括重新创建但内容相等的候选对象，必读的 `academic/background-run-q6-update` 事件保存进度以及除 `candidates` 外的完整 Q6 元数据。读取器从匹配的完整基底继承候选。完整的 `academic/background-run-state` 检查点保留原有 `schemaVersion: 1` 载荷，在初始化、候选内容变化、绑定或检索运行 ID 变化、取消意图和终态结算时写入。
 
-读取器将三类事件折叠为完整的 Remote 视图。`/types` 入口提供载荷类型和 `SessionEventMap` 声明。第 5 版投影缓存保存第一次观察到全部入选论文结束下载的时间。固定名单调查期间，查看端可从同一次调查最新的恢复检查点读取逐篇结果。历史会话通过已保存的事件还原这些信息。两类轻量事件见[兼容记录](../../../docs/persistence-changes/2026-10-26-academic-background-progress.zh.md)。
+读取器将三类事件折叠为完整的 Remote 视图。`/types` 入口提供载荷类型和 `SessionEventMap` 声明。投影在取得目标篇数或候选耗尽并结束该阶段时记录全文获取完成时间。固定名单调查期间，查看端可从同一次调查最新的恢复检查点读取逐篇结果。历史会话通过已保存的事件还原这些信息。两类轻量事件见[兼容记录](../../../docs/persistence-changes/2026-10-26-academic-background-progress.zh.md)。
 
 Host 正常释放时记录 `service_stopped` 并等待任务停止；异常停止后重新打开未结算日志时返回 `interrupted`，不编造取消来源。两种情形都保留最后进度和检索运行 ID。原有基于检查点的 `resumeRetrievalRunId` 是独立的显式操作，可能重试未结算批次。旧 `run` 和 `runStream` 继续保留调用方断开即取消的语义，直至 Web 页面迁移。
 
@@ -72,9 +72,9 @@ Host 正常释放时记录 `service_stopped` 并等待任务停止；异常停�
 
 论文抽取结果返回 `extracted`、`partially_extracted` 或 `extraction_failed`，以及合格 `evidenceCount` 和 `rejectedDrafts`；后者包含从零开始的草稿/片段序号、稳定拒绝代码和原因。部分抽取结果同时向 `stages.extraction` 提供成功与失败观察，全部被拒的论文只贡献失败。即使没有合格证据，响应仍保留这些诊断，不会把被拒的模型陈述作为证据返回。
 
-将控制器与 `academicSource`、`agents`、`sessionController`、`sessionProjections`、`typert` 和 `web` 一起挂载。Web 应用在 Academic 来源运行时中挂载 OpenAlex、arXiv、CVF、ACL Anthology 与 PMLR Provider。`fulltextFetchProvider` 默认为 `http`，只为 Academic 全文选择 Web 抓取 Provider，不改变部署中的普通 Web 抓取默认值。所选 Provider 必须保留有界的原始 HTML 或 PDF，因为证据包会拒绝转换后的文本和截断文档。`extractionMaxTokens` 默认为 16,384，用于证据抽取；`synthesisMaxTokens` 默认为 32,768，用于最终报告合成。只有 Session 模型选择未提供 `maxTokens` 时才使用这些预留值；Session 的明确值对两阶段均优先。`extractionMaxAttempts` 默认为 2，且只允许 1 或 2；输出 token 用尽和配置的瞬时故障可以消耗同一批次的第二次尝试。`extractionRetryInitialDelayMs` 默认为 10,000。长论文抽取使用 `extractionBatchMaxInputTokens` 12,000、`extractionBatchOverlapCharacters` 512 和 `extractionAttemptTimeoutMs` 150,000，在多批请求间保留原始片段定位。`extractionMaxAttempts` 为 2 时，本地计时超时的证据输入会拆成两个较小输入各尝试一次；模型提供方报告的瞬时超时仍按配置的重试策略处理。`synthesisMaxAttempts` 默认为 3，`synthesisRetryInitialDelayMs` 默认为 1,000；最终报告合成只重试连接和超时错误，每次失败后的等待时间加倍。先调用 `academicResearch.plan(sessionId)` 预览，再向 `academicResearch.runStream` 传入返回的 `researchBriefId`、Session ID、可选全局结果上限和合成数据声明。消费每个 `progress` 帧时，以同一 `retrievalRunId` 下的新快照替换旧快照；唯一 `result` 帧携带既有终态结果。调用方必须只打开一次这个一次性流，不能把它放进自动重连订阅。关闭流、切换 Session 或调用方取消会中止同一个维护任务，不会重新启动研究。客户端迁移期间，一元 `academicResearch.run` 接受相同请求。两个入口都会拒绝预览后已经变化的批准身份。查询只来自已批准计划，调用者不能替换；去除首尾空白后完全重复的查询只执行一次，其余获批查询在同一轮运行。控制器读取该 Session 最近一次成功的 `exit_plan_mode` 审批，校验其中唯一的 `academic-research-brief-json` 区块，并补充稳定身份、版本 1 和审批元数据，因此调用方不能替换成未经审批的 Brief。模型选择仍归 Session 所有。开始运行前，控制器从 Agent 上下文解析 Academic 来源与 Web 服务；任一服务缺失时返回可用性错误。
+将控制器与 `academicSource`、`agents`、`sessionController`、`sessionProjections`、`typert` 和 `web` 一起挂载。各主题的新计划默认在 OpenAlex、arXiv、DBLP 和 USENIX 直接检索。执行或恢复时遵循计划中明确批准的来源。对于所选版本，全文获取先访问优先来源，再尝试该版本其他来源记录提供的不同网址，成功取得的正文归属实际提供该网址的来源。Web 应用还挂载 CVF、ACL Anthology 与 PMLR 以核验引用。`fulltextFetchProvider` 默认为 `http`，只为 Academic 全文选择 Web 抓取 Provider，不改变部署中的普通 Web 抓取默认值。所选 Provider 必须保留有界的原始 HTML 或 PDF，因为证据包会拒绝转换后的文本和截断文档。`extractionMaxTokens` 默认为 16,384，用于证据抽取；`synthesisMaxTokens` 默认为 32,768，用于最终报告合成。只有 Session 模型选择未提供 `maxTokens` 时才使用这些预留值；Session 的明确值对两阶段均优先。`extractionMaxAttempts` 默认为 2，且只允许 1 或 2；输出 token 用尽和配置的瞬时故障可以消耗同一批次的第二次尝试。`extractionRetryInitialDelayMs` 默认为 10,000。长论文抽取使用 `extractionBatchMaxInputTokens` 12,000、`extractionBatchOverlapCharacters` 512 和 `extractionAttemptTimeoutMs` 150,000，在多批请求间保留原始片段定位。`extractionMaxAttempts` 为 2 时，本地计时超时的证据输入会拆成两个较小输入各尝试一次；模型提供方报告的瞬时超时仍按配置的重试策略处理。`synthesisMaxAttempts` 默认为 3，`synthesisRetryInitialDelayMs` 默认为 1,000；最终报告合成只重试连接和超时错误，每次失败后的等待时间加倍。先调用 `academicResearch.plan(sessionId)` 预览，再向 `academicResearch.runStream` 传入返回的 `researchBriefId`、Session ID、可选全局结果上限和合成数据声明。消费每个 `progress` 帧时，以同一 `retrievalRunId` 下的新快照替换旧快照；唯一 `result` 帧携带既有终态结果。调用方必须只打开一次这个一次性流，不能把它放进自动重连订阅。关闭流、切换 Session 或调用方取消会中止同一个维护任务，不会重新启动研究。客户端迁移期间，一元 `academicResearch.run` 接受相同请求。两个入口都会拒绝预览后已经变化的批准身份。查询只来自已批准计划，调用者不能替换；去除首尾空白后完全重复的查询只执行一次，其余获批查询在同一轮运行。控制器读取该 Session 最近一次成功的 `exit_plan_mode` 审批，校验其中唯一的 `academic-research-brief-json` 区块，并补充稳定身份、版本 1 和审批元数据，因此调用方不能替换成未经审批的 Brief。模型选择仍归 Session 所有。开始运行前，控制器从 Agent 上下文解析 Academic 来源与 Web 服务；任一服务缺失时返回可用性错误。
 
-使用 `schemaVersion: 5` 的历史计划支持自适应调度，必须包含 `searchPlan` 和 `candidateScreening`；每项有 `query`、中文 `purpose`、与 Brief 完全一致的 `questions`，以及与查询一同审核的 `retrieval` 策略，覆盖所有研究问题。审核过的初筛字段为各研究问题提供元数据词项，并提供方法与证据线索；贡献信号可为空。提交审核前，使用空格或括号拼接的中英文别名注释（如 `planning 规划`）会被拒绝，并返回准确字段与修正说明。同义译名分别放在同一组的独立字符串中，完整英文短语保持不拆分。读取已批准的 Session 时保留原别名，不自动拆词或改写。`targetIncludedWorks` 与证据充足最低值和强制停止上限分别审核，三者必须保持顺序。策略选择 `academic` 和／或 `web_discovery`，直接检索只允许 OpenAlex/arXiv，引用核验只允许 OpenAlex/arXiv/ACL/PMLR/CVF，Web 发现与核验上限均不得超过 8。依赖渠道的 Provider 列表和数量必须相符；重复值、不支持的值、未知字段、负数与超限值都会在审核前被拒绝。Controller 将交接投影为第 1 版领域 Brief 与独立流水线查询。旧第 1 至第 4 版计划仍可读取；第 1 至第 3 版保留最大数量兼作目标的行为；缺少检索方案时不能预览或运行，提示用户让系统补齐并重新审核。运行时不额外调用模型生成查询。
+使用 `schemaVersion: 5` 的历史计划支持自适应调度，必须包含 `searchPlan` 和 `candidateScreening`；每项有 `query`、中文 `purpose`、与 Brief 完全一致的 `questions`，以及与查询一同审核的 `retrieval` 策略，覆盖所有研究问题。审核过的初筛字段为各研究问题提供元数据词项，并提供方法与证据线索；贡献信号可为空。提交审核前，使用空格或括号拼接的中英文别名注释（如 `planning 规划`）会被拒绝，并返回准确字段与修正说明。同义译名分别放在同一组的独立字符串中，完整英文短语保持不拆分。读取已批准的 Session 时保留原别名，不自动拆词或改写。`targetIncludedWorks` 与证据充足最低值和强制停止上限分别审核，三者必须保持顺序。策略选择 `academic` 和／或 `web_discovery`，直接检索使用计划批准的来源，引用核验只允许 OpenAlex/arXiv/ACL/PMLR/CVF，Web 发现与核验上限均不得超过 8。依赖渠道的 Provider 列表和数量必须相符；重复值、不支持的值、未知字段、负数与超限值都会在审核前被拒绝。Controller 将交接投影为第 1 版领域 Brief 与独立流水线查询。旧第 1 至第 4 版计划仍可读取；第 1 至第 3 版保留最大数量兼作目标的行为；缺少检索方案时不能预览或运行，提示用户让系统补齐并重新审核。运行时不额外调用模型生成查询。
 
 控制器通过 `searchProviders()` 按审批时记录的来源执行数据库查询。未指定渠道策略的早期查询使用学术来源的 `searchAll()`。历史 `hybridRetrieval` 结果保留原有渠道状态、核验记录和去重统计。
 
@@ -88,9 +88,9 @@ Host 正常释放时记录 `service_stopped` 并等待任务停止；异常停�
 
 每轮按核验 Provider 和来源记录身份保留权威核验返回的全文候选。选文复用这些结果，包括明确无全文；仅核验的来源无需开启目录搜索，已失败的地址解析不会再次执行。其他来源记录使用来源运行时解析器。全文地址解析失败保留引用核验成功，在引用说明和 `retrievalRun.failures` 中以 `resolve_fulltext` 披露，并影响 `stages.fulltext`，不计入核验失败数。报告标记 `retrievalDisclosureIncluded: true` 表示已含后端检索附录。
 
-新计划使用元数据分数安排候选顺序，不设低分排除门槛。首批审核使用 `initialCandidateBatchSize`，后续批次使用 `replenishmentCandidateBatchSize`，优先处理未覆盖问题。`candidateReviewGapReserve` 为缺口检索的新候选预留四次调用，第二轮起释放。`scopeReviewMaximumBatches` 默认允许读取三个有序来源批次，仍无法判断范围的论文暂停待审。新运行改为读取定向片段：`scopeScreeningMaximumFragments` 默认 6 段，每段 `scopeScreeningFragmentCharacters`（1,500）字，`scopeScreeningMaximumDispatches`（3）次模型调用由首读、补读与重试共用。发表时间窗口仍要求已核验日期，已有批准别名保持原值。
+历史自适应计划使用元数据分数安排候选顺序，不设低分排除门槛。首批审核使用 `initialCandidateBatchSize`，后续批次使用 `replenishmentCandidateBatchSize`，优先处理未覆盖问题。`candidateReviewGapReserve` 为缺口检索的新候选预留四次调用，第二轮起释放。`scopeReviewMaximumBatches` 默认允许读取三个有序来源批次，仍无法判断范围的论文暂停待审。新运行改为读取定向片段：`scopeScreeningMaximumFragments` 默认 6 段，每段 `scopeScreeningFragmentCharacters`（1,500）字，`scopeScreeningMaximumDispatches`（3）次模型调用由首读、补读与重试共用。发表时间窗口仍要求已核验日期，已有批准别名保持原值。
 
-排序流程先准入已审核相关候选，同时为不确定探索保留名额，使待审论文在存在已审核候选时仍能进入全文。`maximumFulltextWorks` 默认调度 24 篇全文；`maximumUncertainFulltextWorks` 默认为 15，由未审核、判断未知和审核失败的候选共享。失败和缓存命中均占论文名额。候审论文保留排序，在停止或补检之前还可接受更多元数据审核。预算低于获批纳入目标时明确披露，不改变该目标。恢复时沿用保存的调度限制；没有这些字段的历史策略保留原行为。
+历史自适应流程先准入已审核相关候选，同时为不确定探索保留名额，使待审论文在存在已审核候选时仍能进入全文。`maximumFulltextWorks` 默认调度 24 篇全文；`maximumUncertainFulltextWorks` 默认为 15，由未审核、判断未知和审核失败的候选共享。失败和缓存命中均占论文名额。候审论文保留排序，在停止或补检之前还可接受更多元数据审核。预算低于获批纳入目标时明确披露，不改变该目标。恢复时沿用保存的调度限制；没有这些字段的历史策略保留原行为。
 
 文字分支先写逐篇提要，再发起独立审核。完整文本可放入模型上下文时整篇读取，超出时按相邻章节、段落或页分开处理。局部审核最多追加两次，每次只送仍有问题的段落。补读继续使用计划批准的原文范围与调用预算。`extractionDepth: complete` 和 `minimal` 可使用旧版片段抽取及其派发额度。范围筛选与原文缓存继续生效，见[缓存说明](../../../docs/cookbook/academic-fulltext-budget-cache.zh.md)。
 

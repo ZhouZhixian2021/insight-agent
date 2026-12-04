@@ -41,7 +41,7 @@ kind: "package-bundle"
 
 | 文件 | 职责 |
 | --- | --- |
-| [cordis.patch.yml](cordis.patch.yml) | 来源注册服务、五类来源和研究控制器默认配置。 |
+| [cordis.patch.yml](cordis.patch.yml) | 为各研究主题配置 OpenAlex、arXiv、DBLP、USENIX 四个检索来源，同时注册其他来源和研究控制器。 |
 | [web.patch.yml](web.patch.yml) | 学术 Remote 注册与浏览器页面插件。 |
 | [presets/academic.patch.yml](presets/academic.patch.yml) | 学术预设、计划指令，以及从当前安装包解析技能。 |
 | [学术技能](presets/academic/skills/academic-insight-report/SKILL.md) | 研究指令及计划、报告模板。 |

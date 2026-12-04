@@ -9,7 +9,9 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { AcademicSearchPlanEvent } from './settlement-events.ts'
 import type { AcademicBatchDecisionEvent, AcademicBatchSettlementEvent } from './query-workflow.ts'
 import type { AcademicResearchRecoveryCheckpoint } from './recovery-checkpoint.ts'
+import { restoreAcademicCheckpointDelta } from './checkpoint-delta.ts'
 import { isDeepStrictEqual } from 'node:util'
+import { FIXED_READING_LIST, hasFixedReadingList } from './fixed-reading-list.ts'
 import { recoverCoverageRepairs, validCoverageState } from './recovery-coverage.ts'
 
 /** One batch whose scheduling decision and settlement have both been committed. */
@@ -130,8 +132,9 @@ export function reconstructAcademicResearchRecoveryState(
     ? [{ value: event.data, index }] : [])
   const terminals = relevant.flatMap(({ event, index }) => event.type === 'academic/run-settlement'
     ? [{ value: event.data, index }] : [])
-  const checkpoints = relevant.flatMap(({ event, index }) => event.type === 'academic/recovery-checkpoint'
-    ? [{ value: event.data, index }] : [])
+  const boundary = relevant.findLast(({ event }) => event.type === 'academic/recovery-checkpoint'
+    || event.type === 'academic/recovery-checkpoint-delta-v1')
+  const anchor = relevant.findLast(({ event }) => event.type === 'academic/recovery-checkpoint')?.event
   const committedCoverage = settlements.flatMap(item => item.value.coverage === undefined
     ? [] : [item.value.coverage])
   if (committedCoverage.some(coverage => coverage.researchBriefId !== target.researchBriefId)) {
@@ -151,11 +154,25 @@ export function reconstructAcademicResearchRecoveryState(
   })
   const pendingCandidates = scheduled.flatMap(({ value }) => settledByBatch.has(value.batchIndex)
     ? [] : value.workVersionIds.map(workVersionId => ({ batchIndex: value.batchIndex, workVersionId })))
-  let checkpoint = checkpoints.at(-1)?.value ?? null
+  let checkpoint = anchor?.type === 'academic/recovery-checkpoint' ? anchor.data : null
+  if (boundary?.event.type === 'academic/recovery-checkpoint-delta-v1') {
+    checkpoint = restoreAcademicCheckpointDelta(anchor?.type === 'academic/recovery-checkpoint' ? anchor : undefined, boundary.event.data)
+    if (!checkpoint) return failed('candidate_state_missing', 'The checkpoint update does not match its candidate pool baseline.')
+  }
   if (checkpoint !== null) {
+    const afterCheckpoint = events.slice((boundary?.index ?? -1) + 1)
+    if (checkpoint.readingReserve !== undefined || hasFixedReadingList(checkpoint)) {
+      checkpoint = reconcileReadingBoundary(checkpoint, afterCheckpoint)
+    }
     const checkpointFailure = validateCheckpoint(checkpoint, target, plan, completedBatches, pendingCandidates)
     if (checkpointFailure !== null) return checkpointFailure
-    checkpoint = recoverCoverageRepairs(checkpoint, events.slice((checkpoints.at(-1)?.index ?? -1) + 1))
+    if (scheduled.some(item => item.value.reason === FIXED_READING_LIST)
+      && (!isDeepStrictEqual(checkpoint.decisions, decisions.map(item => item.value))
+        || !isDeepStrictEqual(checkpoint.settlements, settlements.map(item => item.value))
+        || !isDeepStrictEqual(checkpoint.scheduledWorkVersionIds, scheduled.flatMap(item => item.value.workVersionIds)))) {
+      return failed('candidate_state_missing', 'The reading checkpoint does not match the committed order of scheduled papers.')
+    }
+    checkpoint = recoverCoverageRepairs(checkpoint, afterCheckpoint)
     if (checkpoint === null) return failed('candidate_state_missing', 'The committed coverage repair history is inconsistent; start a new run.')
   }
   const input: AcademicResearchRecoveryInput = {
@@ -172,6 +189,41 @@ export function reconstructAcademicResearchRecoveryState(
   return terminal === undefined
     ? { schemaVersion: 1, status: 'resumable', input, failure: null }
     : { schemaVersion: 1, status: terminal.status, input, failure: null }
+}
+
+// A scheduling or settlement event is appended immediately before its checkpoint. Recover
+// that boundary after a crash only when the preceding snapshot already owns every input.
+function reconcileReadingBoundary(checkpoint: AcademicResearchRecoveryCheckpoint,
+  later: readonly SessionEvent[]): AcademicResearchRecoveryCheckpoint {
+  const boundaries = later.filter(event => (event.type === 'academic/candidate-batch-decision'
+    || event.type === 'academic/candidate-batch-settlement') && event.data.retrievalRunId === checkpoint.retrievalRunId)
+  const [boundary] = boundaries
+  if (!boundary || boundaries.length !== 1) return checkpoint
+  const scheduled = checkpoint.decisions.filter(decision => decision.action === 'schedule_batch')
+  if (boundary.type === 'academic/candidate-batch-decision') {
+    const decision = boundary.data
+    if (decision.reason === FIXED_READING_LIST && decision.action === 'schedule_batch'
+      && decision.batchIndex === scheduled.length + 1) {
+      return { ...checkpoint, decisions: [...checkpoint.decisions, decision],
+        pendingBatchIndex: checkpoint.pendingBatchIndex ?? decision.batchIndex,
+        scheduledWorkVersionIds: [...checkpoint.scheduledWorkVersionIds, ...decision.workVersionIds] }
+    }
+  } else if (boundary.type === 'academic/candidate-batch-settlement') {
+    const settlement = boundary.data
+    const decision = scheduled[checkpoint.completedBatchCount]
+    if (decision?.reason === FIXED_READING_LIST && decision.batchIndex === settlement.batchIndex
+      && checkpoint.pendingBatchIndex === settlement.batchIndex && settlement.batchIndex === checkpoint.completedBatchCount + 1) {
+      const finished = new Set(checkpoint.paperFailures.map(failure => failure.workVersionId))
+      for (const paper of checkpoint.papers) finished.add(paper.status === 'excluded' ? paper.exclusion.workVersionId
+        : paper.status === 'paused' ? paper.pause.workVersionId : paper.version.workVersionId)
+      if (decision.workVersionIds.every(id => finished.has(id))) {
+        return { ...checkpoint, settlements: [...checkpoint.settlements, settlement],
+          pendingBatchIndex: scheduled[settlement.batchIndex]?.batchIndex ?? null,
+          completedBatchCount: settlement.batchIndex }
+      }
+    }
+  }
+  return checkpoint
 }
 
 function validateCheckpoint(
@@ -234,7 +286,7 @@ function isTargetRunEvent(event: SessionEvent, retrievalRunId: RetrievalRunId): 
   return (event.type === 'academic/candidate-batch-decision'
     || event.type === 'academic/candidate-batch-settlement'
     || event.type === 'academic/run-settlement'
-    || event.type === 'academic/recovery-checkpoint')
+    || event.type === 'academic/recovery-checkpoint' || event.type === 'academic/recovery-checkpoint-delta-v1')
     && event.data.retrievalRunId === retrievalRunId
 }
 
@@ -291,12 +343,17 @@ function validateRunHistory(
     previousBatchIndex = value.batchIndex
     previousAdmittedEvidence = value.admittedEvidence
   }
-  const ordered = [...scheduled.keys()].sort((left, right) => left - right)
+  const reading = scheduled.size > 0 && decisions.every(item => item.value.reason === FIXED_READING_LIST)
+  const ordered = [...scheduled.keys()]
+  if (!reading) ordered.sort((left, right) => left - right)
   if (ordered.some((batchIndex, index) => batchIndex !== index + 1)) {
     return 'Scheduled batch numbers are not contiguous from one.'
   }
   const pending = ordered.filter(batchIndex => !settled.has(batchIndex))
-  if (pending.length > 1 || (pending[0] !== undefined && pending[0] !== ordered.at(-1))) {
+  if (reading && [...settled].some((batchIndex, index) => batchIndex !== index + 1)) {
+    return 'Reading batches must settle in contiguous scheduling order.'
+  }
+  if (!reading && (pending.length > 1 || (pending[0] !== undefined && pending[0] !== ordered.at(-1)))) {
     return 'Only the final scheduled batch may remain unsettled.'
   }
   if (terminals[0]?.value.status === 'completed' && pending.length > 0) {

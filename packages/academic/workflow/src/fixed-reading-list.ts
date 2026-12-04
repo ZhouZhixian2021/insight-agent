@@ -1,11 +1,11 @@
-/** The approved queries share one discovery round and one immutable full-text reading list. */
+/** Approved queries share one discovery pool and a target number of readable papers. */
 import type { ResearchBrief } from '@deepseek-ai/dsh-academic-model'
 import type { AcademicResearchRecoveryCheckpoint } from './recovery-checkpoint.ts'
 import type { CandidateScheduling, SelectedPaper } from './pipeline-types.ts'
 
-/** Upper bound for distinct paper versions chosen for a new investigation. */
+/** Upper bound on the number of distinct papers with usable full text. */
 export const MAX_READING_LIST_PAPERS = 12
-/** Recorded batch-decision reason used when resuming a frozen list. */
+/** Persisted reason shared by first-choice and replacement batches in a single search round. */
 export const FIXED_READING_LIST = 'fixed_reading_list'
 
 /** Prepare the execution limits for a fresh investigation, leaving the saved approval intact.

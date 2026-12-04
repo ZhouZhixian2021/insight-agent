@@ -5,16 +5,16 @@ import { createBatchResult, isExecutableResearchBrief, type AcademicCandidateRan
   type ExecutableResearchBrief, type HybridSearchPlan,
   type ResearchBrief, type ResearchQuestionCoverageResult, type WorkVersionId } from '@deepseek-ai/dsh-academic-model'
 import { assessPlannedCandidates, executePlannedSearchRound, extendPlanForEvidenceGaps,
-  rankPlannedCandidates, selectCandidateReviews,
+  rankPlannedCandidates, selectCandidateReviews, rankReviewedReadingCandidates, type ReadingReviewCriteria,
   type PlannedSearchAdapters, type PlannedSearchRoundResult,
   type QueryPlanningOptions } from '@deepseek-ai/dsh-academic-retrieval'
 import { dedupKeys, ingestWorks, metadataForVersion, type IngestOutcome, type IngestRecord } from '@deepseek-ai/dsh-academic-ingestion'
 import { identifyAcademicReferences, type AcademicSourceFullText, type AcademicSourceProviderObserver,
   type AcademicSourceRuntime } from '@deepseek-ai/dsh-academic-source'
-import { executeHybridSearch, type CandidateBatchPolicy, type CandidateScheduling, type DraftPipelineAdapters,
-  type DraftSearchResult, type HybridDirectSearchProvider,
+import { ACADEMIC_DIRECT_SEARCH_PROVIDERS, executeHybridSearch, type CandidateBatchPolicy, type CandidateScheduling,
+  type DraftPipelineAdapters, type DraftSearchResult, type HybridDirectSearchProvider,
   type HybridSearchAdapters, type HybridSearchObservation, type HybridSearchStageStatus,
-  type CandidateReviewProgressObservation, type ReplenishedCandidates, MAX_READING_LIST_PAPERS, selectReadingList, selectResearchPapers,
+  type CandidateReviewProgressObservation, type ReplenishedCandidates, MAX_READING_LIST_PAPERS, selectResearchPapers,
   type SelectedPaper } from '@deepseek-ai/dsh-academic-workflow'
 import type { WebRuntime } from '@deepseek-ai/dsh-web'
 import type { SessionSeq } from '@deepseek-ai/dsh-session'
@@ -73,7 +73,7 @@ export interface CandidateReviewExecution {
  * @param candidateScreening Optional metadata cues from that same approved plan.
  * @param reviewCandidate Optional Session-backed semantic review of canonical scholarly metadata.
  * @param initialAcademicResultsPerQuery Independent bound for raw Academic records before candidate screening.
- * @param maximumModelReviews Upper bound for semantic model calls across initial and gap rounds.
+ * @param maximumModelReviews Maximum size of a ranked abstract review window, or the total budget for legacy adaptive runs.
  * @param reviewExecution Candidate concurrency and durable selection recorder.
  * @param webDiscoverySearchProvider Optional Web provider for paper discovery only.
  * @returns Search and selection operations sharing only this run's verified resolution results.
@@ -92,7 +92,7 @@ export function approvedPaperAdapters(
   maximumModelReviews = 24,
   reviewExecution: CandidateReviewExecution = { concurrency: MAX_READING_LIST_PAPERS },
   webDiscoverySearchProvider?: string,
-): Pick<DraftPipelineAdapters, 'search' | 'selectPapers' | 'reviewCandidates' | 'replenishCandidates' | 'resolveCoverageCandidate'> {
+): Pick<DraftPipelineAdapters, 'search' | 'selectPapers' | 'reviewReadingReserve' | 'reviewCandidates' | 'replenishCandidates' | 'resolveCoverageCandidate'> {
   if (searches.some(search => search.retrieval === undefined)) {
     return legacyPaperAdapters(searches, academicSource, web, webDiscoverySearchProvider)
   }
@@ -114,23 +114,27 @@ export function approvedPaperAdapters(
     onCandidateReview?: (observation: CandidateReviewProgressObservation) => void, roundIndex = 0,
     questions?: readonly string[], scheduled: readonly WorkVersionId[] = [],
     maximumReviews = candidateBatchPolicy.initialBatchSize,
-    shortlist?: { readonly versionIds: ReadonlySet<WorkVersionId>; readonly scheduling: CandidateScheduling }) => {
+    reading?: {
+      readonly criteria: ReadingReviewCriteria
+      readonly limit: number
+      readonly scheduling: Pick<CandidateScheduling, 'ranking' | 'assessments'> }) => {
     if (reviewCandidate === undefined) return 0
     // Rank the full pool with the existing lexical assessment first. The final ranking is
     // rebuilt after the bounded model review, so review evidence can still change priorities.
-    const lexical = shortlist?.scheduling ?? buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
+    const lexical = reading?.scheduling ?? buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
       candidateScreening, reviewedScreenings, reviewStates)
     const worksByVersion = new Map(ingested.works.map(work => [work.canonicalVersionId, work]))
     const versions = new Map(ingested.versions.map(version => [version.workVersionId, version]))
     const skippedVersions = new Set(scheduled)
     const eligibleRanking = { ...lexical.ranking,
-      evaluations: lexical.ranking.evaluations.filter(item => !skippedVersions.has(item.workVersionId)
-        && (!shortlist || shortlist.versionIds.has(item.workVersionId))),
+      evaluations: lexical.ranking.evaluations.filter(item => !skippedVersions.has(item.workVersionId)),
     }
-    const reserve = roundIndex < 2 && plan.maximumSearchRounds > 1 ? reviewExecution.gapReserve ?? 0 : 0
+    const reserve = !reading && roundIndex < 2 && plan.maximumSearchRounds > 1 ? reviewExecution.gapReserve ?? 0 : 0
+    const attemptLimit = reading?.limit ?? maximumModelReviews
     const selection = selectCandidateReviews(approvedBrief, plan, eligibleRanking, lexical.assessments,
-      attemptedReviews, maximumModelReviews, {
-        maximumReviews: Math.min(maximumReviews, Math.max(0, maximumModelReviews - attemptedReviews.size - reserve)),
+      attemptedReviews, attemptLimit, {
+        maximumReviews: Math.min(maximumReviews, Math.max(0, attemptLimit - attemptedReviews.size - reserve)),
+        ...(reading ? { reading: reading.criteria } : {}),
         ...(questions === undefined ? {} : { questions }),
       })
     signal?.throwIfAborted()
@@ -144,10 +148,10 @@ export function approvedPaperAdapters(
     // B guarantees a numeric order for every selected decision.
     const selected = selection.decisions.filter(item => item.status === 'selected')
       .sort((a, b) => (a.selectionOrder as number) - (b.selectionOrder as number))
-    const skipped = shortlist
+    const skipped = reading
       ? [...reviewStates.values()].filter(item => item.status === 'not_selected' && item.reason === 'not_selected_budget').length
       : selection.decisions.filter(item => item.status === 'not_selected_budget').length
-    const previous = shortlist ? [...reviewStates.values()].filter(item => item.status !== 'not_selected') : []
+    const previous = reading ? [...reviewStates.values()].filter(item => item.status !== 'not_selected') : []
     let completed = previous.length, failed = previous.filter(item => item.status === 'failed').length
     let succeeded = completed - failed
     const total = completed + selected.length
@@ -203,6 +207,7 @@ export function approvedPaperAdapters(
       const id = decision.academicWorkId
       const outcome = outcomes.get(id)
       if (outcome === undefined) continue
+      if (reading) attemptedReviews.add(id)
       if (outcome.status === 'validated') {
         reviewedScreenings.set(id, outcome.screening)
         const scope = outcome.screening.scope.status
@@ -213,7 +218,71 @@ export function approvedPaperAdapters(
     if (rejected?.status === 'rejected') throw rejected.reason
     return outcomes.size
   }
+  const readingWindow = async (ingested: IngestOutcome, plan: HybridSearchPlan, target: number, initial: boolean,
+    excluded: readonly WorkVersionId[], signal?: AbortSignal,
+    progress?: (observation: CandidateReviewProgressObservation) => void, reserve?: readonly SelectedPaper[],
+    obtainedDirections?: ReadonlyMap<string, number>) => {
+    const saved = reserve && new Map(reserve.map(p => [p.workVersionId, p]))
+    const build = (reviewed: boolean) => buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
+      candidateScreening, reviewed ? reviewedScreenings : undefined, reviewed ? reviewStates : undefined, saved)
+    const lexical = build(false)
+    const concepts = approvedCandidateScreeningCriteria(approvedBrief, plan, candidateScreening).questions
+    const titles = new Map(ingested.works.map(w => [w.academicWorkId, w.title]))
+    const limit = approvedBrief.stopConditions.maximumCandidateWorks
+    const metadata = new Map(lexical.assessments.map(a => [a.academicWorkId, a]))
+    const order = lexical.ranking.evaluations.filter((e) => {
+      const abstract = metadata.get(e.academicWorkId)?.abstract
+      return e.hardFilter.status === 'eligible' && e.priority !== 'excluded'
+        && e.fulltextAvailability.status === 'resolvable' && abstract?.status === 'available' && abstract.value.trim()
+    }).sort((a, b) => b.score.total - a.score.total || a.academicWorkId.localeCompare(b.academicWorkId))
+      .map(e => e.workVersionId)
+    const attemptedVersions = new Set(excluded)
+    const availableOrder = order.filter(id => !attemptedVersions.has(id))
+    let built = initial ? lexical : build(true)
+    let ids = rankReviewedReadingCandidates(built.assessments, availableOrder, built.ranking.evaluations, obtainedDirections)
+    let window = initial ? Math.min(maximumModelReviews, target * 2) : Math.min(maximumModelReviews, target)
+    while (window > 0 && ids.length < target && attemptedReviews.size < limit
+      && attemptedReviews.size < order.length) {
+      const completed = await reviewIngested(plan, ingested, signal, progress, 0, undefined, excluded, window,
+        { criteria: { titles, directions: concepts, target, ...(obtainedDirections && { obtainedDirections }) },
+          limit, scheduling: lexical })
+      built = build(true)
+      ids = rankReviewedReadingCandidates(built.assessments, availableOrder, built.ranking.evaluations, obtainedDirections)
+      if (ids.length >= target || !completed) break
+      window = Math.min(maximumModelReviews, target - ids.length)
+    }
+    const candidateScheduling = { plan, ranking: built.ranking, assessments: built.assessments, policy: candidateBatchPolicy }
+    const papers = ids.map((id) => {
+      const paper = built.papers.get(id)
+      if (!paper) throw new Error(`Missing selected paper for ranked version ${id}.`)
+      return paper
+    })
+    return { papers, candidateScheduling,
+      truncated: ids.length < target && attemptedReviews.size >= limit && attemptedReviews.size < order.length,
+      readingReserve: [...lexical.papers.values()].filter(p => p.urls.length > 0) }
+  }
   return {
+    reviewReadingReserve: (scheduling, ingested, excluded, remaining, signal, progress, reserve, obtained = []) => {
+      const obtainedIds = new Set(obtained)
+      const obtainedWorks = new Set(scheduling.ranking.evaluations.filter(e => obtainedIds.has(e.workVersionId))
+        .map(e => e.academicWorkId))
+      const directions = new Map<string, number>()
+      for (const a of scheduling.assessments) {
+        if (!a.semanticReview || a.semanticReview.status === 'not_selected') continue
+        attemptedReviews.add(a.academicWorkId)
+        reviewStates.set(a.academicWorkId, a.semanticReview)
+        if (a.screening && (a.semanticReview.status === 'validated' || a.semanticReview.status === 'unknown')) {
+          reviewedScreenings.set(a.academicWorkId, a.screening)
+        }
+        if (obtainedWorks.has(a.academicWorkId) && a.semanticReview.status === 'validated'
+          && a.semanticReview.scope === 'potentially_relevant') {
+          const supported = a.screening?.directions?.filter(d => d.grade === 'direct').map(d => d.question) ?? a.matchedQuestions
+          for (const q of supported) directions.set(q, (directions.get(q) ?? 0) + 1)
+        }
+      }
+      return readingWindow(restoreReadingMetadata(ingested, scheduling), scheduling.plan, remaining, false,
+        excluded, signal, progress, reserve, directions)
+    },
     resolveCoverageCandidate: (version) => {
       const fullText = resolveFullText(version, resolutions, academicSource, key)
       return fullText === null ? null : { ...fullText, workVersionId: version.workVersionId,
@@ -252,28 +321,18 @@ export function approvedPaperAdapters(
     selectPapers: async (ingested, effectiveBrief, signal, onCandidateReview, fixedReadingList) => {
       const limits = effectiveBrief.stopConditions
       const readingLimit = fixedReadingList && reviewCandidate
-        ? Math.min(limits.maximumCandidateWorks, limits.maximumIncludedWorks, MAX_READING_LIST_PAPERS,
-          candidateBatchPolicy.fulltext?.maximumWorks ?? limits.maximumIncludedWorks) : undefined
-      const reviewBudget = Math.min(maximumModelReviews, limits.maximumCandidateWorks)
+        ? Math.min(limits.maximumCandidateWorks, limits.maximumIncludedWorks, MAX_READING_LIST_PAPERS) : undefined
+      if (readingLimit !== undefined) {
+        return readingWindow(ingested, handoff.plan, readingLimit, true, [], signal, onCandidateReview)
+      }
       if (!initialReviewComplete) {
         await reviewIngested(handoff.plan, ingested, signal, onCandidateReview, 0, undefined, [],
-          readingLimit ?? candidateBatchPolicy.initialBatchSize)
+          candidateBatchPolicy.initialBatchSize)
         initialReviewComplete = true
       }
-      const rank = () => rankedPaperSelection(approvedBrief, effectiveBrief, handoff.plan,
+      const result = rankedPaperSelection(approvedBrief, effectiveBrief, handoff.plan,
         ingested, resolutions, academicSource, key, candidateBatchPolicy, candidateScreening, reviewedScreenings,
-        reviewStates, readingLimit)
-      let result = rank()
-      while (result.pendingReviewIds.length) {
-        const reviewedCount = [...reviewStates.values()].filter(state => state.status !== 'not_selected').length
-        const remaining = Math.max(0, reviewBudget - reviewedCount)
-        const next = result.pendingReviewIds.slice(0, remaining)
-        if (!next.length) break
-        const completed = await reviewIngested(handoff.plan, ingested, signal, onCandidateReview, 0, undefined, [], next.length,
-          { versionIds: new Set(next), scheduling: result.candidateScheduling })
-        if (!completed) break
-        result = rank()
-      }
+        reviewStates)
       return { papers: result.papers, truncated: result.truncated, candidateScheduling: result.candidateScheduling }
     },
     replenishCandidates: (scheduling, ingested, coverage, nextRoundIndex, signal) =>
@@ -311,7 +370,6 @@ function rankedPaperSelection(
   candidateScreening?: AcademicCandidateScreening,
   reviewedScreenings?: ReadonlyMap<AcademicWorkId, CandidateScreeningDetails>,
   reviewStates?: ReadonlyMap<AcademicWorkId, CandidateSemanticReviewStateV1>,
-  readingLimit?: number,
 ) {
   const built = buildRanking(approvedBrief, plan, ingested, resolutions, academicSource, key,
     candidateScreening, reviewedScreenings, reviewStates)
@@ -324,26 +382,27 @@ function rankedPaperSelection(
     if (!paper) throw new Error('Ranked candidate has no full-text handoff.')
     return paper
   }
-  if (readingLimit !== undefined) {
-    const checked: SelectedPaper[] = [], unchecked: WorkVersionId[] = []
-    for (const id of resolvable) {
-      const evaluation = evaluations.get(id)
-      if (!evaluation) continue
-      const state = reviewStates?.get(evaluation.academicWorkId)
-      if (state?.status === 'unknown' || state?.status === 'validated' && state.scope === 'potentially_relevant') {
-        checked.push(paperFor(id))
-      } else if (!state || state.status === 'not_selected') unchecked.push(id)
-    }
-    const papers = selectReadingList(checked, scheduling, readingLimit)
-    return { papers, truncated: resolvable.length > papers.length, candidateScheduling: scheduling,
-      pendingReviewIds: unchecked.slice(0, readingLimit - papers.length) }
-  }
   const bounded = resolvable.slice(0, effectiveBrief.stopConditions.maximumCandidateWorks)
   return {
     papers: bounded.map(paperFor),
     truncated: resolvable.length > bounded.length,
-    candidateScheduling: scheduling, pendingReviewIds: [],
+    candidateScheduling: scheduling,
   }
+}
+
+function restoreReadingMetadata(ingested: IngestOutcome, scheduling: CandidateScheduling): IngestOutcome {
+  if (ingested.index.records.size) return ingested
+  const versions = new Map(ingested.versions.map(v => [v.workVersionId, v]))
+  const assessments = new Map(scheduling.assessments.map(a => [a.academicWorkId, a]))
+  const queries = new Map(scheduling.ranking.evaluations.map(e => [e.academicWorkId, e.discoveredBy]))
+  const records = new Map<AcademicWorkId, IngestRecord[]>()
+  for (const work of ingested.works) {
+    const version = versions.get(work.canonicalVersionId), a = assessments.get(work.academicWorkId)
+    if (!version || !a) throw new Error('Restoring reading candidates requires canonical versions and saved metadata.')
+    records.set(work.academicWorkId, [{ academicWork: work, workVersion: version,
+      metadata: { abstract: a.abstract, keywords: a.keywords }, discoveredBy: queries.get(work.academicWorkId) ?? [] }])
+  }
+  return { ...ingested, index: { ...ingested.index, records } }
 }
 
 /** Build trusted metadata assessments and a Q4 ranking for one deduplicated ingestion outcome. */
@@ -357,6 +416,7 @@ function buildRanking(
   candidateScreening?: AcademicCandidateScreening,
   reviewedScreenings?: ReadonlyMap<AcademicWorkId, CandidateScreeningDetails>,
   reviewStates?: ReadonlyMap<AcademicWorkId, CandidateSemanticReviewStateV1>,
+  savedPapers?: ReadonlyMap<WorkVersionId, SelectedPaper>,
 ): {
   readonly assessments: readonly CandidateAssessment[]
   readonly ranking: AcademicCandidateRankingResult
@@ -376,7 +436,8 @@ function buildRanking(
     const version = versions.get(work.canonicalVersionId)
     /* v8 ignore next -- ingestWorks reconciles every canonicalVersionId into the versions collection returned beside the work. */
     if (version === undefined) throw new Error('Ranked candidate requires its canonical version.')
-    const resolved = resolveFullText(version, resolutions, academicSource, key)
+    const resolved = savedPapers ? savedPapers.get(version.workVersionId) ?? null
+      : resolveFullText(version, resolutions, academicSource, key)
     const queryIds = queryIdsByWork.get(work.academicWorkId)
     /* v8 ignore next -- The query map is built from the same ingested.works iteration immediately above. */
     if (queryIds === undefined) throw new Error('Ranked candidate requires query provenance.')
@@ -619,12 +680,13 @@ function verificationStatus(verified: number, failed: number): HybridSearchStage
 
 /** Narrow reviewed plan providers to the direct-search set; other providers fail loud. */
 function directSearchProviders(providers: readonly string[]): readonly HybridDirectSearchProvider[] {
-  for (const provider of providers) {
-    if (provider !== 'openalex' && provider !== 'arxiv' && provider !== 'browser') {
+  return providers.map((provider) => {
+    const approved = ACADEMIC_DIRECT_SEARCH_PROVIDERS.find(id => id === provider)
+    if (approved === undefined) {
       throw new Error(`Evidence-gap search requires an approved direct provider, received "${provider}".`)
     }
-  }
-  return providers as readonly HybridDirectSearchProvider[]
+    return approved
+  })
 }
 
 function resolveFullText(

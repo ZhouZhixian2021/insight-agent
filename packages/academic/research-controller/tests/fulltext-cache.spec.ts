@@ -3,8 +3,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAcademicWorkId, createWorkVersionId, type WorkVersion } from '@deepseek-ai/dsh-academic-model'
+import { createIngestIndex, ingestWorks } from '@deepseek-ai/dsh-academic-ingestion'
+import { normalizeAcademicCatalogRecord } from '@deepseek-ai/dsh-academic-source'
 import type { AcademicFullTextFetchInput, AcademicWebFetcher } from '@deepseek-ai/dsh-academic-evidence'
 import { AcademicFulltextCache } from '../src/fulltext-cache.ts'
+import { academicFulltextAcquirer } from '../src/fulltext-locations.ts'
 
 interface StoredEntry {
   fetchedAt: string
@@ -35,6 +38,33 @@ async function fixture() {
 }
 
 describe('cross-task full-text cache', () => {
+  it('tries the same version’s conference copy after a blocked primary and preserves its provider on cache hits', async () => {
+    const f = await fixture()
+    const primary = 'https://example.org/publisher'
+    const alternate = 'https://www.usenix.org/example-paper'
+    const metadata = { title: 'Differential Privacy', authors: ['Researcher'], year: '2024', venue: 'USENIX Security',
+      doi: '10.0000/privacy' }
+    const records = [normalizeAcademicCatalogRecord('openalex', { ...metadata, recordId: 'W1' }),
+      normalizeAcademicCatalogRecord('usenix', { ...metadata, recordId: 'conference-paper' })]
+    const ingested = ingestWorks(createIngestIndex(), records)
+    expect(ingested.versions).toHaveLength(1)
+    const version = ingested.versions[0]!
+    const resolveFullText = vi.fn(() => ({ sourceProvider: 'usenix', urls: [primary, alternate] }))
+    const fetcher = vi.fn<AcademicWebFetcher>(async (url, signal) => url === primary
+      ? { url, statusCode: 403, truncated: false, body: { kind: 'html', content: 'Forbidden' } }
+      : f.fetcher(url, signal))
+    const observe = vi.fn()
+    const acquire = academicFulltextAcquirer({ resolveFullText }, f.cache.acquire.bind(f.cache))
+    const input = { ...f.input, academicWorkId: version.academicWorkId, workVersionId: version.workVersionId,
+      sourceProvider: 'openalex', urls: [primary] }
+    const first = await acquire(input, version, fetcher, undefined, observe)
+    const second = await acquire(input, version, fetcher)
+    expect(resolveFullText).toHaveBeenCalledWith({ ...version, sourceRecords: [version.sourceRecords[1]] })
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([primary, alternate, primary])
+    expect(observe).toHaveBeenLastCalledWith(expect.objectContaining({ candidateIndex: 2, candidateCount: 2, settlement: 'success' }))
+    for (const parsed of [first, second]) expect(parsed).toMatchObject({ sourceProvider: 'usenix', sourceUrl: alternate })
+  })
+
   it('rejects policies that cannot bound the cache', () => {
     const policies = [
       { directory: '', maximumAgeMs: 60_000, maximumBytes: 10_000, maximumEntryBytes: 8_000 },

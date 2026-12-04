@@ -5,6 +5,8 @@ import { parseSynthesisDraft, prepareSynthesisInput, synthesisAnalysis } from '@
 import type { ReportInput, RetrievalDisclosure } from '@deepseek-ai/dsh-academic-report'
 import type { AcademicBackgroundRunView } from '../../packages/academic/research-controller/src/types.ts'
 import type { AcademicResearchRecoveryCheckpoint } from '../../packages/academic/workflow/src/recovery-checkpoint.ts'
+import { restoreAcademicCheckpointDelta, type AcademicRecoveryCheckpointDelta } from '../../packages/academic/workflow/src/checkpoint-delta.ts'
+import { SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SynthesisModelRequest, SynthesisModelResult } from '../../packages/academic/workflow/src/synthesis-model.ts'
 import { captureCode } from './code.ts'
 import { artifact, digest, newDirectory } from './files.ts'
@@ -35,6 +37,7 @@ export function exportExperiment(options: ExportOptions): string {
   const sourceHash = digest(readFileSync(options.sessionFile))
   let background: AcademicBackgroundRunView | undefined
   let checkpoint: AcademicResearchRecoveryCheckpoint | undefined
+  let baseline: { seq: SessionSeq; data: AcademicResearchRecoveryCheckpoint } | undefined
   const requests = new Map<number, { request: SynthesisModelRequest; time: number }>()
   let accepted: { result: SynthesisModelResult; time: number } | undefined
   for (const event of sessionEvents(options.sessionFile)) {
@@ -43,6 +46,12 @@ export function exportExperiment(options: ExportOptions): string {
     }
     if (event.type === 'academic/recovery-checkpoint' && event.data.retrievalRunId === options.runId) {
       checkpoint = event.data as unknown as AcademicResearchRecoveryCheckpoint
+      baseline = { seq: SessionSeq(event.seq), data: checkpoint }
+    }
+    if (event.type === 'academic/recovery-checkpoint-delta-v1' && event.data.retrievalRunId === options.runId) {
+      if (!isCheckpointDelta(event.data)) throw new Error('Invalid Academic checkpoint update in experiment input.')
+      checkpoint = restoreAcademicCheckpointDelta(baseline, event.data) ?? undefined
+      if (!checkpoint) throw new Error('Academic checkpoint update has no matching candidate pool baseline.')
     }
     if (event.type === 'academic/synthesis-request') {
       const request = event.data as unknown as SynthesisModelRequest
@@ -146,6 +155,11 @@ export function exportExperiment(options: ExportOptions): string {
       originalReport: 'exact-recorded-result', rawFulltext: 'not-archived',
       modelCalls: 'academic requests/results during the selected run; no chat headers, credentials or reasoning streams' }, files })
   return root
+}
+
+function isCheckpointDelta(data: Record<string, unknown>): data is Record<string, unknown> & AcademicRecoveryCheckpointDelta {
+  return data.schemaVersion === 1 && Number.isSafeInteger(data.baseCheckpointSeq)
+    && typeof data.retrievalRunId === 'string' && !!data.progress && typeof data.progress === 'object'
 }
 
 function safeCall(event: RecordedEvent): Record<string, unknown> {

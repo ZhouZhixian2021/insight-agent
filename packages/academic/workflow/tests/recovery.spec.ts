@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ACADEMIC_CANDIDATE_RANKING_POLICY_V2,
+  createHybridSearchConstraints,
   createResearchBriefId,
   createRetrievalRunId,
   createSearchQueryId,
@@ -9,9 +11,11 @@ import {
 import { SessionSeq, type SessionEvent, type SessionEventMap } from '@deepseek-ai/dsh-session'
 import {
   reconstructAcademicResearchRecoveryState,
+  type AcademicResearchRecoveryCheckpoint,
   type AcademicResearchRecoveryTarget,
   type AcademicSearchPlanEvent,
 } from '../src/index.ts'
+import { draftFixture } from './pipeline-fixture.ts'
 
 const target: AcademicResearchRecoveryTarget = {
   retrievalRunId: createRetrievalRunId(),
@@ -131,6 +135,54 @@ describe('Academic research recovery reconstruction', () => {
 
     expect(state.status).toBe('completed')
     expect(state.input?.coverage).toBeNull()
+  })
+
+  it('resumes overlapping reading batches across a crash between a decision or settlement and its checkpoint', () => {
+    const { input, records } = draftFixture(3)
+    const approved = { ...plan(), queries: [], maximumSearchRounds: 1 }
+    const candidates = records.map(({ workVersion: version }) => ({ version, workVersionId: version.workVersionId,
+      urls: ['https://example.test/' + version.workVersionId], sourceProvider: 'fixture',
+      extractionMethod: { method: 'fixture', methodVersion: '1' }, hasHistoricalEvidence: false }))
+    const ids = candidates.map(c => c.workVersionId)
+    const first = { retrievalRunId: target.retrievalRunId, batchIndex: 1, action: 'schedule_batch' as const,
+      reason: 'fixed_reading_list', workVersionIds: ids.slice(0, 2), searchQuestions: [] }
+    const replacement = { ...first, batchIndex: 2, workVersionIds: ids.slice(2) }
+    const { researchBriefId, researchBriefVersion } = target
+    const checkpoint: AcademicResearchRecoveryCheckpoint = {
+      schemaVersion: 1, retrievalRunId: target.retrievalRunId, startedAt: '2026-10-09T00:00:00Z',
+      works: records.map(r => r.academicWork), versions: records.map(r => r.workVersion), candidates, readingReserve: candidates,
+      executedQueries: [], search: null, assessments: [], rounds: [], papers: [], providerFailures: [],
+      paperFailures: [{ workVersionId: ids[0]!, stage: 'fulltext' }], availableFulltextWorks: 0,
+      selectionTruncated: false, selectionLimitations: [], coverage: null, consecutiveBatchesWithoutEvidence: 0,
+      plan: { ...approved, constraints: createHybridSearchConstraints(input.brief),
+        inclusionTargets: { minimum: 1, target: 2, maximum: 2 }, rankingPolicy: ACADEMIC_CANDIDATE_RANKING_POLICY_V2,
+        citationExpansionSeeds: [] },
+      ranking: { schemaVersion: 1, researchBriefId, researchBriefVersion,
+        evaluations: [], queues: { p0: [], p1: [], p2: [], excluded: [] }, limitations: [] },
+      policy: { initialBatchSize: 2, evidenceGapBatchSize: 1, replenishmentBatchSize: 1, minimumQuestionSupportingWorks: 1 },
+      decisions: [first], settlements: [], scheduledWorkVersionIds: first.workVersionIds,
+      completedBatchCount: 0, completedSearchRounds: 1, pendingBatchIndex: 1,
+    }
+    const events: SessionEvent[] = [
+      sessionEvent('academic/search-plan', approved, 0),
+      sessionEvent('academic/candidate-batch-decision', first, 1),
+      sessionEvent('academic/recovery-checkpoint', checkpoint, 2),
+      sessionEvent('academic/candidate-batch-decision', replacement, 3),
+    ]
+    const scheduled = reconstructAcademicResearchRecoveryState(events, target)
+    expect(scheduled.input?.checkpoint).toMatchObject({ decisions: [first, replacement], pendingBatchIndex: 1,
+      scheduledWorkVersionIds: ids, paperFailures: checkpoint.paperFailures })
+    const completion = { retrievalRunId: target.retrievalRunId, batchIndex: 1, admittedEvidence: 0, completedAt: '2026-10-09T00:00:05Z' }
+    const active = scheduled.input!.checkpoint!
+    events.push(sessionEvent('academic/recovery-checkpoint', { ...active,
+      paperFailures: [...active.paperFailures, { workVersionId: ids[1]!, stage: 'fulltext' }] }, 4))
+    expect(reconstructAcademicResearchRecoveryState([...events, sessionEvent('academic/candidate-batch-settlement',
+      { ...completion, batchIndex: 2 }, 5)], target).failure?.code).toBe('batch_history_inconsistent')
+    events.push(sessionEvent('academic/candidate-batch-settlement', completion, 5))
+    const settled = reconstructAcademicResearchRecoveryState(events, target)
+    expect(settled.input?.checkpoint).toMatchObject({ completedBatchCount: 1, pendingBatchIndex: 2,
+      settlements: [completion], scheduledWorkVersionIds: ids })
+    expect(settled.input?.pendingCandidates).toEqual([{ batchIndex: 2, workVersionId: ids[2] }])
   })
 
   it('rejects a run without a preceding approved plan', () => {

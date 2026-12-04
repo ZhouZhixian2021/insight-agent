@@ -3,7 +3,7 @@ import { ACADEMIC_CANDIDATE_RANKING_POLICY_V1, createAcademicWorkId, createResea
   createSearchQueryId, createWorkVersionId, type AcademicCandidateEvaluation, type AcademicCandidateRankingResult,
   type AcademicWorkId, type CandidateAssessment, type CandidatePriority, type ExecutableResearchBrief,
   type HybridSearchPlan, type SearchQueryId, type WorkVersionId } from '@deepseek-ai/dsh-academic-model'
-import { selectCandidateReviews } from '../src/index.ts'
+import { rankReviewedReadingCandidates, selectCandidateReviews } from '../src/index.ts'
 
 const q1 = 'Q1', q2 = 'Q2', q3 = 'Q3'
 const queryA = createSearchQueryId(), queryB = createSearchQueryId(), queryC = createSearchQueryId()
@@ -98,6 +98,37 @@ function select(items: readonly Built[], attempted: readonly AcademicWorkId[], m
 }
 
 describe('pre-model candidate review selection', () => {
+  it('retains rank leaders and promotes a low-ranked direction using content even when all queries route elsewhere', () => {
+    const items = Array.from({ length: 8 }, (_, i) => build({ priority: 'p1', score: 80 - i,
+      discoveredBy: [queryA], abstract: i === 0 ? 'missing' : 'available' }))
+    const target = items[7]!.evaluation
+    const decisions = selectCandidateReviews(brief, plan, rankingOf(items), items.map(i => i.assessment), new Set(), 6,
+      { reading: { target: 3, titles: new Map([[target.academicWorkId, 'Ocean salinity sensors']]),
+        directions: [{ question: q2, concepts: [['ocean'], ['salinity']] }] } }).decisions
+    expect(decisions.find(d => d.academicWorkId === target.academicWorkId)).toMatchObject({
+      status: 'selected', selectionReason: 'question_coverage', routedQuestions: [q1] })
+    expect(decisions[0]?.status).toBe('abstract_unavailable')
+    expect(decisions.filter(d => d.status === 'selected')).toHaveLength(6)
+  })
+
+  it('prioritizes confirmed scarce directions and returns partially supported reserves after direct ones', () => {
+    const items = Array.from({ length: 5 }, () => build({ priority: 'p1', score: 75,
+      abstract: 'available', discoveredBy: [queryAB] }))
+    const ids = items.map(i => i.evaluation.workVersionId)
+    const assessments = items.map((i, n): CandidateAssessment => ({
+      ...i.assessment, matchedQuestions: [q1, q2],
+      semanticReview: n === 3 ? { status: 'failed', code: 'limit' } : { status: 'validated', scope: 'potentially_relevant' },
+      screening: { schemaVersion: 2, signals: [], uncertainties: [], surfaceKeywordHits: [],
+        scope: { status: 'potentially_relevant', reason: 'reviewed' },
+        directions: [{ question: n === 4 ? q2 : q1, grade: n === 2 ? 'partial' : 'direct',
+          quote: { source: 'abstract', text: 'Retrieval evaluation.' } }] },
+    }))
+    expect(rankReviewedReadingCandidates(assessments, ids, items.map(i => i.evaluation)))
+      .toEqual([ids[0], ids[4], ids[1], ids[2]])
+    expect(rankReviewedReadingCandidates(assessments, ids, items.map(i => i.evaluation), new Map([[q1, 3]]))[0])
+      .toBe(ids[4])
+  })
+
   it('claims budget for question coverage before filling by lexical order', () => {
     const a = build({ priority: 'p0', score: 90, discoveredBy: [queryA], abstract: 'available' })
     const b = build({ priority: 'p0', score: 95, discoveredBy: [queryC], abstract: 'missing' })

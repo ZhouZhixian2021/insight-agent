@@ -14,7 +14,7 @@
 
 提交到 `exit_plan_mode` 的计划由简洁的中文审核正文和完整的系统执行块组成。正文只写会影响研究范围、检索和选文的用户决策，目标为 300 至 600 个中文字符；不逐项解释执行字段。保留且仅保留一个 `academic-research-brief-json` 围栏块，字段名和类型保持不变，所有重要选择与正文一致。不要添加标识、版本或批准字段；宿主从审核记录生成这些信息。
 
-研究问题用于整理检索词和判断候选论文是否相关。批准后合并去重，结合日期、版本和全文入口排序，复用已有的题名和摘要判断。对即将入选的论文核对研究对象，明显跑题时从现有候选中另选，最后一次锁定最多 12 篇。锁定后跳过获取失败的论文，每篇可读全文直接写提要并对照原文审核。
+研究问题用于整理检索词和判断候选论文是否相关。批准后合并去重，结合日期、版本和全文入口排序，复用已有的题名和摘要判断。按研究对象与具体机制组合挑选候审论文，逐方向核对摘要能提供的材料，优先补足材料较少的方向。目标默认为 12 篇可读全文，某篇所有可用入口均未取得可读正文时，用下一个空闲名额从本轮合格候选中按序递补，其余论文继续阅读和审核。候选用尽时按实际所得篇数继续。每篇可读全文直接写提要并对照原文审核。
 
 ## 研究目标
 
@@ -58,11 +58,11 @@
 
 `candidateScreening` 的每个内部数组表示同一个概念的备选表达，任一别名命中即可；中英文译名必须分别保存，例如 `["planning", "规划"]`，不得拼成 `"planning 规划"` 或 `"planning（规划）"`。保留 `"tool use"`、`"reinforcement learning"` 等完整英文短语，不按空格拆词。不同概念只有确需在同一标题或摘要中同时出现时才分成多个概念组；例如 `[["agent", "智能体"], ["planning", "规划"]]` 要求智能体与规划同时命中。方法和证据的不同组提供各自线索。不要把多种可选研究方向误写为问题必须同时满足的概念；不要把英文术语与中文注释拼成一个别名。这些词项由系统编写和校验，不要求用户理解或修改。
 
-每个查询只使用 `academic` 渠道，默认从 OpenAlex 和 arXiv 检索论文，合并去重后选文。部署明确启用了学术站内直检时，可使用获批的站内来源。执行块将 `verificationProviders` 填为空数组，`maximumWebDiscoveryResults` 与 `maximumReferenceVerifications` 均填 0。全文按入选论文的出版方或开放获取地址读取。
+各研究主题的每个查询都使用 `academic` 渠道，默认在 OpenAlex、arXiv、DBLP 和 USENIX 检索，合并去重后选文。用户明确指定来源时，按指定范围填写。DBLP 侧重计算机科学文献，USENIX 提供其会议论文；其他学科仍会查询这两个来源，可能没有匹配结果。部署明确启用了学术站内直检时，可使用获批的站内来源。执行块将 `verificationProviders` 填为空数组，`maximumWebDiscoveryResults` 与 `maximumReferenceVerifications` 均填 0。全文按入选论文的出版方或开放获取地址读取。
 
 `stopConditions.maximumElapsedMinutes` 默认填 `null`，也可省略。只有用户明确指定调查的运行时长时才填正整数分钟，并在可读计划中写明。论文发表时间范围只决定哪些论文符合条件。
 
-以下约束仅供系统填写执行块，不要复制进用户计划正文：`includedWorkTypes` 只允许 `preprint`、`accepted_manuscript`、`version_of_record`，分别对应预印本、录用稿、正式发表版本，不表示会议或期刊分类。`allowPreprints: false` 优先排除预印本。选文上限 maximumIncludedWorks 默认 12，用户要求更少时按较小值。全部合格候选参与排序，maximumCandidateWorks 限制准备核对的候选数，可以大于 12。不得承诺系统没有可靠字段支持的严格会议／期刊筛选，不得悄悄修改已经批准的范围。
+以下约束仅供系统填写执行块，不要复制进用户计划正文：`includedWorkTypes` 只允许 `preprint`、`accepted_manuscript`、`version_of_record`，分别对应预印本、录用稿、正式发表版本，不表示会议或期刊分类。`allowPreprints: false` 优先排除预印本。选文上限 maximumIncludedWorks 默认 12，用户要求更少时按较小值。本轮合格候选均可参与排序和递补。只有用户明确另设候选预算时才填写 maximumCandidateWorks，其余计划省略该字段。不得承诺系统没有可靠字段支持的严格会议／期刊筛选，不得悄悄修改已经批准的范围。
 
 `inclusionRules` 和 `exclusionRules` 只记录逐篇规则：每条规则必须能够根据一篇候选论文及其已核验来源独立判断，并应用于每一篇候选。需要多篇论文共同满足的组合目标，例如“至少纳入一篇指定基准论文”“整体覆盖多个领域、任务或方法路线”“兼顾实证论文与综述”，不得写入这两个数组；应将其拆成研究问题和对应检索方向，用这些方向选择相关论文。例如，“论文直接研究 RAG 幻觉或回答忠实性”可以是逐篇纳入条件；“整体覆盖 RAGTruth、HaluEval 或 GaRAGe”属于文献组合覆盖目标。
 
@@ -85,7 +85,7 @@
       "questions": ["<中文研究问题>"],
       "retrieval": {
         "channels": ["academic"],
-        "academicProviders": ["openalex", "arxiv"],
+        "academicProviders": ["openalex", "arxiv", "dblp", "usenix"],
         "verificationProviders": [],
         "maximumWebDiscoveryResults": 0,
         "maximumReferenceVerifications": 0
@@ -122,7 +122,6 @@
   "targetAudience": "<目标读者>",
   "stopConditions": {
     "maximumSearchRounds": 1,
-    "maximumCandidateWorks": 30,
     "maximumIncludedWorks": 12,
     "maximumElapsedMinutes": null
   },
