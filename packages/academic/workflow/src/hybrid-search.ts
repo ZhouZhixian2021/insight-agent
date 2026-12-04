@@ -12,8 +12,11 @@ import type {
   AcademicWebDiscoveryCandidate,
 } from '@deepseek-ai/dsh-academic-source'
 
-/** Direct scholarly providers supported by the first hybrid-search plan. */
-export type HybridDirectSearchProvider = 'openalex' | 'arxiv' | 'browser'
+/** Source IDs accepted for direct search in an approved Academic plan. */
+export const ACADEMIC_DIRECT_SEARCH_PROVIDERS = ['openalex', 'arxiv', 'dblp', 'usenix', 'browser'] as const
+
+/** One direct source from the approved Academic search vocabulary. */
+export type HybridDirectSearchProvider = typeof ACADEMIC_DIRECT_SEARCH_PROVIDERS[number]
 
 /** Providers that may verify a Web-discovered reference in the first hybrid-search plan. */
 export type HybridReferenceVerificationProvider = 'openalex' | 'arxiv' | 'acl' | 'pmlr' | 'cvf'

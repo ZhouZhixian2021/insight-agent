@@ -8,12 +8,12 @@ import { resolvePublicationDateContext, evaluatePublicationDate, contentScreenin
   type WorkVersion, type WorkVersionId } from '@deepseek-ai/dsh-academic-model'
 import type { AcademicSourceProviderObservation, AcademicSourceSearchRequest } from '@deepseek-ai/dsh-academic-source'
 import { createIngestIndex, ingestWorks, summarizeIngestAudit, type IngestOutcome } from '@deepseek-ai/dsh-academic-ingestion'
-import { EvidenceError, fetchAcademicFullText, type AcademicFullTextObservation } from '@deepseek-ai/dsh-academic-evidence'
+import { EvidenceError, fetchAcademicFullText, hasBodySegment, type AcademicFullTextObservation } from '@deepseek-ai/dsh-academic-evidence'
 import { prepareSynthesisInput, synthesisSections, synthesisAnalysis, SynthesisError } from '@deepseek-ai/dsh-academic-analysis'
 import { generateReport } from '@deepseek-ai/dsh-academic-report'
 import { AuthoredHtmlValidationError } from '@deepseek-ai/dsh-authored-report'
 import { LlmError } from '@deepseek-ai/dsh-llm'
-import { FIXED_READING_LIST, fixedReadingBrief, hasFixedReadingList, selectReadingList } from './fixed-reading-list.ts'
+import { FIXED_READING_LIST, fixedReadingBrief, hasFixedReadingList } from './fixed-reading-list.ts'
 import { RollingPapers } from './rolling-papers.ts'
 import { extractPaperEvidence } from './paper.ts'
 import { WorkflowLogError } from './model-errors.ts'
@@ -252,8 +252,9 @@ export async function runResearchDraft(
   let selection: PaperSelectionResult
   if (recovery === undefined) {
     try {
-      selection = await adapters.selectPapers(ingested, { ...brief,
-        stopConditions: { ...limits, maximumCandidateWorks: maxResults } }, signal, (observation) => {
+      selection = await adapters.selectPapers(ingested, {
+        ...brief, stopConditions: { ...limits, maximumCandidateWorks: fixed ? limits.maximumCandidateWorks : maxResults },
+      }, signal, (observation) => {
         progress.setActivity('screening', { kind: 'screening', stage: 'screening', operation: 'candidate_review',
           completedReviews: observation.completed, totalReviews: observation.total,
           failedReviews: observation.failed, skippedReviews: observation.skipped,
@@ -266,6 +267,7 @@ export async function runResearchDraft(
   } else {
     selection = {
       papers: recovery.candidates.map(({ version: _version, ...paper }) => paper),
+      ...(recovery.readingReserve !== undefined && { readingReserve: recovery.readingReserve }),
       truncated: recovery.selectionTruncated,
       candidateScheduling: {
         plan: recovery.plan,
@@ -276,8 +278,7 @@ export async function runResearchDraft(
     }
   }
   const candidateScheduling = selection.candidateScheduling
-  const selected = fixed && !recovery ? selectReadingList(selection.papers, candidateScheduling, limits.maximumIncludedWorks)
-    : selection.papers
+  const selected = selection.papers
   if (!fixed && recovery === undefined && candidateScheduling?.policy.fulltext !== undefined
     && candidateScheduling.policy.fulltext.maximumWorks < includedWorkTarget) {
     selectionLimitations.push(`全文处理预算 ${candidateScheduling.policy.fulltext.maximumWorks} 篇低于计划目标 ${includedWorkTarget} 篇；不会自动扩大预算或降低计划目标。`)
@@ -303,10 +304,11 @@ export async function runResearchDraft(
       limitations: [],
     })
   }
-  selectionTruncated = selection.truncated || selected.length < selection.papers.length
+  selectionTruncated = selection.truncated
   if (selection.truncated) selectionLimitations.push('候选选择器限制了可处理的论文范围。')
   if (signal?.aborted) return cancel()
-  if (selected.length > maxResults) throw new Error('Selection exceeds the approved candidate limit.')
+  const candidateLimit = fixed ? limits.maximumCandidateWorks : maxResults
+  if (selected.length > candidateLimit) throw new Error('Selection exceeds the approved candidate limit.')
   const versions = new Map(ingested.versions.map(version => [version.workVersionId, version]))
   const selectedWorks = new Set<string>()
   // Validate the whole selection before spending network or model work on any paper.
@@ -318,7 +320,9 @@ export async function runResearchDraft(
     throw error
   }
   academicWorkIds = validated.map(item => item.version.academicWorkId)
-  let plannedPapers = Math.min(validated.length, limits.maximumIncludedWorks)
+  const fulltextTarget = limits.maximumIncludedWorks
+  let plannedPapers = fixed ? fulltextTarget : Math.min(validated.length, limits.maximumIncludedWorks)
+  let plannedFulltextAttempts = plannedPapers
   progress.settleStage('screening', 'success', ingested.works.length, ingested.works.length, {
     candidateWorks: validated.length,
     totalPapers: plannedPapers,
@@ -567,14 +571,17 @@ export async function runResearchDraft(
         ...currentCoverage().questions.flatMap(question => question.gaps)] } })
   const workTitles = new Map(ingested.works.map(work => [work.academicWorkId, work.title]))
   let fatal: WorkflowLogError | undefined
-  const resumedAttemptIds = new Set<WorkVersionId>([
+  const settledPaperIds = new Set<WorkVersionId>([
     ...papers.map(paperWorkVersionId),
     ...failures.map(failure => failure.workVersionId),
   ])
-  let observedFulltextSettlements = resumedAttemptIds.size
+  const acquiredForReading = new Set([...papers.map(paperWorkVersionId),
+    ...failures.filter(failure => failure.stage === 'extraction').map(failure => failure.workVersionId)])
+  let observedFulltextSettlements = settledPaperIds.size
   let observedAvailableFulltext = availableFulltextWorks
-  let observedExtractionSettlements = papers.length
-  let observedCompletedPapers = papers.length
+  let observedExtractionSettlements = new Set([...papers.map(paperWorkVersionId),
+    ...failures.filter(failure => failure.stage === 'extraction').map(failure => failure.workVersionId)]).size
+  let observedCompletedPapers = fixed ? observedExtractionSettlements : settledPaperIds.size
   let observedEvidenceRecords = admittedEvidence.length
   let observedRejectedDrafts = papers.reduce((sum, result) => sum + (
     result.status === 'extracted' || result.status === 'partially_extracted' || result.status === 'extraction_failed'
@@ -593,7 +600,7 @@ export async function runResearchDraft(
     if (work === undefined) throw new Error('Selected paper has no scholarly work record.')
     let fulltextAttemptStartedAt = adapters.now()
     latestStage = 'fulltext'
-    progress.startStage('fulltext', plannedPapers, 'papers')
+    progress.startStage('fulltext', fixed ? plannedFulltextAttempts : plannedPapers, 'papers')
     progress.setActivity(activityKey, { kind: 'paper', stage: 'fulltext', academicWorkId: version.academicWorkId,
       workVersionId: paper.workVersionId, title, operation: 'fulltext_fetch', batchIndex: null, batchCount: null,
       attempt: paper.urls.length === 0 ? null : 1, maximumAttempts: paper.urls.length,
@@ -624,6 +631,9 @@ export async function runResearchDraft(
         : adapters.acquireFulltext(source, version, fetcher, operationSignal, observeFulltext)
       const parsed = coverageRuntime?.state.targeting?.candidateReads.includes(version.workVersionId)
         ? await coverageRuntime.runBounded(acquire, paperSignal) : await acquire(paperSignal)
+      if (fixed && adapters.acquireFulltext && !hasBodySegment(parsed.segments)) {
+        throw new EvidenceError('The source contains no readable paper body.', 'EVIDENCE_FULLTEXT_UNCONFIRMED')
+      }
       if (coverageRuntime) {
         const { figures: _, figurePdfBytes: __, ...coverageSource } = parsed
         parsedSources.set(version.workVersionId, coverageSource)
@@ -632,9 +642,10 @@ export async function runResearchDraft(
         academicTraceSpanId('stage:fulltext'), 'paper', 'fulltext', 'paper_processing'),
       academicWorkId: version.academicWorkId, workVersionId: version.workVersionId, status: 'succeeded', endedAt: adapters.now() })
       fulltext = true
+      if (fixed) acquiredForReading.add(paper.workVersionId)
       observedFulltextSettlements += 1
       observedAvailableFulltext += 1
-      progress.updateStage('fulltext', observedFulltextSettlements, plannedPapers, {
+      progress.updateStage('fulltext', observedFulltextSettlements, fixed ? plannedFulltextAttempts : plannedPapers, {
         availableFulltextPapers: observedAvailableFulltext,
       })
       if (paperSignal.aborted) return { fulltext }
@@ -721,10 +732,10 @@ export async function runResearchDraft(
       }
       if (paperSignal.aborted) return { fulltext }
       const providerFailure = createPaperProviderFailure(paper, stage, error)
-      observedCompletedPapers += 1
+      if (!fixed || stage === 'extraction') observedCompletedPapers += 1
       if (stage === 'fulltext') {
         observedFulltextSettlements += 1
-        progress.updateStage('fulltext', observedFulltextSettlements, plannedPapers, {
+        progress.updateStage('fulltext', observedFulltextSettlements, fixed ? plannedFulltextAttempts : plannedPapers, {
           completedPapers: observedCompletedPapers,
         })
       } else {
@@ -756,7 +767,7 @@ export async function runResearchDraft(
         consecutiveCleanPapers = 0
       }
     }
-    if (outcome.fulltext) availableFulltextWorks += 1
+    if (outcome.fulltext && (!fixed || outcome.result || outcome.failure)) availableFulltextWorks += 1
     if (outcome.failure) failures.push(outcome.failure)
     if (outcome.providerFailure) providerFailures.push(outcome.providerFailure)
     if (outcome.result) {
@@ -772,7 +783,10 @@ export async function runResearchDraft(
       }
     }
     evidenceAdmission()
-    if (outcome.result || outcome.failure) savePaperOutcome?.()
+    if (outcome.result || outcome.failure) {
+      settledPaperIds.add(paper.workVersionId)
+      savePaperOutcome?.()
+    }
     progress.updateCounts('extraction', {
       includedPapers: usableWorkIds.length,
       validatedEvidenceRecords: admittedEvidence.length,
@@ -781,20 +795,22 @@ export async function runResearchDraft(
           ? result.evidence.rejectedDrafts.length : 0), 0),
     })
   }
-  let attempted = resumedAttemptIds.size
+  let attempted = settledPaperIds.size
   let stopped = false
   const pendingPapers = () => new RollingPapers<typeof validated[number]['paper'], Awaited<ReturnType<typeof processPaper>>>(
-    outcome => outcome.result?.status === 'extracted' || outcome.result?.status === 'partially_extracted')
+    outcome => fixed ? outcome.fulltext : outcome.result?.status === 'extracted' || outcome.result?.status === 'partially_extracted')
   const processGroup = async (group: readonly typeof validated[number][]) => {
     const pending = pendingPapers()
     let offset = 0
     try {
       while (offset < group.length || pending.size > 0) {
         while (!paperSignal.aborted && offset < group.length && pending.active < activePaperLimit
-          && (fixed || usableWorkIds.length + pending.reserved < limits.maximumIncludedWorks)) {
+          && (fixed ? availableFulltextWorks + pending.reserved < fulltextTarget
+            : usableWorkIds.length + pending.reserved < limits.maximumIncludedWorks)) {
           const candidate = group[offset++]
           if (candidate === undefined) break
           attempted += 1
+          if (fixed) plannedFulltextAttempts = Math.max(plannedFulltextAttempts, attempted)
           pending.start(candidate.paper, release => processPaper(candidate, release))
         }
         if (!pending.size) break
@@ -903,6 +919,7 @@ export async function runResearchDraft(
           works: ingested.works,
           versions: ingested.versions,
           candidates: validated.map(({ paper, version }) => ({ ...paper, version })),
+          ...(selection.readingReserve !== undefined && { readingReserve: selection.readingReserve }),
           plan: scheduling.plan,
           assessments: scheduling.assessments,
           ranking: scheduling.ranking,
@@ -929,7 +946,7 @@ export async function runResearchDraft(
         const appended = reconcileSelectedPapers(candidates, versions, selectedWorks, brief)
         validated = [...validated, ...appended]
         academicWorkIds = validated.map(item => item.version.academicWorkId)
-        plannedPapers = Math.min(validated.length, limits.maximumIncludedWorks)
+        if (!fixed) plannedPapers = Math.min(validated.length, limits.maximumIncludedWorks)
         for (const candidate of appended) byVersion.set(candidate.paper.workVersionId, candidate)
       }
       const applyReviewedSelection = (selection: PaperSelectionResult): boolean => {
@@ -960,6 +977,14 @@ export async function runResearchDraft(
           return coverage
         }
       }
+      const recordSettlement = (batchIndex: number, coverage: ResearchQuestionCoverageResult | undefined,
+        nextPending: number | null) => {
+        const event: AcademicBatchSettlementEvent = { retrievalRunId, batchIndex,
+          admittedEvidence: admittedEvidence.length, ...(coverage && { coverage }), completedAt: adapters.now() }
+        adapters.onSettlement?.({ kind: 'batch-settlement', event })
+        updateQueryWorkflow({ coverage: coverage ?? null, settlements: [...(queryWorkflow?.settlements ?? []), event] })
+        persistCheckpoint(nextPending)
+      }
       const settleBatch = async (batchIndex: number, workVersionIds: readonly WorkVersionId[]): Promise<void> => {
         const group = workVersionIds.map((workVersionId) => {
           const candidate = byVersion.get(workVersionId)
@@ -968,8 +993,7 @@ export async function runResearchDraft(
         })
         const evidenceBefore = admittedEvidence.length
         const papersBefore = papers.length
-        await processGroup(fixed ? group.filter(({ paper }) => !resumedAttemptIds.has(paper.workVersionId)) : group)
-        if (fixed && paperSignal.aborted) return
+        await processGroup(group)
         completedBatchCount += 1
         const inspectedWithoutEvidence = papers.slice(papersBefore).some(paper => paper.status === 'excluded'
           || (paper.status === 'extraction_failed' && paper.evidence.rejectedDrafts.length === 0
@@ -977,21 +1001,12 @@ export async function runResearchDraft(
         consecutiveBatchesWithoutEvidence = admittedEvidence.length > evidenceBefore ? 0
           : inspectedWithoutEvidence ? consecutiveBatchesWithoutEvidence + 1
             : consecutiveBatchesWithoutEvidence
-        const settlementCoverage = fixed ? undefined : coverageRuntime !== undefined
+        const settlementCoverage = coverageRuntime !== undefined
           ? currentCoverage()
           : admittedEvidence.length === evidenceBefore && assessedCoverage !== undefined
             ? assessedCoverage : await assessCoverage()
         if (coverageRuntime === undefined) assessedCoverage = settlementCoverage
-        const settlementEvent: AcademicBatchSettlementEvent = {
-          retrievalRunId, batchIndex, admittedEvidence: admittedEvidence.length,
-          ...(settlementCoverage && { coverage: settlementCoverage }),
-          completedAt: adapters.now(),
-        }
-        adapters.onSettlement?.({ kind: 'batch-settlement', event: settlementEvent })
-        updateQueryWorkflow({ coverage: settlementCoverage ?? null,
-          settlements: [...(queryWorkflow?.settlements ?? []), settlementEvent] })
-        persistCheckpoint(null)
-        if (settlementCoverage === undefined) return
+        recordSettlement(batchIndex, settlementCoverage, null)
         if (recovery === undefined && adapters.reviewCandidates !== undefined && !paperSignal.aborted && fatal === undefined
           && !(coverageRuntime !== undefined && usableWorkIds.length >= includedWorkTarget)
           && consecutiveBatchesWithoutEvidence < limits.saturationRounds
@@ -1004,27 +1019,87 @@ export async function runResearchDraft(
           applyReviewedSelection(selection)
         }
       }
-      if (fixed) {
-        savePaperOutcome = () => persistCheckpoint(1)
-        if (!recovery) {
-          const ids = validated.map(({ paper }) => paper.workVersionId)
-          const event: AcademicBatchDecisionEvent = { retrievalRunId, batchIndex: ids.length ? 1 : null,
-            action: ids.length ? 'schedule_batch' : 'stop', reason: FIXED_READING_LIST,
-            workVersionIds: ids, searchQuestions: [] }
-          scheduled.push(...ids)
-          adapters.onSettlement?.({ kind: 'batch-decision', event })
-          updateQueryWorkflow({ decisions: [event] })
-          persistCheckpoint(event.batchIndex)
-          if (ids.length) await settleBatch(1, ids)
-        }
-      }
-      if (recovery?.pendingBatchIndex !== null && recovery?.pendingBatchIndex !== undefined) {
+      if (!fixed && recovery?.pendingBatchIndex !== null && recovery?.pendingBatchIndex !== undefined) {
         const pendingDecision = recovery.decisions.find(decision => decision.action === 'schedule_batch'
           && decision.batchIndex === recovery.pendingBatchIndex)
         if (pendingDecision === undefined) throw new Error('Recovery checkpoint has no matching pending batch decision.')
         await settleBatch(recovery.pendingBatchIndex, pendingDecision.workVersionIds)
       }
-      if (fixed) updateQueryWorkflow({ status: paperSignal.aborted ? 'cancelled' : 'settled' })
+      if (fixed) {
+        const pending = pendingPapers()
+        const used = new Set(scheduled)
+        const batches = (recovery?.decisions ?? []).filter(d => d.action === 'schedule_batch').map(d => d.workVersionIds)
+        let cursor = 0
+        let exhausted = recovery?.decisions.some(d => d.action === 'stop') ?? false
+        savePaperOutcome = () => persistCheckpoint(checkpointPendingBatch)
+        plannedFulltextAttempts = Math.max(fulltextTarget, scheduled.length)
+        const recordReadingBatch = (ids: WorkVersionId[]) => {
+          if (ids.length) batches.push(ids)
+          const event: AcademicBatchDecisionEvent = { retrievalRunId, batchIndex: ids.length ? batches.length : null,
+            action: ids.length ? 'schedule_batch' : 'stop', reason: FIXED_READING_LIST, workVersionIds: ids, searchQuestions: [] }
+          scheduled.push(...ids)
+          for (const id of ids) used.add(id)
+          plannedFulltextAttempts = scheduled.length
+          if (scheduled.length && observedFulltextSettlements) {
+            progress.updateStage('fulltext', observedFulltextSettlements, plannedFulltextAttempts)
+          }
+          adapters.onSettlement?.({ kind: 'batch-decision', event })
+          updateQueryWorkflow({ decisions: [...(queryWorkflow?.decisions ?? []), event] })
+          persistCheckpoint(batches.length > completedBatchCount ? completedBatchCount + 1 : null)
+        }
+        try {
+          while (!paperSignal.aborted) {
+            while (batches[completedBatchCount]?.every(id => settledPaperIds.has(id))) {
+              completedBatchCount++
+              recordSettlement(completedBatchCount, undefined, completedBatchCount < batches.length ? completedBatchCount + 1 : null)
+            }
+            while (cursor < scheduled.length && pending.active < activePaperLimit) {
+              const id = scheduled[cursor++]
+              if (id === undefined) throw new Error('Scheduled paper has no work version ID.')
+              if (settledPaperIds.has(id)) continue
+              const candidate = byVersion.get(id)
+              if (!candidate) throw new Error('Scheduled candidate has no selected full-text handoff.')
+              attempted++
+              pending.start(candidate.paper, release => processPaper(candidate, release))
+            }
+            // Queued and in-flight papers both own a place until all their full-text entrances fail.
+            const failedDownloads = failures.filter(f => f.stage === 'fulltext').length
+            const vacancies = Math.min(fulltextTarget - (scheduled.length - failedDownloads), candidateLimit - scheduled.length)
+            const free = activePaperLimit - pending.active
+            if (free > 0 && vacancies > 0 && !exhausted) {
+              const count = scheduled.length ? Math.min(vacancies, free) : vacancies
+              let ready = validated.filter(({ paper }) => !used.has(paper.workVersionId))
+              if (!ready.length && selection.readingReserve?.length && adapters.reviewReadingReserve) {
+                const reviewed = await adapters.reviewReadingReserve(scheduling, ingested, scheduled, Math.min(count, free),
+                  paperSignal, undefined, selection.readingReserve, [...acquiredForReading])
+                if (paperSignal.aborted) break
+                scheduling = reviewed.candidateScheduling
+                appendCandidates(reviewed.papers.filter(paper => !byVersion.has(paper.workVersionId)))
+                updateQueryWorkflow({ assessments: scheduling.assessments, ranking: scheduling.ranking })
+                if (scheduled.length) persistCheckpoint(checkpointPendingBatch)
+                ready = validated.filter(({ paper }) => !used.has(paper.workVersionId))
+              }
+              const ids = ready.slice(0, count).map(({ paper }) => paper.workVersionId)
+              exhausted = !ids.length
+              if (ids.length || !scheduled.length) recordReadingBatch(ids)
+              if (ids.length) continue
+            }
+            if (!pending.size) break
+            await pending.advance(collect, 'ready')
+          }
+        } finally {
+          if (pending.size) {
+            paperAbort.abort()
+            await pending.drain()
+          }
+        }
+        // Preserve E's reading order in the writing input even when a later paper finishes first.
+        const position = new Map(scheduled.map((id, i) => [id, i]))
+        const orderOf = (id: WorkVersionId) => position.get(id) ?? scheduled.length
+        papers.sort((a, b) => orderOf(paperWorkVersionId(a)) - orderOf(paperWorkVersionId(b)))
+        admittedEvidence.sort((a, b) => orderOf(a.workVersionId) - orderOf(b.workVersionId))
+        updateQueryWorkflow({ status: paperSignal.aborted ? 'cancelled' : 'settled' })
+      }
       while (!fixed && !isPaperCancelled()) {
         if (coverageRuntime === undefined && assessedCoverage === undefined && papers.length > 0) {
           assessedCoverage = await assessCoverage()
@@ -1177,16 +1252,23 @@ export async function runResearchDraft(
     throw fatal
   }
   if (signal?.aborted) return cancel()
+  if (fixed && availableFulltextWorks < fulltextTarget) {
+    selectionLimitations.push(`本轮可尝试的候选已用完，已尝试 ${attempted} 篇，取得可用全文 ${availableFulltextWorks} / ${fulltextTarget} 篇。`)
+  }
   const admission = evidenceAdmission()
   const fulltextFailures = failures.filter(failure => failure.stage === 'fulltext').length
   const extractionFailures = failures.filter(failure => failure.stage === 'extraction').length
     + papers.filter(paper => paper.status === 'paused' || paper.status === 'partially_extracted').length
   const extractionSuccesses = papers.filter(paper => paper.status === 'extracted'
     || paper.status === 'partially_extracted' || paper.status === 'excluded').length
-  progress.settleStage('fulltext', progressSettlement(attempted > 0, availableFulltextWorks, fulltextFailures),
-    observedFulltextSettlements, attempted, { totalPapers: attempted, availableFulltextPapers: availableFulltextWorks })
+  progress.settleStage('fulltext', progressSettlement(attempted > 0, availableFulltextWorks,
+    fixed ? Math.max(0, fulltextTarget - availableFulltextWorks) : fulltextFailures),
+  observedFulltextSettlements, attempted, {
+    totalPapers: fixed ? fulltextTarget : attempted, availableFulltextPapers: availableFulltextWorks,
+  })
   progress.settleStage('extraction', progressSettlement(availableFulltextWorks > 0, extractionSuccesses, extractionFailures),
-    observedExtractionSettlements, attempted, { completedPapers: observedCompletedPapers, totalPapers: attempted,
+    observedExtractionSettlements, fixed ? availableFulltextWorks : attempted, {
+      completedPapers: observedCompletedPapers, totalPapers: fixed ? fulltextTarget : attempted,
       includedPapers: usableWorkIds.length, validatedEvidenceRecords: admittedEvidence.length,
       rejectedEvidenceDrafts: observedRejectedDrafts })
   if (attempted === validated.length && admission.status !== 'ready') {

@@ -4,6 +4,7 @@ import type { FailureCategory } from '@deepseek-ai/dsh-academic-model'
 
 import { prepareFetchedAcademicFullText } from './fetched-fulltext.ts'
 import { prepareFetchedAcademicPdf } from './fetched-pdf.ts'
+import { hasBodySegment } from './section-kinds.ts'
 import { EvidenceError } from './types.ts'
 import type {
   AcademicFullTextFetchInput,
@@ -32,7 +33,7 @@ export async function fetchAcademicFullText(
   prepare?: (input: FetchedAcademicFullTextInput, signal?: AbortSignal) => Promise<EvidenceExtractionInput>,
 ): Promise<EvidenceExtractionInput> {
   if (input.urls.length === 0) throw new EvidenceError('at least one full-text URL is required', 'EVIDENCE_FULLTEXT_UNCONFIRMED')
-  const { urls, ...sourceMetadata } = input
+  const { urls, providersByUrl, ...sourceMetadata } = input
   let failure: unknown
   for (const [index, url] of urls.entries()) {
     signal?.throwIfAborted()
@@ -40,10 +41,13 @@ export async function fetchAcademicFullText(
     reportFullText(onFullText, { ...candidate, phase: 'started', settlement: null, category: null, bodyKind: null })
     try {
       const fetched = await fetcher(url, signal)
-      const prepared = { ...sourceMetadata, fetched }
+      const prepared = { ...sourceMetadata, sourceProvider: providersByUrl?.get(url) ?? sourceMetadata.sourceProvider, fetched }
       const result = prepare !== undefined ? await prepare(prepared, signal) : fetched.body.kind === 'pdf'
         ? await prepareFetchedAcademicPdf(prepared, signal)
         : prepareFetchedAcademicFullText(prepared)
+      if (!hasBodySegment(result.segments)) {
+        throw new EvidenceError('The source has no readable paper body.', 'EVIDENCE_FULLTEXT_UNCONFIRMED')
+      }
       reportFullText(onFullText, { ...candidate, phase: 'settled', settlement: 'success',
         category: null, bodyKind: fetched.body.kind === 'pdf' ? 'pdf' : 'html' })
       return result

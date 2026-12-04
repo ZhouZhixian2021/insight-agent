@@ -36,6 +36,8 @@ academic 分组将研究逻辑、后台调度、浏览器页面和配置组合�
 | [`source`](source/README.zh.md) | 学术来源访问 seam：Provider 注册、单源/多源搜索与全文解析 | `academicSource` |
 | [`source-arxiv`](source-arxiv/README.zh.md) | arXiv 学术来源提供方，搜索 `/api/query` 并规范化进共享模型 | 注入 `academicSource` |
 | [`source-openalex`](source-openalex/README.zh.md) | OpenAlex 检索、学术元数据与全文位置 | 注入 `academicSource` |
+| [`source-dblp`](source-dblp/README.zh.md) | 按研究主题检索 DBLP 计算机科学书目 | 注入 `academicSource` |
+| [`source-usenix`](source-usenix/README.zh.md) | 按研究主题检索 USENIX 各会议论文及官方 PDF | 注入 `academicSource` |
 | [`source-cvf`](source-cvf/README.zh.md) | CVF Open Access 目录与 PDF Provider | 注入 `academicSource` |
 | [`source-acl`](source-acl/README.zh.md) | ACL Anthology 目录与 PDF Provider | 注入 `academicSource` |
 | [`source-browser`](source-browser/README.zh.md) | 通过 DSH Playwright 搜索已配置网站的可选 Provider | 注入 `academicSource` |

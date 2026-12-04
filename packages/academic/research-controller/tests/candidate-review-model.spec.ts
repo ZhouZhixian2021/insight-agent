@@ -17,7 +17,7 @@ import { createModelCandidateReviewer, recordCandidateReviewSelection } from '..
 class ReviewAdapter extends LlmAdapter {
   readonly calls: GenerateOptions[] = []
   failure: 'TRANSPORT' | 'hang' | undefined
-  response = JSON.stringify({ schemaVersion: 1, matchedQuestions: [{ question: 'Compare methods',
+  response = JSON.stringify({ schemaVersion: 3, directions: [{ id: 'Q1', grade: 'direct',
     quote: { source: 'title', text: 'Synthetic a' } }],
   scope: { status: 'potentially_relevant', reason: 'The title addresses the approved topic.' } })
 
@@ -104,7 +104,7 @@ describe('Session-backed candidate metadata review', () => {
     expect(request.data).toMatchObject({ selectionSeq: f.input.selectionSeq, roundIndex: 0 })
     expect(events.find(event => event.type === 'academic/candidate-semantic-review-verified-v1'))
       .toMatchObject({ data: { requestSeq: request.seq, selectionSeq: f.input.selectionSeq,
-        review: { matchedQuestions: [{ question: f.input.brief.questions[0] }] } } })
+        review: { directions: [{ question: f.input.brief.questions[0], grade: 'direct' }] } } })
     expect(events.filter(event => event.type.startsWith('academic/candidate-'))
       .map(event => ({ type: event.type, status: 'status' in event.data ? event.data.status : 'request' })))
       .toMatchInlineSnapshot(`

@@ -1,7 +1,7 @@
 /** Parse the minimal candidate semantic judgment without calling a model or minting identities. */
-import type { Availability, CandidateMetadataQuote, CandidateScopeDecision, CandidateSemanticQuestionMatch,
+import type { Availability, CandidateDirectionJudgment, CandidateMetadataQuote, CandidateScopeDecision, CandidateSemanticQuestionMatch,
   CandidateSemanticQuestionMatchV2, CandidateSemanticReview, CandidateSemanticReviewV1,
-  CandidateSemanticReviewV2 } from '@deepseek-ai/dsh-academic-model'
+  CandidateSemanticReviewV2, CandidateSemanticReviewV3 } from '@deepseek-ai/dsh-academic-model'
 import { quoteOccursVerbatim } from './metadata-quotes.ts'
 import { screeningJsonReaders } from './screening-json.ts'
 
@@ -18,7 +18,8 @@ function invalid(message: string): never { return json.invalid(message) }
  * removes a candidate. Transport, timeout, truncation, and invalid JSON are caller failures; this parser never
  * converts a failure into a model `unknown` decision. The caller owns the approved Plan, model transport,
  * logging, and semantic review quality.
- * @param text Complete JSON response containing only `schemaVersion`, `scope`, and `matchedQuestions`.
+ * Version 3 resolves Q1…Qn to the approved questions and downgrades only unsupported positive directions.
+ * @param text Complete JSON response with a scope and versioned question judgments.
  * @param title Canonical scholarly title supplied to the reviewer.
  * @param abstract Canonical scholarly-provider abstract; unavailable text cannot support quotations.
  * @param approvedQuestions Exact approved Brief questions permitted in matched questions.
@@ -35,7 +36,8 @@ export function parseCandidateSemanticReview(text: string, title: string, abstra
     // JSON.parse alone can fail here; response content is excluded from the diagnostic.
     throw new RangeError('candidate semantic review: requires complete JSON')
   }
-  const item = json.object(value, ['schemaVersion', 'scope', 'matchedQuestions'])
+  const version = json.object(value, ['schemaVersion', 'scope', 'matchedQuestions', 'directions']).schemaVersion
+  const item = json.object(value, ['schemaVersion', 'scope', version === 3 ? 'directions' : 'matchedQuestions'])
   if (contentRuleIds !== undefined) {
     const scope = json.object(item.scope, ['status', 'reason', 'quote', 'ruleId'])
     if (scope.status === 'off_topic' && (typeof scope.ruleId !== 'string' || !contentRuleIds.includes(scope.ruleId))) {
@@ -44,7 +46,51 @@ export function parseCandidateSemanticReview(text: string, title: string, abstra
   }
   if (item.schemaVersion === 1) return reviewV1(item, title, abstract, approvedQuestions)
   if (item.schemaVersion === 2) return reviewV2(item, title, abstract, approvedQuestions)
+  if (item.schemaVersion === 3) return reviewV3(item, title, abstract, approvedQuestions)
   return invalid('unsupported semantic review schemaVersion')
+}
+
+function reviewV3(item: Record<string, unknown>, title: string, abstract: Availability<string>,
+  approvedQuestions: readonly string[]): CandidateSemanticReviewV3 {
+  const directions = new Map<string, CandidateDirectionJudgment>()
+  const scoped = readScopeV2(item.scope)
+  const hasAbstract = abstract.status === 'available' && abstract.value.trim() !== ''
+  for (const raw of json.array(item.directions)) {
+    const direction = json.object(raw, ['id', 'grade', 'quote'])
+    const id = json.nonempty(direction.id)
+    const question = /^Q[1-9]\d*$/u.test(id) ? approvedQuestions[Number(id.slice(1)) - 1] : undefined
+    if (question === undefined || directions.has(question)) return invalid('expected one mark per approved direction')
+    const grade = direction.grade
+    if (grade === 'direct' || grade === 'partial') {
+      const quote = directionQuote(direction.quote)
+      const grounded = hasAbstract && quote !== undefined && quoteOccursVerbatim(quote, title, abstract)
+      directions.set(question, grounded ? { question, grade, quote } : { question, grade: 'unclear' })
+    } else if (grade === 'none' || grade === 'unclear') {
+      directions.set(question, { question, grade })
+    } else return invalid('invalid direction grade')
+  }
+  if (directions.size !== approvedQuestions.length) return invalid('expected one mark per approved direction')
+  if (!hasAbstract) return { schemaVersion: 3,
+    scope: { status: 'unknown', reason: 'No scholarly abstract is available.' },
+    directions: approvedQuestions.map(question => ({ question, grade: 'unclear' })) }
+  const ordered = approvedQuestions.map(question => directions.get(question) ?? invalid('expected one mark per approved direction'))
+  const hasMatch = ordered.some(d => d.grade === 'direct' || d.grade === 'partial')
+  if (hasMatch && scoped.status !== 'potentially_relevant') return invalid('a positive direction requires potentially_relevant scope')
+  if (scoped.status === 'off_topic') {
+    if (scoped.quote && quoteOccursVerbatim(scoped.quote, title, abstract)) {
+      return { schemaVersion: 3, directions: ordered, scope: { ...scoped, quote: scoped.quote } }
+    }
+    return { schemaVersion: 3, directions: ordered, scope: { status: 'unknown', reason: DOWNGRADED_REASON } }
+  }
+  return { schemaVersion: 3, directions: ordered,
+    scope: scoped.status === 'potentially_relevant' && !hasMatch
+      ? { status: 'unknown', reason: 'No direct or partial direction has a verified metadata passage.' } : scoped }
+}
+
+function directionQuote(value: unknown): CandidateMetadataQuote | undefined {
+  if (!value || typeof value !== 'object' || !('source' in value) || !('text' in value)) return undefined
+  if ((value.source !== 'title' && value.source !== 'abstract') || typeof value.text !== 'string') return undefined
+  return { source: value.source, text: value.text }
 }
 
 function reviewV1(item: Record<string, unknown>, title: string, abstract: Availability<string>,

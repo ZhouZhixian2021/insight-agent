@@ -10,6 +10,14 @@ import type { CandidateScreeningDetails, CandidateScopeDecision, CandidateSemant
  * @returns Screening details with the model scope and question matches and no code-computed cues.
  */
 export function screeningFromSemanticReview(review: CandidateSemanticReview): CandidateScreeningDetails {
+  if (review.schemaVersion === 3) {
+    return {
+      schemaVersion: 2, directions: review.directions, scope: review.scope,
+      signals: review.directions.flatMap(direction => direction.quote === undefined ? []
+        : [{ kind: 'question' as const, question: direction.question, quote: direction.quote }]),
+      surfaceKeywordHits: [], uncertainties: [],
+    }
+  }
   return {
     schemaVersion: review.schemaVersion,
     signals: review.matchedQuestions.map((match) => {

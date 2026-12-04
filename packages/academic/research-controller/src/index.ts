@@ -8,7 +8,7 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import {
-  fixedReadingBrief, hasFixedReadingList, MAX_READING_LIST_PAPERS,
+  createAcademicCheckpointWriter, createPdfRenderAdmission, fixedReadingBrief, hasFixedReadingList, MAX_READING_LIST_PAPERS,
   runAcademicResearchDraft,
   runAcademicEvidenceEnhancement,
   reconstructAcademicResearchRecoveryState,
@@ -24,9 +24,9 @@ import {
 import { createRetrievalRunId, resolvePublicationDateContext, type AcademicTracePage } from '@deepseek-ai/dsh-academic-model'
 import { AcademicTraceRecorder, queryAcademicTrace } from './trace.ts'
 import { AcademicFulltextCache } from './fulltext-cache.ts'
+import { academicFulltextAcquirer } from './fulltext-locations.ts'
 import type { AcademicTraceQuery } from './types.ts'
 import type { HybridSearchPlan } from '@deepseek-ai/dsh-academic-model'
-import { fetchAcademicFullText } from '@deepseek-ai/dsh-academic-evidence'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-web'
@@ -257,6 +257,7 @@ export class AcademicResearchController extends TypertRemoteService {
   })
 
   private readonly fulltextFetchProvider: string
+  private readonly displayCheckpoints = new WeakMap<readonly SessionEvent[], AcademicResearchRecoveryCheckpoint | null>()
   private readonly webDiscoverySearchProvider: string | undefined
   private readonly fulltextCache?: AcademicFulltextCache
   private readonly extractionMaximumCallsPerPaper: number
@@ -292,6 +293,7 @@ export class AcademicResearchController extends TypertRemoteService {
   private readonly coverageReviewMaxTokens: number
   private readonly coverageReviewAttemptTimeoutMs: number
   private readonly backgroundRuns = new AcademicBackgroundRuns()
+  private readonly reservePdfRender = createPdfRenderAdmission()
 
   /**
    * @param ctx - Host context containing Session, Academic source, and Web fetch services.
@@ -499,9 +501,8 @@ export class AcademicResearchController extends TypertRemoteService {
         retrievedAt: new Date().toISOString() }
       const fetcher = (url: string, fetchSignal?: AbortSignal) =>
         web.fetch({ url }, fetchSignal, { providerId: this.fulltextFetchProvider })
-      const source = this.fulltextCache === undefined
-        ? await fetchAcademicFullText(sourceInput, fetcher, operationSignal)
-        : await this.fulltextCache.acquire(sourceInput, paper.version, fetcher, operationSignal)
+      const acquire = academicFulltextAcquirer(agent.ctx.get('academicSource'), this.fulltextCache?.acquire.bind(this.fulltextCache))
+      const source = await acquire(sourceInput, paper.version, fetcher, operationSignal)
       if (paper.version.contentHash.status !== 'available' || source.contentHash !== paper.version.contentHash.value) {
         throw new RemoteError('gateway/bad-request', '论文正文与一级证据的内容哈希不一致，未启动二级抽取。', {})
       }
@@ -590,7 +591,7 @@ export class AcademicResearchController extends TypertRemoteService {
         progress: { ...progress, sessionId: request.sessionId } }) },
       (observation) => { update({ retrievalRunId: observation.retrievalRunId,
         q6: academicQ6Projection(request.sessionId, observation) }) }).then(runValue),
-    view => displayBackgroundRun(view, this.projection(found.agent.session)))
+    view => displayBackgroundRun(view, this.projection(found.agent.session), this.displayCheckpoints))
   }
 
   /**
@@ -606,7 +607,7 @@ export class AcademicResearchController extends TypertRemoteService {
     const view = backgroundRunFromProjection(key.sessionId, key.backgroundRunId,
       projection.backgroundRuns[key.backgroundRunId])
     if (view === undefined) throw new RemoteError('gateway/bad-request', '找不到当前会话的学术研究运行记录。', {})
-    return displayBackgroundRun(view, projection)
+    return displayBackgroundRun(view, projection, this.displayCheckpoints)
   }
 
   /**
@@ -701,10 +702,10 @@ export class AcademicResearchController extends TypertRemoteService {
     return state
   }
 
-  private approvedPlan(sessionId: string, session: Session) {
+  private approvedPlan(sessionId: string, session: Session, perQueryLimit = this.initialSearchMaximumAcademicResultsPerQuery) {
     const approved = this.projection(session).latestApprovedPlan
     if (approved === null) throw new Error('请先在当前会话完成研究计划审核。')
-    return researchPlanFromApproval(sessionId, approved)
+    return researchPlanFromApproval(sessionId, approved, perQueryLimit)
   }
 
   /**
@@ -787,8 +788,11 @@ export class AcademicResearchController extends TypertRemoteService {
     let brief
     let searches
     let candidateScreening
+    let perQueryLimit = request.maxResults
     try {
-      const approved = this.approvedPlan(String(request.sessionId), agent.session)
+      const queryCeiling = Math.max(this.initialSearchMaximumAcademicResultsPerQuery, request.maxResults ?? 0)
+      const approved = this.approvedPlan(String(request.sessionId), agent.session, queryCeiling)
+      if (approved.useSearchPool && perQueryLimit === undefined) perQueryLimit = queryCeiling
       const survey = validateDomainResearchBinding(approved.brief, this.projection(agent.session).domainSurveys)
       const domainResearchPlan = approved.brief.domainResearchPlan
       brief = survey === null || domainResearchPlan === undefined ? approved.brief : { ...approved.brief, domainResearchPlan: {
@@ -806,9 +810,11 @@ export class AcademicResearchController extends TypertRemoteService {
         { cause })
     }
     let recovery: AcademicResearchRecoveryCheckpoint | undefined
+    let recoveryBase: SessionEvent<'academic/recovery-checkpoint'> | undefined
     if (request.resumeRetrievalRunId !== undefined) {
-      const reconstructed = reconstructAcademicResearchRecoveryState(recoveryEventsOf(this.projection(agent.session),
-        String(request.resumeRetrievalRunId)), {
+      const events = recoveryEventsOf(this.projection(agent.session), String(request.resumeRetrievalRunId))
+      recoveryBase = events.findLast(event => event.type === 'academic/recovery-checkpoint')
+      const reconstructed = reconstructAcademicResearchRecoveryState(events, {
         retrievalRunId: request.resumeRetrievalRunId,
         researchBriefId: brief.researchBriefId,
         researchBriefVersion: brief.version,
@@ -884,14 +890,15 @@ export class AcademicResearchController extends TypertRemoteService {
           recordSelection: (selection, roundIndex) => recordCandidateReviewSelection(agent.ctx, agent.session, {
             researchBriefId: brief.researchBriefId, researchBriefVersion: brief.version, roundIndex, selection,
           }) }, this.webDiscoverySearchProvider),
+      reservePdfRender: this.reservePdfRender,
       fetchFigure: (url, operationSignal) => web.fetchImage(url, operationSignal, { providerId: this.fulltextFetchProvider }),
       fetcher: (url, operationSignal) => web.fetch(
         { url }, operationSignal, { providerId: this.fulltextFetchProvider },
       ),
-      ...this.fulltextCache === undefined ? {} : { acquireFulltext: this.fulltextCache.acquire.bind(this.fulltextCache) },
+      acquireFulltext: academicFulltextAcquirer(academicSource, this.fulltextCache?.acquire.bind(this.fulltextCache)),
       now: () => new Date().toISOString(),
       onSettlement,
-      onRecoveryCheckpoint: checkpoint => agent.session.append('academic/recovery-checkpoint', checkpoint),
+      onRecoveryCheckpoint: createAcademicCheckpointWriter(agent.session, recoveryBase),
       onTrace: trace.observe,
       onProgress: (progress) => { trace.progress(progress); onProgress?.(progress) },
       ...(onQueryWorkflow === undefined ? {} : { onQueryWorkflow }),
@@ -929,7 +936,7 @@ export class AcademicResearchController extends TypertRemoteService {
           ...brief.coverageRequirements === undefined ? {} : { coverageRepairPolicy: this.coverageRepairPolicy },
           searches: searches.map(search => ({ query: search.query,
             channels: search.retrieval?.channels ?? ['academic'],
-            ...request.maxResults === undefined ? {} : { maxResults: request.maxResults } })), synthetic: request.synthetic,
+            ...perQueryLimit === undefined ? {} : { maxResults: perQueryLimit } })), synthetic: request.synthetic,
           ...(recovery === undefined ? {} : { recovery }) },
         adapters,
         signal: AbortSignal.any([signal, agentSignal]),
@@ -995,6 +1002,7 @@ function runValue(result: AcademicResearchDraftResult): AcademicResearchRunValue
     ['search', 'web_search', 'verify_reference'].includes(failure.operation)).length
   const fulltextFailures = result.failures.filter(failure => failure.stage === 'fulltext').length
     + result.retrievalRun.failures.filter(failure => failure.operation === 'resolve_fulltext').length
+  const availableFulltext = result.retrievalRun.coverageSummary.availableFulltextWorks
   const extractionFailures = result.failures.filter(failure => failure.stage === 'extraction').length
     + result.papers.filter(paper => paper.status === 'paused' || paper.status === 'partially_extracted').length
   const extractionSuccesses = result.papers.filter(paper => paper.status === 'extracted'
@@ -1008,8 +1016,9 @@ function runValue(result: AcademicResearchDraftResult): AcademicResearchRunValue
       search: incompleteSearch ? result.completedSearchQueries.length === 0 ? 'not_run' : 'partial_success'
         : settleStage(result.retrievalRun.queries.length > 0,
           result.retrievalRun.coverageSummary.discoveredRecords, searchFailures),
-      fulltext: settleStage(result.retrievalRun.coverageSummary.availableFulltextWorks + fulltextFailures > 0,
-        result.retrievalRun.coverageSummary.availableFulltextWorks, fulltextFailures),
+      fulltext: settleStage(availableFulltext + fulltextFailures > 0, availableFulltext,
+        result.queryWorkflow?.fixedReadingList
+          ? Math.max(0, result.queryWorkflow.plan.inclusionTargets.target - availableFulltext) : fulltextFailures),
       extraction: settleStage(result.retrievalRun.coverageSummary.availableFulltextWorks > 0,
         extractionSuccesses, extractionFailures),
     },

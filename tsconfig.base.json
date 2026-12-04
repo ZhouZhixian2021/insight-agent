@@ -388,8 +388,10 @@
       "@deepseek-ai/dsh-academic-source-browser": ["./packages/academic/source-browser/src"],
       "@deepseek-ai/dsh-academic-source-arxiv": ["./packages/academic/source-arxiv/src"],
       "@deepseek-ai/dsh-academic-source-cvf": ["./packages/academic/source-cvf/src"],
+      "@deepseek-ai/dsh-academic-source-dblp": ["./packages/academic/source-dblp/src"],
       "@deepseek-ai/dsh-academic-source-openalex": ["./packages/academic/source-openalex/src"],
       "@deepseek-ai/dsh-academic-source-pmlr": ["./packages/academic/source-pmlr/src"],
+      "@deepseek-ai/dsh-academic-source-usenix": ["./packages/academic/source-usenix/src"],
       // session-log-export lives under session-query/, so the generated aliases map only its
       // bare name; the browser half needs this explicit subpath for source-mode dynamic imports.
       "@deepseek-ai/dsh-session-log-export/client": ["./packages/session-query/session-log-export/src/client"],

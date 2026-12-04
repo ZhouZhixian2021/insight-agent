@@ -27,7 +27,7 @@ function historicalPayload(): Record<string, unknown> {
       evidenceRequirement: 'direct', searchTerms: ['method'] }] }],
     evidenceRequirements: { ...current.evidenceRequirements as object, minimumIncludedWorks: 3, targetIncludedWorks: 6,
       minimumFulltextWorks: 2, insufficientEvidencePolicy: 'continue_with_warning' },
-    stopConditions: { ...current.stopConditions as object, maximumSearchRounds: 3, maximumIncludedWorks: 10,
+    stopConditions: { ...current.stopConditions as object, maximumSearchRounds: 3, maximumCandidateWorks: 30, maximumIncludedWorks: 10,
       saturationRounds: 2, stopWhenEvidenceRequirementsMet: true } }
 }
 
@@ -92,6 +92,18 @@ function screeningPayload(alias: string): Record<string, unknown> {
 }
 
 describe('Academic plan compatibility before review', () => {
+  it('uses the one-round search pool unless the approval sets a smaller candidate budget', () => {
+    const approved = { identity: 'pool', markdown: template, reviewedAt: '2026-12-04T00:00:00Z' }
+    const pooled = researchPlanFromApproval('s', approved, 50)
+    expect(pooled.useSearchPool).toBe(true)
+    expect(pooled.brief.stopConditions.maximumCandidateWorks).toBe(200)
+    expect(pooled.brief.evidenceRequirements.targetIncludedWorks).toBe(12)
+    const plan = templatePayload()
+    const limited = { ...plan, stopConditions: { ...plan.stopConditions as object, maximumCandidateWorks: 18 } }
+    const capped = researchPlanFromApproval('s', { ...approved, markdown: planWithPayload(limited) }, 50)
+    expect(capped.useSearchPool).toBeUndefined()
+    expect(capped.brief.stopConditions.maximumCandidateWorks).toBe(18)
+  })
   it('reads historical survey-bound approvals and requires a standalone brief for new plans', () => {
     const payload = domainPayload()
     const markdown = domainMarkdown(payload)
@@ -203,6 +215,8 @@ describe('Academic plan compatibility before review', () => {
     const { brief, searches } = researchPlanFromApproval('s', { identity: 'single', markdown, reviewedAt: '2026-11-30T00:00:00Z' })
     const handoff = approvedHybridSearchHandoff(brief, searches!)
     expect(handoff.directions).toHaveLength(4)
+    expect(handoff.plan.queries.every(query => query.kind === 'academic'
+      && query.providers.join(',') === 'openalex,arxiv,dblp,usenix')).toBe(true)
     expect(new Set(handoff.plan.queries.map(q => q.roundIndex))).toEqual(new Set([1]))
     expect(brief.coverageRequirements).toBeUndefined()
     for (const limits of [{ maximumSearchRounds: 2 }, { maximumIncludedWorks: 13 }]) {
@@ -232,7 +246,7 @@ describe('Academic plan compatibility before review', () => {
     })
     expect(retrievalOf(payload)).toEqual({
       channels: ['academic'],
-      academicProviders: ['openalex', 'arxiv'],
+      academicProviders: ['openalex', 'arxiv', 'dblp', 'usenix'],
       verificationProviders: [],
       maximumWebDiscoveryResults: 0,
       maximumReferenceVerifications: 0,

@@ -118,6 +118,7 @@ export function assessPlannedCandidates(plan: HybridSearchPlan, brief: Executabl
       scope: { status: 'unknown', reason: 'Lexical indications require a Plan-specific scope review.' },
     } : {
       schemaVersion: reviewed.schemaVersion,
+      ...(reviewed.directions === undefined ? {} : { directions: reviewed.directions }),
       /* Question matches are always the model's semantic conclusion. Reviewed method, evidence-type, and
          contribution indications win when supplied (legacy full review); otherwise the code-computed
          lexical cues fill those dimensions, and a definitive off-topic conclusion credits none. */

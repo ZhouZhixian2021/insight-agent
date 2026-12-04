@@ -6,11 +6,13 @@ import SessionStore from '@deepseek-ai/dsh-session'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import { ACADEMIC_CANDIDATE_RANKING_POLICY_V1, createResearchBriefId, createRetrievalRunId,
   createSearchQueryId, createWorkVersionId } from '@deepseek-ai/dsh-academic-model'
-import { reconstructAcademicResearchRecoveryState } from '@deepseek-ai/dsh-academic-workflow'
+import { reconstructAcademicResearchRecoveryState, type AcademicResearchRecoveryCheckpoint } from '@deepseek-ai/dsh-academic-workflow'
+import { draftFixture } from '../../workflow/tests/pipeline-fixture.ts'
 import type { AcademicBackgroundRunProgress, AcademicBackgroundRunQ6Update } from '../src/background-run.ts'
 import type { AcademicBackgroundRunView, AcademicResearchProgressView, AcademicResearchRunValue } from '../src/types.ts'
 import {
   academicResearchProjectionDefinition,
+  displayBackgroundRun,
   recoveryEventsOf,
   type AcademicResearchProjectionState,
 } from '../src/academic-research-projection.ts'
@@ -168,6 +170,53 @@ describe('Academic Research Session projection', () => {
         researchBriefId: plan.researchBriefId, researchBriefVersion: 1 }))
   })
 
+  it('keeps the full baseline and newest paper update for both live display and recovery', () => {
+    const base = backgroundView()
+    const q6 = { ...base.q6!, fixedReadingList: true as const }
+    const view = { ...base, q6, retrievalRunId: q6.retrievalRunId }
+    const { retrievalRunId, researchBriefId, researchBriefVersion } = q6
+    const { records } = draftFixture(2)
+    const candidates = records.map(({ workVersion: version }) => ({ version, workVersionId: version.workVersionId,
+      urls: ['https://example.org/' + version.workVersionId], sourceProvider: 'fixture',
+      extractionMethod: { method: 'fixture', methodVersion: '1' }, hasHistoricalEvidence: false }))
+    const ids = candidates.map(candidate => candidate.workVersionId)
+    const decision = { retrievalRunId, batchIndex: 1, action: 'schedule_batch' as const, reason: 'fixed_reading_list',
+      workVersionIds: ids, searchQuestions: [] }
+    const baseline: AcademicResearchRecoveryCheckpoint = { schemaVersion: 1, retrievalRunId, startedAt: view.startedAt,
+      plan: q6.plan, works: records.map(r => r.academicWork), versions: records.map(r => r.workVersion), candidates,
+      executedQueries: [], search: null, rounds: [], assessments: [], papers: [], providerFailures: [], paperFailures: [],
+      ranking: { schemaVersion: 1, researchBriefId, researchBriefVersion, evaluations: [],
+        queues: { p0: [], p1: [], p2: [], excluded: [] }, limitations: [] },
+      policy: { initialBatchSize: 2, evidenceGapBatchSize: 1, replenishmentBatchSize: 1, minimumQuestionSupportingWorks: 1 },
+      scheduledWorkVersionIds: ids, decisions: [decision], settlements: [], coverage: null, availableFulltextWorks: 0,
+      completedBatchCount: 0, completedSearchRounds: 1, consecutiveBatchesWithoutEvidence: 0, pendingBatchIndex: 1,
+      selectionTruncated: false, selectionLimitations: [] }
+    const failures = ids.map(workVersionId => ({ workVersionId, stage: 'fulltext' as const }))
+    const history: SessionEvent[] = [
+      { type: 'academic/search-plan', seq: SessionSeq(0), time: 0,
+        data: { schemaVersion: 1, researchBriefId, researchBriefVersion, maximumSearchRounds: 1, queries: [] } },
+      { type: 'academic/candidate-batch-decision', seq: SessionSeq(1), time: 1, data: decision },
+      { type: 'academic/recovery-checkpoint', seq: SessionSeq(2), time: 2, data: baseline },
+      ...[1, 2].map((count): SessionEvent<'academic/recovery-checkpoint-delta-v1'> => ({
+        type: 'academic/recovery-checkpoint-delta-v1', seq: SessionSeq(2 + count), time: 2 + count,
+        data: { schemaVersion: 1, retrievalRunId, baseCheckpointSeq: SessionSeq(2), progress: { paperFailures: failures.slice(0, count) } },
+      })),
+    ]
+    const cache = new WeakMap<readonly SessionEvent[], AcademicResearchRecoveryCheckpoint | null>()
+    const before = history.slice(0, -1).reduce(fold, initial())
+    const after = fold(before, history.at(-1)!)
+    expect(displayBackgroundRun(view, before, cache).reading?.failures).toEqual(failures.slice(0, 1))
+    const shown = displayBackgroundRun(view, after, cache)
+    expect(shown.reading?.failures).toEqual(failures)
+    expect(shown.sourceCoverage).toEqual([{ provider: 'fixture', succeeded: null, failed: null, works: 2, selected: 2 }])
+    const slice = recoveryEventsOf(after, retrievalRunId)
+    expect(slice.slice(1).map(e => e.seq)).toEqual([1, 2, 4])
+    const target = { retrievalRunId, researchBriefId, researchBriefVersion }
+    const recovered = reconstructAcademicResearchRecoveryState(slice, target)
+    expect(recovered.input?.checkpoint).toEqual({ ...baseline, paperFailures: failures })
+    expect(recovered).toEqual(reconstructAcademicResearchRecoveryState(history, target))
+  })
+
   it('tracks enhancement uniqueness and background runs by first-start order and latest state', () => {
     const firstId = 'background-1'
     const secondId = 'background-2'
@@ -198,25 +247,28 @@ describe('Academic Research Session projection', () => {
     expect(withForeignRun).toBe(state)
   })
 
-  it('remembers when all fixed-list downloads ended while paper review kept running', () => {
+  it('waits for a replacement download before freezing the acquisition clock', () => {
     const base = backgroundView()
-    const view = { ...base, q6: { ...base.q6!, fixedReadingList: true as const } }
+    const plan = { ...base.q6!.plan, inclusionTargets: { minimum: 1, target: 12, maximum: 12 } }
+    const view = { ...base, q6: { ...base.q6!, plan, fixedReadingList: true as const } }
     let state = fold(initial(), { seq: SessionSeq(0), time: 0, type: 'academic/background-run-state', data: view })
-    for (const sequence of [1, 2, 3]) {
+    for (const sequence of [1, 2, 3, 4]) {
       const update = backgroundProgress(view, sequence)
-      const fulltext = { ...update.progress.stages.fulltext, startedAt: view.startedAt, totalItems: 12,
-        completedItems: sequence === 1 ? 11 : 12, status: sequence === 3 ? 'partial_success' as const : 'running' as const,
-        completedAt: sequence === 3 ? update.updatedAt : null }
-      const progress = { ...update.progress, stages: { ...update.progress.stages, fulltext } }
+      const totalItems = sequence < 3 ? 12 : 13
+      const fulltext = { ...update.progress.stages.fulltext, startedAt: view.startedAt, totalItems,
+        completedItems: sequence === 1 ? 11 : totalItems, status: sequence === 4 ? 'success' as const : 'running' as const,
+        completedAt: sequence === 4 ? update.updatedAt : null }
+      const progress = { ...update.progress, counts: { ...update.progress.counts, availableFulltextPapers: sequence < 3 ? 11 : 12 },
+        stages: { ...update.progress.stages, fulltext } }
       state = fold(state, { seq: SessionSeq(sequence), time: sequence, type: 'academic/background-run-progress',
         data: { ...update, progress } })
-      const expected = sequence < 2 ? undefined : backgroundProgress(view, 2).updatedAt
+      const expected = sequence < 3 ? undefined : backgroundProgress(view, 3).updatedAt
       expect(state.backgroundRuns[view.backgroundRunId]?.fulltextFinishedAt).toBe(expected)
     }
   })
 
   it('folds historical full checkpoints and lightweight progress into the same state as full events', () => {
-    expect(academicResearchProjectionDefinition.stateVersion).toBe(5)
+    expect(academicResearchProjectionDefinition.stateVersion).toBe(8)
     const first = backgroundView()
     const second = backgroundView('background-2')
     const firstProgress = backgroundProgress(first, 1)
@@ -315,11 +367,11 @@ describe('Academic Research Session projection', () => {
       const cold = ctx.sessionProjections.restore({}, events, SessionLogOffset(0),
         session.header, session.inheritedEventCount)
       expect(cold.checkpoint.academicResearch?.val).toEqual(state)
-      expect(cold.checkpoint.academicResearch?.ver).toBe(5)
+      expect(cold.checkpoint.academicResearch?.ver).toBe(8)
       const last = events.at(-1)
       if (last === undefined) throw new Error('the projection fixture needs its committed update')
       const upgraded = ctx.sessionProjections.restore({ academicResearch: {
-        ver: 2, seq: last.seq, val: before,
+        ver: 7, seq: last.seq, val: before,
       } }, events, SessionLogOffset(0), session.header, session.inheritedEventCount)
       expect(upgraded.checkpoint.academicResearch?.val).toEqual(state)
     } finally { await ctx.fiber.dispose() }

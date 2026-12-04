@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCandidateSemanticReview } from '../src/index.ts'
+import { parseCandidateSemanticReview, screeningFromSemanticReview } from '../src/index.ts'
 
 const title = 'Retrieval-Augmented Generation for Faithful Question Answering'
 const abstract = { status: 'available' as const,
@@ -63,9 +63,42 @@ describe('candidate semantic review JSON', () => {
 
   it('rejects truncated JSON, unsupported versions, and unknown scope statuses', () => {
     expect(() => parseCandidateSemanticReview('{', title, abstract, [question])).toThrow(/complete JSON/u)
-    expect(() => parse({ ...related, schemaVersion: 3 })).toThrow(/schemaVersion/u)
+    expect(() => parse({ ...related, schemaVersion: 4 })).toThrow(/schemaVersion/u)
     expect(() => parse({ ...related, scope: { status: 'included', reason: 'yes' } })).toThrow(/invalid scope status/u)
     expect(() => parse({ ...related, scope: { status: 'unknown', reason: ' ' } })).toThrow(RangeError)
+  })
+})
+
+describe('per-direction abstract judgments', () => {
+  const second = '研究发现了什么局限？'
+  const scoped = { status: 'potentially_relevant', reason: 'studies retrieval' }
+  const quote = { source: 'abstract', text: 'retrieved passages improve factual faithfulness' }
+  const marks = [{ id: 'Q2', grade: 'partial', quote: { source: 'abstract', text: 'absent passage' } },
+    { id: 'Q1', grade: 'direct', quote }]
+  const review = (directions: unknown) => parseCandidateSemanticReview(
+    JSON.stringify({ schemaVersion: 3, scope: scoped, directions }), title, abstract, [question, second])
+
+  it('restores approved order and downgrades only a positive direction with an unverifiable passage', () => {
+    const stored = review(marks)
+    const directions = [{ question, grade: 'direct', quote }, { question: second, grade: 'unclear' }]
+    expect(stored).toEqual({ schemaVersion: 3, scope: scoped, directions })
+    expect(screeningFromSemanticReview(stored)).toMatchObject({ directions, scope: scoped,
+      signals: [{ kind: 'question', question, quote }] })
+    expect(review(marks.map(x => ({ ...x, quote: {} })))).toMatchObject({ scope: { status: 'unknown' } })
+  })
+
+  it('checks complete distinct question identities', () => {
+    for (const bad of [marks.slice(1), [marks[1], marks[1]], [{ ...marks[0], id: 'Q3' }, marks[1]]]) {
+      expect(() => review(bad)).toThrow(/approved direction/u)
+    }
+  })
+
+  it('retains an anchored partial result and treats missing abstracts as unknown', () => {
+    const raw = JSON.stringify({ schemaVersion: 3, scope: scoped, directions: [{ id: 'Q1', grade: 'partial', quote }] })
+    expect(parseCandidateSemanticReview(raw, title, abstract, [question])).toMatchObject({
+      directions: [{ question, grade: 'partial', quote }], scope: scoped })
+    expect(parseCandidateSemanticReview(raw, title, { status: 'unknown', reason: 'missing' }, [question])).toMatchObject({
+      directions: [{ question, grade: 'unclear' }], scope: { status: 'unknown' } })
   })
 })
 

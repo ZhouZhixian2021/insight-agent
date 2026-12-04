@@ -27,7 +27,7 @@ kind: "package-library"
 
 学术 HTML 的插图保留原图地址和图注。含文字层的 PDF 根据编号图注、分栏位置和矢量或位图边界，从原 PDF 单独渲染每幅能定位的图。边界有歧义时可将整页用于阅读，新报告可插入已独立定位的图。解析缓存保存图的位置，渲染时复用原 PDF。
 
-把按优先级排列的 HTML/PDF URL 与 `ctx.web.fetch()` 的薄适配器传给 `fetchAcademicFullText()`，再把其输出交给 `extractEvidenceFromContent()`。第一个确认的全文会被采用：语义化 HTML 生成带章节的段落定位，PDF 则由 PDF.js 生成页码定位。两条路径都拒绝非 2xx 或截断响应，并附上最终 URL 与已接受原始内容的 SHA-256。`fetchAcademicFullText()` 接受一个可选的逐候选观察者：每个候选尝试开始时发布 `started`，结束时发布 `settled`（`success`/`failed`/`cancelled`、失败类别与已接受正文类型）；观察者异常被隔离，绝不改变抓取结果。
+把按优先级排列的 HTML/PDF URL 与 `ctx.web.fetch()` 的薄适配器传给 `fetchAcademicFullText()`，再把其输出交给 `extractEvidenceFromContent()`。候选网址来自不同来源时，正文记录对应请求网址的提供方。第一个确认的全文会被采用：语义化 HTML 生成带章节的段落定位，PDF 则由 PDF.js 生成页码定位。两条路径都拒绝非 2xx 或截断响应，并附上最终 URL 与已接受原始内容的 SHA-256。`fetchAcademicFullText()` 接受一个可选的逐候选观察者：每个候选尝试开始时发布 `started`，结束时发布 `settled`（`success`/`failed`/`cancelled`、失败类别与已接受正文类型）；观察者异常被隔离，绝不改变抓取结果。
 
 调用方只提供从所选学术版本的来源记录解析出的 URL，不提供 Web 发现 URL。Web 搜索摘要和 Provider 生成的答案都不是已抓取的论文正文。直接调用 `extractEvidenceFromContent()` 时，调用方必须先核验可定位的论文片段；逐字引文匹配只核对草稿与这些片段，不能单独证明片段的来源。
 
@@ -119,7 +119,7 @@ const card = createEvidenceCard({ academicWorkId, workVersionId,
 
 -----
 
-`EvidenceFragmentOptions.maximumCalls` 可限制整篇论文的生成器尝试次数，包含重试，不计范围审核，也不证明证据充分。用完额度后，未派发范围保留在 `incompleteFragments` 中，已提交证据继续可用。整篇份额随打包范围数量变化：`minimumCalls` 为短论文保底，`callBudgetFraction` 让长论文按比例多读，因此打包出三十个范围的论文会比六个范围的读得更远。`emptyDispatchStopAfter` 在连续若干次未取回任何记录后停止该论文剩余范围，把预算留给仍能产出证据的论文；取值为 0 关闭该停止。`hasBodySegment()` 区分含正文的解析结果与只有标题和参考文献的结果，调用方可在范围审核前直接拒收后者。`fetchAcademicFullText()` 的可选第五个参数通过调用方拥有的缓存准备来源，必须保留完整正文校验、原始文本、哈希及定位。
+`EvidenceFragmentOptions.maximumCalls` 可限制整篇论文的生成器尝试次数，包含重试，不计范围审核，也不证明证据充分。用完额度后，未派发范围保留在 `incompleteFragments` 中，已提交证据继续可用。整篇份额随打包范围数量变化：`minimumCalls` 为短论文保底，`callBudgetFraction` 让长论文按比例多读，因此打包出三十个范围的论文会比六个范围的读得更远。`emptyDispatchStopAfter` 在连续若干次未取回任何记录后停止该论文剩余范围，把预算留给仍能产出证据的论文；取值为 0 关闭该停止。`hasBodySegment()` 区分含正文的解析结果与只有标题和参考文献的结果，获取全文时会检查新解析和缓存结果，遇到没有可读正文的入口便继续尝试下一个网址。`fetchAcademicFullText()` 的可选第五个参数通过调用方拥有的缓存准备来源，必须保留完整正文校验、原始文本、哈希及定位。
 
 <a id="model-experience"></a>
 ## 模型体验

@@ -42,6 +42,8 @@ export interface SelectedPaper {
 /** Ordered full-text candidates, bounded before processing; inclusion is decided from usable evidence. */
 export interface PaperSelectionResult {
   readonly papers: readonly SelectedPaper[]
+  /** Resolvable candidates retained for later abstract review in the same search, including after restart. */
+  readonly readingReserve?: readonly SelectedPaper[]
   /** True when the selector omitted another eligible, resolvable candidate. */
   readonly truncated: boolean
   /** Optional Q5 inputs; when present, the pipeline schedules these papers in ranked batches. */
@@ -99,12 +101,18 @@ export interface DraftPipelineAdapters {
     onHybrid?: HybridSearchProgressObserver,
   ) => Promise<DraftSearchResult>
   /**
-   * Screen every deduplicated work and report bounded semantic-review attempts when supported.
-     * A fixed reading list reviews prospective papers before freezing at maximumIncludedWorks.
+   * Screen deduplicated works and return eligible papers in reading order.
    */
   readonly selectPapers: (ingested: IngestOutcome, brief: ResearchBrief,
     signal?: AbortSignal, onCandidateReview?: (observation: CandidateReviewProgressObservation) => void, fixedReadingList?: boolean,
   ) => PaperSelectionResult | Promise<PaperSelectionResult>
+  /** Screen previously discovered abstracts when ranked, approved papers cannot fill the readable-full-text target. */
+  readonly reviewReadingReserve?: (
+    scheduling: CandidateScheduling, ingested: IngestOutcome, excludedVersions: readonly WorkVersionId[],
+    remainingPlaces: number, signal?: AbortSignal,
+    onCandidateReview?: (observation: CandidateReviewProgressObservation) => void,
+    reservePapers?: readonly SelectedPaper[], obtainedVersions?: readonly WorkVersionId[],
+  ) => Promise<{ readonly papers: readonly SelectedPaper[]; readonly candidateScheduling: CandidateScheduling }>
   /** Review another bounded batch against current evidence gaps without repeating retrieval. */
   readonly reviewCandidates?: (
     scheduling: CandidateScheduling,
@@ -128,6 +136,8 @@ export interface DraftPipelineAdapters {
   readonly fetcher: AcademicWebFetcher
   /** Retrieve HTML figures through the transport selected for the original paper. */
   readonly fetchFigure?: (url: string, signal?: AbortSignal) => Promise<{ data: Uint8Array; mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' }>
+  /** Share PDF rendering capacity across runs. With no host admission, one draft shares its own two slots. */
+  readonly reservePdfRender?: (signal?: AbortSignal) => Promise<() => void>
   /** Optional reusable source acquisition; every task still performs its own scope and evidence review. */
   readonly acquireFulltext?: (input: import('@deepseek-ai/dsh-academic-evidence').AcademicFullTextFetchInput,
     version: import('@deepseek-ai/dsh-academic-model').WorkVersion, fetcher: AcademicWebFetcher,
@@ -169,7 +179,7 @@ export interface DraftPipelineInput {
   /** Caller-allocated run identity for diagnostics; recovery must use the same identity. */
   readonly retrievalRunId?: RetrievalRunId
 
-  /** Per-branch slots for model summary runs (default three). The low-level paper executor takes a total and defaults to one. */
+  /** Concurrent papers in the model workflow (default twelve). The low-level executor defaults to one. */
   readonly paperConcurrency?: number
   readonly brief: ResearchBrief
   /** Frozen once by the application before constructing search adapters. */

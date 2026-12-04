@@ -75,7 +75,7 @@ export class AcademicFulltextCache {
     if (version.sourceRecords.length === 0) return fetchAcademicFullText(input, fetcher, signal, observer)
     let active: { key: string; entry?: Entry } | undefined
     return fetchAcademicFullText(input, async (url, fetchSignal) => {
-      const key = hash(JSON.stringify([identity, url, input.sourceProvider]))
+      const key = hash(JSON.stringify([identity, url, input.providersByUrl?.get(url) ?? input.sourceProvider]))
       const entry = await this.read(key)
       fetchSignal?.throwIfAborted()
       const reusable = entry !== undefined && (version.contentHash.status !== 'available'

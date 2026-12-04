@@ -190,6 +190,11 @@ export interface CandidateMetadataQuote {
   readonly text: string
 }
 
+/** Metadata support for one approved direction. Only verified title/abstract passages can earn credit. */
+export type CandidateDirectionJudgment =
+  | { readonly question: string; readonly grade: 'direct' | 'partial'; readonly quote: CandidateMetadataQuote }
+  | { readonly question: string; readonly grade: 'none' | 'unclear'; readonly quote?: never }
+
 /** Metadata-grounded indication, not a verified full-text finding.
  * Schema version 1 screening always carries the passage; version 2 may omit it when the reviewer could not copy one verbatim. */
 export type CandidateMetadataSignal =
@@ -226,6 +231,8 @@ export type CandidateScopeDecision =
  * Version 1 requires a verbatim passage on every signal; version 2 requires one only where the reviewer supplied it. */
 export interface CandidateScreeningDetails {
   readonly schemaVersion: 1 | 2
+  /** Present for direction-aware semantic reviews; historical matches did not distinguish direct from partial. */
+  readonly directions?: readonly CandidateDirectionJudgment[]
   readonly signals: readonly CandidateMetadataSignal[]
   readonly surfaceKeywordHits: readonly CandidateSurfaceKeywordHit[]
   readonly uncertainties: readonly string[]
@@ -289,8 +296,15 @@ export type CandidateSemanticReviewV2 = { readonly schemaVersion: 2 } & (
   }
 )
 
-/** Current review format plus records written before quote tiering. */
-export type CandidateSemanticReview = CandidateSemanticReviewV1 | CandidateSemanticReviewV2
+/** The per-question marks are checked against the canonical title/abstract before publication. */
+export interface CandidateSemanticReviewV3 {
+  readonly schemaVersion: 3
+  readonly scope: CandidateScopeDecision
+  readonly directions: readonly CandidateDirectionJudgment[]
+}
+
+/** Current review and historical judgments readable from saved research sessions. */
+export type CandidateSemanticReview = CandidateSemanticReviewV1 | CandidateSemanticReviewV2 | CandidateSemanticReviewV3
 
 /** One candidate's decision under the shared, round-spanning model-review budget. */
 export interface CandidateReviewSelectionDecisionV1 {
@@ -300,7 +314,7 @@ export interface CandidateReviewSelectionDecisionV1 {
   readonly routedQuestions: readonly string[]
   /** Why the candidate did or did not consume the shared model-review budget. */
   readonly status: 'selected' | 'not_selected_budget' | 'hard_excluded' | 'fulltext_unresolvable'
-    | 'already_attempted'
+    | 'already_attempted' | 'abstract_unavailable'
   /** Zero-based order among selected candidates; null when the candidate is not selected. */
   readonly selectionOrder: number | null
   /** Why a selected candidate consumed budget; null when the candidate is not selected. */
@@ -328,7 +342,7 @@ export type CandidateSemanticReviewStateV1 =
   | { readonly status: 'failed'; readonly code: string }
   | {
     readonly status: 'not_selected'
-    readonly reason: 'not_selected_budget' | 'hard_excluded' | 'fulltext_unresolvable' | 'cancelled_before_dispatch'
+    readonly reason: 'not_selected_budget' | 'hard_excluded' | 'fulltext_unresolvable' | 'abstract_unavailable' | 'cancelled_before_dispatch'
   }
 
 /** Reviewed semantic facts supplied for one verified work after Q3 ingestion. */

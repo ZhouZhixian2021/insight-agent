@@ -185,6 +185,27 @@ describe('ingestWorks', () => {
     expect(outcome.audit.entries).toEqual([{ kind: 'new_work', academicWorkId: outcome.works[0]?.academicWorkId }])
   })
 
+  it('combines compatible published DOI locations without mixing revised, retracted or differently dated editions', () => {
+    const spec = { title: 'Inclusion and privacy', type: 'version_of_record' as const, doi: '10.0000/privacy' }
+    const a = makeRecord({ ...spec, year: 2024, sourceProvider: 'usenix', sourceRecordId: 'a' })
+    const b = makeRecord({ ...spec, date: '2024-08-15', venue: 'USENIX Security', sourceProvider: 'openalex', sourceRecordId: 'b' })
+    const known = { status: 'available' as const, value: 'revision 2' }
+    const c = makeRecord({ ...spec, year: 2024, sourceProvider: 'dblp', sourceRecordId: 'c' })
+    const contentHash = { status: 'available' as const, value: 'original hash' }
+    const merged = ingestWorks(createIngestIndex(), [a, { ...b, workVersion: { ...b.workVersion, contentHash } }])
+    expect(merged.versions).toHaveLength(1)
+    expect(merged.versions[0]).toMatchObject({ releaseDate: b.workVersion.releaseDate, contentHash,
+      sourceRecords: [...a.workVersion.sourceRecords, ...b.workVersion.sourceRecords] })
+    expect(merged.works[0]?.venue).toEqual(b.academicWork.venue)
+    for (const variant of [{ versionLabel: known }, { status: 'retracted' as const }, { externalIdentifiers: [] },
+      { contentHash: { status: 'available' as const, value: 'revised hash' } },
+      { releaseDate: { status: 'available' as const, value: { iso: '2025', precision: 'year' as const } } }]) {
+      const separate = ingestWorks(merged.index, [{ ...c, workVersion: { ...c.workVersion, ...variant } }])
+      expect(separate.works).toHaveLength(1)
+      expect(separate.versions).toHaveLength(2)
+    }
+  })
+
   it('starts a work without indexing an unavailable fuzzy key', () => {
     const outcome = ingestWorks(createIngestIndex(), [makeRecord({ title: '' })])
     expect(outcome.works).toHaveLength(1)

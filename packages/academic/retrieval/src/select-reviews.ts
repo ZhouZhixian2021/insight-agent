@@ -2,6 +2,7 @@
 import type { AcademicCandidateEvaluation, AcademicCandidateRankingResult, AcademicWorkId,
   CandidateAssessment, CandidatePriority, CandidateReviewSelectionDecisionV1, CandidateReviewSelectionV1,
   ExecutableResearchBrief, HybridSearchPlan, SearchQueryId } from '@deepseek-ai/dsh-academic-model'
+import { readingReviewShortlist, type ReadingReviewCriteria } from './reading-order.ts'
 
 const priorityRank: Readonly<Record<CandidatePriority, number>> = { p0: 0, p1: 1, p2: 2, excluded: 3 }
 
@@ -32,7 +33,11 @@ interface EligibleCandidate {
 export function selectCandidateReviews(brief: ExecutableResearchBrief, plan: HybridSearchPlan,
   ranking: AcademicCandidateRankingResult, assessments: readonly CandidateAssessment[],
   attemptedWorkIds: ReadonlySet<AcademicWorkId>, maximumModelReviews: number,
-  options: { readonly maximumReviews?: number; readonly questions?: readonly string[] } = {}): CandidateReviewSelectionV1 {
+  options: {
+    readonly maximumReviews?: number
+    readonly questions?: readonly string[]
+    readonly reading?: ReadingReviewCriteria
+  } = {}): CandidateReviewSelectionV1 {
   if (brief.researchBriefId !== plan.researchBriefId || brief.version !== plan.researchBriefVersion
     || brief.approval.approvedBriefVersion !== brief.version) {
     throw new RangeError('review selection requires the approved Brief version bound to the plan')
@@ -69,14 +74,21 @@ export function selectCandidateReviews(brief: ExecutableResearchBrief, plan: Hyb
     if (assessment === undefined) throw new RangeError('review selection requires exactly one assessment per ranked candidate')
     if (evaluation.hardFilter.status === 'excluded' || evaluation.fulltextAvailability.status !== 'resolvable'
       || attemptedWorkIds.has(evaluation.academicWorkId)) continue
+    if (options.reading && (evaluation.priority === 'excluded' || assessment.abstract.status !== 'available'
+      || !assessment.abstract.value.trim())) continue
     eligible.push({ evaluation, assessment,
       routedQuestions: routing.get(evaluation.academicWorkId) ?? [] })
   }
   eligible.sort(compareLexical)
   const chosen = new Map<AcademicWorkId, { readonly order: number; readonly reason: 'question_coverage' | 'lexical_fill' }>()
+  if (options.reading) {
+    for (const [id, reason] of readingReviewShortlist(eligible, plan, options.reading, batchBudget)) {
+      chosen.set(id, { order: chosen.size, reason })
+    }
+  }
   const covered = new Set<string>()
-  let order = 0
-  for (const question of questionOrder) {
+  let order = chosen.size
+  for (const question of options.reading ? [] : questionOrder) {
     if (order >= batchBudget) break
     if (covered.has(question)) continue
     const pick = eligible.find(candidate => !chosen.has(candidate.evaluation.academicWorkId)
@@ -94,11 +106,13 @@ export function selectCandidateReviews(brief: ExecutableResearchBrief, plan: Hyb
   }
   const decisions = ranking.evaluations.map((evaluation): CandidateReviewSelectionDecisionV1 => {
     const picked = chosen.get(evaluation.academicWorkId)
+    const abstract = byAssessment.get(evaluation.academicWorkId)?.abstract
     const status: CandidateReviewSelectionDecisionV1['status'] = picked !== undefined ? 'selected'
-      : evaluation.hardFilter.status === 'excluded' ? 'hard_excluded'
+      : evaluation.hardFilter.status === 'excluded' || options.reading && evaluation.priority === 'excluded' ? 'hard_excluded'
         : evaluation.fulltextAvailability.status !== 'resolvable' ? 'fulltext_unresolvable'
           : attemptedWorkIds.has(evaluation.academicWorkId) ? 'already_attempted'
-            : 'not_selected_budget'
+            : options.reading && (abstract?.status !== 'available' || !abstract.value.trim()) ? 'abstract_unavailable'
+              : 'not_selected_budget'
     return {
       academicWorkId: evaluation.academicWorkId,
       workVersionId: evaluation.workVersionId,

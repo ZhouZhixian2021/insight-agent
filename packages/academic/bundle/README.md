@@ -39,7 +39,7 @@ On the stock profile, select Insight and request a paper review. A profile that 
 
 | File | Responsibility |
 | --- | --- |
-| [cordis.patch.yml](cordis.patch.yml) | Source registry, five providers and the research controller defaults. |
+| [cordis.patch.yml](cordis.patch.yml) | Configures OpenAlex, arXiv, DBLP and USENIX for discovery across research topics, other source registrations and the research controller. |
 | [web.patch.yml](web.patch.yml) | Academic Remote registration and browser UI plugins. |
 | [presets/academic.patch.yml](presets/academic.patch.yml) | Academic preset, planning instructions and skill resolution from this installed bundle. |
 | [Academic skill](presets/academic/skills/academic-insight-report/SKILL.md) | Research instructions and linked plan/report templates. |

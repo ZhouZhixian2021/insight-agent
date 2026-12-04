@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { createWorkVersionId } from '@deepseek-ai/dsh-academic-model'
 import type { AcademicResearchRunFrame, AcademicQ6Projection } from '@deepseek-ai/dsh-api-academic-research-controller/types'
 import { Q6Live } from '../src/client/Q6Live.tsx'
 import { ResearchEntry, type ResearchEntryProps } from '../src/client/ResearchEntry.tsx'
 import { RunPanel } from '../src/client/RunPanel.tsx'
+import { ReadingList } from '../src/client/ReadingList.tsx'
 import { zh, type RunKey } from '../src/client/run-locales.ts'
 import { liveProjection } from './q6-live.fixture.client.ts'
 import { sampleRun } from './run-sample.ts'
@@ -58,6 +60,22 @@ describe('formal Q6 projection', () => {
     expect(screen.queryByRole('button', { name: zh.q6_coverage })).toBeNull()
     expect(screen.queryByText(zh.q6_stop)).toBeNull()
     expect(screen.queryByText(zh.q6_sectionPending)).toBeNull()
+  })
+
+  it('keeps replacement papers visible after the first twelve attempted downloads', () => {
+    const projection = liveProjection()
+    const ids = Array.from({ length: 13 }, () => createWorkVersionId())
+    const decision = { retrievalRunId: projection.retrievalRunId, action: 'schedule_batch' as const,
+      reason: 'fixed_reading_list', searchQuestions: [] }
+    const q6: AcademicQ6Projection = { ...projection, fixedReadingList: true,
+      batches: { state: 'available', value: { decisions: [
+        { ...decision, batchIndex: 1, workVersionIds: ids.slice(0, 12) },
+        { ...decision, batchIndex: 2, workVersionIds: ids.slice(12) },
+      ], settlements: [] } } }
+    render(<ReadingList view={{ phase: 'running', q6 }} t={t} />)
+    const papers = screen.getAllByRole('listitem')
+    expect(papers).toHaveLength(13)
+    expect(papers[12]?.textContent).toContain(ids[12])
   })
 
   it('distinguishes pending, failure, truncation and available empty coverage without sample fallback', () => {
