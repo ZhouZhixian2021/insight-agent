@@ -269,6 +269,11 @@ export class ReactLoopAgent implements Agent {
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": pre-step outside running phase`)
     const signal = this.phase.abort.signal
     const claimed = this.inbox.claim(target, position.turn)
+    if (claimed.length > 0) {
+      signal.throwIfAborted()
+      await this.dispatch.serial('agent/prepare-step', { messages: claimed, ...position, signal })
+      signal.throwIfAborted()
+    }
     const assembly = await this.loopCtx.systemPrompt.assemble(assembleContextFor(this, signal))
     signal.throwIfAborted()
     const decision = await this.dispatch.waterfall(

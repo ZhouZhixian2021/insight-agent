@@ -91,6 +91,13 @@ class AcademicPlanAdapter extends MinimalCompactionAdapter {
     yield { type: 'finish', reason: { kind: 'tool-calls' } }
   }
 }
+
+function* insightText(text: string): Generator<StreamChunk> {
+  yield { type: 'block-start', index: 0, blockType: 'text' }
+  yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+  yield { type: 'finish', reason: { kind: 'stop' } }
+}
+
 function productManualPdf(): Uint8Array {
   const page = (content: number) => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents ${content} 0 R >>`
   const stream = (text: string) => {
@@ -124,6 +131,10 @@ class ProductInvestigationAdapter extends MinimalCompactionAdapter {
     private readonly evidenceFailure?: { code: 'TRANSPORT' | 'TIMEOUT'; gapRead?: true }) { super() }
 
   override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    if (options.system?.startsWith('INSIGHT_INTENT_ROUTER')) {
+      yield * insightText('research')
+      return
+    }
     if (options.system?.startsWith('Extract evidence about the specified product')) {
       const user = options.messages.flatMap(message => message.content)
         .find(block => block.type === 'text')
@@ -394,6 +405,13 @@ async function bootWeb(
 const toolNames = (ctx: Context, agent?: Agent): string[] =>
   ctx.tools.schemas(agent).map(schema => schema.name).sort()
 
+/** Exercise the preset with the optional native lookup tools supplied by its host. */
+async function mountHostWebTools(ctx: Context): Promise<void> {
+  const plugin = createRequire(import.meta.url)(join(REPO_ROOT, 'packages/web/tool-web/lib/index.js')) as typeof import('@deepseek-ai/dsh-tool-web')
+  const fiber = await ctx.plugin(plugin, {})
+  onTestFinished(() => fiber.dispose())
+}
+
 function toolParameterNames(ctx: Context, agent: Agent, toolName: string): string[] {
   const schema = ctx.tools.schemas(agent).find(tool => tool.name === toolName)
   if (schema === undefined) throw new Error(`missing tool schema ${toolName}`)
@@ -517,12 +535,169 @@ describe('the shipped Web composition', () => {
     expect(ctx.agentPresets.defaultId).toBe('standard')
   })
 
+  it('routes the first conversational question in Insight and clarifies ambiguous follow-ups without offering a plan', async () => {
+    const provider = 'insight-chat-test'
+    const first = '请问一下现在有哪些最新出的产品可以洞察一下呢'
+    // Replay the original assistant reply, including its unsolicited promise to prepare a plan.
+    const previousReply = '这个我可以帮你做调研,不过“最新出的产品”范围有点大,想先确认一下方向:\n\n'
+      + '你更想看哪一类产品的动向?比如 AI 应用/大模型产品、消费电子硬件,还是某个具体行业(如汽车、机器人、SaaS)近期发布的新品?\n\n'
+      + '回一句范围就行,我据此整理一份调研计划再开始。'
+    const all = '全要'
+    const shortlist = '可选方向包括示例 AI 助手、消费电子设备和机器人。'
+    const ambiguous = '这个再帮我看看？'
+    const clarification = '你希望先了解某个选题，还是开始做一份调查？'
+    await mountHostWebTools(ctx)
+    const search = vi.spyOn(ctx.web, 'search').mockResolvedValue({ sources: [
+      { title: '示例新品发布', url: 'https://example.com/releases' },
+    ], truncated: false })
+    onTestFinished(() => { search.mockRestore() })
+    const decisions: string[] = []
+    const main: GenerateOptions[] = []
+    const adapter = new class extends MinimalCompactionAdapter {
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        if (options.system?.startsWith('INSIGHT_INTENT_ROUTER')) {
+          expect(options.tools ?? []).toEqual([])
+          const content = options.messages[0]?.content[0]
+          if (content?.type !== 'text') throw Error('Missing intent input')
+          const { request, recentConversation } = JSON.parse(content.text) as {
+            request: string
+            recentConversation: { role: string; text: string }[]
+          }
+          if (request === all) expect(recentConversation).toEqual(expect.arrayContaining([
+            { role: 'user', text: first }, { role: 'assistant', text: previousReply },
+          ]))
+          decisions.push(request)
+          yield * insightText(request === ambiguous ? 'clarify' : 'chat')
+        } else if (options.purpose === undefined) {
+          main.push(options)
+          if (decisions.at(-1) === all) {
+            const result = options.messages.findLast(m => m.role === 'tool' && m.toolCallId === 'shortlist-search')
+            if (!result) {
+              yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+              yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: ToolCallId('shortlist-search'),
+                name: 'web_search', arguments: JSON.stringify({ queries: ['近期新品发布'] }) } }
+              yield { type: 'finish', reason: { kind: 'tool-calls' } }
+              return
+            }
+            expect(result.content).toContainEqual(expect.objectContaining({ type: 'text', text: expect.stringContaining('example.com/releases') }))
+            yield * insightText(shortlist)
+          } else yield * insightText(decisions.at(-1) === ambiguous ? clarification : previousReply)
+        } else yield * super.stream(options)
+      }
+    }()
+    onTestFinished(ctx.llm.registerAdapter([provider], adapter))
+    const handle = await ctx.agents.create({ sessionId: SessionId(`insight-chat-${randomUUID()}`),
+      agentOptions: { provider, model: provider },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'product-insight').then(() => undefined),
+    })
+    try {
+      for (const request of [first, all, ambiguous]) {
+        handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: request }], source: { kind: 'user' } }))
+        await handle.agent.whenIdle()
+      }
+      expect(decisions).toEqual([first, all, ambiguous])
+      expect(main).toHaveLength(4)
+      for (const options of main) {
+        const available = options.tools?.map(tool => tool.name) ?? []
+        for (const tool of ['exit_plan_mode', 'run_product_investigation', 'cancel_product_investigation']) {
+          expect(available).not.toContain(tool)
+        }
+      }
+      expect(main[1]?.tools?.map(tool => tool.name)).toEqual(expect.arrayContaining(['read_insight_report', 'web_search', 'web_fetch']))
+      expect(main.at(-1)?.tools?.map(tool => tool.name)).not.toContain('web_search')
+      expect(search).toHaveBeenCalledOnce()
+      const events = handle.agent.session.snapshotEvents()
+      const routeSnapshots = events.flatMap(event => event.type === 'user/message' && event.data.source.kind === 'runtime-context'
+        ? event.data.content.flatMap(block => block.type === 'text' ? [block.text] : []) : [])
+      expect(routeSnapshots).toEqual([expect.stringContaining('具体候选'), expect.stringContaining('具体候选'), expect.stringContaining('需要澄清。')])
+      expect(events.some(event => event.type === 'plan/mode' && event.data.active)).toBe(false)
+      expect(events.filter(event => event.type === 'tool/call').map(event => event.data.name)).toEqual(['web_search'])
+      expect(events.some(event => event.type === 'job/registered')).toBe(false)
+      const answers = events.flatMap(event => event.type === 'assistant/message'
+        ? event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []) : [])
+      expect(answers).toEqual([previousReply, shortlist, clarification])
+    } finally {
+      await handle.dispose()
+    }
+  })
+
+  it('hands the selected iPhone Duo investigation to the main model when intent classification fails', async () => {
+    const provider = 'insight-fallback-test'
+    const first = '有哪些最新的产品值得洞察，请推荐一下'
+    const recommendation = '1. iPhone Duo（苹果首款折叠机）\n你挑一个方向，我就把它做成带来源、含竞品对比和风险提示的洞察报告。'
+    const investigate = '请帮我洞察一下最新出的 iPhone Duo（苹果首款折叠机）'
+    const plan = '# iPhone Duo 调研计划\n\n```product-insight-plan-json\n' + JSON.stringify({
+      schemaVersion: 1, product: { name: 'iPhone Duo', developer: 'Apple', officialUrl: 'https://www.apple.com/' },
+      scope: '核实发布状态与折叠体验', questions: ['苹果是否已发布这款机型？', '折叠形态有哪些可核实的特点？'],
+      limits: { maximumCandidatePages: 30 },
+    }) + '\n```'
+    const classified: string[] = []
+    const replies: GenerateOptions[] = []
+    const adapter = new class extends MinimalCompactionAdapter {
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        if (options.purpose === 'insight-intent') {
+          const block = options.messages[0]?.content[0]
+          if (block?.type !== 'text') throw new Error('Missing intent input')
+          const { request } = JSON.parse(block.text) as { request: string }
+          classified.push(request)
+          // A completed response outside the classifier protocol reproduces the failure path.
+          yield * insightText(request === first ? 'chat' : 'invalid route')
+          return
+        }
+        if (options.purpose !== undefined) { yield * super.stream(options); return }
+        replies.push(options)
+        if (classified.at(-1) === first) { yield * insightText(recommendation); return }
+        const lastTool = options.messages.findLast(message => message.role === 'tool')
+        if (lastTool?.toolCallId === 'duo-plan') { yield * insightText('计划可继续修改。'); return }
+        const enter = lastTool?.toolCallId !== 'duo-route'
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: ToolCallId(enter ? 'duo-route' : 'duo-plan'),
+          name: enter ? 'select_insight_route' : 'exit_plan_mode', arguments: JSON.stringify(enter ? { route: 'research' } : { plan }) } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+      }
+    }()
+    onTestFinished(ctx.llm.registerAdapter([provider], adapter))
+    const review = vi.spyOn(ctx.userQuestions, 'ask').mockResolvedValue({ answers: [{ id: 'plan-review', selected: ['Keep planning'] }] })
+    onTestFinished(() => { review.mockRestore() })
+    const sessionId = SessionId(`insight-fallback-${randomUUID()}`)
+    const handle = await ctx.agents.create({ sessionId, agentOptions: { provider, model: provider },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'product-insight').then(() => undefined) })
+    try {
+      for (const text of [first, investigate]) {
+        handle.agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+        await handle.agent.whenIdle()
+      }
+      expect(classified).toEqual([first, investigate])
+      const fallback = replies[1]
+      const history = fallback?.messages.flatMap(message => message.content.flatMap(block => block.type === 'text' ? [block.text] : []))
+      expect(history).toEqual(expect.arrayContaining([first, recommendation, investigate]))
+      expect(history).toEqual(expect.arrayContaining([expect.stringContaining('用户选定产品或论文主题并明确委托洞察时，直接选 research')]))
+      expect(fallback?.tools?.map(tool => tool.name)).toEqual(['select_insight_route'])
+      expect(replies[2]?.tools?.map(tool => tool.name)).toContain('exit_plan_mode')
+      expect(replies[2]?.tools?.map(tool => tool.name)).not.toContain('select_insight_route')
+      const planning = replies[2]?.messages.filter(message => message.role === 'system')
+        .flatMap(message => message.content).flatMap(block => block.type === 'text' ? [block.text] : []).join('\n')
+      expect(planning).toContain('Choose one method before drafting')
+      expect(review.mock.calls.map(([request]) => request.questions.map(q => q.id))).toEqual([['plan-review']])
+      expect(review.mock.calls[0]?.[0].questions[0]?.detail).toBe(plan)
+      const events = handle.agent.session.snapshotEvents()
+      expect(events.flatMap(e => e.type === 'tool/call' ? [[e.data.turn, e.data.name]] : []))
+        .toEqual([[2, 'select_insight_route'], [2, 'exit_plan_mode']])
+      expect(events.some(e => e.type === 'plan/mode' && e.data.active)).toBe(true)
+      expect(events.some(e => e.type === 'job/registered')).toBe(false)
+    } finally {
+      await handle.dispose()
+    }
+  })
+
   it('mounts the product plan guard from the shipped preset', async () => {
     const handle = await ctx.agents.create({
       sessionId: SessionId(`preset-product-plan-${randomUUID()}`),
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'product-insight').then(() => undefined),
     })
     try {
+      // Exercise the validation of a routed plan here. Fresh-turn routing is covered through the model above.
+      handle.agent.session.append('plan/mode', { active: true })
       const prompt = await ctx.systemPrompt.assemble({ scope: handle.agent, agent: handle.agent })
       const planning = prompt.sections.find(section => section.name === 'plan:policy')?.text
       expect(planning).toContain('call ask_user_question with multi_select: true before exit_plan_mode')
@@ -717,6 +892,8 @@ describe('the shipped Web composition', () => {
         const nextJob = jobs!.list(handle.agent.session.id).find(item => item.kind === 'product-insight' && item.id !== job.id)!
         await jobs!.wait(nextJob.id, 10_000, handle.agent.session.id)
         expect(adapter.turns).toBe(2)
+        const calls = handle.agent.session.snapshotEvents().flatMap(event => event.type === 'tool/call' ? [event.data.name] : [])
+        expect(calls).toEqual(['exit_plan_mode', 'exit_plan_mode'])
       }
     } finally {
       approveReview.mockRestore()
@@ -1017,21 +1194,54 @@ describe('the shipped Web composition', () => {
   })
 
   it('starts a paper review once through Insight without an open academic card', async () => {
+    await mountHostWebTools(ctx)
     const cwd = await mkdtemp(join(tmpdir(), 'dsh-insight-paper-'))
     onTestFinished(() => rm(cwd, { recursive: true, force: true }))
     const template = readFileSync(join(REPO_ROOT, 'packages/academic/bundle/presets/academic/skills/academic-insight-report/references/research-brief.md'), 'utf8')
     const sourceUrl = 'https://example.com/runtime/features'
+    const quotedFollowup = '报告里说“可以离线导出”，这句话是什么意思？'
+    const savedFollowup = '我没贴原文，请解释刚才的部署报告说了什么。'
+    const explanation = '这句话表示导出时可以不连接网络。'
     const adapter = new class extends AcademicPlanAdapter {
       private askedTerms = false
+      readonly routedRequests: string[] = []
       override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
         const instruction = options.system ?? ''
         let text: string
-        if (instruction.startsWith('完整阅读这一份网页')) text = 'Example Runtime 可以离线导出。'
+        if (instruction.startsWith('INSIGHT_INTENT_ROUTER')) {
+          const content = options.messages[0]?.content[0]
+          if (content?.type !== 'text') throw Error('Missing intent input')
+          const { request } = JSON.parse(content.text) as { request: string }
+          this.routedRequests.push(request)
+          expect(options.tools ?? []).toEqual([])
+          text = request.includes(quotedFollowup) || request.includes(savedFollowup) ? 'chat' : 'research'
+        } else if (instruction.startsWith('完整阅读这一份网页')) text = 'Example Runtime 可以离线导出。'
         else if (instruction.startsWith('逐段对照同一网页')) text = '{"checked":[1],"edits":[]}'
         else if (instruction.includes('你独立撰写并排版')) text = '<!doctype html><html lang="zh-CN"><head><title>部署调查</title></head>'
           + '<body><h1>部署调查</h1><p>Example Runtime 可以离线导出。[[cite:P1]]</p><ol data-report-sources></ol></body></html>'
+        else if (options.purpose === undefined && options.messages.some(m => m.role === 'user'
+          && m.content.some(b => b.type === 'text' && b.text === savedFollowup))) {
+          expect(options.tools?.map(tool => tool.name)).not.toContain('exit_plan_mode')
+          const reply = options.messages.findLast(m => m.role === 'tool' && m.toolCallId === 'read-saved-report')
+          if (!reply) {
+            yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+            yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: ToolCallId('read-saved-report'),
+              name: 'read_insight_report', arguments: '{}' } }
+            yield { type: 'finish', reason: { kind: 'tool-calls' } }
+            return
+          }
+          expect(reply.content).toEqual(expect.arrayContaining([expect.objectContaining({
+            type: 'text', text: expect.stringContaining('Example Runtime 可以离线导出'),
+          })]))
+          text = explanation
+        } else if (options.purpose === undefined && options.messages.some(m => m.role === 'user'
+          && m.content.some(b => b.type === 'text' && b.text === quotedFollowup))) text = explanation
         else {
           if (options.purpose === undefined && !this.askedTerms) {
+            const names = options.tools?.map(tool => tool.name) ?? []
+            expect(names).toContain('exit_plan_mode')
+            expect(names).not.toContain('web_search')
+            expect(names).not.toContain('web_fetch')
             this.askedTerms = true
             this.requests.push(options)
             yield { type: 'block-start', index: 0, blockType: 'tool-call' }
@@ -1054,9 +1264,7 @@ describe('the shipped Web composition', () => {
           }
           yield * super.stream(options); return
         }
-        yield { type: 'block-start', index: 0, blockType: 'text' }
-        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
-        yield { type: 'finish', reason: { kind: 'stop' } }
+        yield * insightText(text)
       }
     }(template)
     const provider = 'insight-academic-test'
@@ -1149,6 +1357,37 @@ describe('the shipped Web composition', () => {
       expect(search).toHaveBeenCalledTimes(academicSearches)
       expect(webSearch).toHaveBeenCalled()
       expect(review).toHaveBeenCalledTimes(3)
+      const searchesBeforeQuestions = webSearch.mock.calls.length
+      const productPlanCalls = handle.agent.session.snapshotEvents().flatMap(event =>
+        event.type === 'tool/call' && event.data.turn === 2 ? [event.data.name] : [])
+      expect(productPlanCalls).toEqual(['exit_plan_mode'])
+
+      const followup = async (question: string) => {
+        const offset = handle.agent.session.snapshotEvents().length
+        handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: question }], source: { kind: 'user' } }))
+        await handle.agent.whenIdle()
+        const events = handle.agent.session.snapshotEvents().slice(offset)
+        const replies = events.flatMap(event => event.type === 'assistant/message'
+          ? event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []) : [])
+        expect(replies).toEqual([explanation])
+        return events
+      }
+      const quoted = await followup(quotedFollowup)
+      expect(quoted.filter(event => event.type === 'tool/call' || event.type === 'plan/mode')).toEqual([])
+
+      // Older sessions could retain an active plan after a reader dismissed an unwanted approval dialog.
+      handle.agent.session.append('plan/mode', { active: true })
+      const saved = await followup(savedFollowup)
+      expect(saved.flatMap(event => event.type === 'tool/call' ? [event.data.name] : [])).toEqual(['read_insight_report'])
+      expect(saved.flatMap(event => event.type === 'plan/mode' ? [event.data.active] : [])).toEqual([false])
+      expect(review).toHaveBeenCalledTimes(3)
+      expect(webSearch).toHaveBeenCalledTimes(searchesBeforeQuestions)
+      expect(search).toHaveBeenCalledTimes(academicSearches)
+      expect(ctx.jobs.list(sessionId).filter(row => row.kind === 'product-insight')).toHaveLength(1)
+      expect(adapter.routedRequests).toEqual([
+        expect.stringContaining('请精读论文，比较实验结果。'), expect.stringContaining('再查官网的部署条件。'),
+        expect.stringContaining(quotedFollowup), expect.stringContaining(savedFollowup),
+      ])
     } finally {
       release.resolve(undefined)
       review.mockRestore()
