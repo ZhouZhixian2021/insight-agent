@@ -3,11 +3,12 @@ import { createHash } from 'node:crypto'
 
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { insightPlanRoute, isProductFocusCategoryId } from '@deepseek-ai/dsh-product-insight-model'
+import { readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type { Product, ProductFocusCategoryId, ProductId, ProductPlan, ProductPlanFocus, ProductPlanId,
-  ProductPlanLimits, ProductQuestionId, ProductSourceCriteria, ProductSourcePublisher } from '@deepseek-ai/dsh-product-insight-model'
+  ProductPlanLimits, ProductQuestionId, ProductSourceCriteria, ProductSourcePublisher,
+  ProductTopicQueries, ProductTopicQuery } from '@deepseek-ai/dsh-product-insight-model'
 
-const PLAN_FENCE = 'product-insight-plan-json'
 
 /** Durable approval identity, reviewed Markdown, and owning Session. */
 export interface ApprovedProductPlanInput {
@@ -34,6 +35,8 @@ export interface ReviewedProductPlan {
   readonly searchTerms?: readonly (readonly string[])[]
   /** Standalone post-approval search queries, grouped by approved question. */
   readonly searchQueries?: readonly (readonly string[])[]
+  /** Source-specific queries for a topic without an official site. */
+  readonly sourceQueries?: readonly ProductTopicQueries[]
   readonly limits: ProductPlanLimits
   readonly focus?: ProductPlanFocus
   readonly sourcePublishers?: readonly ProductSourcePublisher[]
@@ -157,6 +160,7 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
         questionId: brandString<ProductQuestionId>(`${planId}:question:${index + 1}`), text,
         ...payload.searchTerms?.[index]?.length ? { searchTerms: payload.searchTerms[index] } : {},
         ...payload.searchQueries?.[index] ? { searchQueries: payload.searchQueries[index] } : {},
+        ...payload.sourceQueries?.[index] ? { sourceQueries: payload.sourceQueries[index] } : {},
       })),
       limits: payload.limits,
       ...payload.focus === undefined ? {} : { focus: payload.focus },
@@ -179,7 +183,7 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
  */
 export function parseProductPlanMarkdown(markdown: string): ReviewedProductPlan {
   let value: unknown
-  try { value = JSON.parse(readPlanBlock(markdown)) }
+  try { value = JSON.parse(readProductPlanBlock(markdown)) }
   catch (error: unknown) {
     if (error instanceof RangeError && error.message.startsWith('Plan must')) throw error
     throw new RangeError('Product plan block must contain valid JSON')
@@ -191,44 +195,6 @@ export function parseProductPlanMarkdown(markdown: string): ReviewedProductPlan 
 }
 
 
-/**
- * Read the one plan block a proposal carries.
- *
- * A planner writes the fence by hand, so it sometimes labels it \`json\`, closes
- * it with trailing text (\`\`\`</plan>\`), indents it, or forgets it entirely. Every
- * recoverable shape below is still validated by JSON.parse and the schema
- * checks that follow, so a lenient fence cannot admit a bad plan; rejecting
- * these shapes only costs a retry loop, and the failure message says how many
- * blocks were found so the model can correct itself.
- * @param markdown - Proposed plan text.
- * @returns The block body to parse.
- */
-function readPlanBlock(markdown: string): string {
-  const blocks = [...markdown.matchAll(/^(?:\uFEFF)?[ \t]*```([^\n`]*)\r?\n([\s\S]*?)\r?\n[ \t]*```[^\n]*(?:\n|$)/gmu)]
-  const label = (block: RegExpMatchArray): string => (block[1] ?? '').trim()
-  const planShaped = (body: string): boolean => {
-    try {
-      const parsed: unknown = JSON.parse(body)
-      return isRecord(parsed) && 'schemaVersion' in parsed && 'questions' in parsed
-    } catch { return false }
-  }
-  const named = blocks.filter(block => label(block) === PLAN_FENCE)
-  if (named.length === 1) return named[0]?.[2] ?? ''
-  const labelled = blocks.filter(block => label(block).startsWith(PLAN_FENCE))
-  if (named.length === 0 && labelled.length === 1) return labelled[0]?.[2] ?? ''
-  const plans = blocks.filter(block => planShaped(block[2] ?? ''))
-  if (named.length === 0 && plans.length === 1) return plans[0]?.[2] ?? ''
-  if (named.length === 0) {
-    // Last resort: a planner that forgot the fence but wrote the object still
-    // stated the plan, so read the outermost object that looks like one.
-    const loose = /\{[\s\S]*"schemaVersion"[\s\S]*\}/u.exec(markdown)
-    if (loose !== null && planShaped(loose[0])) return loose[0]
-  }
-  const labels = blocks.map(block => JSON.stringify(label(block))).join(', ')
-  throw new RangeError(`Plan must contain exactly one ${PLAN_FENCE} block. Found ${named.length} named, `
-    + `${plans.length} plan-shaped of ${blocks.length} fence(s) [${labels}]. Put the opening fence alone on its line, `
-    + 'then the JSON, then a closing fence alone on its line with nothing after it.')
-}
 
 function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | 'developer' | 'officialUrl'> & { official?: URL } {
   if (!isRecord(value.product)) throw new RangeError('Product identity must be an object')
@@ -296,6 +262,39 @@ function parseSearchQueries(value: Record<string, unknown>, questionCount: numbe
   })
 }
 
+function parseTopicQuery(value: unknown, source: string): ProductTopicQuery {
+  if (isRecord(value)) {
+    exactKeys(value, ['skipReason'], `${source} source query`)
+    const skipReason = nonEmpty(value.skipReason, `${source} skipReason`)
+    if (skipReason.length > 120) throw new RangeError(`${source} skipReason exceeds 120 characters`)
+    return { skipReason }
+  }
+  if (!Array.isArray(value) || value.length < 1 || value.length > 2) {
+    throw new RangeError(`${source} requires one or two short queries or an explicit skipReason`)
+  }
+  return value.map((item: unknown) => {
+    const query = nonEmpty(item, `${source} query`).replace(/\s+/gu, ' ')
+    if (query.length > 60 || query.split(' ').length > 4 || /[^\x20-\x7e]/u.test(query)) {
+      throw new RangeError(`${source} query must use at most four short ASCII terms`)
+    }
+    return query
+  })
+}
+
+function parseSourceQueries(value: Record<string, unknown>, questionCount: number): ProductTopicQueries[] | undefined {
+  if (value.sourceQueries === undefined) return undefined
+  if (!Array.isArray(value.sourceQueries) || value.sourceQueries.length !== questionCount) {
+    throw new RangeError('Source queries must list one entry per question')
+  }
+  return value.sourceQueries.map((entry: unknown) => {
+    if (!isRecord(entry)) throw new RangeError('Source queries require one object per question')
+    exactKeys(entry, ['arxiv', 'github', 'hackerNews'], 'Source queries')
+    return { arxiv: parseTopicQuery(entry.arxiv, 'arxiv'),
+      github: parseTopicQuery(entry.github, 'github'),
+      hackerNews: parseTopicQuery(entry.hackerNews, 'hackerNews') }
+  })
+}
+
 function parseLimits(value: Record<string, unknown>, questionCount: number, legacyGapLimits: boolean):
 ProductPlanLimits & { readonly maximumCandidatePages: number } {
   const requested = value.limits === undefined && !legacyGapLimits ? {} : value.limits
@@ -352,7 +351,7 @@ function parseLegacyPlan(value: Record<string, unknown>): ReviewedProductPlan {
 
 function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
   exactKeys(value, ['schemaVersion', 'product', 'scope', 'focus', 'questions', 'limits',
-    'additionalSites', 'sourceCriteria', 'searchTerms', 'searchQueries'], 'Product plan')
+    'additionalSites', 'sourceCriteria', 'searchTerms', 'searchQueries', 'sourceQueries'], 'Product plan')
   const { official, ...product } = parseIdentity(value)
   const scope = nonEmpty(value.scope, 'Product scope')
   const focus = parseFocus(value.focus)
@@ -366,8 +365,10 @@ function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
   const sourceCriteria = parseSourceCriteria(value)
   const searchTerms = parseSearchTerms(value, questions.length)
   const searchQueries = parseSearchQueries(value, questions.length)
+  const sourceQueries = parseSourceQueries(value, questions.length)
   return { product, scope, questions, limits, focus,
     ...searchQueries === undefined ? {} : { searchQueries },
+    ...sourceQueries === undefined ? {} : { sourceQueries },
     ...searchTerms === undefined ? {} : { searchTerms },
     ...additionalSites === undefined ? {} : { additionalSites },
     ...sourceCriteria === undefined ? {} : { sourceCriteria } }

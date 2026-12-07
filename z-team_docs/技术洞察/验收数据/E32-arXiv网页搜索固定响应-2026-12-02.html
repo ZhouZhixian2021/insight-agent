@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<!-- new favicon config and versions by realfavicongenerator.net -->
+<link rel="apple-touch-icon" sizes="180x180" href="https://static.arxiv.org/static/base/1.0.0a5/images/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://static.arxiv.org/static/base/1.0.0a5/images/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://static.arxiv.org/static/base/1.0.0a5/images/icons/favicon-16x16.png">
+<link rel="manifest" href="https://static.arxiv.org/static/base/1.0.0a5/images/icons/site.webmanifest">
+<link rel="mask-icon" href="https://static.arxiv.org/static/base/1.0.0a5/images/icons/safari-pinned-tab.svg" color="#b31b1b">
+<link rel="shortcut icon" href="https://static.arxiv.org/static/base/1.0.0a5/images/icons/favicon.ico">
+<meta name="msapplication-TileColor" content="#b31b1b">
+<meta name="msapplication-config" content="images/icons/browserconfig.xml">
+<meta name="theme-color" content="#b31b1b">
+<!-- end favicon config -->
+<title>Search | arXiv e-print repository</title>
+<script defer src="https://static.arxiv.org/static/base/1.0.0a5/fontawesome-free-5.11.2-web/js/all.js"></script>
+<link rel="stylesheet" href="https://static.arxiv.org/static/base/1.0.0a5/css/arxivstyle.css" />
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    messageStyle: "none",
+    extensions: ["tex2jax.js"],
+    jax: ["input/TeX", "output/HTML-CSS"],
+    tex2jax: {
+      inlineMath: [ ['$','$'], ["\\(","\\)"] ],
+      displayMath: [ ['$$','$$'], ["\\[","\\]"] ],
+      processEscapes: true,
+      ignoreClass: '.*',
+      processClass: 'mathjax.*'
+    },
+    TeX: {
+        extensions: ["AMSmath.js", "AMSsymbols.js", "noErrors.js"],
+        noErrors: {
+          inlineDelimiters: ["$","$"],
+          multiLine: false,
+          style: {
+            "font-size": "normal",
+            "border": ""
+          }
+        }
+    },
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+<script src='//static.arxiv.org/MathJax-2.7.3/MathJax.js'></script>
+<script src="https://static.arxiv.org/static/base/1.0.0a5/js/notification.js"></script>
+
+    
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="https://static.arxiv.org/static/design-system/latest/design-system-components.css">
+<link rel="stylesheet" href="https://static.arxiv.org/static/design-system/latest/fonts.css">
+  <link rel="stylesheet" href="https://static.arxiv.org/static/search/0.5.6/css/bulma-tooltip.min.css" />
+  <link rel="stylesheet" href="https://static.arxiv.org/static/search/0.5.6/css/search.css" />
+  <script
+    src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
+    integrity="sha256-k2WSCIexGzOj3Euiig+TlR8gA0EmPjuc79OEeY5L45g="
+    crossorigin="anonymous"></script>
+
+  <script src="https://static.arxiv.org/static/search/0.5.6/js/fieldset.js"></script>
+  <style>
+  radio#cf-customfield_11400 {
+    display: none;
+  }
+  /* Render the spinout .ds-site-footer standalone / full-bleed. search extends the
+     legacy base, whose bare wrapping <footer> (in base/base.html, outside any
+     overridable block — so it can't be removed from here) is styled by
+     arxivstyle.css with a grey background (hsl(0,0%,95%)) + 1em 2em padding,
+     boxing our warm-wash footer inside a second grey band. display:contents drops
+     the wrapper's box entirely (cleaner than zeroing individual properties) so
+     .ds-site-footer renders in its place; it inherits flex-shrink:0 from the same
+     legacy `footer` rule, so the sticky footer still works. Search-specific
+     legacy-base integration; the shared chrome CSS stays byte-identical to the SSOT. */
+  body > footer {
+    display: contents;
+  }
+  </style>
+
+  </head>
+  <body>
+  
+  
+  <header><a href="#main-container" class="is-sr-only">Skip to main content</a>
+    
+
+<div id="ds-announcement"></div>
+
+<script src="https://static.arxiv.org/static/design-system/latest/chrome/banner.js" defer></script>
+<script src="https://static.arxiv.org/static/design-system/latest/chrome/header.js" defer></script>
+<header class="ds-site-header ">
+  <a aria-hidden="true" tabindex="-1" href="https://arxiv.org/IgnoreMe" class="is-sr-only"></a>
+  <a href="https://arxiv.org/" class="ds-site-header-logo" aria-label="archive home">
+    <img src="https://static.arxiv.org/static/design-system/latest/logos/arxiv-logo.svg" alt="archive">
+  </a>
+  
+  <a id="ds-search-toggle" class="ds-site-header-search-link" href="https://arxiv.org/search" aria-controls="ds-search-overlay" aria-expanded="false">
+    <svg class="ds-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="8"/>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <span>Search</span>
+  </a>
+  
+  <button type="button" id="ds-nav-toggle" class="ds-site-header-nav-toggle"
+    aria-label="Open menu" aria-controls="ds-site-header-nav" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+  
+  <nav class="ds-site-header-nav" id="ds-site-header-nav" aria-label="Main navigation">
+    <a href="https://arxiv.org/submit">Submit</a>
+    <a href="https://info.arxiv.org/about/donate.html">Donate</a>
+    <span class="ds-site-header-divider" aria-hidden="true"></span>
+    
+    <a href="https://arxiv.org/login" class="ds-site-header-login">Log in</a>
+  </nav>
+  
+  
+</header>
+
+<div class="ds-search-overlay" id="ds-search-overlay" hidden>
+  <div class="ds-search-overlay-panel" role="search">
+    <form method="GET" action="https://arxiv.org/search">
+      <label for="ds-search-input" class="is-sr-only">Search arXiv</label>
+      <input type="text" name="query" id="ds-search-input" class="ds-input" autocomplete="off"
+        placeholder="Search papers by title, author, abstract, or ID...">
+      <input type="hidden" name="searchtype" value="all">
+      <input type="hidden" name="source" value="header">
+    </form>
+    <p class="ds-hint">
+      Press Enter to search &middot; <a href="https://arxiv.org/search/advanced">Advanced search</a>
+    </p>
+  </div>
+</div>
+
+
+  </header>
+  <main class="container" id="main-container">
+    
+
+
+    
+  <div class="level is-marginless">
+    <div class="level-left">
+      <h1 class="title is-clearfix">
+    
+        Showing 1&ndash;31 of 31 results for all: <span class="mathjax">RISC-V formal verification</span>
+    
+</h1>
+    </div>
+    <div class="level-right is-hidden-mobile">
+      <!-- feedback for mobile is moved to footer -->
+      <span class="help" style="display: inline-block;"><a href="https://github.com/arXiv/arxiv-search/releases">Search v0.5.6 released 2020-02-24</a>&nbsp;&nbsp;</span>
+    </div>
+  </div>
+    <div class="content">
+      
+  <form method="GET" action="/search/"  aria-role="search">
+    
+
+    
+    <div class="field has-addons-tablet">
+      <div class="control is-expanded">
+        <label for="query" class="hidden-label">Search term or terms</label>
+        
+          <input class="input is-medium" id="query" name="query" placeholder="Search term..." type="text" value="RISC-V formal verification">
+        
+        
+      </div>
+      <div class="select control is-medium">
+        <label class="is-hidden" for="searchtype">Field</label>
+        <select class="is-medium" id="searchtype" name="searchtype"><option selected value="all">All fields</option><option value="title">Title</option><option value="author">Author(s)</option><option value="abstract">Abstract</option><option value="comments">Comments</option><option value="journal_ref">Journal reference</option><option value="acm_class">ACM classification</option><option value="msc_class">MSC classification</option><option value="report_num">Report number</option><option value="paper_id">arXiv identifier</option><option value="doi">DOI</option><option value="orcid">ORCID</option><option value="license">License (URI)</option><option value="author_id">arXiv author ID</option><option value="help">Help pages</option><option value="full_text">Full text</option></select>
+      </div>
+      <div class="control">
+          <button class="button is-link is-medium">Search</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="control is-size-7">
+        
+        <label class="radio">
+          <input checked id="abstracts-0" name="abstracts" type="radio" value="show"> Show abstracts
+        </label>
+        
+        <label class="radio">
+          <input id="abstracts-1" name="abstracts" type="radio" value="hide"> Hide abstracts
+        </label>
+        
+      </div>
+    </div>
+    <div class="is-clearfix" style="height: 2.5em"> 
+      <div class="is-pulled-right">
+        
+        <a href="/search/advanced?terms-0-term=RISC-V+formal+verification&amp;terms-0-field=all&amp;size=50&amp;order=-announced_date_first">Advanced Search</a>
+        
+      </div>
+    </div>
+    <input type="hidden" name="order" value="-announced_date_first">
+    <input type="hidden" name="size" value="50">
+  </form>
+
+  
+
+  
+      
+<div class="level breathe-horizontal">
+  <div class="level-left">
+    <form method="GET" action="/search/">
+      <div style="display: none;">
+        
+          
+            <select id="searchtype" name="searchtype"><option selected value="all">All fields</option><option value="title">Title</option><option value="author">Author(s)</option><option value="abstract">Abstract</option><option value="comments">Comments</option><option value="journal_ref">Journal reference</option><option value="acm_class">ACM classification</option><option value="msc_class">MSC classification</option><option value="report_num">Report number</option><option value="paper_id">arXiv identifier</option><option value="doi">DOI</option><option value="orcid">ORCID</option><option value="license">License (URI)</option><option value="author_id">arXiv author ID</option><option value="help">Help pages</option><option value="full_text">Full text</option></select>
+          
+        
+          
+            <input id="query" name="query" type="text" value="RISC-V formal verification">
+          
+        
+          
+        
+          
+        
+          
+            <ul id="abstracts"><li><input checked id="abstracts-0" name="abstracts" type="radio" value="show"> <label for="abstracts-0">Show abstracts</label></li><li><input id="abstracts-1" name="abstracts" type="radio" value="hide"> <label for="abstracts-1">Hide abstracts</label></li></ul>
+          
+        
+      </div>
+      <div class="box field is-grouped is-grouped-multiline level-item">
+        <div class="control">
+          <span class="select is-small">
+            <select id="size" name="size"><option value="25">25</option><option selected value="50">50</option><option value="100">100</option><option value="200">200</option></select>
+          </span>
+          <label for="size">results per page</label>.
+        </div>
+        <div class="control">
+          <label for="order">Sort results by</label>
+          <span class="select is-small">
+            <select id="order" name="order"><option selected value="-announced_date_first">Announcement date (newest first)</option><option value="announced_date_first">Announcement date (oldest first)</option><option value="-submitted_date">Submission date (newest first)</option><option value="submitted_date">Submission date (oldest first)</option><option value="">Relevance</option></select>
+          </span>
+        </div>
+        <div class="control">
+          <button class="button is-small is-link">Go</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+      
+
+
+
+
+<ol class="breathe-horizontal" start="1"> 
+
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2611.38811">arXiv:2611.38811</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2611.38811">pdf</a>, <a href="https://arxiv.org/ps/2611.38811">ps</a>, <a href="https://arxiv.org/format/2611.38811">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        VeriSegue: Local RL and Cloud LLM Collaborative <span class="search-hit mathjax">Verification</span> Across <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Processors and AI Accelerators
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=He%2C+Y">Yiran He</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Shen%2C+H">Haihua Shen</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Chen%2C+P">Pei Chen</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Li%2C+S">Shan Li</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Li%2C+H">Huawei Li</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2611.38811v1-abstract-short" style="display: inline;">
+        Pre-silicon <span class="search-hit mathjax">verification</span> of&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2611.38811v1-abstract-full').style.display = 'inline'; document.getElementById('2611.38811v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2611.38811v1-abstract-full" style="display: none;">
+        Pre-silicon <span class="search-hit mathjax">verification</span> of <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processors and AI accelerators faces a trade-off between local throughput and deep-state reachability: local reinforcement-learning (RL) generators stall before multi-step preconditions, whereas one-way large language model (LLM) pipelines suffer from template ceilings, retry latency, hidden offsets, parameter collapse, and cold-reset restarting. We present VeriSegue, a closed-loop local-cloud framework pairing compact on-premise RL with execution-guided frozen-LLM reasoning. Grounded in our findings, this paradigm points to a promising direction across chip design and <span class="search-hit mathjax">verification</span>, keeping proprietary RTL and waveforms local for R&amp;D privacy while uniting local speed with bounded cloud reasoning for stronger effectiveness. VeriSegue triggers handoff via control-flow velocity ($γ_{\mathrm{cf}}$) and returns deep contexts to local rollouts at zero extra cloud cost; Stage 2 integrates backward-slice CF-UCB scheduling, constructor synthesis (SynLib), hybrid <span class="search-hit mathjax">formal</span>/trace inversion (TraceSMT), and boundary batching under a three-oracle gate. Across five open-source RTL designs (RocketChip, SonicBOOM, Gemmini, AxCore, and unseen CVA6), eight LLMs, and Verilator/VCS, Stage-1 GRPO outperforms masked GenHuzz PPO on all five VCS metrics in 1.96x less time. Under equal wall-clock horizons, VeriSegue wins 5/5 seeds ($p=0.0079$) over FLAME on every target, lifting real RTL coverage by +20.2%-41.4% (+9.17 pp VCS Score), reaching 100% zero-shot CVA6 functional closure, and cutting accelerator cost by 4.1x-4.5x (9.0/10 AxCore defects). Differential triage exposes 20 new root causes (11 RTL bugs and live 0-day GEM-D8), 53 silent Gemmini escapes, and a <span class="search-hit mathjax">formally</span> checked 45 nm AxCore patch eliminating a -47.8 pp ImageNet-1K ResNet-18 collapse and 100% quantized-LLM NaN failure.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2611.38811v1-abstract-full').style.display = 'none'; document.getElementById('2611.38811v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 28 November, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> November 2026.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">16 pages, 13 figures, 6 tables</span>
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2611.36857">arXiv:2611.36857</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2611.36857">pdf</a>, <a href="https://arxiv.org/ps/2611.36857">ps</a>, <a href="https://arxiv.org/format/2611.36857">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Artificial Intelligence">cs.AI</span>
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Logic in Computer Science">cs.LO</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        QiMeng-TheoremV: Agentic Theorem Proving with Speculated IRs for Large-Scale RTL <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">Verification</span>
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Cao%2C+C">Chenrui Cao</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Li%2C+C">Chongxiao Li</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wu%2C+Y">Yutong Wu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Lyu%2C+H">Hongqin Lyu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Huang%2C+D">Di Huang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+C">Chuanhao Wang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhang%2C+L">Lei Zhang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+C">Chao Wang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhi%2C+T">Tian Zhi</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhang%2C+R">Rui Zhang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Du%2C+Z">Zidong Du</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Guo%2C+Q">Qi Guo</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Hu%2C+X">Xing Hu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Chen%2C+Y">Yunji Chen</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="has-text-black-bis has-text-weight-semibold">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2611.36857v1-abstract-short" style="display: inline;">
+        &hellip;of silicon-proven floating-point and matrix units (XiangShan Fudian and NVDLA CMAC) against high-level reference models, as well as the PicoRV32 core against the official <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Sail spec, finding a real <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> spec bug (in the FENCE instru&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2611.36857v1-abstract-full').style.display = 'inline'; document.getElementById('2611.36857v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2611.36857v1-abstract-full" style="display: none;">
+        As LLMs speed up automated Register-Transfer Level (RTL) code generation, verifying that generated designs meet their specs has become a key bottleneck. We present TheoremV, an agentic framework that uses Lean 4 theorem proving to automatically build complete proofs of end-to-end functional equivalence between large-scale RTL designs and high-level reference models. TheoremV bridges two gaps: the abstraction gap between cycle-accurate RTL and high-level reference models, and the representation gap between RTL and proof languages. For the abstraction gap, TheoremV introduces Speculated IRs: an LLM agent proposes candidate intermediate models, quickly filters out bad ones via differential simulation, and revises them using proof feedback, breaking an end-to-end proof across abstraction levels into a chain of equivalence lemmas. For the representation gap, a Yosys-based RTL-to-Lean compiler keeps industrial frontend coverage while preserving word-level signals and module hierarchy, and port-level dependency analysis removes false combinational loops at module interfaces.
+  On tasks where commercial high-level equivalence checkers time out and existing automated provers fail, TheoremV proves the functional equivalence of silicon-proven floating-point and matrix units (XiangShan Fudian and NVDLA CMAC) against high-level reference models, as well as the PicoRV32 core against the official <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Sail spec, finding a real <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> spec bug (in the FENCE instruction) in PicoRV32.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2611.36857v1-abstract-full').style.display = 'none'; document.getElementById('2611.36857v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 26 November, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> November 2026.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">8 pages, 5 figures</span>
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2611.13020">arXiv:2611.13020</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2611.13020">pdf</a>, <a href="https://arxiv.org/ps/2611.13020">ps</a>, <a href="https://arxiv.org/format/2611.13020">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Artificial Intelligence">cs.AI</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        ChipOmni: A General-Purpose AI Agent for Electronic Design Automation
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+P">Pengkun Wang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Mao%2C+R">Rui Mao</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhao%2C+Z">Zhe Zhao</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Xie%2C+D">Dongting Xie</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wen%2C+H">Haibin Wen</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Xu%2C+S">Song Xu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wu%2C+D">Di Wu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+X">Xu Wang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhou%2C+Z">Zhengyang Zhou</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+B">Binwu Wang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Cao%2C+X">Xiaofeng Cao</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+Y">Yang Wang</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2611.13020v1-abstract-short" style="display: inline;">
+        &hellip;design automation (EDA) workflows remain highly fragmented, requiring engineers to coordinate heterogeneous representations, specialised software tools, and iterative <span class="search-hit mathjax">verification</span> across multiple design stages. Although large language models have brought more general reasoning and code-generation capabilities to EDA, many existing approaches remain focused o&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2611.13020v1-abstract-full').style.display = 'inline'; document.getElementById('2611.13020v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2611.13020v1-abstract-full" style="display: none;">
+        Electronic design automation (EDA) workflows remain highly fragmented, requiring engineers to coordinate heterogeneous representations, specialised software tools, and iterative <span class="search-hit mathjax">verification</span> across multiple design stages. Although large language models have brought more general reasoning and code-generation capabilities to EDA, many existing approaches remain focused on isolated tasks and struggle to plan, verify, and repair designs autonomously within executable engineering environments. Here we introduce ChipOmni, a knowledge-enhanced, context-evolving AI agent framework for EDA. ChipOmni integrates multimodal understanding, dynamic planning, multi-agent collaboration, and <span class="search-hit mathjax">verification</span>-driven tool interaction into a unified autonomous system. By continually incorporating feedback from external engineering tools, the framework maintains an evolving task context, integrates domain knowledge, and iteratively refines intermediate designs. Across benchmarks for analog circuit, RTL, testbench, and <span class="search-hit mathjax">formal</span>-assertion generation, ChipOmni improves multiple task-specific measures over the evaluated baselines and solves all 30 AnalogCoder-Pro tasks. In a long-horizon case study, ChipOmni advances a natural-language <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> specification through three design levels to a micro-SoC GDSII layout that passes physical sign-off, without human intervention after initialization. Together, these results show that ChipOmni can coordinate <span class="search-hit mathjax">verification</span>-driven design across heterogeneous tasks and sustain long-horizon engineering workflows, advancing a shift from fragmented, tool-centred processes towards agent-centred, closed-loop systems.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2611.13020v1-abstract-full').style.display = 'none'; document.getElementById('2611.13020v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 9 November, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> November 2026.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2610.32597">arXiv:2610.32597</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2610.32597">pdf</a>, <a href="https://arxiv.org/ps/2610.32597">ps</a>, <a href="https://arxiv.org/format/2610.32597">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Software Engineering">cs.SE</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Automated Multi-Line Bug Repair Using Model Checker Aided LLMs: A Case Study on <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Processors
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Das%2C+D">Debleena Das</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Jha%2C+C+K">Chandan Kumar Jha</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Hassan%2C+M">Muhammad Hassan</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Drechsler%2C+R">Rolf Drechsler</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Banerjee%2C+A">Ansuman Banerjee</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Das%2C+S+K">Subhra K. Das</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Chakrabarti%2C+A">Amlan Chakrabarti</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2610.32597v1-abstract-short" style="display: inline;">
+        Functional <span class="search-hit mathjax">verification</span> of Register-Transfer Level(RTL) designs has become a critical bottleneck in modern semiconductor development, often consuming the majority of project resources. Debugging, in particular, remains an especially time-consuming task, requiring careful analysis of simulation traces or counterexamples. Recent work has explored applying Larg&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2610.32597v1-abstract-full').style.display = 'inline'; document.getElementById('2610.32597v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2610.32597v1-abstract-full" style="display: none;">
+        Functional <span class="search-hit mathjax">verification</span> of Register-Transfer Level(RTL) designs has become a critical bottleneck in modern semiconductor development, often consuming the majority of project resources. Debugging, in particular, remains an especially time-consuming task, requiring careful analysis of simulation traces or counterexamples. Recent work has explored applying Large Language Models (LLMs) to RTL debug and repair with great promise. However, the existing approaches typically are for single-line bugs, operate in open-loop, rely heavily on prompts or retrieval, lack scalability, and often produce incorrect fixes. In this paper, we propose a novel automated RTL bug repair methodology that combines LLMs, assertions, and a model checker to provide scalable, trustworthy semantic grounding and <span class="search-hit mathjax">formal</span> guarantees. Concretely, the methodology leverages failing assertions to guide the LLM in generating patches for multi-line bugs. Each candidate patch is <span class="search-hit mathjax">formally</span> verified using a model checker (JasperGold), ensuring only valid repairs are accepted. We evaluate the efficacy and scalability of our methodology on the BRISC-<span class="search-hit mathjax">V</span> <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> core using mutation testing, introducing several mutation types, and demonstrate that our methodology can repair up to 98% of single-line RTL bugs and 93% of the multi-line bugs. To the best of our knowledge, this is the first work to show automated, LLM-assisted RTL multi-line bug repair results on a complex <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processor design in a scalable manner.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2610.32597v1-abstract-full').style.display = 'none'; document.getElementById('2610.32597v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 23 October, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> October 2026.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2610.30877">arXiv:2610.30877</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2610.30877">pdf</a>, <a href="https://arxiv.org/ps/2610.30877">ps</a>, <a href="https://arxiv.org/format/2610.30877">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Software Engineering">cs.SE</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        ATLAS: A Multi-Agent Framework for Lifting Binary to Canonical Compiler IR
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Zhu%2C+X">Xiaoao Zhu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhang%2C+N">Ni Zhang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Ren%2C+J">Jie Ren</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Li%2C+Z">Zhiqiang Li</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zheng%2C+J">Jie Zheng</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Tang%2C+Z">Zhanyong Tang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+Z">Zheng Wang</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2610.30877v1-abstract-short" style="display: inline;">
+        &hellip;type-erased low-level idioms, causing current lifters to produce malformed or semantically divergent IR. We present ATLAS, a multi-agent framework designed to reconstruct <span class="search-hit mathjax">formally</span> valid and canonical LLVM IR from optimized disassembly.ATLAS combines (i) Structure-aware, region-level retrieval, which utilizes pseudo-probe attribution to align optimized instru&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2610.30877v1-abstract-full').style.display = 'inline'; document.getElementById('2610.30877v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2610.30877v1-abstract-full" style="display: none;">
+        Lifting stripped, heavily optimized binaries to a canonical, pre-optimization LLVM intermediate representation (IR) is essential for downstream security analysis and legacy software migration when source code is unavailable. However, aggressive compiler optimizations rewrite control and data flow, remove structural metadata, and introduce type-erased low-level idioms, causing current lifters to produce malformed or semantically divergent IR. We present ATLAS, a multi-agent framework designed to reconstruct <span class="search-hit mathjax">formally</span> valid and canonical LLVM IR from optimized disassembly.ATLAS combines (i) Structure-aware, region-level retrieval, which utilizes pseudo-probe attribution to align optimized instructions with canonical IR exemplars, and (ii) a collaborative refinement loop that closes the gap between probabilistic generation and deterministic compiler constraints. Concretely, a Lift agent generates an initial IR draft conditioned on retrieved exemplars, an Advisor agent interprets LLVM verifier/compilation diagnostics and static checks to propose localized repair actions, and a Validation agent applies the edits, re-runs toolchain <span class="search-hit mathjax">verification</span> and (when available) runtime checks, and feeds the resulting diagnostics back to the Advisor. The agents iterate until the IR is verifier-clean and behaviorally consistent, or a budget limit is reached. On HumanEval-Decompile and MBPP, ATLAS outperforms seven baselines on lifting LLVM IR, achieving 91.8% re-executability and 89.4% CFG similarity across ARM, x86-64, and <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> binaries. Moreover, our evaluation demonstrates that ATLAS also outperforms the Binary to C to IR pipelines in pointer-flow precision and downstream analyzability. By recovering a well-formed, machine-centric representation, ATLAS enables practical cross-ISA recompilation and verifiable binary-only migration workflows.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2610.30877v1-abstract-full').style.display = 'none'; document.getElementById('2610.30877v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 22 October, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> October 2026.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2609.10057">arXiv:2609.10057</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2609.10057">pdf</a>, <a href="https://arxiv.org/ps/2609.10057">ps</a>, <a href="https://arxiv.org/format/2609.10057">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Cryptography and Security">cs.CR</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        AutoTrans: AI-Assisted Automatic Translation of Security Assertions for <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Processors
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Imtiaz%2C+S">Sharjeel Imtiaz</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Reinsalu%2C+U">Uljana Reinsalu</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Ghasempouri%2C+T">Tara Ghasempouri</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2609.10057v1-abstract-short" style="display: inline;">
+        Reusing a set of verified security assertions across <span class="search-hit mathjax">RISC</span>-&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2609.10057v1-abstract-full').style.display = 'inline'; document.getElementById('2609.10057v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2609.10057v1-abstract-full" style="display: none;">
+        Reusing a set of verified security assertions across <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processor targets remains one of the most expensive bottlenecks in hardware security <span class="search-hit mathjax">verification</span>. Manual translation takes hours per assertion. Raw LLM translation is fast but unreliable, introducing signal hallucination, where the model invents port names absent from the target RTL and produces outputs that may vary across model updates or even within the same model version. This paper presents AutoTrans, an automated framework that addresses the above shortcomings. First, a new lightweight Regular Expression-based System Verilog signal extractor is proposed to identify the signals for generating security assertions. This step is necessary to prevent signal hallucination. Second, a template is introduced to create prompt and pinned inference parameters that guarantee a byte-identical prompt assembly on every run, making the pipeline output resilient to model updates. Moreover, the introduced template for LLM prompting is capable of generating security assertions from English-only security descriptions of <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processors, with no manual authoring. Third, a <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> process (JasperGold FPV) is integrated, which guarantees that the generated security assertions verify the security of the <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processor rather than silently entering the result set. The workflow is applied on Deepseek V4 to translate security assertions from one <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> to another (e.g., for IBEX from NS31A <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span>). The experiment shows that AutoTrans achieves 78\% Auto Translation Acceptance Rate (TAR) automatically and without human intervention and 100\% Final TAR after refinement by humans.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2609.10057v1-abstract-full').style.display = 'none'; document.getElementById('2609.10057v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 9 September, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> September 2026.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2608.18170">arXiv:2608.18170</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2608.18170">pdf</a>, <a href="https://arxiv.org/ps/2608.18170">ps</a>, <a href="https://arxiv.org/format/2608.18170">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        CTTE: An Open Dual-Protocol <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Trace Encoder for N-Trace and E-Trace
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Weiss%2C+A">Alexander Weiss</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Schulz%2C+A">Albert Schulz</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2608.18170v1-abstract-short" style="display: inline;">
+        <span class="search-hit mathjax">RISC</span>-&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2608.18170v1-abstract-full').style.display = 'inline'; document.getElementById('2608.18170v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2608.18170v1-abstract-full" style="display: none;">
+        <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> standardizes two processor-trace formats, N-Trace and E-Trace, that share a hart-to-encoder instruction trace interface but differ in compression, messages, and framing. To the best of our knowledge, as of August 2026, no publicly available synthesizable N-Trace encoder and no published hardware encoder with both back ends behind a common front end have been reported. We present CTTE (CEDARtools.TraceEncoder), an open SystemVerilog encoder with a protocol-agnostic front end and selectable N-Trace/Nexus or E-Trace back ends. CTTE implements the N-Trace 1.0 program-trace message set in both instruction-trace modes, supports parameterized N-Trace address width, follows the <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Trace Control Interface, and announces output-bandwidth loss before state re-convergence on the evaluated N-Trace path. CTTE has been integrated with six <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> cores from five suppliers. We evaluate 64-bit <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> systems booting Linux, including a two-hart SMP system, and demonstrate source-side process-context filtering that doubles observation depth for a target process in a fixed buffer. <span class="search-hit mathjax">Verification</span> combines instruction-exact round trips, RTL invariants, <span class="search-hit mathjax">formal</span> model checking, and machine-judged hardware campaigns with negative controls. With hardware and configuration held constant, workload choice changes trace cost from 0.21 to 4.90 bits per retired instruction. A common front end also enables controlled back-end comparisons while exposing synchronization and transport effects that must be separated from wire-format effects. RTL, register sources, tests, <span class="search-hit mathjax">formal</span> properties, decoder extensions, and build scripts are released under CERN-OHL-S-2.0; proprietary integration is available under an Accemic commercial license.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2608.18170v1-abstract-full').style.display = 'none'; document.getElementById('2608.18170v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 17 August, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> August 2026.
+      
+    </p>
+    
+
+    
+      <p class="comments is-size-7">
+        
+
+        
+
+        
+          <span class="has-text-black-bis has-text-weight-semibold">ACM Class:</span>
+          B.8.2; C.3; D.2.5
+        
+      </p>
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2607.18727">arXiv:2607.18727</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2607.18727">pdf</a>, <a href="https://arxiv.org/ps/2607.18727">ps</a>, <a href="https://arxiv.org/format/2607.18727">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Programming Languages">cs.PL</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">Verification</span> of an Out-of-Order Multiprocessor against an In-Order Weak-Memory ISA
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Lee%2C+J">Janggun Lee</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Kang%2C+J">Jeehoon Kang</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2607.18727v2-abstract-short" style="display: inline;">
+        Out-of-order multiprocessors are critical components of modern hardware, and their <span class="search-hit mathjax">verification</span> is desirable as they are difficult to correct once shipped. Existing literature simplifies and improves instruction set architectures (ISAs) for such processors, but they assume the processor correctly implements the ISA rather than proving it.
+  We present the fi&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2607.18727v2-abstract-full').style.display = 'inline'; document.getElementById('2607.18727v2-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2607.18727v2-abstract-full" style="display: none;">
+        Out-of-order multiprocessors are critical components of modern hardware, and their <span class="search-hit mathjax">verification</span> is desirable as they are difficult to correct once shipped. Existing literature simplifies and improves instruction set architectures (ISAs) for such processors, but they assume the processor correctly implements the ISA rather than proving it.
+  We present the first <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> of an out-of-order multiprocessor $\text{Core}_{\text{Impl}}$ against an in-order, weak-memory <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> ISA, <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span>$_{\text{prom}}$. Our central component is $\text{Core}_{\text{InO}}$, an in-order one-instruction at a time core specification, enabling us to confine out-of-order reasoning to a single core. We decompose the main proof into two refinements. The core refinement proves that $\text{Core}_{\text{InO}}$ is a correct specification for $\text{Core}_{\text{Impl}}$. The system refinement shows that <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span>$_{\text{prom}}$ is a correct specification for multiple $\text{Core}_{\text{InO}}$ connected with shared memory, leveraging the simplicity of $\text{Core}_{\text{InO}}$ in the proof. All of our proofs are mechanized in Rocq, with large language model agents heavily used to automate proof writing. We synthesized $\text{Core}_{\text{Impl}}$ into the Bluespec hardware description language, and validated it produces the intended weak behaviors and adheres to the official <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> test suite.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2607.18727v2-abstract-full').style.display = 'none'; document.getElementById('2607.18727v2-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 16 November, 2026; <span class="has-text-black-bis has-text-weight-semibold">v1</span> submitted 21 July, 2026;
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> July 2026.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2605.04933">arXiv:2605.04933</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2605.04933">pdf</a>, <a href="https://arxiv.org/ps/2605.04933">ps</a>, <a href="https://arxiv.org/format/2605.04933">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Programming Languages">cs.PL</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Interaction Tree Semantics for <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span>: Bridging Compiler and Hardware <span class="search-hit mathjax">Verification</span>
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Kan%2C+S">Shuanglong Kan</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Ertel%2C+S">Sebastian Ertel</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2605.04933v2-abstract-short" style="display: inline;">
+        The Instruction Set Architecture (ISA) is the contract between compilers and processors; proving this contract <span class="search-hit mathjax">formally</span> demands cross-level connection to existing mechanized compilers and hardware implementations. As an open, modular ISA gaining adoption across embedded, mobile, and cloud platforms,&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2605.04933v2-abstract-full').style.display = 'inline'; document.getElementById('2605.04933v2-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2605.04933v2-abstract-full" style="display: none;">
+        The Instruction Set Architecture (ISA) is the contract between compilers and processors; proving this contract <span class="search-hit mathjax">formally</span> demands cross-level connection to existing mechanized compilers and hardware implementations. As an open, modular ISA gaining adoption across embedded, mobile, and cloud platforms, <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> makes a <span class="search-hit mathjax">formally</span> verified ISA specification particularly valuable. However, existing <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> specifications focus on hardware tooling rather than cross-level <span class="search-hit mathjax">verification</span>: they provide no machine-checked instruction-level properties and lack support for verifying this contract across levels.
+  We address these limitations with a <span class="search-hit mathjax">formal</span> semantics of the <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> ISA in Rocq, built on Interaction Trees (ITrees). By leveraging ITree bisimulation and refinement, our semantics enables cross-level <span class="search-hit mathjax">verification</span> from compiler IR to hardware within a single framework. Our <span class="search-hit mathjax">formalization</span> covers a wide spectrum of <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> extensions. The correctness of individual instruction semantics is backed by machine-checked lemmas in Rocq. We further validate it by extracting an executable simulator that passes all standard <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> test suites. Three case studies demonstrate the effectiveness of our semantics for cross-level <span class="search-hit mathjax">verification</span>: first, we prove semantic equivalence via bisimulation between LLVM IR and <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> code on an array access pattern via Vellvm (LLVM ITree semantics); second, we apply translation validation to a specific instruction reordering for macro-operation fusion, distinguishing safe reorderings from those that break program-counter-relative addressing; third, we prove that a Kôika hardware ALU correctly implements all R-type integer operations (e.g., ADD, SUB, AND) against our ISA contract.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2605.04933v2-abstract-full').style.display = 'none'; document.getElementById('2605.04933v2-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 25 August, 2026; <span class="has-text-black-bis has-text-weight-semibold">v1</span> submitted 6 May, 2026;
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> May 2026.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2603.25190">arXiv:2603.25190</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2603.25190">pdf</a>, <a href="https://arxiv.org/ps/2603.25190">ps</a>, <a href="https://arxiv.org/format/2603.25190">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Cryptography and Security">cs.CR</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Computers and Society">cs.CY</span>
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Distributed, Parallel, and Cluster Computing">cs.DC</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        zk-X509: Privacy-Preserving On-Chain Identity from Legacy PKI via Zero-Knowledge Proofs
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Bak%2C+Y">Yeongju Bak</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2603.25190v2-abstract-short" style="display: inline;">
+        &hellip;for decentralized identity.
+  This paper presents zk-X509, a privacy-preserving identity system bridging legacy Public Key Infrastructure (PKI) with public ledgers via a <span class="search-hit mathjax">RISC</span>-&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2603.25190v2-abstract-full').style.display = 'inline'; document.getElementById('2603.25190v2-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2603.25190v2-abstract-full" style="display: none;">
+        Public blockchains impose an inherent tension between regulatory compliance and user privacy. Existing on-chain identity solutions require centralized KYC attestors, specialized hardware, or Decentralized Identifier (DID) frameworks needing entirely new credential infrastructure. Meanwhile, over four billion active X.509 certificates constitute a globally deployed, government-grade trust infrastructure largely unexploited for decentralized identity.
+  This paper presents zk-X509, a privacy-preserving identity system bridging legacy Public Key Infrastructure (PKI) with public ledgers via a <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> zero-knowledge virtual machine (zkVM). Users prove ownership of standard X.509 certificates without revealing private keys or personal identifiers. Crucially, the private key never enters the ZK circuit; ownership is proven via OS keychain signature delegation (macOS Security.framework, Windows CNG). The circuit verifies certificate chain validity, temporal validity, key ownership, trustless CRL revocation, blockchain address binding, and Sybil-resistant nullifier generation. It commits 13 public values, including a Certificate Authority (CA) Merkle root hiding the issuing CA, and four selective disclosure hashes.
+  We <span class="search-hit mathjax">formalize</span> eight security properties under a Dolev-Yao adversary with game-based definitions and reductions to sEUF-CMA, SHA-256 collision resistance, and ZK soundness. Evaluated on the SP1 zkVM, the system achieves 11.8M cycles for ECDSA P-256 (17.4M for RSA-2048), with on-chain Groth16 <span class="search-hit mathjax">verification</span> costing ~300K gas. By leveraging certificates deployed at scale across jurisdictions, zk-X509 enables adoption without new trust establishment, complementing emerging DID-based systems.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2603.25190v2-abstract-full').style.display = 'none'; document.getElementById('2603.25190v2-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 30 March, 2026; <span class="has-text-black-bis has-text-weight-semibold">v1</span> submitted 26 March, 2026;
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> March 2026.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">v2: Corrected comparison tables (zkPassport, Worldcoin, Polygon ID, Semaphore, zk-email) based on source <span class="search-hit mathjax">verification</span>. Refined security proofs. Clarified OS keychain integration and trusted setup descriptions</span>
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2603.21149">arXiv:2603.21149</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2603.21149">pdf</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Software Engineering">cs.SE</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Artificial Intelligence">cs.AI</span>
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Multiagent Systems">cs.MA</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Emergent <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">Verification</span>: How an Autonomous AI Ecosystem Independently Discovered SMT-Based Safety Across Six Domains
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Untila%2C+O">Octavian Untila</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2603.21149v1-abstract-short" style="display: inline;">
+        An autonomous AI ecosystem (SUBSTRATE S3), generating product specifications without explicit instructions about <span class="search-hit mathjax">formal</span> methods, independently proposed the use of Z3 SMT solver across six distinct domains of AI safety:&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2603.21149v1-abstract-full').style.display = 'inline'; document.getElementById('2603.21149v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2603.21149v1-abstract-full" style="display: none;">
+        An autonomous AI ecosystem (SUBSTRATE S3), generating product specifications without explicit instructions about <span class="search-hit mathjax">formal</span> methods, independently proposed the use of Z3 SMT solver across six distinct domains of AI safety: <span class="search-hit mathjax">verification</span> of LLM-generated code, tool API safety for AI agents, post-distillation reasoning correctness, CLI command validation, hardware assembly <span class="search-hit mathjax">verification</span>, and smart contract safety. These convergent discoveries, occurring across 8 products over 13 days with Jaccard similarity below 15% between variants, suggest that <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> is not merely a useful technique for AI safety but an emergent property of any sufficiently complex system reasoning about its own safety. We propose a unified framework (substrate-guard) that applies Z3-based <span class="search-hit mathjax">verification</span> across all six output classes through a common API, and evaluate it on 181 test cases across five implemented domains, achieving 100% classification accuracy with zero false positives and zero false negatives. Our framework detected real bugs that empirical testing would miss, including an INT_MIN overflow in branchless <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> assembly and mathematically proved that unconstrained string parameters in tool APIs are <span class="search-hit mathjax">formally</span> unverifiable.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2603.21149v1-abstract-full').style.display = 'none'; document.getElementById('2603.21149v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 22 March, 2026; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> March 2026.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">10 pages, 3 figures, 5 tables. Code: https://github.com/octavuntila-prog/substrate-guard. Companion paper: https://doi.org/10.5281/zenodo.19157571</span>
+    </p>
+    
+
+    
+      <p class="comments is-size-7">
+        
+
+        
+
+        
+          <span class="has-text-black-bis has-text-weight-semibold">ACM Class:</span>
+          D.2.4; I.2.6
+        
+      </p>
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2511.08443">arXiv:2511.08443</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2511.08443">pdf</a>, <a href="https://arxiv.org/ps/2511.08443">ps</a>, <a href="https://arxiv.org/format/2511.08443">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Cryptography and Security">cs.CR</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Coverage-Guided Pre-Silicon Fuzzing of Open-Source Processors based on Leakage Contracts
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Geier%2C+G">Gideon Geier</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Hajipour%2C+P">Pariya Hajipour</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Reineke%2C+J">Jan Reineke</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2511.08443v2-abstract-short" style="display: inline;">
+        Hardware-software leakage contracts have emerged as a <span class="search-hit mathjax">formalism</span> for specifying side-channel security guarantees of modern processors, yet verifying that a complex hardware design complies with its contract remains a major challenge. While&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2511.08443v2-abstract-full').style.display = 'inline'; document.getElementById('2511.08443v2-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2511.08443v2-abstract-full" style="display: none;">
+        Hardware-software leakage contracts have emerged as a <span class="search-hit mathjax">formalism</span> for specifying side-channel security guarantees of modern processors, yet verifying that a complex hardware design complies with its contract remains a major challenge. While <span class="search-hit mathjax">verification</span> provides strong guarantees, current <span class="search-hit mathjax">verification</span> approaches struggle to scale to industrial-sized designs. Conversely, prevalent hardware fuzzing approaches are designed to find functional correctness bugs, but are blind to information leaks like Spectre.
+  To bridge this gap, we introduce a novel and scalable approach: coverage-guided hardware-software contract fuzzing. Our methodology leverages a self-compositional framework to make information leakage directly observable as microarchitectural state divergence. The core of our contribution is a new, security-oriented coverage metric, Self-Composition Deviation (SCD), which guides the fuzzer to explore execution paths that violate the leakage contract. We implemented this approach and performed an extensive evaluation on two open-source <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> cores: the in-order Rocket Core and the complex out-of-order BOOM core. Our results demonstrate that coverage-guided strategies outperform unguided fuzzing and that increased microarchitectural coverage leads to a faster discovery of security vulnerabilities in the BOOM core.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2511.08443v2-abstract-full').style.display = 'none'; document.getElementById('2511.08443v2-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 16 November, 2025; <span class="has-text-black-bis has-text-weight-semibold">v1</span> submitted 11 November, 2025;
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> November 2025.
+      
+    </p>
+    
+
+    
+      <p class="comments is-size-7">
+        
+
+        
+
+        
+          <span class="has-text-black-bis has-text-weight-semibold">ACM Class:</span>
+          C.0; B.5
+        
+      </p>
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2504.15550">arXiv:2504.15550</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2504.15550">pdf</a>, <a href="https://arxiv.org/format/2504.15550">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Programming Languages">cs.PL</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Smooth, Integrated Proofs of Cryptographic Constant Time for Nondeterministic Programs and Compilers
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Conoly%2C+O">Owen Conoly</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Erbsen%2C+A">Andres Erbsen</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Chlipala%2C+A">Adam Chlipala</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2504.15550v1-abstract-short" style="display: inline;">
+        <span class="search-hit mathjax">Formal</span>&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2504.15550v1-abstract-full').style.display = 'inline'; document.getElementById('2504.15550v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2504.15550v1-abstract-full" style="display: none;">
+        <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">verification</span> of software and compilers has been used to rule out large classes of security-critical issues, but risk of unintentional information leakage has received much less consideration. It is a key requirement for <span class="search-hit mathjax">formal</span> specifications to leave some details of a system&#39;s behavior unspecified so that future implementation changes can be accommodated, and yet it is nonetheless expected that these choices would not be made based on confidential information the system handles. This paper <span class="search-hit mathjax">formalizes</span> that notion using omnisemantics and plain single-copy assertions, giving for the first time a specification of what it means for a nondeterministic program to be constant-time or more generally to avoid leaking (a part of) its inputs. We use this theory to prove data-leak-free execution of core cryptographic routines compiled from Bedrock2 C to <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> machine code, showing that the smooth specification and proof experience omnisemantics provides for nondeterminism extends to constant-time properties in the same setting. We also study variants of the key program-compiler contract, highlighting pitfalls of tempting simplifications and subtle consequences of how inputs to nondeterministic choices are constrained. Our results are backed by modular program-logic and compiler-correctness theorems, and they integrate into a neat end-to-end theorem in the Coq proof assistant.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2504.15550v1-abstract-full').style.display = 'none'; document.getElementById('2504.15550v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 21 April, 2025; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> April 2025.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">34 pages, 1 table, 0 figures. to be published in PLDI 2025 proceedings</span>
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2503.14135">arXiv:2503.14135</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2503.14135">pdf</a>, <a href="https://arxiv.org/format/2503.14135">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Logic in Computer Science">cs.LO</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Trustworthy <span class="search-hit mathjax">Verification</span> of <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Binaries Using Symbolic Execution in HolBA
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Palmskog%2C+K">Karl Palmskog</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Lindner%2C+A">Andreas Lindner</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Constable%2C+S">Scott Constable</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Guanciale%2C+R">Roberto Guanciale</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Nemati%2C+H">Hamed Nemati</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2503.14135v1-abstract-short" style="display: inline;">
+        Many types of <span class="search-hit mathjax">formal</span>&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2503.14135v1-abstract-full').style.display = 'inline'; document.getElementById('2503.14135v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2503.14135v1-abstract-full" style="display: none;">
+        Many types of <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> establish properties about abstract high-level program representations, leaving a large gap to programs at runtime. Although gaps can sometimes be narrowed by techniques such as refinement, a verified program&#39;s trusted computing base may still include compilers and inlined assembly. In contrast, <span class="search-hit mathjax">verification</span> of binaries following an Instruction Set Architecture (ISA) such as <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> can ensure that machine code behaves as expected on real hardware. While binary analysis is useful and sometimes even necessary for ensuring trustworthiness of software systems, existing tools do not have a <span class="search-hit mathjax">formal</span> foundation or lack automation for <span class="search-hit mathjax">verification</span>. We present a workflow and toolchain based on the HOL4 theorem prover and the HolBA binary analysis library for trustworthy <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> of <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> binaries. The toolchain automates proofs of binary contracts by forward symbolic execution of programs in HolBA&#39;s intermediate language, BIR. We validated our toolchain by verifying correctness of <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> binaries with (1) an implementation of the ChaCha20 stream cipher and (2) hand-written assembly for context switching in an operating system kernel.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2503.14135v1-abstract-full').style.display = 'none'; document.getElementById('2503.14135v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 18 March, 2025; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> March 2025.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">12 pages, 7 figures, 1 table</span>
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2502.04738">arXiv:2502.04738</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2502.04738">pdf</a>, <a href="https://arxiv.org/format/2502.04738">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Comprehensive <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">Verification</span> of Observational Correctness for the CHERIoT-Ibex Processor
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Ploix%2C+L">Louis-Emile Ploix</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Armstrong%2C+A">Alasdair Armstrong</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Melham%2C+T">Tom Melham</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Lin%2C+R">Ray Lin</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wang%2C+H">Haolong Wang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Courtney%2C+A">Anastasia Courtney</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2502.04738v1-abstract-short" style="display: inline;">
+        The CHERI architecture equips conventional <span class="search-hit mathjax">RISC</span> ISAs with significant architectural extensions that provide a hardware-enforced mechanism for memory protection and software compartmentalisation. Architectural capabilities replace conventional integer pointers with memory addresses bound to permissions constraining their use. We present the first comprehensiv&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2502.04738v1-abstract-full').style.display = 'inline'; document.getElementById('2502.04738v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2502.04738v1-abstract-full" style="display: none;">
+        The CHERI architecture equips conventional <span class="search-hit mathjax">RISC</span> ISAs with significant architectural extensions that provide a hardware-enforced mechanism for memory protection and software compartmentalisation. Architectural capabilities replace conventional integer pointers with memory addresses bound to permissions constraining their use. We present the first comprehensive <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> of a capability extended <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processor with internally &#39;compressed&#39; capabilities - a concise encoding of capabilities with some resemblance to floating point number representations.
+  The reference model for RTL correctness is a minor variant of the full and definitive ISA description written in the Sail ISA specification language. This is made accessible to <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span> tools by a prototype flow for translation of Sail into SystemVerilog. Our <span class="search-hit mathjax">verification</span> demonstrates a methodology for establishing that the processor always produces a stream of interactions with memory that is identical to that specified in Sail, when started in the same initial state. We additionally establish liveness. This abstract, microarchitecture-independent observational correctness property provides a comprehensive and clear assurance of functional correctness for the CHERIoT-Ibex processor&#39;s observable interactions with memory.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2502.04738v1-abstract-full').style.display = 'none'; document.getElementById('2502.04738v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 7 February, 2025; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> February 2025.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">17 pages</span>
+    </p>
+    
+
+    
+      <p class="comments is-size-7">
+        
+
+        
+
+        
+          <span class="has-text-black-bis has-text-weight-semibold">ACM Class:</span>
+          B.6.2; J.6
+        
+      </p>
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2407.18679">arXiv:2407.18679</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2407.18679">pdf</a>, <a href="https://arxiv.org/format/2407.18679">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Cryptography and Security">cs.CR</span>
+        </div>
+      
+        
+          <div class="is-inline-block" style="margin-left: 0.5rem">
+            <div class="tags has-addons">
+              <span class="tag is-dark is-size-7">doi</span>
+              <span class="tag is-light is-size-7"><a class="" href="https://doi.org/10.1145/3676536.3676841">10.1145/3676536.3676841 <i class="fa fa-external-link" aria-hidden="true"></i></a></span>
+            </div>
+          </div>
+        
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        VeriCHERI: Exhaustive <span class="search-hit mathjax">Formal</span> Security <span class="search-hit mathjax">Verification</span> of CHERI at the RTL
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Ant%C3%B3n%2C+A+L+D">Anna Lena Duque Antón</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=M%C3%BCller%2C+J">Johannes Müller</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Schmitz%2C+P">Philipp Schmitz</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Jauch%2C+T">Tobias Jauch</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Wezel%2C+A">Alex Wezel</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Deutschmann%2C+L">Lucas Deutschmann</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Fadiheh%2C+M+R">Mohammad Rahmani Fadiheh</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Stoffel%2C+D">Dominik Stoffel</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Kunz%2C+W">Wolfgang Kunz</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="has-text-black-bis has-text-weight-semibold">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2407.18679v1-abstract-short" style="display: inline;">
+        &hellip;such protection, by providing and enforcing fine-grained memory protection directly in the hardware. Creating trust for the entire system stack, however, requires a gap-free <span class="search-hit mathjax">verification</span> of CHERI&#39;s hardware-based protection mechanisms. Existing&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2407.18679v1-abstract-full').style.display = 'inline'; document.getElementById('2407.18679v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2407.18679v1-abstract-full" style="display: none;">
+        Protecting data in memory from attackers continues to be a concern in computing systems. CHERI is a promising approach to achieve such protection, by providing and enforcing fine-grained memory protection directly in the hardware. Creating trust for the entire system stack, however, requires a gap-free <span class="search-hit mathjax">verification</span> of CHERI&#39;s hardware-based protection mechanisms. Existing <span class="search-hit mathjax">verification</span> methods for CHERI target the abstract ISA model rather than the underlying hardware implementation. Fully ensuring the CHERI security guarantees for a concrete RTL implementation is a challenge in previous flows and demands high manual efforts. This paper presents VeriCHERI, a novel approach to security <span class="search-hit mathjax">verification</span>. It is conceptionally different from previous works in that it does not require any ISA specification. Instead of checking compliance with a golden ISA model, we check against well-established global security objectives of confidentiality and integrity. Fully covering these objectives, VeriCHERI uses as few as four unbounded properties to exhaustively prove or disprove any vulnerability. We demonstrate the effectiveness and scalability of VeriCHERI on a <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> based processor implementing a CHERI variant.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2407.18679v1-abstract-full').style.display = 'none'; document.getElementById('2407.18679v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 26 July, 2024; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> July 2024.
+      
+    </p>
+    
+    <p class="comments is-size-7">
+      <span class="has-text-black-bis has-text-weight-semibold">Comments:</span>
+      <span class="has-text-grey-dark mathjax">Accepted for publication at the 43rd International Conference on Computer-Aided Design (ICCAD `24), Oct 27-31, 2024, New Jersey, USA</span>
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2405.12089">arXiv:2405.12089</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2405.12089">pdf</a>, <a href="https://arxiv.org/format/2405.12089">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Using <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">Verification</span> to Evaluate Single Event Upsets in a <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Core
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Xue%2C+B">Bing Xue</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zwolinski%2C+M">Mark Zwolinski</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2405.12089v1-abstract-short" style="display: inline;">
+        &hellip;by ISO26262. However, it is practically impossible to test all faults for a complex design. Random fault injection is a compromise that reduces accuracy and fault coverage. <span class="search-hit mathjax">Formal</span>&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2405.12089v1-abstract-full').style.display = 'inline'; document.getElementById('2405.12089v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2405.12089v1-abstract-full" style="display: none;">
+        Reliability has been a major concern in embedded systems. Higher transistor density and lower voltage supply increase the vulnerability of embedded systems to soft errors. A Single Event Upset (SEU), which is also called a soft error, can reverse a bit in a sequential element, resulting in a system failure. Simulation-based fault injection has been widely used to evaluate reliability, as suggested by ISO26262. However, it is practically impossible to test all faults for a complex design. Random fault injection is a compromise that reduces accuracy and fault coverage. <span class="search-hit mathjax">Formal</span> <span class="search-hit mathjax">verification</span> is an alternative approach. In this paper, we use <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span>, in the form of model checking, to evaluate the hardware reliability of a <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> Ibex Core in the presence of soft errors. Backward tracing is performed to identify and categorize faults according to their effects (no effect, Silent Data Corruption, crashes, and hangs). By using <span class="search-hit mathjax">formal</span> <span class="search-hit mathjax">verification</span>, the entire state space and fault list can be exhaustively explored. It is found that misaligned instructions can amplify fault effects. It is also found that some bits are more vulnerable to SEUs than others. In general, most of the bits in the Ibex Core are vulnerable to Silent Data Corruption, and the second pipeline stage is more vulnerable to Silent Data Corruption than the first.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2405.12089v1-abstract-full').style.display = 'none'; document.getElementById('2405.12089v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 20 May, 2024; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> May 2024.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2404.18756">arXiv:2404.18756</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2404.18756">pdf</a>, <a href="https://arxiv.org/format/2404.18756">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Software Engineering">cs.SE</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Programming Languages">cs.PL</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        K-CIRCT: A Layered, Composable, and Executable <span class="search-hit mathjax">Formal</span> Semantics for CIRCT Hardware IRs
+      
+    </p>
+    <p class="authors">
+      <span class="has-text-black-bis has-text-weight-semibold">Authors:</span>
+      
+      <a href="/search/?searchtype=author&amp;query=Zhao%2C+J">Jianhong Zhao</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Kang%2C+J">Jinhui Kang</a>, 
+      
+      <a href="/search/?searchtype=author&amp;query=Zhao%2C+Y">Yongwang Zhao</a>
+      
+    </p>
+    
+    <p class="abstract mathjax">
+      <span class="search-hit">Abstract</span>:
+      <span class="abstract-short has-text-grey-dark mathjax" id="2404.18756v1-abstract-short" style="display: inline;">
+        CIRCT, an open-source EDA framework akin to LLVM for software, is a foundation for various hardware description languages. Despite its crucial role, CIRCT&#39;s lack of <span class="search-hit mathjax">formal</span> semantics challenges necessary rigorous hardware&hellip;
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2404.18756v1-abstract-full').style.display = 'inline'; document.getElementById('2404.18756v1-abstract-short').style.display = 'none';">&#9661; More</a>
+      </span>
+      <span class="abstract-full has-text-grey-dark mathjax" id="2404.18756v1-abstract-full" style="display: none;">
+        CIRCT, an open-source EDA framework akin to LLVM for software, is a foundation for various hardware description languages. Despite its crucial role, CIRCT&#39;s lack of <span class="search-hit mathjax">formal</span> semantics challenges necessary rigorous hardware <span class="search-hit mathjax">verification</span>. Thus, this paper introduces K-CIRCT, the first <span class="search-hit mathjax">formal</span> semantics in {\K} for a substantial CIRCT subset adequate for simulating a <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> processor. Our semantics are structured into multiple layers: (1) MLIR static semantics, which covers fundamental MLIR concepts across domains; (2) CIRCT common semantics, featuring a generic hardware model that captures key hardware features across dialects; and (3) composable and extensible semantics for specific dialects, <span class="search-hit mathjax">formalized</span> individually using a unified approach. This approach has been applied to <span class="search-hit mathjax">formalize</span> CIRCT core dialects. We validated our semantics through full-rule coverage tests and assessed its practicality using the popular <span class="search-hit mathjax">RISC</span>-<span class="search-hit mathjax">V</span> hardware design, riscv-mini.
+        <a class="is-size-7" style="white-space: nowrap;" onclick="document.getElementById('2404.18756v1-abstract-full').style.display = 'none'; document.getElementById('2404.18756v1-abstract-short').style.display = 'inline';">&#9651; Less</a>
+      </span>
+    </p>
+    
+
+    <p class="is-size-7"><span class="has-text-black-bis has-text-weight-semibold">Submitted</span> 29 April, 2024; 
+      <span class="has-text-black-bis has-text-weight-semibold">originally announced</span> April 2024.
+      
+    </p>
+    
+
+    
+
+    
+  </li>
+
+  <li class="arxiv-result">
+    <div class="is-marginless">
+      <p class="list-title is-inline-block"><a href="https://arxiv.org/abs/2404.06856">arXiv:2404.06856</a>
+        <span>&nbsp;[<a href="https://arxiv.org/pdf/2404.06856">pdf</a>, <a href="https://arxiv.org/format/2404.06856">other</a>]&nbsp;</span>
+      </p>
+      <div class="tags is-inline-block">
+        <span class="tag is-small is-link tooltip is-tooltip-top" data-tooltip="Software Engineering">cs.SE</span>
+        
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Hardware Architecture">cs.AR</span>
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Cryptography and Security">cs.CR</span>
+          
+            <span class="tag is-small is-grey tooltip is-tooltip-top" data-tooltip="Machine Learning">cs.LG</span>
+          
+        </div>
+      
+    </div>
+    
+    <p class="title is-5 mathjax">
+      
+        Beyond Random Inputs: A Novel ML-Based Hardware Fuzzing
+      
+    </p>
+    <p c

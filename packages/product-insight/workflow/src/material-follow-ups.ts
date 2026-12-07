@@ -6,11 +6,14 @@ import type { ReviewedProductPage } from './page-summary.ts'
 export class MaterialFollowUps {
   private readonly pages: CandidatePage[]
   private readonly index = new Map<string, number>()
+  private followUpCount = 0
 
-  constructor(candidates: readonly CandidatePage[], private readonly now: () => string, private readonly allowedHosts?: readonly string[]) {
+  constructor(candidates: readonly CandidatePage[], private readonly now: () => string,
+    private readonly allowedHosts?: readonly string[], private readonly maximumFollowUpPages?: number) {
     this.pages = [...candidates]
     candidates.forEach((page, i) => {
       if (page.screening.status !== 'excluded') this.index.set(productCapturedMaterialKey(page.url), i)
+      if (page.discoveryChannel === 'material-link') this.followUpCount++
     })
   }
 
@@ -34,6 +37,7 @@ export class MaterialFollowUps {
           p.candidatePageId === parent.candidatePageId && p.url === link.url)) continue
         this.pages[index] = { ...existing, followedFrom: [...existing.followedFrom ?? [], via] }
       } else {
+        if (this.maximumFollowUpPages !== undefined && this.followUpCount >= this.maximumFollowUpPages) continue
         const discoveredAt = this.now()
         const target: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(),
           planId: parent.planId, productId: parent.productId, sourceType: 'other', discoveredAt,
@@ -42,6 +46,7 @@ export class MaterialFollowUps {
           screening: { status: 'selected', screenedAt: discoveredAt, reason: choice.reason } }
         this.index.set(key, this.pages.length)
         this.pages.push(target)
+        this.followUpCount++
         schedule(target)
       }
       changed = true

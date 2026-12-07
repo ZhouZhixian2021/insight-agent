@@ -46,3 +46,44 @@ export function insightPlanRoute(markdown: string): 'web' | 'academic' | 'survey
 export function isExecutableProductPlan(plan: ProductPlan): plan is ExecutableProductPlan {
   return plan.approval.status === 'approved' && plan.approval.approvedPlanVersion === plan.version
 }
+
+const PLAN_FENCE = 'product-insight-plan-json'
+
+/**
+ * Read the one plan block a proposal carries.
+ *
+ * A planner writes the fence by hand, so it sometimes labels it \`json\`, closes
+ * it with trailing text (\`\`\`</plan>\`), indents it, or forgets it entirely. Every
+ * recoverable shape below is still validated by JSON.parse and the schema
+ * checks that follow, so a lenient fence cannot admit a bad plan; rejecting
+ * these shapes only costs a retry loop, and the failure message says how many
+ * blocks were found so the model can correct itself.
+ * @param markdown - Proposed plan text.
+ * @returns The block body to parse.
+ */
+export function readProductPlanBlock(markdown: string): string {
+  const blocks = [...markdown.matchAll(/^(?:\uFEFF)?[ \t]*```([^\n`]*)\r?\n([\s\S]*?)\r?\n[ \t]*```[^\n]*(?:\n|$)/gmu)]
+  const label = (block: RegExpMatchArray): string => (block[1] ?? '').trim()
+  const planShaped = (body: string): boolean => {
+    try {
+      const parsed: unknown = JSON.parse(body)
+      return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && 'schemaVersion' in parsed && 'questions' in parsed
+    } catch { return false }
+  }
+  const named = blocks.filter(block => label(block) === PLAN_FENCE)
+  if (named.length === 1) return named[0]?.[2] ?? ''
+  const labelled = blocks.filter(block => label(block).startsWith(PLAN_FENCE))
+  if (named.length === 0 && labelled.length === 1) return labelled[0]?.[2] ?? ''
+  const plans = blocks.filter(block => planShaped(block[2] ?? ''))
+  if (named.length === 0 && plans.length === 1) return plans[0]?.[2] ?? ''
+  if (named.length === 0) {
+    // Last resort: a planner that forgot the fence but wrote the object still
+    // stated the plan, so read the outermost object that looks like one.
+    const loose = /\{[\s\S]*"schemaVersion"[\s\S]*\}/u.exec(markdown)
+    if (loose !== null && planShaped(loose[0])) return loose[0]
+  }
+  const labels = blocks.map(block => JSON.stringify(label(block))).join(', ')
+  throw new RangeError(`Plan must contain exactly one ${PLAN_FENCE} block. Found ${named.length} named, `
+    + `${plans.length} plan-shaped of ${blocks.length} fence(s) [${labels}]. Put the opening fence alone on its line, `
+    + 'then the JSON, then a closing fence alone on its line with nothing after it.')
+}

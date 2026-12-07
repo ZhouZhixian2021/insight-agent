@@ -42,7 +42,17 @@ export class MaterialLinkCollector {
 
   add(raw: string, name: string, surrounding: string, baseUrl = this.pageUrl, explicitLink = true): void {
     if (!raw.trim() || /^#(?![!/])/u.test(raw.trim()) || !URL.canParse(raw, baseUrl)) return
-    const url = new URL(raw, baseUrl)
+    let url = new URL(raw, baseUrl)
+    // A pretalx speaker bio may print the destination domain but link to a signed confirmation page.
+    // Only use a homepage spelled out by both the visible anchor and its same-origin wrapper.
+    if (explicitLink && url.pathname === '/redirect/' && url.origin === new URL(this.pageUrl).origin
+      && !url.username && !url.password) {
+      const target = /^(https?:\/\/([a-z0-9.-]+\.[a-z]{2,}))\/?:[\w-]{43}$/iu.exec(url.searchParams.get('url') ?? '')
+      const homepage = target?.[1]
+      if (homepage && target?.[2]?.toLowerCase() === name.trim().toLowerCase() && URL.canParse(homepage)) {
+        url = new URL(homepage)
+      }
+    }
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
       || !url.hostname.includes('.') || isIP(url.hostname.replace(/^\[|\]$/gu, ''))
       || /\.(?:localhost|internal|local)$/iu.test(url.hostname) || utilityLink.test(url.pathname) || mediaAsset.test(url.pathname)

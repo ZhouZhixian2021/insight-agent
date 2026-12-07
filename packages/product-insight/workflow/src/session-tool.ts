@@ -1,18 +1,23 @@
 /** Session-backed product investigation tools mounted only by the product preset. */
 import { createHash } from 'node:crypto'
 import { addAbortListener } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-academic-research-controller'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { JobId, type JobOutcome, type JobRegistry } from '@deepseek-ai/dsh-jobs'
 import { BlockAssembler, LlmError, type ImageBlock, type LlmCallConfig, type PreparedLlmCall, type RequestUserInput } from '@deepseek-ai/dsh-llm'
 import { insightPlanRoute, type CandidatePage, type ProductClaim, type ProductEvidence, type ProductPlan,
   type ProductQuestionId, type SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
 import { discoverNewsLinks, discoverOfficialLinks, discoverTopicLinks, fetchProductPages, productTextRange,
+  searchTechnicalDuckDuckGo, searchTechnicalYahoo,
   resolveProductPageCharacterLimit, sameProductPageFacts,
   type ProductEvidenceDraft, type ProductPageFetchResult, type ProductPageFragment, type TopicReviewLink } from '@deepseek-ai/dsh-product-insight-source'
+import { ExaSearchProvider, EXA_DEFAULT_BASE_URL, EXA_DEFAULT_HIGHLIGHTS_PER_RESULT,
+  EXA_DEFAULT_SEARCH_TYPE } from '@deepseek-ai/dsh-web-search-exa'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-session-query'
@@ -37,6 +42,8 @@ import { PRODUCT_READING_INSTRUCTION, PRODUCT_REVIEW_INSTRUCTION } from './writi
 import type { ProductWritingReference } from './writing-reference.ts'
 import { PageReviewOutputError, readReviewedProductPage, reviewSavedPageImages, type PageSummaryCall } from './page-summary.ts'
 import { parseTopicReviews, reviewTopicBatches, topicReviewRequest, TOPIC_REVIEW_SYSTEM } from './topic-review.ts'
+import { productSourceFunnel, type ProductSourceFunnel } from './source-funnel.ts'
+import { createTechnicalPageReader, technicalPageReadPolicy, type TechnicalPageReadPolicy } from './technical-page-reader.ts'
 
 declare module '@deepseek-ai/dsh-jobs' {
   interface JobKindMap {
@@ -202,6 +209,8 @@ declare module '@deepseek-ai/dsh-session/types' {
     }
     /** Cited evidence draft saved before its run settles. */
     'product/report-v1': { contentRef: string; planId: string; markdown: string; html?: string }
+    /** Source counts and page outcomes joined after the run without changing selection. */
+    'product/source-funnel-v1': ProductSourceFunnel
     /** Terminal run outcome and the reference to its saved draft. */
     'product/run-settlement-v1': {
       planId: string
@@ -243,7 +252,8 @@ class RecoverableProductComparisonOutputError extends Error {}
 /** Register start and result tools; execution rechecks durable approval. */
 export function registerProductInvestigationTool(ctx: Context,
   runInvestigation: typeof runApprovedProductInvestigation,
-  readWritingReference: (signal?: AbortSignal) => Promise<ProductWritingReference>): void {
+  readWritingReference: (signal?: AbortSignal) => Promise<ProductWritingReference>,
+  exaFallbackEnabled = false, pageReadPolicy: TechnicalPageReadPolicy = technicalPageReadPolicy({})): void {
   const active = new Set<string>()
   ctx.inject(['jobs'], (scope) => { scope.jobs.attachController('product-investigation') })
   const start = async (agent: NonNullable<ToolExecution['agent']>, signal: AbortSignal, expectedPlanId?: string): Promise<string> => {
@@ -306,7 +316,8 @@ export function registerProductInvestigationTool(ctx: Context,
               const agents = ctx.get('agents')
               if (!agents) throw new Error('Product investigation requires agent attribution')
               const { result } = await agents.withInitiator(agent, () => performProductInvestigation(ctx, session, model, plan, key,
-                events, runInvestigation, readWritingReference, controller.signal, (line) => { job.updateProgress(line) }))
+                events, runInvestigation, readWritingReference, controller.signal, (line) => { job.updateProgress(line) },
+                exaFallbackEnabled, pageReadPolicy))
               const cancelled = controller.signal.aborted
               await saveBackgroundState(ctx, session, { planId: plan.planId, jobId: String(job.id),
                 state: cancelled ? 'cancelled' : 'completed', startedAt, updatedAt: new Date().toISOString(),
@@ -515,15 +526,60 @@ async function performProductInvestigation(ctx: Context, session: Session, model
   plan: ProductPlan, key: string, events: readonly SessionEvent[],
   runInvestigation: typeof runApprovedProductInvestigation,
   readWritingReference: (signal?: AbortSignal) => Promise<ProductWritingReference>, signal: AbortSignal,
-  onProgress: (line: string) => void): Promise<{ readonly result: ProductInvestigationResult }> {
+  onProgress: (line: string) => void, exaFallbackEnabled: boolean,
+  pageReadPolicy: TechnicalPageReadPolicy): Promise<{ readonly result: ProductInvestigationResult }> {
   const sessions = ctx.get('sessions')
   const web = ctx.get('web')
   if (!sessions || !web) throw new Error('Product investigation requires Session storage and Web')
+  const approved = latestApprovedProductPlan(events)
+  const topicWithoutSite = approved !== undefined
+    && productPlanFromApproval({ sessionId: key, ...approved }).product.officialUrl === undefined
+  const priorReport = events.findLast(event => event.type === 'product/report-v1'
+    && event.data.planId === plan.planId)
+  let reportMarkdown = priorReport?.type === 'product/report-v1' ? priorReport.data.markdown : undefined
+  const pageReader = topicWithoutSite ? createTechnicalPageReader((request, active) => web.fetch(request, active),
+    pageReadPolicy, signal, observation => ctx.logger.info(`[technical-page-read] ${JSON.stringify({
+      planId: plan.planId, ...observation,
+    })}`)) : (request: { readonly url: string }, active?: AbortSignal) => web.fetch(request, active)
   const productWeb: ProductInvestigationAdapters['web'] = {
-    search: (request, signal) => web.search(request, signal),
-    fetch: (request, signal) => web.fetch(request, signal),
+    search: async (request, signal) => {
+      if (!topicWithoutSite || process.platform !== 'win32') return web.search(request, signal)
+      const failed: string[] = []
+      for (const [name, search] of [['DuckDuckGo Lite', searchTechnicalDuckDuckGo], ['Yahoo', searchTechnicalYahoo]] as const) {
+        try {
+          const result = await search(request.query, request.maxResults ?? 60, signal)
+          return failed.length ? { ...result, content: [...failed, result.content].filter(Boolean).join('；') } : result
+        } catch (error) {
+          if (signal?.aborted) throw error
+          const code = error instanceof Error && 'code' in error ? String(error.code) : ''
+          const status = `Windows ${name}: ${/^[A-Za-z0-9_]{1,60}$/u.test(code) ? code : 'TRANSPORT'}`
+          failed.push(status)
+          ctx.logger.warn(status)
+        }
+      }
+      try {
+        const result = await web.search(request, signal)
+        return { ...result, content: [...failed, result.content].filter(Boolean).join('；') }
+      } catch (error) {
+        if (signal?.aborted) throw error
+        const message = error instanceof Error ? error.message : String(error)
+        const combined = new Error([...failed, message].join('；'), { cause: error })
+        if (error instanceof Error && 'code' in error) Object.assign(combined, { code: error.code })
+        throw combined
+      }
+    },
+    fetch: pageReader,
     fetchFullText: (request, signal) => web.fetch(request, signal, { providerId: 'http' }),
   }
+  const fallbackWeb: ProductInvestigationAdapters['fallbackWeb'] = exaFallbackEnabled ? {
+    search: async (request, active) => {
+      const apiKey = (await ctx.get('credentials')?.resolve(credentialRef('WEB_TOOLS_EXA')))?.value
+      if (!apiKey) throw new Error('Exa fallback is enabled but WEB_TOOLS_EXA is not configured')
+      return new ExaSearchProvider({ apiKey, baseURL: EXA_DEFAULT_BASE_URL,
+        searchType: EXA_DEFAULT_SEARCH_TYPE, highlightsPerResult: EXA_DEFAULT_HIGHLIGHTS_PER_RESULT })
+        .search({ ...request, maxResults: Math.min(request.maxResults ?? 5, 5) }, active)
+    },
+  } : undefined
   /** Official-feed budget: the page, four well-known feed paths, two sitemap probes, and one index child. */
   const OFFICIAL_FEED_MAXIMUM_PROBES = 8
   // Transport bounds the leads from each query or feed. Reading slots are assigned across the pooled results.
@@ -532,18 +588,41 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     discoverOfficialLinks(url, { fetch: (target, inner) => web.fetch({ url: target }, inner ?? signal),
       maximumLinks: maximumDiscoveryResults, maximumProbes: OFFICIAL_FEED_MAXIMUM_PROBES, accept,
       ...signal === undefined ? {} : { signal } })
-  const newsFeed: ProductInvestigationAdapters['newsFeed'] = async (query, accept, signal) =>
-    (await discoverNewsLinks(query, accept, { maximumLinks: maximumDiscoveryResults,
+  const newsFeed: ProductInvestigationAdapters['newsFeed'] = async (query, accept, signal, observe) => {
+    const result = await discoverNewsLinks(query, accept, { maximumLinks: maximumDiscoveryResults,
       read: async (target, inner) => {
         const page = await web.fetch({ url: target }, inner ?? signal)
         return page.body.kind === 'html' || page.body.kind === 'text' ? page.body.content : undefined
-      } }, signal)).links
+      } }, signal)
+    observe?.(result)
+    return result.links
+  }
   /** Structured record for subjects without a site: arXiv, GitHub and Hacker News. */
-  const topicFeed: ProductInvestigationAdapters['topicFeed'] = (query, signal) =>
+  let nextArxivRequestAt = 0
+  let arxivRequests: Promise<unknown> = Promise.resolve()
+  const topicFeed: ProductInvestigationAdapters['topicFeed'] = (query, signal, source, reviewLowStarGithub) =>
     discoverTopicLinks(query, { read: async (target, inner) => {
+      if (new URL(target).hostname === 'export.arxiv.org') {
+        const read = arxivRequests.then(async () => {
+          const wait = Math.max(0, nextArxivRequestAt - Date.now())
+          if (wait) await delay(wait, undefined, { signal: inner ?? signal })
+          nextArxivRequestAt = Date.now() + 3_000
+          const page = await web.fetch({ url: target }, inner ?? signal)
+          if (page.statusCode < 200 || page.statusCode >= 300) {
+            throw new Error(`arXiv source returned HTTP ${page.statusCode}`)
+          }
+          return page.body.kind === 'html' || page.body.kind === 'text' ? page.body.content : undefined
+        })
+        arxivRequests = read.catch(() => undefined)
+        return read
+      }
       const page = await web.fetch({ url: target }, inner ?? signal)
+      if (new URL(target).hostname === 'arxiv.org'
+        && (page.statusCode < 200 || page.statusCode >= 300)) {
+        throw new Error(`arXiv search returned HTTP ${page.statusCode}`)
+      }
       return page.body.kind === 'html' || page.body.kind === 'text' ? page.body.content : undefined
-    } }, signal)
+    }, ...reviewLowStarGithub === undefined ? {} : { reviewLowStarGithub } }, signal, source)
   const reviewTopicLinks: ProductInvestigationAdapters['reviewTopicLinks'] = (question, query, links, active) =>
     reviewTopicSourceLinks(ctx, session, model, plan.planId, plan.scope, question, query, links, events, persist, active)
   const maximumPageCharacters = resolveProductPageCharacterLimit(plan)
@@ -645,6 +724,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     ...activeCheckpoint === undefined ? {} : { checkpoint: activeCheckpoint },
     ...sourceRevalidation === undefined ? {} : { sourceRevalidation } }, {
     web: productWeb, now, saveText, officialFeed, newsFeed, topicFeed, reviewTopicLinks,
+    ...fallbackWeb === undefined ? {} : { fallbackWeb },
     readText: (ref) => {
       const text = texts.get(ref)
       if (text === undefined) throw new Error('Saved product source text is unavailable')
@@ -717,6 +797,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
       const contentRef = `${plan.planId}:report`
       session.append('product/report-v1', { contentRef, planId: plan.planId, markdown, ...(html === undefined ? {} : { html }) })
       await persist()
+      reportMarkdown = markdown
       return contentRef
     },
   }, signal)
@@ -736,6 +817,10 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     if (restored) await persist()
   }
   if (!signal.aborted) {
+    if (topicWithoutSite) {
+      session.append('product/source-funnel-v1', productSourceFunnel(plan.planId, result.run.runId,
+        result.discovery, result.pages, result.delivery.report === null ? undefined : reportMarkdown))
+    }
     session.append('product/run-settlement-v1', { planId: plan.planId, runId: result.run.runId,
       status: result.delivery.status, reportRef: result.delivery.report?.contentRef ?? null,
       reasons: [...result.delivery.reasons], unansweredQuestions: result.gaps.map(gap => ({

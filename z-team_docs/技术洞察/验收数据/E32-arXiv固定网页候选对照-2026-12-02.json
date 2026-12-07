@@ -1,0 +1,199 @@
+{
+  "query": "RISC-V formal verification",
+  "terms": [
+    "risc-v",
+    "formal",
+    "verification"
+  ],
+  "parsed": 11,
+  "originalTopFour": [
+    {
+      "url": "https://arxiv.org/abs/2611.38811",
+      "title": "VeriSegue: Local RL and Cloud LLM Collaborative Verification Across RISC-V Processors and AI Accelerators"
+    },
+    {
+      "url": "https://arxiv.org/abs/2611.36857",
+      "title": "QiMeng-TheoremV: Agentic Theorem Proving with Speculated IRs for Large-Scale RTL Formal Verification"
+    },
+    {
+      "url": "https://arxiv.org/abs/2611.13020",
+      "title": "ChipOmni: A General-Purpose AI Agent for Electronic Design Automation"
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.32597",
+      "title": "Automated Multi-Line Bug Repair Using Model Checker Aided LLMs: A Case Study on RISC-V Processors"
+    }
+  ],
+  "rankedTopFour": [
+    {
+      "url": "https://arxiv.org/abs/2611.38811",
+      "title": "VeriSegue: Local RL and Cloud LLM Collaborative Verification Across RISC-V Processors and AI Accelerators",
+      "snippet": "Pre-silicon verification of RISC - V processors and AI accelerators faces a trade-off between local throughput and deep-state reachability: local reinforcement-learning (RL) generators stall before multi-step preconditions, whereas one-way large language model (LLM) pipelines suffer from template ceilings, retry latency, hidden offsets, parameter collapse, and cold-reset restarting. We present VeriSegue, a closed-loop local-cloud framework pairing compact on-premise RL with execution-guided frozen-LLM reasoning. Grounded in our findings, this paradigm points to a promising direction across chip design and verification , keeping proprietary RTL and waveforms local for R&D privacy while uniting local speed with bounded cloud reasoning for stronger effectiveness. VeriSegue triggers handoff via control-flow velocity ($γ_{\\mathrm{cf}}$) and returns deep contexts to local rollouts at zero extra cloud cost; Stage 2 integrates backward-slice CF-UCB scheduling, constructor synthesis (SynLib), hybrid formal /trace inversion (TraceSMT), and boundary batching under a three-oracle gate. Across five open-source RTL designs (RocketChip, SonicBOOM, Gemmini, AxCore, and unseen CVA6), eight LLMs, an",
+      "publishedAt": "2026-11-28T00:00:00.000Z",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 1
+    },
+    {
+      "url": "https://arxiv.org/abs/2607.18727",
+      "title": "Formal Verification of an Out-of-Order Multiprocessor against an In-Order Weak-Memory ISA",
+      "snippet": "Out-of-order multiprocessors are critical components of modern hardware, and their verification is desirable as they are difficult to correct once shipped. Existing literature simplifies and improves instruction set architectures (ISAs) for such processors, but they assume the processor correctly implements the ISA rather than proving it. We present the first formal verification of an out-of-order multiprocessor $\\text{Core}_{\\text{Impl}}$ against an in-order, weak-memory RISC - V ISA, RISC - V $_{\\text{prom}}$. Our central component is $\\text{Core}_{\\text{InO}}$, an in-order one-instruction at a time core specification, enabling us to confine out-of-order reasoning to a single core. We decompose the main proof into two refinements. The core refinement proves that $\\text{Core}_{\\text{InO}}$ is a correct specification for $\\text{Core}_{\\text{Impl}}$. The system refinement shows that RISC - V $_{\\text{prom}}$ is a correct specification for multiple $\\text{Core}_{\\text{InO}}$ connected with shared memory, leveraging the simplicity of $\\text{Core}_{\\text{InO}}$ in the proof. All of our proofs are mechanized in Rocq, with large language model agents heavily used to automate proof writin",
+      "publishedAt": "2026-07-21T00:00:00.000Z",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 8
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.04933",
+      "title": "Interaction Tree Semantics for RISC-V : Bridging Compiler and Hardware Verification",
+      "snippet": "The Instruction Set Architecture (ISA) is the contract between compilers and processors; proving this contract formally demands cross-level connection to existing mechanized compilers and hardware implementations. As an open, modular ISA gaining adoption across embedded, mobile, and cloud platforms, RISC - V makes a formally verified ISA specification particularly valuable. However, existing formal RISC - V specifications focus on hardware tooling rather than cross-level verification : they provide no machine-checked instruction-level properties and lack support for verifying this contract across levels. We address these limitations with a formal semantics of the RISC - V ISA in Rocq, built on Interaction Trees (ITrees). By leveraging ITree bisimulation and refinement, our semantics enables cross-level verification from compiler IR to hardware within a single framework. Our formalization covers a wide spectrum of RISC - V extensions. The correctness of individual instruction semantics is backed by machine-checked lemmas in Rocq. We further validate it by extracting an executable simulator that passes all standard RISC - V test suites. Three case studies demonstrate the effectivenes",
+      "publishedAt": "2026-05-06T00:00:00.000Z",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 9
+    },
+    {
+      "url": "https://arxiv.org/abs/2603.21149",
+      "title": "Emergent Formal Verification : How an Autonomous AI Ecosystem Independently Discovered SMT-Based Safety Across Six Domains",
+      "snippet": "An autonomous AI ecosystem (SUBSTRATE S3), generating product specifications without explicit instructions about formal methods, independently proposed the use of Z3 SMT solver across six distinct domains of AI safety: verification of LLM-generated code, tool API safety for AI agents, post-distillation reasoning correctness, CLI command validation, hardware assembly verification , and smart contract safety. These convergent discoveries, occurring across 8 products over 13 days with Jaccard similarity below 15% between variants, suggest that formal verification is not merely a useful technique for AI safety but an emergent property of any sufficiently complex system reasoning about its own safety. We propose a unified framework (substrate-guard) that applies Z3-based verification across all six output classes through a common API, and evaluate it on 181 test cases across five implemented domains, achieving 100% classification accuracy with zero false positives and zero false negatives. Our framework detected real bugs that empirical testing would miss, including an INT_MIN overflow in branchless RISC - V assembly and mathematically proved that unconstrained string parameters in tool",
+      "publishedAt": "2026-03-22T00:00:00.000Z",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 11
+    }
+  ],
+  "all": [
+    {
+      "url": "https://arxiv.org/abs/2611.38811",
+      "title": "VeriSegue: Local RL and Cloud LLM Collaborative Verification Across RISC-V Processors and AI Accelerators",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 1
+    },
+    {
+      "url": "https://arxiv.org/abs/2607.18727",
+      "title": "Formal Verification of an Out-of-Order Multiprocessor against an In-Order Weak-Memory ISA",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 8
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.04933",
+      "title": "Interaction Tree Semantics for RISC-V : Bridging Compiler and Hardware Verification",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 9
+    },
+    {
+      "url": "https://arxiv.org/abs/2603.21149",
+      "title": "Emergent Formal Verification : How an Autonomous AI Ecosystem Independently Discovered SMT-Based Safety Across Six Domains",
+      "score": 5,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 11
+    },
+    {
+      "url": "https://arxiv.org/abs/2611.36857",
+      "title": "QiMeng-TheoremV: Agentic Theorem Proving with Speculated IRs for Large-Scale RTL Formal Verification",
+      "score": 4,
+      "matched": [
+        "formal",
+        "verification"
+      ],
+      "originalRank": 2
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.32597",
+      "title": "Automated Multi-Line Bug Repair Using Model Checker Aided LLMs: A Case Study on RISC-V Processors",
+      "score": 4,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 4
+    },
+    {
+      "url": "https://arxiv.org/abs/2609.10057",
+      "title": "AutoTrans: AI-Assisted Automatic Translation of Security Assertions for RISC-V Processors",
+      "score": 4,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 6
+    },
+    {
+      "url": "https://arxiv.org/abs/2608.18170",
+      "title": "CTTE: An Open Dual-Protocol RISC-V Trace Encoder for N-Trace and E-Trace",
+      "score": 4,
+      "matched": [
+        "risc-v",
+        "formal",
+        "verification"
+      ],
+      "originalRank": 7
+    },
+    {
+      "url": "https://arxiv.org/abs/2611.13020",
+      "title": "ChipOmni: A General-Purpose AI Agent for Electronic Design Automation",
+      "score": 2,
+      "matched": [
+        "formal",
+        "verification"
+      ],
+      "originalRank": 3
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.30877",
+      "title": "ATLAS: A Multi-Agent Framework for Lifting Binary to Canonical Compiler IR",
+      "score": 2,
+      "matched": [
+        "formal",
+        "verification"
+      ],
+      "originalRank": 5
+    },
+    {
+      "url": "https://arxiv.org/abs/2603.25190",
+      "title": "zk-X509: Privacy-Preserving On-Chain Identity from Legacy PKI via Zero-Knowledge Proofs",
+      "score": 1,
+      "matched": [
+        "risc-v"
+      ],
+      "originalRank": 10
+    }
+  ]
+}

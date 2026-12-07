@@ -1,0 +1,118 @@
+{
+  "experiment": "E25",
+  "capturedAt": "2026-12-01T11:18:49.362Z",
+  "sharedQualifiers": "fork:false archived:false pushed:>=2026-01-01",
+  "sort": "updated",
+  "order": "desc",
+  "perPage": 4,
+  "note": "Three fresh GitHub repository API responses. Same date window and ranking; only query terms or search field changed. Candidate quality judged separately from parsing.",
+  "results": [
+    {
+      "id": "original",
+      "terms": "riscv formal benchmark",
+      "totalCount": 0,
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "parsedNames": [],
+      "items": []
+    },
+    {
+      "id": "short",
+      "terms": "riscv formal",
+      "totalCount": 58,
+      "returnedCount": 4,
+      "parsedCount": 1,
+      "parsedNames": [
+        "theorem-labs/oss-verify"
+      ],
+      "items": [
+        {
+          "url": "https://github.com/theorem-labs/oss-verify",
+          "fullName": "theorem-labs/oss-verify",
+          "description": "OSS Verify: enrollment and build instructions for formally verifying open-source fuzz targets",
+          "stars": 123,
+          "pushedAt": "2026-12-01T10:53:25Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "fullName": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "description": null,
+          "stars": 0,
+          "pushedAt": "2026-11-30T17:54:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "url": "https://github.com/DushyantSingh27/rv32-sky",
+          "fullName": "DushyantSingh27/rv32-sky",
+          "description": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutation testing (94/98 killed). Leaf blocks DRC/LVS-clean; no full-core harden yet.",
+          "stars": 1,
+          "pushedAt": "2026-11-29T07:06:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "url": "https://github.com/realquilly/picorv32-riscv-formal",
+          "fullName": "realquilly/picorv32-riscv-formal",
+          "description": null,
+          "stars": 0,
+          "pushedAt": "2026-11-29T00:01:49Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "id": "readme",
+      "terms": "riscv formal benchmark in:readme",
+      "totalCount": 304,
+      "returnedCount": 4,
+      "parsedCount": 3,
+      "parsedNames": [
+        "asterinas/vostd",
+        "Th0rgal/turbo-lean",
+        "hexsecs/awesome-embedded-security"
+      ],
+      "items": [
+        {
+          "url": "https://github.com/BrendanJamesLynskey/RISCV_RV32IMC_5stage",
+          "fullName": "BrendanJamesLynskey/RISCV_RV32IMC_5stage",
+          "description": "Synthesisable RV32IMC RISC-V CPU",
+          "stars": 3,
+          "pushedAt": "2026-12-01T10:52:07Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "url": "https://github.com/asterinas/vostd",
+          "fullName": "asterinas/vostd",
+          "description": "Ongoing formal verification for Asterinas OSTD",
+          "stars": 63,
+          "pushedAt": "2026-12-01T10:09:09Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "url": "https://github.com/Th0rgal/turbo-lean",
+          "fullName": "Th0rgal/turbo-lean",
+          "description": "High-performance, distributed build, verification, and counterexample tooling for Lean 4",
+          "stars": 65,
+          "pushedAt": "2026-12-01T09:56:29Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "url": "https://github.com/hexsecs/awesome-embedded-security",
+          "fullName": "hexsecs/awesome-embedded-security",
+          "description": "Curated list of embedded security tools and resources: firmware analysis, reverse engineering, hardware hacking, IoT security, fuzzing, secure boot, side-channel analysis, and SDR.",
+          "stars": 83,
+          "pushedAt": "2026-12-01T08:58:11Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    }
+  ]
+}

@@ -5500,6 +5500,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type CandidateClassification = \'core_method\' | \'empirical_evaluation\' | \'benchmark_or_dataset\' | \'review\' | \'application\' | \'adjacent_technology\' | \'background\' | \'irrelevant\';',
   },
   {
+    name: 'CandidateDirectionJudgment',
+    declaration: 'export type CandidateDirectionJudgment = {\n    readonly question: string;\n    readonly grade: \'direct\' | \'partial\';\n    readonly quote: CandidateMetadataQuote;\n} | {\n    readonly question: string;\n    readonly grade: \'none\' | \'unclear\';\n    readonly quote?: never;\n};',
+  },
+  {
     name: 'CandidateFulltextAvailability',
     declaration: 'export type CandidateFulltextAvailability = {\n    readonly status: \'resolvable\';\n} | {\n    readonly status: \'unresolved\';\n    readonly reason: string;\n} | {\n    readonly status: \'unknown\';\n    readonly reason: string;\n};',
   },
@@ -5553,11 +5557,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'CandidateScreeningDetails',
-    declaration: 'export interface CandidateScreeningDetails {\n    readonly schemaVersion: 1 | 2;\n    readonly signals: readonly CandidateMetadataSignal[];\n    readonly surfaceKeywordHits: readonly CandidateSurfaceKeywordHit[];\n    readonly uncertainties: readonly string[];\n    readonly scope: CandidateScopeDecision;\n}',
+    declaration: 'export interface CandidateScreeningDetails {\n    readonly schemaVersion: 1 | 2;\n    readonly directions?: readonly CandidateDirectionJudgment[];\n    readonly signals: readonly CandidateMetadataSignal[];\n    readonly surfaceKeywordHits: readonly CandidateSurfaceKeywordHit[];\n    readonly uncertainties: readonly string[];\n    readonly scope: CandidateScopeDecision;\n}',
   },
   {
     name: 'CandidateSemanticReviewStateV1',
-    declaration: 'export type CandidateSemanticReviewStateV1 = {\n    readonly status: \'validated\';\n    readonly scope: \'potentially_relevant\' | \'off_topic\';\n} | {\n    readonly status: \'unknown\';\n} | {\n    readonly status: \'failed\';\n    readonly code: string;\n} | {\n    readonly status: \'not_selected\';\n    readonly reason: \'not_selected_budget\' | \'hard_excluded\' | \'fulltext_unresolvable\' | \'cancelled_before_dispatch\';\n};',
+    declaration: 'export type CandidateSemanticReviewStateV1 = {\n    readonly status: \'validated\';\n    readonly scope: \'potentially_relevant\' | \'off_topic\';\n} | {\n    readonly status: \'unknown\';\n} | {\n    readonly status: \'failed\';\n    readonly code: string;\n} | {\n    readonly status: \'not_selected\';\n    readonly reason: \'not_selected_budget\' | \'hard_excluded\' | \'fulltext_unresolvable\' | \'abstract_unavailable\' | \'cancelled_before_dispatch\';\n};',
   },
   {
     name: 'CandidateSurfaceKeywordHit',
@@ -7702,10 +7706,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SearchMatchesResultView',
     declaration: 'export interface SearchMatchesResultView {\n    card: \'search\';\n    shape: \'matches\';\n    title?: string;\n    files: SearchFileMatches[];\n    truncated: boolean;\n    total: number;\n}',
-  },
-  {
-    name: 'SearchObservation',
-    declaration: 'export interface SearchObservation {\n    readonly query: string;\n    readonly pageUrl: string;\n    readonly text: string;\n    readonly links: readonly {\n        id: number;\n        url: string;\n        title: string;\n    }[];\n    readonly maximum: number;\n}',
   },
   {
     name: 'SearchPathsResultView',

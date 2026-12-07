@@ -1,0 +1,63 @@
+{
+  "experiment": "E28-source-replay",
+  "source": [
+    "E25",
+    "E22"
+  ],
+  "model": "deepseek-v4-pro",
+  "cases": [
+    {
+      "id": "riscv",
+      "query": "riscv formal 2026",
+      "sourceReads": [
+        "https://api.github.com/search/repositories?q=riscv+formal+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=stars&order=desc&per_page=4",
+        "https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/README.md",
+        "https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md"
+      ],
+      "sourceLink": {
+        "url": "https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md",
+        "source": "github",
+        "sourceId": "DushyantSingh27/rv32-sky",
+        "title": "DushyantSingh27/rv32-sky",
+        "snippet": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutation testing (94/98 killed). Leaf blocks DRC/LVS-clean; no full-core harden yet. Source: https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md # 0031 — riscv-formal stage 2. 44 CSR checks, 89 of 89 at depth 20, every new check shown reachable. **Date:** 2026-11-11 **Milestone:** M3.6 stage 2. Closes M3.6, and with it M3. **DUT:** `rtl/core/rv32_core.sv` and `rtl/core/csr.sv` (+ the other nine modules in `rtl/files.f`) **Harness:** `verif/formal/rv32sky/{wrapper.sv,checks.cfg,Makefile}`, symlinked into `~/src/riscv-formal/cores/rv32sky/`; riscv-formal at `c992aa61`, no local changes to tracked files **Tools:** Yosys 0.69+152 (`6f876ae0e-dirty`, Clang 21.1.8), SBY, boolector, yosys-slang (bundled), OSS CAD Suite `VERSION` 20260925 — the same Yosys version string as `0026`. Regressions on Verilator 5.050 (`v5.050-60-g3d2421f3b`), Sail RISC-V 0.13.1 (`55de5754…`). **Commits:** `3870804` RVFI CSR ports and the 44 checks (2026-11-08); `3070590` bmc depth 20 for all 89 checks (2026-11-08; its mutation evidence completed 2026-11-11); this commit, the runners, the evidence files and this record. **Status:** Stage 2 complete. `mode prove` measured, not adopted. --- ## Result | | | |---|---| | Checks generated | **89** — 45 stage 1 (`0026`) + **44 stage 2**: 16 `csrw`, 15 `csrc_*`, 13 `csr_ill` | | Checks passing | **89 of 89, bounded depth 20** (and 89 of 89 at depth 10 before the change) | | Stage-2 checks **reached** — a vacuity probe in each check's guard FAILS | **44 of 44** (60 probes, 60 FAIL) | | Stage-2 checks **killed by at least one mutant** | **32 of 44**; the other 12 are `csr_ill` addresses, whose checker one mutant kills (`c00`) and whose 13 guards are all reached | | Deliberate "
+      },
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md",
+          "judgment": "direct",
+          "reason": "候选明确为2026-11-11的RISC-V CPU形式化验证实测，使用riscv-formal 89/89通过、bounded depth 20，并给出测试条件、覆盖和局限，直接回答当前问题。"
+        }
+      ],
+      "response": "[\n  {\n    \"id\": 0,\n    \"judgment\": \"direct\",\n    \"reason\": \"候选明确为2026-11-11的RISC-V CPU形式化验证实测，使用riscv-formal 89/89通过、bounded depth 20，并给出测试条件、覆盖和局限，直接回答当前问题。\"\n  }\n]",
+      "elapsedMs": 15581,
+      "error": null
+    },
+    {
+      "id": "decompiler",
+      "query": "decompiler reverse engineering 2026",
+      "sourceReads": [
+        "https://api.github.com/search/repositories?q=decompiler+reverse+engineering+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+        "https://raw.githubusercontent.com/FlaxyDitto-dev/DecompX/main/README.md"
+      ],
+      "sourceLink": {
+        "url": "https://raw.githubusercontent.com/FlaxyDitto-dev/DecompX/main/README.md",
+        "source": "github",
+        "sourceId": "FlaxyDitto-dev/DecompX",
+        "title": "FlaxyDitto-dev/DecompX",
+        "snippet": "Free offline reverse engineering, binary patching and local-AI decompilation workbench (Windows/Linux, CLI + GUI) Source: https://raw.githubusercontent.com/FlaxyDitto-dev/DecompX/main/README.md # DecompX Offline-first reverse engineering, binary analysis, patching and local-AI decompilation workbench for Windows and Linux. One core library (`decompx_core`) drives a CLI (`decompx`) and a desktop app (`decompx-gui`). No cloud accounts, no API keys. **Website:** https://flaxyditto-dev.github.io/DecompX/ ![DecompX desktop app](docs/screenshot.png) ## Download Ready-made builds are on the [releases page](https://github.com/FlaxyDitto-dev/DecompX/releases/latest): | System | File | Notes | |---|---|---| | Windows x64 | `decompx.exe` (command line), `decompx-gui-windows-x64.zip` (desktop) | Not code-signed, so SmartScreen may warn | | Linux x86_64 | `decompx-linux-x86_64`, `decompx-gui-linux-x86_64.tar.gz` | Needs a recent glibc (built on Ubuntu 26.04) | | Android 8+ | `DecompX-0.1.0.apk` | Touch app: browse, edit text and number discovery is recursive descent plus x86 prologue scanning; indirect jumps/switch tables are not resolved. - Fat Mach-O files: only the first slice is analysed. Mach-O imports have no addresses. - The built-in FLIRT-style signature set is tiny; use `analyzer.make_signature` to build your own. - Byte diffing compares equal offsets (ideal for patches, noisy after a relink). ## Building the packages - `packaging/build_native.sh ` cross-compiles the engines with the Android NDK. - `python packaging/build_debs.py --help` builds the `.deb` files and signed apt repository. - `android/` is a Gradle project (Chaquopy); its inputs are listed at the top of `android/app/build.gradle`. ## Tests ``` python -m pytest ``` ## License [MIT](LICENSE). Only analyse and modify software you have the right to."
+      },
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://raw.githubusercontent.com/FlaxyDitto-dev/DecompX/main/README.md",
+          "judgment": "unrelated",
+          "reason": "该候选是 DecompX 工具的 README/教程，属于一般工具介绍，未涉及调查范围内的 2026 年反编译方法新方法或明显改进及其实测效果。"
+        }
+      ],
+      "response": "[{\"id\":0,\"judgment\":\"unrelated\",\"reason\":\"该候选是 DecompX 工具的 README/教程，属于一般工具介绍，未涉及调查范围内的 2026 年反编译方法新方法或明显改进及其实测效果。\"}]",
+      "elapsedMs": 13836,
+      "error": null
+    }
+  ]
+}

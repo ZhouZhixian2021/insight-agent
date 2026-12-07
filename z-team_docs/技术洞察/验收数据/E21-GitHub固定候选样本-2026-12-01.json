@@ -1,0 +1,1938 @@
+{
+  "experiment": "E21",
+  "capturedAt": "2026-12-01T08:52:45.846Z",
+  "queryWindow": "pushed:>=2026-01-01; fork:false; archived:false",
+  "perPage": 20,
+  "originalProductionPerPage": 4,
+  "note": "Fresh fixed GitHub API sample, not the raw response from the earlier E19 session.",
+  "samples": [
+    {
+      "query": "riscv-formal",
+      "sort": "updated",
+      "totalCount": 30,
+      "returned": 20,
+      "top4Parsed": 0,
+      "top20Parsed": 0,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T17:54:33Z"
+        },
+        {
+          "index": 1,
+          "full_name": "DushyantSingh27/rv32-sky",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z"
+        },
+        {
+          "index": 2,
+          "full_name": "realquilly/picorv32-riscv-formal",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-29T00:01:49Z"
+        },
+        {
+          "index": 3,
+          "full_name": "XiangShanLab/riscv-isa-formalization",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T11:00:15Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "full_name": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T17:54:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/DushyantSingh27/rv32-sky",
+          "full_name": "DushyantSingh27/rv32-sky",
+          "description": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutatio",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/realquilly/picorv32-riscv-formal",
+          "full_name": "realquilly/picorv32-riscv-formal",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-29T00:01:49Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/XiangShanLab/riscv-isa-formalization",
+          "full_name": "XiangShanLab/riscv-isa-formalization",
+          "description": "Configuration-indexed formal specifications of RISC-V instructions, with the workflow and tools used to derive and check them.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T11:00:15Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/Verified-zkEVM/machine-checked",
+          "full_name": "Verified-zkEVM/machine-checked",
+          "description": "Formal verification framework for riscv, x86, and arm bytecode",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-25T17:03:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/DeontewattsV1/si-32",
+          "full_name": "DeontewattsV1/si-32",
+          "description": "Si-32: a RISC-V (RV32I+MUL) CPU made of 18,237 NAND gates, with Verilog export, Verilator lockstep, riscv-tests, ECP5 bitstream, sky130 mapping and formal equivalence",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-16T09:48:25Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/theworldofobi/verified-rv32i",
+          "full_name": "theworldofobi/verified-rv32i",
+          "description": "An RV32I 5-Stage Pipelined Processor with coverage-driven and formal verification, written in SystemVerilog, verified with cocotb, riscv-formal, sby, and mcy ",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-15T19:26:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/saadafsy/p2-riscv-soc",
+          "full_name": "saadafsy/p2-riscv-soc",
+          "description": "RV32IM RISC-V SoC in SystemVerilog: ISS lockstep, UVM, riscv-formal, OpenROAD sky130 P&R, DFT, attention accelerator",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-10T04:02:55Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/AbhijeetJ-512/rv32i-core",
+          "full_name": "AbhijeetJ-512/rv32i-core",
+          "description": "5-stage in-order RV32I core in SystemVerilog: lock-step ISS checking, bound SVA, mutation testing, bounded riscv-formal checks, Yosys/OpenSTA timing and OpenROAD place and route on Sky130 HD",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-08T06:31:06Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/rohan604037/riscv-formal-dsq",
+          "full_name": "rohan604037/riscv-formal-dsq",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-06T17:03:44Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/linuxuser314/nano-rv32i",
+          "full_name": "linuxuser314/nano-rv32i",
+          "description": "This is where I am putting first RISC-V RV32I single-cycle processor (in development)",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-30T18:42:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/sen393/riscv-pipelined-cpu",
+          "full_name": "sen393/riscv-pipelined-cpu",
+          "description": "Five-stage RV32I RISC-V processor implemented in SystemVerilog, featuring pipeline hazard handling, precise exceptions, and bounded architectural verification using riscv-formal.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-29T14:37:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/isubasinghe/riscv-formal",
+          "full_name": "isubasinghe/riscv-formal",
+          "description": "Vibe coded translation validation for LLVM",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-26T00:50:26Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 13,
+          "html_url": "https://github.com/Badrodro/RV32I-Alpha",
+          "full_name": "Badrodro/RV32I-Alpha",
+          "description": "Two-stage RV32I RISC-V core in VHDL and SystemVerilog, formally verified with riscv-formal; Basys 3 FPGA and SKY130 layout",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-24T18:22:03Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 14,
+          "html_url": "https://github.com/drewbabel/riscv-single-cycle",
+          "full_name": "drewbabel/riscv-single-cycle",
+          "description": "A single-cycle RV32I CPU core with machine-mode traps, verified with RISC-V Formal and Spike lockstep co-simulation, booting FreeRTOS and running CoreMark on a Basys 3 FPGA.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-16T17:00:50Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 15,
+          "html_url": "https://github.com/s-pArs-h/RISC_V",
+          "full_name": "s-pArs-h/RISC_V",
+          "description": "RV32I RISC-V cores in SystemVerilog: single-cycle and 5-stage pipeline, verified with riscv-formal, riscv-tests and random lockstep simulation",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-08T21:21:11Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 16,
+          "html_url": "https://github.com/rkottomt/rv32imc-pipelined-core",
+          "full_name": "rkottomt/rv32imc-pipelined-core",
+          "description": "5-stage pipelined RV32IMC RISC-V CPU + SoC in Verilog: branch prediction, caches, ISS co-simulation, constrained-random + 100% functional coverage, riscv-formal, ECP5 FPGA timing closure",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-01T21:56:12Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 17,
+          "html_url": "https://github.com/aiquanticinsights-commits/aiqi-riscv-verification-lab",
+          "full_name": "aiquanticinsights-commits/aiqi-riscv-verification-lab",
+          "description": "RISC-V Verification Lab — RideProtect-RV + riscv-dv + SymbiYosys formal (AI-QUANTIC)",
+          "stargazers_count": 0,
+          "pushed_at": "2026-09-09T07:45:43Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 18,
+          "html_url": "https://github.com/kevin-joseph06/riscv-at-pmp-formal",
+          "full_name": "kevin-joseph06/riscv-at-pmp-formal",
+          "description": "Formal verification of a safety-critical RV32IMC RISC-V SoC: 105 properties proved across 14 NuSMV models, re-proved by CI on every push.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-29T17:29:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 19,
+          "html_url": "https://github.com/satvik-c/rv32i-core",
+          "full_name": "satvik-c/rv32i-core",
+          "description": "Single-cycle RV32I RISC-V core in SystemVerilog. Matches Spike on 128,817 instructions with 0 mismatches and passes all 44 riscv-formal checks.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-26T08:05:28Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "riscv-formal",
+      "sort": "stars",
+      "totalCount": 30,
+      "returned": 20,
+      "top4Parsed": 1,
+      "top20Parsed": 1,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "YosysHQ/riscv-formal",
+          "stargazers_count": 231,
+          "pushed_at": "2026-07-15T22:40:48Z"
+        },
+        {
+          "index": 1,
+          "full_name": "Verified-zkEVM/machine-checked",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-25T17:03:48Z"
+        },
+        {
+          "index": 2,
+          "full_name": "wp-17/riscv-formal",
+          "stargazers_count": 1,
+          "pushed_at": "2026-04-20T03:03:48Z"
+        },
+        {
+          "index": 3,
+          "full_name": "isubasinghe/riscv-formal",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-26T00:50:26Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/YosysHQ/riscv-formal",
+          "full_name": "YosysHQ/riscv-formal",
+          "description": "RISC-V Formal Verification Framework",
+          "stargazers_count": 231,
+          "pushed_at": "2026-07-15T22:40:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/Verified-zkEVM/machine-checked",
+          "full_name": "Verified-zkEVM/machine-checked",
+          "description": "Formal verification framework for riscv, x86, and arm bytecode",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-25T17:03:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/wp-17/riscv-formal",
+          "full_name": "wp-17/riscv-formal",
+          "description": null,
+          "stargazers_count": 1,
+          "pushed_at": "2026-04-20T03:03:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/isubasinghe/riscv-formal",
+          "full_name": "isubasinghe/riscv-formal",
+          "description": "Vibe coded translation validation for LLVM",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-26T00:50:26Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/Badrodro/RV32I-Alpha",
+          "full_name": "Badrodro/RV32I-Alpha",
+          "description": "Two-stage RV32I RISC-V core in VHDL and SystemVerilog, formally verified with riscv-formal; Basys 3 FPGA and SKY130 layout",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-24T18:22:03Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/saadafsy/p2-riscv-soc",
+          "full_name": "saadafsy/p2-riscv-soc",
+          "description": "RV32IM RISC-V SoC in SystemVerilog: ISS lockstep, UVM, riscv-formal, OpenROAD sky130 P&R, DFT, attention accelerator",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-10T04:02:55Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/sen393/riscv-pipelined-cpu",
+          "full_name": "sen393/riscv-pipelined-cpu",
+          "description": "Five-stage RV32I RISC-V processor implemented in SystemVerilog, featuring pipeline hazard handling, precise exceptions, and bounded architectural verification using riscv-formal.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-29T14:37:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/DeontewattsV1/si-32",
+          "full_name": "DeontewattsV1/si-32",
+          "description": "Si-32: a RISC-V (RV32I+MUL) CPU made of 18,237 NAND gates, with Verilog export, Verilator lockstep, riscv-tests, ECP5 bitstream, sky130 mapping and formal equivalence",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-16T09:48:25Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/drewbabel/riscv-single-cycle",
+          "full_name": "drewbabel/riscv-single-cycle",
+          "description": "A single-cycle RV32I CPU core with machine-mode traps, verified with RISC-V Formal and Spike lockstep co-simulation, booting FreeRTOS and running CoreMark on a Basys 3 FPGA.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-16T17:00:50Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/DushyantSingh27/rv32-sky",
+          "full_name": "DushyantSingh27/rv32-sky",
+          "description": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutatio",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/linuxuser314/nano-rv32i",
+          "full_name": "linuxuser314/nano-rv32i",
+          "description": "This is where I am putting first RISC-V RV32I single-cycle processor (in development)",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-30T18:42:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/joshrendon/riscv_formal",
+          "full_name": "joshrendon/riscv_formal",
+          "description": "RISCV Formal verification of ibex RV32I cpu using OSS tooling",
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-22T19:57:17Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/XiangShanLab/riscv-isa-formalization",
+          "full_name": "XiangShanLab/riscv-isa-formalization",
+          "description": "Configuration-indexed formal specifications of RISC-V instructions, with the workflow and tools used to derive and check them.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T11:00:15Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 13,
+          "html_url": "https://github.com/shivanshu-52934/riscv-formal-verification",
+          "full_name": "shivanshu-52934/riscv-formal-verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-17T07:29:11Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 14,
+          "html_url": "https://github.com/3to11CHAINJ/riscv-formal-silan",
+          "full_name": "3to11CHAINJ/riscv-formal-silan",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-07T09:10:25Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 15,
+          "html_url": "https://github.com/rohan604037/riscv-formal-dsq",
+          "full_name": "rohan604037/riscv-formal-dsq",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-06T17:03:44Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 16,
+          "html_url": "https://github.com/kevin-joseph06/riscv-at-pmp-formal",
+          "full_name": "kevin-joseph06/riscv-at-pmp-formal",
+          "description": "Formal verification of a safety-critical RV32IMC RISC-V SoC: 105 properties proved across 14 NuSMV models, re-proved by CI on every push.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-29T17:29:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 17,
+          "html_url": "https://github.com/puvvadakarthikchowdary-ship-it/riscv-cpu-formal-verification",
+          "full_name": "puvvadakarthikchowdary-ship-it/riscv-cpu-formal-verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-11T09:34:05Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 18,
+          "html_url": "https://github.com/realquilly/picorv32-riscv-formal",
+          "full_name": "realquilly/picorv32-riscv-formal",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-29T00:01:49Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 19,
+          "html_url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "full_name": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T17:54:33Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "riscv-formal",
+      "sort": "relevance",
+      "totalCount": 30,
+      "returned": 20,
+      "top4Parsed": 1,
+      "top20Parsed": 1,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "YosysHQ/riscv-formal",
+          "stargazers_count": 231,
+          "pushed_at": "2026-07-15T22:40:48Z"
+        },
+        {
+          "index": 1,
+          "full_name": "Verified-zkEVM/machine-checked",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-25T17:03:48Z"
+        },
+        {
+          "index": 2,
+          "full_name": "wp-17/riscv-formal",
+          "stargazers_count": 1,
+          "pushed_at": "2026-04-20T03:03:48Z"
+        },
+        {
+          "index": 3,
+          "full_name": "joshrendon/riscv_formal",
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-22T19:57:17Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/YosysHQ/riscv-formal",
+          "full_name": "YosysHQ/riscv-formal",
+          "description": "RISC-V Formal Verification Framework",
+          "stargazers_count": 231,
+          "pushed_at": "2026-07-15T22:40:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/Verified-zkEVM/machine-checked",
+          "full_name": "Verified-zkEVM/machine-checked",
+          "description": "Formal verification framework for riscv, x86, and arm bytecode",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-25T17:03:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/wp-17/riscv-formal",
+          "full_name": "wp-17/riscv-formal",
+          "description": null,
+          "stargazers_count": 1,
+          "pushed_at": "2026-04-20T03:03:48Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/joshrendon/riscv_formal",
+          "full_name": "joshrendon/riscv_formal",
+          "description": "RISCV Formal verification of ibex RV32I cpu using OSS tooling",
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-22T19:57:17Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/isubasinghe/riscv-formal",
+          "full_name": "isubasinghe/riscv-formal",
+          "description": "Vibe coded translation validation for LLVM",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-26T00:50:26Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/XiangShanLab/riscv-isa-formalization",
+          "full_name": "XiangShanLab/riscv-isa-formalization",
+          "description": "Configuration-indexed formal specifications of RISC-V instructions, with the workflow and tools used to derive and check them.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T11:00:15Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/shivanshu-52934/riscv-formal-verification",
+          "full_name": "shivanshu-52934/riscv-formal-verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-17T07:29:11Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/3to11CHAINJ/riscv-formal-silan",
+          "full_name": "3to11CHAINJ/riscv-formal-silan",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-07T09:10:25Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/rohan604037/riscv-formal-dsq",
+          "full_name": "rohan604037/riscv-formal-dsq",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-06T17:03:44Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/kevin-joseph06/riscv-at-pmp-formal",
+          "full_name": "kevin-joseph06/riscv-at-pmp-formal",
+          "description": "Formal verification of a safety-critical RV32IMC RISC-V SoC: 105 properties proved across 14 NuSMV models, re-proved by CI on every push.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-29T17:29:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/puvvadakarthikchowdary-ship-it/riscv-cpu-formal-verification",
+          "full_name": "puvvadakarthikchowdary-ship-it/riscv-cpu-formal-verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-11T09:34:05Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/realquilly/picorv32-riscv-formal",
+          "full_name": "realquilly/picorv32-riscv-formal",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-29T00:01:49Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "full_name": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T17:54:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 13,
+          "html_url": "https://github.com/alexk109/rv32i-proj",
+          "full_name": "alexk109/rv32i-proj",
+          "description": "5-stage pipelined RV32I core in SystemVerilog and formal verification (with riscv-formal/SymbiYosys)",
+          "stargazers_count": 0,
+          "pushed_at": "2026-08-20T23:46:31Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 14,
+          "html_url": "https://github.com/0611roxe/cl1-formal",
+          "full_name": "0611roxe/cl1-formal",
+          "description": "A top-level repo for cl1 verification with riscv-formal",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-29T01:55:53Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 15,
+          "html_url": "https://github.com/MeAkash77/RISCV-DV-RISC-V-CPU-Verification-Formal-Validation-Framework",
+          "full_name": "MeAkash77/RISCV-DV-RISC-V-CPU-Verification-Formal-Validation-Framework",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-20T06:27:37Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 16,
+          "html_url": "https://github.com/aiquanticinsights-commits/aiqi-riscv-verification-lab",
+          "full_name": "aiquanticinsights-commits/aiqi-riscv-verification-lab",
+          "description": "RISC-V Verification Lab — RideProtect-RV + riscv-dv + SymbiYosys formal (AI-QUANTIC)",
+          "stargazers_count": 0,
+          "pushed_at": "2026-09-09T07:45:43Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 17,
+          "html_url": "https://github.com/s-pArs-h/RISC_V",
+          "full_name": "s-pArs-h/RISC_V",
+          "description": "RV32I RISC-V cores in SystemVerilog: single-cycle and 5-stage pipeline, verified with riscv-formal, riscv-tests and random lockstep simulation",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-08T21:21:11Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 18,
+          "html_url": "https://github.com/Badrodro/RV32I-Alpha",
+          "full_name": "Badrodro/RV32I-Alpha",
+          "description": "Two-stage RV32I RISC-V core in VHDL and SystemVerilog, formally verified with riscv-formal; Basys 3 FPGA and SKY130 layout",
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-24T18:22:03Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 19,
+          "html_url": "https://github.com/theworldofobi/verified-rv32i",
+          "full_name": "theworldofobi/verified-rv32i",
+          "description": "An RV32I 5-Stage Pipelined Processor with coverage-driven and formal verification, written in SystemVerilog, verified with cocotb, riscv-formal, sby, and mcy ",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-15T19:26:45Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "sail-riscv",
+      "sort": "updated",
+      "totalCount": 13,
+      "returned": 13,
+      "top4Parsed": 2,
+      "top20Parsed": 3,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "riscv/sail-riscv",
+          "stargazers_count": 821,
+          "pushed_at": "2026-12-01T08:22:39Z"
+        },
+        {
+          "index": 1,
+          "full_name": "DushyantSingh27/rv32-sky",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z"
+        },
+        {
+          "index": 2,
+          "full_name": "yufengzjj/sail-riscv-oracle",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-25T06:39:49Z"
+        },
+        {
+          "index": 3,
+          "full_name": "CTSRD-CHERI/sail-cheri-riscv",
+          "stargazers_count": 70,
+          "pushed_at": "2026-10-18T11:29:37Z"
+        }
+      ],
+      "parsedBeyondTop4": [
+        {
+          "full_name": "opencompl/sail-riscv-lean",
+          "stars": 46
+        }
+      ],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/riscv/sail-riscv",
+          "full_name": "riscv/sail-riscv",
+          "description": "Sail RISC-V model",
+          "stargazers_count": 821,
+          "pushed_at": "2026-12-01T08:22:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/DushyantSingh27/rv32-sky",
+          "full_name": "DushyantSingh27/rv32-sky",
+          "description": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutatio",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/yufengzjj/sail-riscv-oracle",
+          "full_name": "yufengzjj/sail-riscv-oracle",
+          "description": "A Rust crate that embeds the official Sail RISC-V model",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-25T06:39:49Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/CTSRD-CHERI/sail-cheri-riscv",
+          "full_name": "CTSRD-CHERI/sail-cheri-riscv",
+          "description": "CHERI-RISC-V model written in Sail",
+          "stargazers_count": 70,
+          "pushed_at": "2026-10-18T11:29:37Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/flamingoponderado/galette-sail-riscv",
+          "full_name": "flamingoponderado/galette-sail-riscv",
+          "description": "Rocq comparison of Galette's L3 RISC-V semantics with the Sail RISC-V model, transferring Pancake compiler correctness",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-12T05:00:47Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/axiom-crypto/sail-riscv-lean",
+          "full_name": "axiom-crypto/sail-riscv-lean",
+          "description": "Generated Lean model for OpenVM adaptation of Sail RISC-V",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-01T14:52:09Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/riscv-software-src/sail-riscv-tests",
+          "full_name": "riscv-software-src/sail-riscv-tests",
+          "description": "Precompiled test suites for comprehensive testing of the Sail RISC-V model",
+          "stargazers_count": 4,
+          "pushed_at": "2026-09-29T12:04:58Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/opencompl/sail-riscv-lean",
+          "full_name": "opencompl/sail-riscv-lean",
+          "description": null,
+          "stargazers_count": 46,
+          "pushed_at": "2026-08-20T06:16:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/Parusann/pulsar-v",
+          "full_name": "Parusann/pulsar-v",
+          "description": "RV32I CPU in SystemVerilog: single-cycle and 5-stage pipelined cores with riscv-arch-test compliance vs sail, riscv-formal proofs, ECP5-85F timing, and measured CPI/predictor data",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-23T08:27:47Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/3to11CHAINJ/riscv-sail-silan",
+          "full_name": "3to11CHAINJ/riscv-sail-silan",
+          "description": "sail c emulator",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-23T05:27:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/Rumali-Siddiqua/SAIL-to-CGEN-Auto-Generation-Pipeline-for-RISCV-ISA-Toolchains",
+          "full_name": "Rumali-Siddiqua/SAIL-to-CGEN-Auto-Generation-Pipeline-for-RISCV-ISA-Toolchains",
+          "description": "Auto-generation pipeline translating RISC-V SAIL ISA specs into CGEN .cpu files for GNU Binutils/GCC",
+          "stargazers_count": 0,
+          "pushed_at": "2026-04-27T03:56:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/trdthg/sail-riscv-wasm",
+          "full_name": "trdthg/sail-riscv-wasm",
+          "description": null,
+          "stargazers_count": 1,
+          "pushed_at": "2026-02-26T14:00:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/elmiramou/sail-riscv-security",
+          "full_name": "elmiramou/sail-riscv-security",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-01-07T08:49:45Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "sail-riscv",
+      "sort": "stars",
+      "totalCount": 13,
+      "returned": 13,
+      "top4Parsed": 3,
+      "top20Parsed": 3,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "riscv/sail-riscv",
+          "stargazers_count": 821,
+          "pushed_at": "2026-12-01T08:22:39Z"
+        },
+        {
+          "index": 1,
+          "full_name": "CTSRD-CHERI/sail-cheri-riscv",
+          "stargazers_count": 70,
+          "pushed_at": "2026-10-18T11:29:37Z"
+        },
+        {
+          "index": 2,
+          "full_name": "opencompl/sail-riscv-lean",
+          "stargazers_count": 46,
+          "pushed_at": "2026-08-20T06:16:02Z"
+        },
+        {
+          "index": 3,
+          "full_name": "riscv-software-src/sail-riscv-tests",
+          "stargazers_count": 4,
+          "pushed_at": "2026-09-29T12:04:58Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/riscv/sail-riscv",
+          "full_name": "riscv/sail-riscv",
+          "description": "Sail RISC-V model",
+          "stargazers_count": 821,
+          "pushed_at": "2026-12-01T08:22:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/CTSRD-CHERI/sail-cheri-riscv",
+          "full_name": "CTSRD-CHERI/sail-cheri-riscv",
+          "description": "CHERI-RISC-V model written in Sail",
+          "stargazers_count": 70,
+          "pushed_at": "2026-10-18T11:29:37Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/opencompl/sail-riscv-lean",
+          "full_name": "opencompl/sail-riscv-lean",
+          "description": null,
+          "stargazers_count": 46,
+          "pushed_at": "2026-08-20T06:16:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/riscv-software-src/sail-riscv-tests",
+          "full_name": "riscv-software-src/sail-riscv-tests",
+          "description": "Precompiled test suites for comprehensive testing of the Sail RISC-V model",
+          "stargazers_count": 4,
+          "pushed_at": "2026-09-29T12:04:58Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/trdthg/sail-riscv-wasm",
+          "full_name": "trdthg/sail-riscv-wasm",
+          "description": null,
+          "stargazers_count": 1,
+          "pushed_at": "2026-02-26T14:00:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/DushyantSingh27/rv32-sky",
+          "full_name": "DushyantSingh27/rv32-sky",
+          "description": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutatio",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/axiom-crypto/sail-riscv-lean",
+          "full_name": "axiom-crypto/sail-riscv-lean",
+          "description": "Generated Lean model for OpenVM adaptation of Sail RISC-V",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-01T14:52:09Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/elmiramou/sail-riscv-security",
+          "full_name": "elmiramou/sail-riscv-security",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-01-07T08:49:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/3to11CHAINJ/riscv-sail-silan",
+          "full_name": "3to11CHAINJ/riscv-sail-silan",
+          "description": "sail c emulator",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-23T05:27:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/flamingoponderado/galette-sail-riscv",
+          "full_name": "flamingoponderado/galette-sail-riscv",
+          "description": "Rocq comparison of Galette's L3 RISC-V semantics with the Sail RISC-V model, transferring Pancake compiler correctness",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-12T05:00:47Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/yufengzjj/sail-riscv-oracle",
+          "full_name": "yufengzjj/sail-riscv-oracle",
+          "description": "A Rust crate that embeds the official Sail RISC-V model",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-25T06:39:49Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/Rumali-Siddiqua/SAIL-to-CGEN-Auto-Generation-Pipeline-for-RISCV-ISA-Toolchains",
+          "full_name": "Rumali-Siddiqua/SAIL-to-CGEN-Auto-Generation-Pipeline-for-RISCV-ISA-Toolchains",
+          "description": "Auto-generation pipeline translating RISC-V SAIL ISA specs into CGEN .cpu files for GNU Binutils/GCC",
+          "stargazers_count": 0,
+          "pushed_at": "2026-04-27T03:56:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/Parusann/pulsar-v",
+          "full_name": "Parusann/pulsar-v",
+          "description": "RV32I CPU in SystemVerilog: single-cycle and 5-stage pipelined cores with riscv-arch-test compliance vs sail, riscv-formal proofs, ECP5-85F timing, and measured CPI/predictor data",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-23T08:27:47Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "sail-riscv",
+      "sort": "relevance",
+      "totalCount": 13,
+      "returned": 13,
+      "top4Parsed": 3,
+      "top20Parsed": 3,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "riscv/sail-riscv",
+          "stargazers_count": 821,
+          "pushed_at": "2026-12-01T08:22:39Z"
+        },
+        {
+          "index": 1,
+          "full_name": "CTSRD-CHERI/sail-cheri-riscv",
+          "stargazers_count": 70,
+          "pushed_at": "2026-10-18T11:29:37Z"
+        },
+        {
+          "index": 2,
+          "full_name": "opencompl/sail-riscv-lean",
+          "stargazers_count": 46,
+          "pushed_at": "2026-08-20T06:16:02Z"
+        },
+        {
+          "index": 3,
+          "full_name": "riscv-software-src/sail-riscv-tests",
+          "stargazers_count": 4,
+          "pushed_at": "2026-09-29T12:04:58Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/riscv/sail-riscv",
+          "full_name": "riscv/sail-riscv",
+          "description": "Sail RISC-V model",
+          "stargazers_count": 821,
+          "pushed_at": "2026-12-01T08:22:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/CTSRD-CHERI/sail-cheri-riscv",
+          "full_name": "CTSRD-CHERI/sail-cheri-riscv",
+          "description": "CHERI-RISC-V model written in Sail",
+          "stargazers_count": 70,
+          "pushed_at": "2026-10-18T11:29:37Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/opencompl/sail-riscv-lean",
+          "full_name": "opencompl/sail-riscv-lean",
+          "description": null,
+          "stargazers_count": 46,
+          "pushed_at": "2026-08-20T06:16:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/riscv-software-src/sail-riscv-tests",
+          "full_name": "riscv-software-src/sail-riscv-tests",
+          "description": "Precompiled test suites for comprehensive testing of the Sail RISC-V model",
+          "stargazers_count": 4,
+          "pushed_at": "2026-09-29T12:04:58Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/axiom-crypto/sail-riscv-lean",
+          "full_name": "axiom-crypto/sail-riscv-lean",
+          "description": "Generated Lean model for OpenVM adaptation of Sail RISC-V",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-01T14:52:09Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/elmiramou/sail-riscv-security",
+          "full_name": "elmiramou/sail-riscv-security",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-01-07T08:49:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/trdthg/sail-riscv-wasm",
+          "full_name": "trdthg/sail-riscv-wasm",
+          "description": null,
+          "stargazers_count": 1,
+          "pushed_at": "2026-02-26T14:00:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/3to11CHAINJ/riscv-sail-silan",
+          "full_name": "3to11CHAINJ/riscv-sail-silan",
+          "description": "sail c emulator",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-23T05:27:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/flamingoponderado/galette-sail-riscv",
+          "full_name": "flamingoponderado/galette-sail-riscv",
+          "description": "Rocq comparison of Galette's L3 RISC-V semantics with the Sail RISC-V model, transferring Pancake compiler correctness",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-12T05:00:47Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/yufengzjj/sail-riscv-oracle",
+          "full_name": "yufengzjj/sail-riscv-oracle",
+          "description": "A Rust crate that embeds the official Sail RISC-V model",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-25T06:39:49Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/Rumali-Siddiqua/SAIL-to-CGEN-Auto-Generation-Pipeline-for-RISCV-ISA-Toolchains",
+          "full_name": "Rumali-Siddiqua/SAIL-to-CGEN-Auto-Generation-Pipeline-for-RISCV-ISA-Toolchains",
+          "description": "Auto-generation pipeline translating RISC-V SAIL ISA specs into CGEN .cpu files for GNU Binutils/GCC",
+          "stargazers_count": 0,
+          "pushed_at": "2026-04-27T03:56:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/Parusann/pulsar-v",
+          "full_name": "Parusann/pulsar-v",
+          "description": "RV32I CPU in SystemVerilog: single-cycle and 5-stage pipelined cores with riscv-arch-test compliance vs sail, riscv-formal proofs, ECP5-85F timing, and measured CPI/predictor data",
+          "stargazers_count": 0,
+          "pushed_at": "2026-07-23T08:27:47Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/DushyantSingh27/rv32-sky",
+          "full_name": "DushyantSingh27/rv32-sky",
+          "description": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutatio",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-29T07:06:33Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "symbiyosys",
+      "sort": "updated",
+      "totalCount": 109,
+      "returned": 20,
+      "top4Parsed": 0,
+      "top20Parsed": 0,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "recepyazar/formal-dogrulama-kursu",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T15:41:05Z"
+        },
+        {
+          "index": 1,
+          "full_name": "semitov/verif-env",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-30T11:35:40Z"
+        },
+        {
+          "index": 2,
+          "full_name": "Stork1323/FV_skill",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-29T16:27:56Z"
+        },
+        {
+          "index": 3,
+          "full_name": "realquilly/fifo-arbiter-formal",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-28T23:45:39Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/recepyazar/formal-dogrulama-kursu",
+          "full_name": "recepyazar/formal-dogrulama-kursu",
+          "description": "Türkçe formal doğrulama (formal verification) kursu: SVA, SymbiYosys ve JasperGold ile vacuity, over-constraint, k-induction, bug injection",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T15:41:05Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/semitov/verif-env",
+          "full_name": "semitov/verif-env",
+          "description": "Shared Docker/Dev Container for SemiTO-V verification: Verilator, cocotb/pyuvm, SymbiYosys, Spike — plus RISCOF and Sail for ISA compliance.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-30T11:35:40Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/Stork1323/FV_skill",
+          "full_name": "Stork1323/FV_skill",
+          "description": "Turn a specification (spec.md alone, or Q3TUI spec artifacts) into traceable SVA, run formal verification with SymbiYosys, Yosys or a configured commercial tool, review the SVA/constraints, and keep a regression baseline. Use when asked to ",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-29T16:27:56Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/realquilly/fifo-arbiter-formal",
+          "full_name": "realquilly/fifo-arbiter-formal",
+          "description": "A synchronous FIFO and a round-robin arbiter in SystemVerilog, each proven unbounded with SVA and SymbiYosys using k-induction. Each design also carries a planted bug, with the counterexample the tool finds for it.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-28T23:45:39Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/satchmakua/toroid",
+          "full_name": "satchmakua/toroid",
+          "description": "An LLM agent for hardware verification. It reads a spec & RTL, writes formal properties, runs a model checker and works through the counterexamples.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-28T22:13:57Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/duyhieubui/symbiyosys-feedstock",
+          "full_name": "duyhieubui/symbiyosys-feedstock",
+          "description": "Conda feedstock for symbiyosys",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-28T12:30:31Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/FEntwumS/FEntwumS.ContainerExtension",
+          "full_name": "FEntwumS/FEntwumS.ContainerExtension",
+          "description": "OneWare Studio plugin that runs FPGA toolchains (GHDL, Yosys, nextpnr, gmpack, Icarus, Verilator, SymbiYosys) inside containers without changing the user's workflow.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-30T17:55:58Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/JoeyHammoth/bendEDA",
+          "full_name": "JoeyHammoth/bendEDA",
+          "description": "Pre-registered study of agent-written RTL: do Bend 2 laws and proofs beat locked SVA? Harness, metrics and a sealed oracle.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-28T08:33:31Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/cwu766485-ctrl/nutshell_cache",
+          "full_name": "cwu766485-ctrl/nutshell_cache",
+          "description": "Dual-core MESI cache subsystem (2x L1, shared L2/Directory, AXI4, APB CSR) with open-source DV: Verilator, Picker/Toffee, SymbiYosys. One branch per version.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-28T06:55:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/Lin783144gha6969/symbiyosys-sby-bmc-k-induction-pdr-hdl-93875",
+          "full_name": "Lin783144gha6969/symbiyosys-sby-bmc-k-induction-pdr-hdl-93875",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-27T11:49:00Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/botirkhan/async-fifo-cdc-signoff",
+          "full_name": "botirkhan/async-fifo-cdc-signoff",
+          "description": "Parameterized async FIFO (Gray pointers, 2-flop synchronizers) with a scripted sign-off flow: Verilator lint, CDC structure check, SymbiYosys formal, Yosys LEC, constrained-random sim over clock ratios with metastability injection",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T22:13:55Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/leoriczhao/jimu-rtl-bench",
+          "full_name": "leoriczhao/jimu-rtl-bench",
+          "description": "Jimu RTL-Bench: 100% deterministic, pure-EDA-quantified open-source digital IC & RTL agent benchmark (OpenSTA + Nangate45 PPA, SymbiYosys/Z3 formal verification, Core-100)",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T09:39:50Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/elcruzo/uvm-escape",
+          "full_name": "elcruzo/uvm-escape",
+          "description": "Active formal conformance checking of UVM scoreboards and monitors: find traces a verification checker accepts but the specification forbids",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-25T05:14:30Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 13,
+          "html_url": "https://github.com/Kavin-Re/FHSS-Link",
+          "full_name": "Kavin-Re/FHSS-Link",
+          "description": "Frequency-hopping link study: link and attacker simulators, a keyed SipHash-2-4 hop engine in Verilog (simulated, formally checked, Yosys estimates) and a host-tested C firmware reference. A 16-bit LFSR hop schedule falls after 8-9 observed",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-26T00:10:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 14,
+          "html_url": "https://github.com/AnandKadankot/Mesh_NoC_Router",
+          "full_name": "AnandKadankot/Mesh_NoC_Router",
+          "description": "2D-mesh virtual-channel NoC router with credit-based flow control, verified with UVM, SVA, SymbiYosys formal proofs and mutation testing.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-24T10:40:31Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 15,
+          "html_url": "https://github.com/zeetmandhana/fpga-qrs-ddd-pacemaker",
+          "full_name": "zeetmandhana/fpga-qrs-ddd-pacemaker",
+          "description": "Real-time ECG QRS detector (Pan-Tompkins) and DDD pacemaker controller as a RISC-V SoC on a Zybo Z7-10 FPGA, verified with SVA, coverage, NuSMV and SymbiYosys",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-24T10:10:29Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 16,
+          "html_url": "https://github.com/UqjzDpKunQpc3077/symbiyosys-bmc-k-induction-smt2-solver-64027",
+          "full_name": "UqjzDpKunQpc3077/symbiyosys-bmc-k-induction-smt2-solver-64027",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-24T07:50:41Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 17,
+          "html_url": "https://github.com/Scottlinda585/amaranth-hdl-nmigen-formal-symbiyosys-90846",
+          "full_name": "Scottlinda585/amaranth-hdl-nmigen-formal-symbiyosys-90846",
+          "description": null,
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-24T03:42:53Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 18,
+          "html_url": "https://github.com/sverlan/sva2yosys",
+          "full_name": "sverlan/sva2yosys",
+          "description": "Lower concurrent SystemVerilog Assertions (SVA) into plain SystemVerilog monitors that the free Yosys/SymbiYosys formal flow can check.",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-22T10:46:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 19,
+          "html_url": "https://github.com/AntonMagdy111/async-fifo-cdc",
+          "full_name": "AntonMagdy111/async-fifo-cdc",
+          "description": "Parameterized Dual-Clock Asynchronous FIFO in SystemVerilog with Gray-code CDC, 2-FF & reset synchronizers, SymbiYosys unbounded formal proof (BMC + k-induction), bindable SVA, and Quartus TimeQuest async STA + MTBF sign-off.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-21T13:28:46Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "symbiyosys",
+      "sort": "stars",
+      "totalCount": 109,
+      "returned": 20,
+      "top4Parsed": 3,
+      "top20Parsed": 3,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "tmeissner/psl_with_ghdl",
+          "stargazers_count": 71,
+          "pushed_at": "2026-02-16T16:36:36Z"
+        },
+        {
+          "index": 1,
+          "full_name": "YosysHQ/sby-gui",
+          "stargazers_count": 19,
+          "pushed_at": "2026-08-04T12:45:18Z"
+        },
+        {
+          "index": 2,
+          "full_name": "robtaylor/apb-formal",
+          "stargazers_count": 9,
+          "pushed_at": "2026-06-22T16:43:34Z"
+        },
+        {
+          "index": 3,
+          "full_name": "ayoub-ac/spi-fpga-core",
+          "stargazers_count": 4,
+          "pushed_at": "2026-11-09T17:36:57Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/tmeissner/psl_with_ghdl",
+          "full_name": "tmeissner/psl_with_ghdl",
+          "description": "Examples of using PSL for functional and formal verification of VHDL with GHDL (and SymbiYosys)",
+          "stargazers_count": 71,
+          "pushed_at": "2026-02-16T16:36:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/YosysHQ/sby-gui",
+          "full_name": "YosysHQ/sby-gui",
+          "description": "GUI for SymbiYosys",
+          "stargazers_count": 19,
+          "pushed_at": "2026-08-04T12:45:18Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/robtaylor/apb-formal",
+          "full_name": "robtaylor/apb-formal",
+          "description": "Reusable, FOSS-verified APB-lite protocol compliance checker (SystemVerilog + SymbiYosys), grounded in a machine-readable capture of Arm IHI0024E.",
+          "stargazers_count": 9,
+          "pushed_at": "2026-06-22T16:43:34Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/ayoub-ac/spi-fpga-core",
+          "full_name": "ayoub-ac/spi-fpga-core",
+          "description": "SPI master + slave IP core in SystemVerilog: all 4 modes, FIFOs, multi-CS, AXI4-Lite wrapper. Tested with cocotb, SymbiYosys formal proofs and CI.",
+          "stargazers_count": 4,
+          "pushed_at": "2026-11-09T17:36:57Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/mo1234-bit/SPI-UVM",
+          "full_name": "mo1234-bit/SPI-UVM",
+          "description": "SPI slave + RAM UVM verification — 100% functional/code/assertion coverage, DPI-C golden model, SVA properties, SymbiYosys formal verification. 49,847 transactions, zero failures",
+          "stargazers_count": 4,
+          "pushed_at": "2026-06-06T14:26:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/Zubax/fpga-toolchain-docker",
+          "full_name": "Zubax/fpga-toolchain-docker",
+          "description": "Container image for open-source FPGA synthesis, P&R and verification (Yosys, nextpnr-ecp5, prjtrellis, Verilator, Icarus, SymbiYosys, cocotb, FuseSoC, Verible). Published to ghcr.io/zubax/fpga-toolchain.",
+          "stargazers_count": 3,
+          "pushed_at": "2026-10-27T21:07:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/PranayViswaraj/D2D-Link",
+          "full_name": "PranayViswaraj/D2D-Link",
+          "description": "UCIe-inspired chiplet die-to-die link controller in SystemVerilog: CRC-16 flits, Go-Back-N retry, credit flow control, link training, 3 async clock domains. Verified with pyuvm + fault injection (44/44 pass, 100% coverage) and SymbiYosys fo",
+          "stargazers_count": 3,
+          "pushed_at": "2026-11-03T02:10:13Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/que-ravon/fpga-tick-to-trade",
+          "full_name": "que-ravon/fpga-tick-to-trade",
+          "description": "Deterministic, formally verified tick-to-trade engine in FPGA fabric — 5-cycle latency, zero CPU, proven fail-closed. SystemVerilog on Arty A7.",
+          "stargazers_count": 3,
+          "pushed_at": "2026-11-13T13:42:27Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/AUDIY/OSS_Functional_Verification_Examples",
+          "full_name": "AUDIY/OSS_Functional_Verification_Examples",
+          "description": "Examples of functional verification with Verilator / SymbiYosys / EQY.",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-21T04:03:15Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/billdmar/fifo-verification-suite",
+          "full_name": "billdmar/fifo-verification-suite",
+          "description": "8 SystemVerilog FIFO designs formally verified (SymbiYosys BMC + k-induction), mutation-tested, FPGA-characterized — green CI",
+          "stargazers_count": 2,
+          "pushed_at": "2026-08-21T18:16:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/sverlan/sva2yosys",
+          "full_name": "sverlan/sva2yosys",
+          "description": "Lower concurrent SystemVerilog Assertions (SVA) into plain SystemVerilog monitors that the free Yosys/SymbiYosys formal flow can check.",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-22T10:46:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/rpeters54/lab1_AXI_FIFO_Formal",
+          "full_name": "rpeters54/lab1_AXI_FIFO_Formal",
+          "description": "Introduction to SymbiYosys Formal Verification using an AXI FIFO",
+          "stargazers_count": 1,
+          "pushed_at": "2026-02-19T00:46:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/kadirufukkandira/fpga-verification-demo",
+          "full_name": "kadirufukkandira/fpga-verification-demo",
+          "description": "FPGA verification demo using VHDL, VUnit, and SymbiYosys with GitHub Actions CI integration.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-01-19T20:34:34Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 13,
+          "html_url": "https://github.com/vsgautam22/crc-engine",
+          "full_name": "vsgautam22/crc-engine",
+          "description": "Configurable CRC-8/16/32 hardware core — RTL, formal verification (SymbiYosys/Z3), Yosys synthesis, and SKY130A GDS tape-out",
+          "stargazers_count": 1,
+          "pushed_at": "2026-03-21T04:00:00Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 14,
+          "html_url": "https://github.com/Saumya-Choudhuri/Formally-Verified-Synchronous-FIFO-Buffer-using-SymbiYosys",
+          "full_name": "Saumya-Choudhuri/Formally-Verified-Synchronous-FIFO-Buffer-using-SymbiYosys",
+          "description": null,
+          "stargazers_count": 1,
+          "pushed_at": "2026-10-01T17:51:13Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 15,
+          "html_url": "https://github.com/semitov/verif-env",
+          "full_name": "semitov/verif-env",
+          "description": "Shared Docker/Dev Container for SemiTO-V verification: Verilator, cocotb/pyuvm, SymbiYosys, Spike — plus RISCOF and Sail for ISA compliance.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-30T11:35:40Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 16,
+          "html_url": "https://github.com/Aman918an/async-fifo-cdc-formal",
+          "full_name": "Aman918an/async-fifo-cdc-formal",
+          "description": "SystemVerilog-based asynchronous FIFO with Gray-code CDC, formal verification using SymbiYosys, and FPGA timing and resource analysis using Vivado.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-06T03:35:13Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 17,
+          "html_url": "https://github.com/hippi-the-pip-pi/final-capstone",
+          "full_name": "hippi-the-pip-pi/final-capstone",
+          "description": "RISC-V RV32IM CPU and SoC in SystemVerilog, verified with a Verilator regression and SymbiYosys formal, running Snake on a DE10-Standard FPGA",
+          "stargazers_count": 1,
+          "pushed_at": "2026-07-07T13:30:44Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 18,
+          "html_url": "https://github.com/dddeeehhh0-jpg/e203-int8-mac-accelerator",
+          "full_name": "dddeeehhh0-jpg/e203-int8-mac-accelerator",
+          "description": "Clean-room INT8 MAC channel: RTL design, fixed-point arithmetic, bit-exact reference model, CI regression, generic-cell synthesis, gate-level replay and scoped SymbiYosys formal proofs. No PDK/PPA.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-14T12:30:29Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 19,
+          "html_url": "https://github.com/AntonMagdy111/async-fifo-cdc",
+          "full_name": "AntonMagdy111/async-fifo-cdc",
+          "description": "Parameterized Dual-Clock Asynchronous FIFO in SystemVerilog with Gray-code CDC, 2-FF & reset synchronizers, SymbiYosys unbounded formal proof (BMC + k-induction), bindable SVA, and Quartus TimeQuest async STA + MTBF sign-off.",
+          "stargazers_count": 1,
+          "pushed_at": "2026-11-21T13:28:46Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    },
+    {
+      "query": "symbiyosys",
+      "sort": "relevance",
+      "totalCount": 109,
+      "returned": 20,
+      "top4Parsed": 3,
+      "top20Parsed": 3,
+      "top4": [
+        {
+          "index": 0,
+          "full_name": "YosysHQ/sby-gui",
+          "stargazers_count": 19,
+          "pushed_at": "2026-08-04T12:45:18Z"
+        },
+        {
+          "index": 1,
+          "full_name": "tmeissner/psl_with_ghdl",
+          "stargazers_count": 71,
+          "pushed_at": "2026-02-16T16:36:36Z"
+        },
+        {
+          "index": 2,
+          "full_name": "rpeters54/lab1_AXI_FIFO_Formal",
+          "stargazers_count": 1,
+          "pushed_at": "2026-02-19T00:46:35Z"
+        },
+        {
+          "index": 3,
+          "full_name": "robtaylor/apb-formal",
+          "stargazers_count": 9,
+          "pushed_at": "2026-06-22T16:43:34Z"
+        }
+      ],
+      "parsedBeyondTop4": [],
+      "items": [
+        {
+          "index": 0,
+          "html_url": "https://github.com/YosysHQ/sby-gui",
+          "full_name": "YosysHQ/sby-gui",
+          "description": "GUI for SymbiYosys",
+          "stargazers_count": 19,
+          "pushed_at": "2026-08-04T12:45:18Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 1,
+          "html_url": "https://github.com/tmeissner/psl_with_ghdl",
+          "full_name": "tmeissner/psl_with_ghdl",
+          "description": "Examples of using PSL for functional and formal verification of VHDL with GHDL (and SymbiYosys)",
+          "stargazers_count": 71,
+          "pushed_at": "2026-02-16T16:36:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 2,
+          "html_url": "https://github.com/rpeters54/lab1_AXI_FIFO_Formal",
+          "full_name": "rpeters54/lab1_AXI_FIFO_Formal",
+          "description": "Introduction to SymbiYosys Formal Verification using an AXI FIFO",
+          "stargazers_count": 1,
+          "pushed_at": "2026-02-19T00:46:35Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 3,
+          "html_url": "https://github.com/robtaylor/apb-formal",
+          "full_name": "robtaylor/apb-formal",
+          "description": "Reusable, FOSS-verified APB-lite protocol compliance checker (SystemVerilog + SymbiYosys), grounded in a machine-readable capture of Arm IHI0024E.",
+          "stargazers_count": 9,
+          "pushed_at": "2026-06-22T16:43:34Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 4,
+          "html_url": "https://github.com/AUDIY/OSS_Functional_Verification_Examples",
+          "full_name": "AUDIY/OSS_Functional_Verification_Examples",
+          "description": "Examples of functional verification with Verilator / SymbiYosys / EQY.",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-21T04:03:15Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 5,
+          "html_url": "https://github.com/duyhieubui/symbiyosys-feedstock",
+          "full_name": "duyhieubui/symbiyosys-feedstock",
+          "description": "Conda feedstock for symbiyosys",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-28T12:30:31Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 6,
+          "html_url": "https://github.com/ayoub-ac/spi-fpga-core",
+          "full_name": "ayoub-ac/spi-fpga-core",
+          "description": "SPI master + slave IP core in SystemVerilog: all 4 modes, FIFOs, multi-CS, AXI4-Lite wrapper. Tested with cocotb, SymbiYosys formal proofs and CI.",
+          "stargazers_count": 4,
+          "pushed_at": "2026-11-09T17:36:57Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 7,
+          "html_url": "https://github.com/mo1234-bit/SPI-UVM",
+          "full_name": "mo1234-bit/SPI-UVM",
+          "description": "SPI slave + RAM UVM verification — 100% functional/code/assertion coverage, DPI-C golden model, SVA properties, SymbiYosys formal verification. 49,847 transactions, zero failures",
+          "stargazers_count": 4,
+          "pushed_at": "2026-06-06T14:26:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 8,
+          "html_url": "https://github.com/billdmar/fifo-verification-suite",
+          "full_name": "billdmar/fifo-verification-suite",
+          "description": "8 SystemVerilog FIFO designs formally verified (SymbiYosys BMC + k-induction), mutation-tested, FPGA-characterized — green CI",
+          "stargazers_count": 2,
+          "pushed_at": "2026-08-21T18:16:36Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 9,
+          "html_url": "https://github.com/sushmasai1704-web/fv-fifo",
+          "full_name": "sushmasai1704-web/fv-fifo",
+          "description": "Formally verified synchronous FIFO — SVA + SymbiYosys + Z3",
+          "stargazers_count": 0,
+          "pushed_at": "2026-06-18T13:34:33Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 10,
+          "html_url": "https://github.com/sushmasai1704-web/fv-projects",
+          "full_name": "sushmasai1704-web/fv-projects",
+          "description": "Formal verification portfolio — SymbiYosys + Z3, 4 projects",
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-15T17:13:04Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 11,
+          "html_url": "https://github.com/sverlan/sva2yosys",
+          "full_name": "sverlan/sva2yosys",
+          "description": "Lower concurrent SystemVerilog Assertions (SVA) into plain SystemVerilog monitors that the free Yosys/SymbiYosys formal flow can check.",
+          "stargazers_count": 2,
+          "pushed_at": "2026-11-22T10:46:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 12,
+          "html_url": "https://github.com/sushmasai1704-web/fv-buggy-designs",
+          "full_name": "sushmasai1704-web/fv-buggy-designs",
+          "description": "RTL bugs found via formal verification — SymbiYosys + Z3",
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-15T09:22:14Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 13,
+          "html_url": "https://github.com/theworldofobi/cpu6502",
+          "full_name": "theworldofobi/cpu6502",
+          "description": "6502 core in SystemVerilog with sby (SymbiYosys) formal verification",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-09T22:07:58Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 14,
+          "html_url": "https://github.com/SatyajitMondal27/AsyncFIFO",
+          "full_name": "SatyajitMondal27/AsyncFIFO",
+          "description": "Formal Verification of an asynchronous FIFO using open source tool symbiyosys",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-05T20:05:47Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 15,
+          "html_url": "https://github.com/Zubax/fpga-toolchain-docker",
+          "full_name": "Zubax/fpga-toolchain-docker",
+          "description": "Container image for open-source FPGA synthesis, P&R and verification (Yosys, nextpnr-ecp5, prjtrellis, Verilator, Icarus, SymbiYosys, cocotb, FuseSoC, Verible). Published to ghcr.io/zubax/fpga-toolchain.",
+          "stargazers_count": 3,
+          "pushed_at": "2026-10-27T21:07:45Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 16,
+          "html_url": "https://github.com/sxubhagya/llm-formal-verification",
+          "full_name": "sxubhagya/llm-formal-verification",
+          "description": "LLM-Assisted Formal Verification of Verilog RTL using Yosys and SymbiYosys",
+          "stargazers_count": 0,
+          "pushed_at": "2026-11-03T06:05:02Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 17,
+          "html_url": "https://github.com/hws03/sync-fifo-verification",
+          "full_name": "hws03/sync-fifo-verification",
+          "description": "Verification of a synchronous FIFO with SVA, Formal (SymbiYosys) and cocotb.",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-21T01:09:09Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 18,
+          "html_url": "https://github.com/UGRA-IITBHU/refkit",
+          "full_name": "UGRA-IITBHU/refkit",
+          "description": "RefKit: Verilog-like reference models in Python, with a SymbiYosys proof",
+          "stargazers_count": 0,
+          "pushed_at": "2026-10-31T05:23:31Z",
+          "fork": false,
+          "archived": false
+        },
+        {
+          "index": 19,
+          "html_url": "https://github.com/sushmasai1704-web/fv-arbiter",
+          "full_name": "sushmasai1704-web/fv-arbiter",
+          "description": "Formally verified round-robin arbiter — 6 SVA properties, formally closed, SymbiYosys + Z3",
+          "stargazers_count": 0,
+          "pushed_at": "2026-05-16T03:43:20Z",
+          "fork": false,
+          "archived": false
+        }
+      ]
+    }
+  ]
+}

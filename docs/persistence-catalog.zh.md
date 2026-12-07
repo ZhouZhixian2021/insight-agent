@@ -87,7 +87,7 @@
 | `event:permission/preset` | event | `5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b` | [`{ type: "permission/preset" }`](#persistence-type-sha256-5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b) |
 | `event:plan/mode` | event | `a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f` | [`{ type: "plan/mode" }`](#persistence-type-sha256-a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f) |
 | `event:product/background-run-v1` | event | `ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc` | [`{ type: "product/background-run-v1" }`](#persistence-type-sha256-ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc) |
-| `event:product/checkpoint-v1` | event | `24bfda38278b5d0083f107ba81fe43748ececde2749c75db4bd00bb934626d9a` | [`{ type: "product/checkpoint-v1" }`](#persistence-type-sha256-24bfda38278b5d0083f107ba81fe43748ececde2749c75db4bd00bb934626d9a) |
+| `event:product/checkpoint-v1` | event | `2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda` | [`{ type: "product/checkpoint-v1" }`](#persistence-type-sha256-2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda) |
 | `event:product/claim-review-request-v1` | event | `607da22033187a771db7dd16a4230f1112b413d0e360ab4bc0ecd229679d58ec` | [`{ type: "product/claim-review-request-v1" }`](#persistence-type-sha256-607da22033187a771db7dd16a4230f1112b413d0e360ab4bc0ecd229679d58ec) |
 | `event:product/claim-review-result-v1` | event | `45fb4bcb0f6900d00c6da947c126aef777bb2d6fb00da465514bb4f3388f4825` | [`{ type: "product/claim-review-result-v1" }`](#persistence-type-sha256-45fb4bcb0f6900d00c6da947c126aef777bb2d6fb00da465514bb4f3388f4825) |
 | `event:product/claims-v1` | event | `f44c9708b7489b881a5aeb2122ebd4db4ef8219f2ce995e6f0d19f6c67cb901c` | [`{ type: "product/claims-v1" }`](#persistence-type-sha256-f44c9708b7489b881a5aeb2122ebd4db4ef8219f2ce995e6f0d19f6c67cb901c) |
@@ -107,6 +107,7 @@
 | `event:product/run-settlement-v1` | event | `2befc74bb11f85062aea038c98a163849e829a752dbeb7b06408f6fc1ed2ce7d` | [`{ type: "product/run-settlement-v1" }`](#persistence-type-sha256-2befc74bb11f85062aea038c98a163849e829a752dbeb7b06408f6fc1ed2ce7d) |
 | `event:product/search-recognition-request-v1` | event | `176465659bce9f931c8f9d7d18bbff7f004287807aacd522e7caf78ecdba7f35` | [`{ type: "product/search-recognition-request-v1" }`](#persistence-type-sha256-176465659bce9f931c8f9d7d18bbff7f004287807aacd522e7caf78ecdba7f35) |
 | `event:product/search-recognition-result-v1` | event | `b8d490dd3907278680fe8d068ff81cf228e64257f259c6b39f946432ecd6f733` | [`{ type: "product/search-recognition-result-v1" }`](#persistence-type-sha256-b8d490dd3907278680fe8d068ff81cf228e64257f259c6b39f946432ecd6f733) |
+| `event:product/source-funnel-v1` | event | `d569b9ee9ff4dbd4b5e2bffe0145207e21e94cd2ffc1ed2e57a34e792e2a304d` | [`{ type: "product/source-funnel-v1" }`](#persistence-type-sha256-d569b9ee9ff4dbd4b5e2bffe0145207e21e94cd2ffc1ed2e57a34e792e2a304d) |
 | `event:product/source-text-v1` | event | `d9f87a8bbf89a400b86733fdf1e11147b698cf0636299f82c58ea5be63155bb0` | [`{ type: "product/source-text-v1" }`](#persistence-type-sha256-d9f87a8bbf89a400b86733fdf1e11147b698cf0636299f82c58ea5be63155bb0) |
 | `event:product/synthesis-request-v1` | event | `3033c6a130b46f2b256f0fe5fa0ed997bb8f97d74985a964c2c2c476c0545954` | [`{ type: "product/synthesis-request-v1" }`](#persistence-type-sha256-3033c6a130b46f2b256f0fe5fa0ed997bb8f97d74985a964c2c2c476c0545954) |
 | `event:product/synthesis-result-v1` | event | `d92378b6c87400247b6e674bfe00d3d6cffbbe2474e2f702bc4f28d15cebfa6c` | [`{ type: "product/synthesis-result-v1" }`](#persistence-type-sha256-d92378b6c87400247b6e674bfe00d3d6cffbbe2474e2f702bc4f28d15cebfa6c) |
@@ -1195,7 +1196,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/checkpoint-v1': ProductInvestigationCheckpoint
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:132`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:138`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaim-review-request-v1--log-only"></a>
 
@@ -1213,7 +1214,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:134`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:140`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaim-review-result-v1--log-only"></a>
 
@@ -1231,7 +1232,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:143`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:149`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaims-v1--log-only"></a>
 
@@ -1242,7 +1243,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/claims-v1': { planId: string; items: readonly ProductClaim[] }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:152`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:158`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productcross-check-request-v1--log-only"></a>
 
@@ -1263,7 +1264,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:154`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:160`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productcross-check-result-v1--log-only"></a>
 
@@ -1282,7 +1283,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:166`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:172`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productevidence-v1--log-only"></a>
 
@@ -1293,7 +1294,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/evidence-v1': { planId: string; items: readonly ProductEvidence[] }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:128`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:134`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productextraction-inspection-v1--log-only"></a>
 
@@ -1312,7 +1313,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:118`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:124`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productimage-reading-v1--log-only"></a>
 
@@ -1344,7 +1345,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:98`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:104`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productmodel-result-v1--log-only"></a>
 
@@ -1362,7 +1363,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:109`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:115`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpage-image-asset-v1--log-only"></a>
 
@@ -1414,7 +1415,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:69`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:75`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpage-summary-result-v1--log-only"></a>
 
@@ -1435,7 +1436,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:84`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:90`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpages-v1--log-only"></a>
 
@@ -1446,7 +1447,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/pages-v1': { planId: string; candidates: readonly CandidatePage[]; snapshots: readonly SourceSnapshot[] }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:136`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productreport-v1--log-only"></a>
 
@@ -1457,7 +1458,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/report-v1': { contentRef: string; planId: string; markdown: string; html?: string }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:204`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:210`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productrun-settlement-v1--log-only"></a>
 
@@ -1476,7 +1477,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:206`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:214`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsearch-recognition-request-v1--log-only"></a>
 
@@ -1512,6 +1513,17 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 
 来源：[`packages/product-insight/workflow/src/search-recognition.ts:22`](../packages/product-insight/workflow/src/search-recognition.ts)
 
+<a id="productsource-funnel-v1--log-only"></a>
+
+#### `product/source-funnel-v1` — log-only
+
+```ts persistence-catalog
+/** Source counts and page outcomes joined after the run without changing selection. */
+'product/source-funnel-v1': ProductSourceFunnel
+```
+
+来源：[`packages/product-insight/workflow/src/session-tool.ts:212`](../packages/product-insight/workflow/src/session-tool.ts)
+
 <a id="productsource-text-v1--log-only"></a>
 
 #### `product/source-text-v1` — log-only
@@ -1521,7 +1533,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/source-text-v1': { contentRef: string; candidatePageId: string; contentHash: string; text: string }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:96`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:102`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsynthesis-request-v1--log-only"></a>
 
@@ -1541,7 +1553,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:178`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:184`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsynthesis-result-v1--log-only"></a>
 
@@ -1565,7 +1577,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:189`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:195`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="producttopic-review-request-v1--log-only"></a>
 
@@ -1585,7 +1597,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:50`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:56`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="producttopic-review-result-v1--log-only"></a>
 
@@ -1602,7 +1614,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:61`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:67`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productverification-v1--log-only"></a>
 
@@ -1613,7 +1625,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 'product/verification-v1': { planId: string; verification: ProductQuestionVerification }
 ```
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:176`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:182`](../packages/product-insight/workflow/src/session-tool.ts)
 
 ### `request/*`
 
@@ -2800,6 +2812,14 @@ SHA-256: `36d6a9a871d949ea4f3edd919d81d66aa69218bebef38899d2a1282c39420a1f`
 SHA-256: `a030aec1be14d3f9a13f6d51383bb6b6c5728a7a9b38c50c672183b89b751a93`
 
 `"approved"`
+
+<a id="persistence-type-sha256-9df52d66d9d40bbb8ae623a8a212bbaccd582e4df78d1938564ff40452c68667"></a>
+
+### `"archived"`
+
+SHA-256: `9df52d66d9d40bbb8ae623a8a212bbaccd582e4df78d1938564ff40452c68667`
+
+`"archived"`
 
 <a id="persistence-type-sha256-cd6eef5839a03b6c2f8ddf9e181ae7607b668c0866dd0fd68c4c20d3d328bf8d"></a>
 
@@ -4359,6 +4379,14 @@ SHA-256: `65f6a6e8bdce83766d022927b3a9ba4d05876b4aaa7e0c5f13648801e9286634`
 
 `"low"`
 
+<a id="persistence-type-sha256-723fb78bfe732ee6d5ae1cb20c2545ab81f67f8951b25ffe182d33a083aa6f41"></a>
+
+### `"low_stars"`
+
+SHA-256: `723fb78bfe732ee6d5ae1cb20c2545ab81f67f8951b25ffe182d33a083aa6f41`
+
+`"low_stars"`
+
 <a id="persistence-type-sha256-5d9562d1898f2a3b42116344f38adff868e20bf035ed8136288a19b1abe3cb2e"></a>
 
 ### `"lower_better"`
@@ -4455,6 +4483,22 @@ SHA-256: `e45d8b329035b467ab79baf47419ae2e3a38d495e618130cb2969eae954cb7f6`
 
 `"missing"`
 
+<a id="persistence-type-sha256-58e02f37e90211caf2f00993041482aa6818bf008f3b0e478a37ecdfc8ac4d25"></a>
+
+### `"missing_name"`
+
+SHA-256: `58e02f37e90211caf2f00993041482aa6818bf008f3b0e478a37ecdfc8ac4d25`
+
+`"missing_name"`
+
+<a id="persistence-type-sha256-f113d88ec19c7e7baa054ad672132d8293c8e260578212690aa48ad1f06d8263"></a>
+
+### `"missing_url"`
+
+SHA-256: `f113d88ec19c7e7baa054ad672132d8293c8e260578212690aa48ad1f06d8263`
+
+`"missing_url"`
+
 <a id="persistence-type-sha256-2765e9119edf5816ac1ab4c95c5ee32c90403f3742962eff11544f7752d59d2e"></a>
 
 ### `"model"`
@@ -4527,6 +4571,14 @@ SHA-256: `1571525adc95a24e5d25b5a6440df401cd7cdd881b745178e85f5a333435cd1b`
 
 `"never"`
 
+<a id="persistence-type-sha256-9f358b084b0a325323a69302ece1d64d85f2c49372a4f6f5eeba42a3d08a3d03"></a>
+
+### `"news-feed"`
+
+SHA-256: `9f358b084b0a325323a69302ece1d64d85f2c49372a4f6f5eeba42a3d08a3d03`
+
+`"news-feed"`
+
 <a id="persistence-type-sha256-3e2ece4967cfebe95f450a93f45523dff99d6749f6269f2f60f84dfecfcf3693"></a>
 
 ### `"next-step"`
@@ -4591,6 +4643,14 @@ SHA-256: `7af2d8995b6a614a6186bb559434ba6aa9f3c813ab533d0a00d2f84f1064d0bd`
 
 `"not_found"`
 
+<a id="persistence-type-sha256-9c6d455dc4379548c872bd929ef124f58fa5ffd773a22646943a375e0bcc0ce3"></a>
+
+### `"not_requested"`
+
+SHA-256: `9c6d455dc4379548c872bd929ef124f58fa5ffd773a22646943a375e0bcc0ce3`
+
+`"not_requested"`
+
 <a id="persistence-type-sha256-074c41a05150a1387af1129053bdb0b0904507a0a4cabb68ad9ef85b2f85a4ea"></a>
 
 ### `"not_run"`
@@ -4654,6 +4714,14 @@ SHA-256: `e037a8e127cb5b017338df27b2b60e353ee00973c8c74edbadbeef0c8af33dfd`
 SHA-256: `f8b569193c7e532d68304dea1a53a0fc440cc6233172675ce76e56b0081e1b32`
 
 `"official"`
+
+<a id="persistence-type-sha256-2b4595eb9ed63e93b91ac32fe38f13d2fa032d4d2aac2b66c92ad1269c1d1544"></a>
+
+### `"official-feed"`
+
+SHA-256: `2b4595eb9ed63e93b91ac32fe38f13d2fa032d4d2aac2b66c92ad1269c1d1544`
+
+`"official-feed"`
 
 <a id="persistence-type-sha256-221c4cf0f32909b83d691201fc71b142740456e7bd585ecdac01fd63f3d8003e"></a>
 
@@ -5230,6 +5298,14 @@ SHA-256: `dedb75560e9eb61632d28e07044d4efb2a1d6b1df602e216d01222140790e2de`
 SHA-256: `e3756540363a7288e5d52528a8f4dccdba11b211999dfde5a76d80128cea4741`
 
 `"product/search-recognition-result-v1"`
+
+<a id="persistence-type-sha256-c8b13416636b91cef4306d5bb83968a2cd7c5602706f77973658d4cb1cf84dd3"></a>
+
+### `"product/source-funnel-v1"`
+
+SHA-256: `c8b13416636b91cef4306d5bb83968a2cd7c5602706f77973658d4cb1cf84dd3`
+
+`"product/source-funnel-v1"`
 
 <a id="persistence-type-sha256-a54e1b89dfe2c9122e3fcc852f9eecc6453dda6a934857151cd19beab81fb9c8"></a>
 
@@ -6838,6 +6914,14 @@ SHA-256: `35c13571e34de9c7a5fb5b7eefa53a91f01a2b6f9d65efc232be66e3471b6e9e`
 SHA-256: `c12cb755cbbd220c15279e81e8cb61f34704e7034129b702e856a1640ebe597e`
 
 `"wall_clock"`
+
+<a id="persistence-type-sha256-2cafb29cac13df93414ccb4bc07f92ed97c88de7b17674aa89e12607b7cf37ef"></a>
+
+### `"web"`
+
+SHA-256: `2cafb29cac13df93414ccb4bc07f92ed97c88de7b17674aa89e12607b7cf37ef`
+
+`"web"`
 
 <a id="persistence-type-sha256-6f611bed14b2106542480c4a230b4a83baf76dc0d8ac0cd13319a7cb8dae7675"></a>
 
@@ -8648,7 +8732,7 @@ SHA-256: `84bbfdce7d2eab5b0c53e72ff7406db856c8bfd621b965b72fd86598ba493bf7`
 
 SHA-256: `25f77e0b19a24f7d878b0d9b870bd003f93658c8f44fdd445b281a1f33e555bd`
 
-来源：[`packages/product-insight/model/src/types.ts:185`](../packages/product-insight/model/src/types.ts) · [`packages/product-insight/model/src/types.ts:210`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:196`](../packages/product-insight/model/src/types.ts) · [`packages/product-insight/model/src/types.ts:221`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -8680,7 +8764,7 @@ SHA-256: `25f77e0b19a24f7d878b0d9b870bd003f93658c8f44fdd445b281a1f33e555bd`
 
 SHA-256: `5ceb25eb81e1ff9c42745e76028de42ee3f3471799e9bff59a739596983c390d`
 
-来源：[`packages/academic/model/src/results.ts:35`](../packages/academic/model/src/results.ts) · [`packages/product-insight/model/src/types.ts:294`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/academic/model/src/results.ts:35`](../packages/academic/model/src/results.ts) · [`packages/product-insight/model/src/types.ts:305`](../packages/product-insight/model/src/types.ts)
 
 以下类型之一：
 
@@ -8954,7 +9038,7 @@ SHA-256: `9b3c8e19ba14f9829035af7245a4281387d3861a2816c562ce204d3205221da8`
 
 SHA-256: `a34f1bcb13f3a5c1cfd50d4a5138b2bdad8b46911dc60d0b6fa66d8c51089c74`
 
-来源：[`packages/product-insight/model/src/types.ts:142`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:153`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -10635,6 +10719,35 @@ SHA-256: `f476db0425896f7ba4fbe78fa0475b6f08e9bfd8d9d811b49af41478502bad67`
 | `maximumUncertainWorks` | 必需 | `number` |
 | `maximumWorks` | 必需 | `number` |
 
+<a id="persistence-type-sha256-c547f5701760f1c3519b836ff555d7fe50137f2573c518c19a5c2a24134da524"></a>
+
+<a id="persistence-type-githubparsedecision"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrctopic-sourcestsgithubparsedecision"></a>
+
+### `GithubParseDecision`
+
+SHA-256: `c547f5701760f1c3519b836ff555d7fe50137f2573c518c19a5c2a24134da524`
+
+来源：[`packages/product-insight/source/src/topic-sources.ts:63`](../packages/product-insight/source/src/topic-sources.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `fullName` | 可选 | `string` |
+| `index` | 必需 | `number` |
+| `outcome` | 必需 | [`union (6 variants)`](#persistence-type-sha256-79b6f270b2b9d07102d8f9b51f4febcf00ff6621ffbe6ffd2c35687fae815fd4) |
+| `pushedAt` | 可选 | `string` |
+| `stars` | 可选 | `number` |
+| `url` | 可选 | `string` |
+
+<a id="persistence-type-sha256-21bf259709ec069b9fe2a374cf63c0ef84a6e1d02c3272ea7edb6fae724cbee0"></a>
+
+### `GithubParseDecision[]`
+
+SHA-256: `21bf259709ec069b9fe2a374cf63c0ef84a6e1d02c3272ea7edb6fae724cbee0`
+
+[`GithubParseDecision`](#persistence-type-sha256-c547f5701760f1c3519b836ff555d7fe50137f2573c518c19a5c2a24134da524) 的数组。
+
 <a id="persistence-type-sha256-84ac8c1a66ffc697262e181f42e851259eae14038c113ca329fb4700ccdb1f7c"></a>
 
 <a id="persistence-type-goalblockreason"></a>
@@ -11774,6 +11887,34 @@ SHA-256: `f09e5e7acf5ff5ccd193ff2eeec015fa2ff7c29d98bc465f8c3302058d47e29b`
 | `provider` | 必需 | `string` |
 | `reasoningEffort` | 可选 | `string` |
 
+<a id="persistence-type-sha256-c397e70d6190d954fa7ea07851981760218d40893c9dce38e077130879043913"></a>
+
+<a id="persistence-type-officialfeedprobe"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrcofficial-feedtsofficialfeedprobe"></a>
+
+### `OfficialFeedProbe`
+
+SHA-256: `c397e70d6190d954fa7ea07851981760218d40893c9dce38e077130879043913`
+
+来源：[`packages/product-insight/source/src/official-feed.ts:43`](../packages/product-insight/source/src/official-feed.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `acceptedCount` | 可选 | `number` |
+| `reason` | 可选 | `string` |
+| `returnedCount` | 可选 | `number` |
+| `status` | 必需 | [`union (2 variants)`](#persistence-type-sha256-f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462) |
+| `url` | 必需 | `string` |
+
+<a id="persistence-type-sha256-278dd3fb2c16d19abcb5a038ce6a13d9af4aad2b6193f0e8937f4a5dcb5d4de8"></a>
+
+### `OfficialFeedProbe[]`
+
+SHA-256: `278dd3fb2c16d19abcb5a038ce6a13d9af4aad2b6193f0e8937f4a5dcb5d4de8`
+
+[`OfficialFeedProbe`](#persistence-type-sha256-c397e70d6190d954fa7ea07851981760218d40893c9dce38e077130879043913) 的数组。
+
 <a id="persistence-type-sha256-8e8e91646a5cae3fc78f7532a0013ff2088ae47077642c2edd507a508209b8af"></a>
 
 <a id="persistence-type-oneshotscheduledispatchchange"></a>
@@ -12053,7 +12194,7 @@ SHA-256: `b9c6cdc05732497d79057a4b7f1d8e543759ae830ef8f2ba8f7e9458a318c4cf`
 
 SHA-256: `21258d61d5525f302e91dcff31041e077d21b6570650643cdfec594025ad595a`
 
-来源：[`packages/product-insight/model/src/types.ts:267`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:278`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12079,7 +12220,7 @@ SHA-256: `21258d61d5525f302e91dcff31041e077d21b6570650643cdfec594025ad595a`
 
 SHA-256: `86ee6135566d767a2ead9098de46259a7ec49c3a2a6d90e53214dc77ed4a625b`
 
-来源：[`packages/product-insight/model/src/types.ts:246`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:257`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12105,7 +12246,7 @@ SHA-256: `18d1e47280da689001e1eda9ff147159d73316751f3f035626b867098bca4d23`
 
 SHA-256: `ebe559b2a5dfbcbc4b3ccd648908aee2ca48b92fd012084c74f30b23b183bb30`
 
-来源：[`packages/product-insight/model/src/types.ts:260`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:271`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12123,7 +12264,7 @@ SHA-256: `ebe559b2a5dfbcbc4b3ccd648908aee2ca48b92fd012084c74f30b23b183bb30`
 
 SHA-256: `e18fd9fdfc42909c5decbdbbf0bceba55117352461097d41ff29be25e59d7446`
 
-来源：[`packages/product-insight/model/src/types.ts:253`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:264`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12173,7 +12314,7 @@ SHA-256: `993e9f919eff4878cd2c72db392c2ca7fb47d48d3a327a15f5801ddfcd22c530`
 
 [`ProductCrossSourceJudgment`](#persistence-type-sha256-bc35be9f30420ecd7b97ecc621d4115e7d7f0188a10143e8d836f351b4cf777e) 的数组。
 
-<a id="persistence-type-sha256-2c007ed7a6a480dbd4b6f3a50451e8f3092cdb3d5e70abe61ed84be88c331767"></a>
+<a id="persistence-type-sha256-018f02694f2bbb539e0859db0db2e5b13b40f1bf30f7e546426e7c7a6523501a"></a>
 
 <a id="persistence-type-packagesproduct-insightsourcesrcindextsproductdiscoveryresult"></a>
 
@@ -12181,18 +12322,20 @@ SHA-256: `993e9f919eff4878cd2c72db392c2ca7fb47d48d3a327a15f5801ddfcd22c530`
 
 ### `ProductDiscoveryResult`
 
-SHA-256: `2c007ed7a6a480dbd4b6f3a50451e8f3092cdb3d5e70abe61ed84be88c331767`
+SHA-256: `018f02694f2bbb539e0859db0db2e5b13b40f1bf30f7e546426e7c7a6523501a`
 
-来源：[`packages/product-insight/source/src/index.ts:52`](../packages/product-insight/source/src/index.ts)
+来源：[`packages/product-insight/source/src/index.ts:65`](../packages/product-insight/source/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
 | `cancelled` | 必需 | `boolean` |
 | `candidates` | 必需 | [`{ failures, items, schemaVersion, status }`](#persistence-type-sha256-07c8d8c46e3259fbe6dccc8034c5a0f6d9308367e49a6611a0f11edea4cba59a) |
-| `searches` | 必需 | [`ProductSearchAttempt[]`](#persistence-type-sha256-87044444c6670ccd39f65e280dc6dc9fc246e5f4d78b5d4c90b406920fa0edea) |
+| `feedAttempts` | 可选 | [`ProductFeedAttempt[]`](#persistence-type-sha256-a8acd175a21e441ea914e9a99c9c158a8deefc81418592df364c39ab8936acc3) |
+| `searches` | 必需 | [`ProductSearchAttempt[]`](#persistence-type-sha256-9d3c0b45abaeff5a59caeb545109ab86478c48eaaa8b20ce12e826e490fa2d05) |
 | `topicRelevanceReviews` | 可选 | [`ProductTopicRelevanceReview[]`](#persistence-type-sha256-1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd) |
-| `topicSourceAttempts` | 可选 | [`ProductTopicSourceAttempt[]`](#persistence-type-sha256-4599c59253336c540be8c8efb4c5c226ff86177806f4fba79f244d0e680d2171) |
+| `topicSourceAttempts` | 可选 | [`ProductTopicSourceAttempt[]`](#persistence-type-sha256-74d67f9f77107628c217bab0cf167f8e4e4d065da66d2d47a9380a8fe3a5142b) |
 | `topicSourceLinks` | 可选 | [`{ link, questionId }[]`](#persistence-type-sha256-016161f6fcb8ddb84de0985cef6cc1418904b82b2c5e89e08a3f553a1993d5f0) |
+| `topicSourceSkips` | 可选 | [`{ questionId, reason, source }[]`](#persistence-type-sha256-2f14145fda7b01bdd0e1d77be0fb8c039b2d06bef191d925d375b1050a12a410) |
 
 <a id="persistence-type-sha256-8c826864551b6bcca85a1dff3b6da04cb8aac803a03b9ca9ae6603039b53d12c"></a>
 
@@ -12204,7 +12347,7 @@ SHA-256: `2c007ed7a6a480dbd4b6f3a50451e8f3092cdb3d5e70abe61ed84be88c331767`
 
 SHA-256: `8c826864551b6bcca85a1dff3b6da04cb8aac803a03b9ca9ae6603039b53d12c`
 
-来源：[`packages/product-insight/model/src/types.ts:219`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:230`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12231,7 +12374,7 @@ SHA-256: `8c826864551b6bcca85a1dff3b6da04cb8aac803a03b9ca9ae6603039b53d12c`
 
 SHA-256: `52ef9c5de81c4fb760080a21bef7780f631562aaabe30fa55899d276fa96d8a9`
 
-来源：[`packages/product-insight/model/src/types.ts:243`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:254`](../packages/product-insight/model/src/types.ts)
 
 以下类型之一：
 
@@ -12257,7 +12400,7 @@ SHA-256: `21997f71569b67a2dd995dd26b48f6f979a5b5b67e942494111c19858dce9e6d`
 
 SHA-256: `a092d293caa314b76c41ebe6796cc4ee0d263767fe1c0040b494aac6acdd1eda`
 
-来源：[`packages/product-insight/model/src/types.ts:164`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:175`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12277,6 +12420,40 @@ SHA-256: `a092d293caa314b76c41ebe6796cc4ee0d263767fe1c0040b494aac6acdd1eda`
 SHA-256: `5812aec89676f8c84468dd9f22d11b7dcf679b6321b8d03d672ab2822e8d5e1f`
 
 [`ProductFailure`](#persistence-type-sha256-a092d293caa314b76c41ebe6796cc4ee0d263767fe1c0040b494aac6acdd1eda) 的数组。
+
+<a id="persistence-type-sha256-a80c6fee0ca9f2402b5f1156202e41d0a7753af5e470ebddd38db37b94c3219f"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrcindextsproductfeedattempt"></a>
+
+<a id="persistence-type-productfeedattempt"></a>
+
+### `ProductFeedAttempt`
+
+SHA-256: `a80c6fee0ca9f2402b5f1156202e41d0a7753af5e470ebddd38db37b94c3219f`
+
+来源：[`packages/product-insight/source/src/index.ts:82`](../packages/product-insight/source/src/index.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `acceptedCount` | 可选 | `number` |
+| `attributedCount` | 必需 | `number` |
+| `failureId` | 可选 | `string` |
+| `notes` | 可选 | [`string[]`](#persistence-type-sha256-93c33d9687613293f8c95d46c4d922fe9ceae83b84c384beff5c3315abe005f2) |
+| `pooledCount` | 必需 | `number` |
+| `probes` | 必需 | [`OfficialFeedProbe[]`](#persistence-type-sha256-278dd3fb2c16d19abcb5a038ce6a13d9af4aad2b6193f0e8937f4a5dcb5d4de8) |
+| `requestUrl` | 必需 | `string` |
+| `returnedCount` | 可选 | `number` |
+| `selectedCount` | 必需 | `number` |
+| `source` | 必需 | [`union (2 variants)`](#persistence-type-sha256-0e85cb89cf37d7ad6e2af2b5ac3adb3992006042e6eaead6b16897524ff62a24) |
+| `status` | 必需 | [`union (2 variants)`](#persistence-type-sha256-f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462) |
+
+<a id="persistence-type-sha256-a8acd175a21e441ea914e9a99c9c158a8deefc81418592df364c39ab8936acc3"></a>
+
+### `ProductFeedAttempt[]`
+
+SHA-256: `a8acd175a21e441ea914e9a99c9c158a8deefc81418592df364c39ab8936acc3`
+
+[`ProductFeedAttempt`](#persistence-type-sha256-a80c6fee0ca9f2402b5f1156202e41d0a7753af5e470ebddd38db37b94c3219f) 的数组。
 
 <a id="persistence-type-sha256-a4d8ca18719a4713919d70d17933706cda88ca312610bac790b98cb1c049b114"></a>
 
@@ -12301,7 +12478,7 @@ SHA-256: `a4d8ca18719a4713919d70d17933706cda88ca312610bac790b98cb1c049b114`
 | `pageUrl` | 必需 | `string` |
 | `summary` | 必需 | `string` |
 
-<a id="persistence-type-sha256-77bb30fde0f757db37369033728e3a81cd4b120093ee626b59d384a000ec710e"></a>
+<a id="persistence-type-sha256-eb19320f3307dcfc444fbe455ea44a2a044fbbe2bacce15215afaabdabca7756"></a>
 
 <a id="persistence-type-packagesproduct-insightworkflowsrcindextsproductinvestigationcheckpoint"></a>
 
@@ -12309,14 +12486,14 @@ SHA-256: `a4d8ca18719a4713919d70d17933706cda88ca312610bac790b98cb1c049b114`
 
 ### `ProductInvestigationCheckpoint`
 
-SHA-256: `77bb30fde0f757db37369033728e3a81cd4b120093ee626b59d384a000ec710e`
+SHA-256: `eb19320f3307dcfc444fbe455ea44a2a044fbbe2bacce15215afaabdabca7756`
 
-来源：[`packages/product-insight/workflow/src/index.ts:128`](../packages/product-insight/workflow/src/index.ts)
+来源：[`packages/product-insight/workflow/src/index.ts:136`](../packages/product-insight/workflow/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
 | `claims` | 必需 | [`ProductClaim[]`](#persistence-type-sha256-582e05085b7c3268db9309ea5f3435d630e5f3510545448c912c3523f99acc29) |
-| `discovery` | 必需 | [`ProductDiscoveryResult`](#persistence-type-sha256-2c007ed7a6a480dbd4b6f3a50451e8f3092cdb3d5e70abe61ed84be88c331767) |
+| `discovery` | 必需 | [`ProductDiscoveryResult`](#persistence-type-sha256-018f02694f2bbb539e0859db0db2e5b13b40f1bf30f7e546426e7c7a6523501a) |
 | `elapsedMilliseconds` | 必需 | `number` |
 | `evidence` | 必需 | [`ProductEvidence[]`](#persistence-type-sha256-21997f71569b67a2dd995dd26b48f6f979a5b5b67e942494111c19858dce9e6d) |
 | `failures` | 必需 | [`ProductFailure[]`](#persistence-type-sha256-5812aec89676f8c84468dd9f22d11b7dcf679b6321b8d03d672ab2822e8d5e1f) |
@@ -12346,7 +12523,7 @@ SHA-256: `77bb30fde0f757db37369033728e3a81cd4b120093ee626b59d384a000ec710e`
 
 SHA-256: `f233ddb9a38d01a8b901a2009351489e76142c5769525b181a58db8eb1f41869`
 
-来源：[`packages/product-insight/model/src/types.ts:176`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:187`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12446,7 +12623,7 @@ SHA-256: `8c89902dbcffc89c263693479a2d8936cf77e9b0910fd8f6fb8b25d28186ccb4`
 
 SHA-256: `becc0a9e14300b0a07446ecc9dce246cb3b6be23b0bb8ff66b8d8e5bba6e0c92`
 
-来源：[`packages/product-insight/model/src/types.ts:236`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:247`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12454,7 +12631,7 @@ SHA-256: `becc0a9e14300b0a07446ecc9dce246cb3b6be23b0bb8ff66b8d8e5bba6e0c92`
 | `origin` | 必需 | [`union (7 variants)`](#persistence-type-sha256-82a00d51ff9120307ee3ad4abbbde7bcbb05e7d4755725046bca68b87157e923) |
 | `originQuote` | 可选 | `string` |
 
-<a id="persistence-type-sha256-ee613650103fabc796f81f2141e7cc8235635e1485f0b2dbcecb4c29fa11b143"></a>
+<a id="persistence-type-sha256-e09c0b332a9ee1178eb0f55c4438ca05ecb63019c7f0dd0a7d4383e7d0f30ef1"></a>
 
 <a id="persistence-type-packagesproduct-insightsourcesrcindextsproductsearchattempt"></a>
 
@@ -12462,28 +12639,31 @@ SHA-256: `becc0a9e14300b0a07446ecc9dce246cb3b6be23b0bb8ff66b8d8e5bba6e0c92`
 
 ### `ProductSearchAttempt`
 
-SHA-256: `ee613650103fabc796f81f2141e7cc8235635e1485f0b2dbcecb4c29fa11b143`
+SHA-256: `e09c0b332a9ee1178eb0f55c4438ca05ecb63019c7f0dd0a7d4383e7d0f30ef1`
 
-来源：[`packages/product-insight/source/src/index.ts:40`](../packages/product-insight/source/src/index.ts)
+来源：[`packages/product-insight/source/src/index.ts:46`](../packages/product-insight/source/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
 | `failureId` | 可选 | `string` |
+| `newDistinctCount` | 可选 | `number` |
+| `providerStatus` | 可选 | `string` |
 | `query` | 必需 | `string` |
 | `questionId` | 必需 | `string` |
 | `reason` | 可选 | `string` |
 | `recordedCount` | 可选 | `number` |
 | `returnedCount` | 可选 | `number` |
+| `sourceChannels` | 可选 | [`{ channel, newDistinctCount, returnedCount }[]`](#persistence-type-sha256-2c84d5d4b0fb210d2a402ef95dd8e07acce79d2aabd4d01535101c8341159244) |
 | `status` | 必需 | [`union (4 variants)`](#persistence-type-sha256-0b62c36120971b1cc4b90a3658ff3b19b77e94747976dbf18351876f3738a7ce) |
 | `truncated` | 必需 | `boolean` |
 
-<a id="persistence-type-sha256-87044444c6670ccd39f65e280dc6dc9fc246e5f4d78b5d4c90b406920fa0edea"></a>
+<a id="persistence-type-sha256-9d3c0b45abaeff5a59caeb545109ab86478c48eaaa8b20ce12e826e490fa2d05"></a>
 
 ### `ProductSearchAttempt[]`
 
-SHA-256: `87044444c6670ccd39f65e280dc6dc9fc246e5f4d78b5d4c90b406920fa0edea`
+SHA-256: `9d3c0b45abaeff5a59caeb545109ab86478c48eaaa8b20ce12e826e490fa2d05`
 
-[`ProductSearchAttempt`](#persistence-type-sha256-ee613650103fabc796f81f2141e7cc8235635e1485f0b2dbcecb4c29fa11b143) 的数组。
+[`ProductSearchAttempt`](#persistence-type-sha256-e09c0b332a9ee1178eb0f55c4438ca05ecb63019c7f0dd0a7d4383e7d0f30ef1) 的数组。
 
 <a id="persistence-type-sha256-418c7e7549e45fc9e89d353f2da116a725b14859072063d9b6c078b7afbf64be"></a>
 
@@ -12512,6 +12692,25 @@ SHA-256: `d03c08cb2aba7c9615a6d0d8443b6e4813cf383d9b07f7968af2212d3b4d7aa2`
 
 [`ProductSemanticReview`](#persistence-type-sha256-418c7e7549e45fc9e89d353f2da116a725b14859072063d9b6c078b7afbf64be) 的数组。
 
+<a id="persistence-type-sha256-a20f3472b2491648bde018a1e45bcf7afbdcbbe70b26ff4588f3c1389e68fc99"></a>
+
+<a id="persistence-type-packagesproduct-insightworkflowsrcsource-funneltsproductsourcefunnel"></a>
+
+<a id="persistence-type-productsourcefunnel"></a>
+
+### `ProductSourceFunnel`
+
+SHA-256: `a20f3472b2491648bde018a1e45bcf7afbdcbbe70b26ff4588f3c1389e68fc99`
+
+来源：[`packages/product-insight/workflow/src/source-funnel.ts:6`](../packages/product-insight/workflow/src/source-funnel.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `planId` | 必需 | `string` |
+| `runId` | 必需 | `string` |
+| `schemaVersion` | 必需 | `1` |
+| `sources` | 必需 | [`{ accepted, attempts, cited, pages, … }[]`](#persistence-type-sha256-60befac0dbdc19a5624da024b932fc4881ba602a4843b738ac33403018d63a4c) |
+
 <a id="persistence-type-sha256-d7c01dd80243410ad612e8d65f42126a0805fd2bb95c2d1e7b701f987e732794"></a>
 
 <a id="persistence-type-packagesproduct-insightmodelsrctypestsproductsourcelocator"></a>
@@ -12522,7 +12721,7 @@ SHA-256: `d03c08cb2aba7c9615a6d0d8443b6e4813cf383d9b07f7968af2212d3b4d7aa2`
 
 SHA-256: `d7c01dd80243410ad612e8d65f42126a0805fd2bb95c2d1e7b701f987e732794`
 
-来源：[`packages/product-insight/model/src/types.ts:213`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:224`](../packages/product-insight/model/src/types.ts)
 
 | kind | form 属性 | 其他必需字段 | 完整定义 |
 |---|---|---|---|
@@ -12540,7 +12739,7 @@ SHA-256: `d7c01dd80243410ad612e8d65f42126a0805fd2bb95c2d1e7b701f987e732794`
 
 SHA-256: `ee2e2eac578f47c3fd60d1ccfff45e497708991f003fa103ab349ec8518738bd`
 
-来源：[`packages/product-insight/model/src/types.ts:139`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:150`](../packages/product-insight/model/src/types.ts)
 
 以下类型之一：
 
@@ -12559,7 +12758,7 @@ SHA-256: `ee2e2eac578f47c3fd60d1ccfff45e497708991f003fa103ab349ec8518738bd`
 
 SHA-256: `d06272d9a026901b9e6278dce6748110d7a1798b99bb849210c3a15558507e3f`
 
-来源：[`packages/product-insight/source/src/index.ts:65`](../packages/product-insight/source/src/index.ts)
+来源：[`packages/product-insight/source/src/index.ts:97`](../packages/product-insight/source/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -12577,7 +12776,7 @@ SHA-256: `1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd`
 
 [`ProductTopicRelevanceReview`](#persistence-type-sha256-d06272d9a026901b9e6278dce6748110d7a1798b99bb849210c3a15558507e3f) 的数组。
 
-<a id="persistence-type-sha256-13f811e797f29856b467df4723dc096cd11329f49df31deb60ceb321798c7c21"></a>
+<a id="persistence-type-sha256-e875f19f12ddc522e8e0de243679ca8bc44c2805b82ddf8239f32b1ec6304ed1"></a>
 
 <a id="persistence-type-packagesproduct-insightsourcesrcindextsproducttopicsourceattempt"></a>
 
@@ -12585,30 +12784,35 @@ SHA-256: `1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd`
 
 ### `ProductTopicSourceAttempt`
 
-SHA-256: `13f811e797f29856b467df4723dc096cd11329f49df31deb60ceb321798c7c21`
+SHA-256: `e875f19f12ddc522e8e0de243679ca8bc44c2805b82ddf8239f32b1ec6304ed1`
 
-来源：[`packages/product-insight/source/src/index.ts:74`](../packages/product-insight/source/src/index.ts)
+来源：[`packages/product-insight/source/src/index.ts:106`](../packages/product-insight/source/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
 | `acceptedCount` | 必需 | `number` |
 | `error` | 可选 | `string` |
+| `githubParse` | 可选 | [`GithubParseDecision[]`](#persistence-type-sha256-21bf259709ec069b9fe2a374cf63c0ef84a6e1d02c3272ea7edb6fae724cbee0) |
 | `parsedCount` | 必需 | `number` |
+| `plannedQuery` | 可选 | `string` |
 | `pooledCount` | 必需 | `number` |
 | `query` | 必需 | `string` |
 | `questionId` | 必需 | `string` |
+| `rejections` | 可选 | [`{ reason, url }[]`](#persistence-type-sha256-c1e284c4b336bbccdd313bbe2a0e2eabc6f8e043e87fcad32385c57ea5abc01f) |
+| `requestUrl` | 可选 | `string` |
 | `returnedCount` | 必需 | `number` |
+| `reviewStatus` | 可选 | [`union (3 variants)`](#persistence-type-sha256-32cfb17fa3ab55cee7ddfb2c31b1e76e574badc9f6d3ecdae3feca8fee148daf) |
 | `selectedCount` | 必需 | `number` |
 | `source` | 必需 | [`TopicSource`](#persistence-type-sha256-11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed) |
 | `status` | 必需 | [`union (2 variants)`](#persistence-type-sha256-f8a57b666ccc19d429031e4ad41531ccdcf497440fca5470895d393c802e7462) |
 
-<a id="persistence-type-sha256-4599c59253336c540be8c8efb4c5c226ff86177806f4fba79f244d0e680d2171"></a>
+<a id="persistence-type-sha256-74d67f9f77107628c217bab0cf167f8e4e4d065da66d2d47a9380a8fe3a5142b"></a>
 
 ### `ProductTopicSourceAttempt[]`
 
-SHA-256: `4599c59253336c540be8c8efb4c5c226ff86177806f4fba79f244d0e680d2171`
+SHA-256: `74d67f9f77107628c217bab0cf167f8e4e4d065da66d2d47a9380a8fe3a5142b`
 
-[`ProductTopicSourceAttempt`](#persistence-type-sha256-13f811e797f29856b467df4723dc096cd11329f49df31deb60ceb321798c7c21) 的数组。
+[`ProductTopicSourceAttempt`](#persistence-type-sha256-e875f19f12ddc522e8e0de243679ca8bc44c2805b82ddf8239f32b1ec6304ed1) 的数组。
 
 <a id="persistence-type-sha256-1def2715b2bb5f7eaffd679613cc2a93650ec2174a5ec5daa5b04f038d90879b"></a>
 
@@ -13824,7 +14028,7 @@ SHA-256: `b8e4e0fc2d06eeb1bcd33f783c06cce961390f889fe5b1d3a3112c96f12225ba`
 
 SHA-256: `de46fca7d34e82fd3f27562e6f1802f6b6925eb1eb80693bed7ab6ff0e89bbf0`
 
-来源：[`packages/product-insight/model/src/types.ts:184`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:195`](../packages/product-insight/model/src/types.ts)
 
 以下类型之一：
 
@@ -14531,7 +14735,7 @@ SHA-256: `a6da9ad5d42ae83a6833a8288b076688e8e0801633ea36cbdd8a30a6d9f3160c`
 
 SHA-256: `11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed`
 
-来源：[`packages/product-insight/source/src/topic-sources.ts:5`](../packages/product-insight/source/src/topic-sources.ts)
+来源：[`packages/product-insight/source/src/topic-sources.ts:29`](../packages/product-insight/source/src/topic-sources.ts)
 
 以下类型之一：
 
@@ -14549,7 +14753,7 @@ SHA-256: `11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed`
 
 SHA-256: `6560024e3c5149af33dc319362d346e4b9851d274907ae94079d354e7ecab48a`
 
-来源：[`packages/product-insight/source/src/topic-sources.ts:15`](../packages/product-insight/source/src/topic-sources.ts)
+来源：[`packages/product-insight/source/src/topic-sources.ts:41`](../packages/product-insight/source/src/topic-sources.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -15194,6 +15398,17 @@ SHA-256: `0a010ecef52e6f3d200c4fe5659463594a67f6de23133dc0a90d87ddc5b461b6`
 - `1`
 - `2`
 
+<a id="persistence-type-sha256-0e85cb89cf37d7ad6e2af2b5ac3adb3992006042e6eaead6b16897524ff62a24"></a>
+
+### `union (2 variants)`
+
+SHA-256: `0e85cb89cf37d7ad6e2af2b5ac3adb3992006042e6eaead6b16897524ff62a24`
+
+以下类型之一：
+
+- `"news-feed"`
+- `"official-feed"`
+
 <a id="persistence-type-sha256-1ab2ef1296f157ba96998f179bb5daa9d21a82480da2901127aeab2730797c92"></a>
 
 ### `union (2 variants)`
@@ -15446,6 +15661,17 @@ SHA-256: `8c33ff61832905c3fa10d7e58009ae019e56bb720f0f346238f14de4f0dded71`
 
 - [`AcademicTraceFailure`](#persistence-type-sha256-0ec372bddf2169c6417c71a12dc3d2d4d7c304dfc25b24ea305ce4d7170b2649)
 - `null`
+
+<a id="persistence-type-sha256-8cc16a9f718baccd5a65344a34f64de72d720b279a9adc8e5de8e6510fb9b08c"></a>
+
+### `union (2 variants)`
+
+SHA-256: `8cc16a9f718baccd5a65344a34f64de72d720b279a9adc8e5de8e6510fb9b08c`
+
+以下类型之一：
+
+- `"metadata"`
+- `"unrelated"`
 
 <a id="persistence-type-sha256-8d3526032e606e38df25f1f297c7d57d10d6bad813b789343dad573896e63f77"></a>
 
@@ -15805,6 +16031,18 @@ SHA-256: `3242b6a9221b282500c10daad188a1942fd68c83b385390781dcd714a92c0026`
 - `"question_coverage"`
 - `null`
 
+<a id="persistence-type-sha256-32cfb17fa3ab55cee7ddfb2c31b1e76e574badc9f6d3ecdae3feca8fee148daf"></a>
+
+### `union (3 variants)`
+
+SHA-256: `32cfb17fa3ab55cee7ddfb2c31b1e76e574badc9f6d3ecdae3feca8fee148daf`
+
+以下类型之一：
+
+- `"completed"`
+- `"failed"`
+- `"not_requested"`
+
 <a id="persistence-type-sha256-3807283b6f3ba0eefcb4f79cf416a0e416aa5f68496d7b67082260bc10d23633"></a>
 
 ### `union (3 variants)`
@@ -16149,6 +16387,19 @@ SHA-256: `3cc60da25e2ab3cb40f437a4694812648c44bfd5e51dbf965f7ec1c27b5df14a`
 - [`{ reason, status }`](#persistence-type-sha256-1c5cd0deebdb92955491db26ecedee5bdc420fd5350a65534f3ec5cd8cdd040c)
 - [`{ scope, status }`](#persistence-type-sha256-f1ff13edfef3c6b7a290c484757ef15a45484f91bdf98074e9d6e8d2554bbb77)
 - [`{ status }`](#persistence-type-sha256-ab40c66fc38b3069a5cd946aa21e65db7eeb65a76174b3fc0a6f7eb95465bf5f)
+
+<a id="persistence-type-sha256-4d1a88aae4c0ad71b5188db726e0ca821ff97f28ff5bc7aa63ed8787a030cc4d"></a>
+
+### `union (4 variants)`
+
+SHA-256: `4d1a88aae4c0ad71b5188db726e0ca821ff97f28ff5bc7aa63ed8787a030cc4d`
+
+以下类型之一：
+
+- `"arxiv"`
+- `"github"`
+- `"hacker-news"`
+- `"web"`
 
 <a id="persistence-type-sha256-5780045243a24a3fe604a79aa9679242b0dfb2d05fef8ff96ddc6b5c7e9a9d0f"></a>
 
@@ -16701,6 +16952,21 @@ SHA-256: `62e6a429ff3f390a46ac39fb468692032f42936ca0db19b53454184189401379`
 - `"pause"`
 - `"resume"`
 
+<a id="persistence-type-sha256-79b6f270b2b9d07102d8f9b51f4febcf00ff6621ffbe6ffd2c35687fae815fd4"></a>
+
+### `union (6 variants)`
+
+SHA-256: `79b6f270b2b9d07102d8f9b51f4febcf00ff6621ffbe6ffd2c35687fae815fd4`
+
+以下类型之一：
+
+- `"accepted"`
+- `"archived"`
+- `"fork"`
+- `"low_stars"`
+- `"missing_name"`
+- `"missing_url"`
+
 <a id="persistence-type-sha256-7b7f95ab0a8d2591921d381de2d7bfe01260c329b566d7d51160978a387bbfe8"></a>
 
 ### `union (6 variants)`
@@ -16978,13 +17244,46 @@ SHA-256: `f90ebf3057700a9ec32e0b189f2605b09b41e1ee92a82661f6e4cea2a10063b7`
 | `startedAt` | 必需 | `string` |
 | `status` | 必需 | [`BatchStatus`](#persistence-type-sha256-5ceb25eb81e1ff9c42745e76028de42ee3f3471799e9bff59a739596983c390d) |
 
+<a id="persistence-type-sha256-bec71c8a353ba1cd3c937a5b64ebc8946d2be737a00ae1c457f4a129933603d0"></a>
+
+### `{ accepted, attempts, cited, pages, … }`
+
+SHA-256: `bec71c8a353ba1cd3c937a5b64ebc8946d2be737a00ae1c457f4a129933603d0`
+
+来源：[`packages/product-insight/workflow/src/source-funnel.ts:10`](../packages/product-insight/workflow/src/source-funnel.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `accepted` | 必需 | [`OptionalSessionSeq`](#persistence-type-sha256-3bd652ebfa8726b3ce3937a4f1bd2759e02f86b3a08a20f9e41a8513656fbc5f) |
+| `attempts` | 必需 | `number` |
+| `cited` | 必需 | `number` |
+| `pages` | 必需 | [`{ candidatePageId, cited, read, url }[]`](#persistence-type-sha256-286d08e516650c51bb75d228351fbcf9126dccafb8b775e0fb0797bdfaf3d253) |
+| `parsed` | 必需 | [`OptionalSessionSeq`](#persistence-type-sha256-3bd652ebfa8726b3ce3937a4f1bd2759e02f86b3a08a20f9e41a8513656fbc5f) |
+| `pooled` | 必需 | [`OptionalSessionSeq`](#persistence-type-sha256-3bd652ebfa8726b3ce3937a4f1bd2759e02f86b3a08a20f9e41a8513656fbc5f) |
+| `read` | 必需 | `number` |
+| `rejectedMetadata` | 必需 | `number` |
+| `rejectedUnrelated` | 必需 | `number` |
+| `returned` | 必需 | `number` |
+| `reviewFailed` | 必需 | `number` |
+| `selected` | 必需 | `number` |
+| `skips` | 必需 | [`{ questionId, reason }[]`](#persistence-type-sha256-cacbdce84064334304b0ad6df4cd72df15de2a070d7f6d0cf3824dd8b283d90f) |
+| `source` | 必需 | [`union (4 variants)`](#persistence-type-sha256-4d1a88aae4c0ad71b5188db726e0ca821ff97f28ff5bc7aa63ed8787a030cc4d) |
+
+<a id="persistence-type-sha256-60befac0dbdc19a5624da024b932fc4881ba602a4843b738ac33403018d63a4c"></a>
+
+### `{ accepted, attempts, cited, pages, … }[]`
+
+SHA-256: `60befac0dbdc19a5624da024b932fc4881ba602a4843b738ac33403018d63a4c`
+
+[`{ accepted, attempts, cited, pages, … }`](#persistence-type-sha256-bec71c8a353ba1cd3c937a5b64ebc8946d2be737a00ae1c457f4a129933603d0) 的数组。
+
 <a id="persistence-type-sha256-7975486284f2851e9d8355e5c3386cd20351ae3515b6bb32ccc06bc2f4b21f6a"></a>
 
 ### `{ accepted, candidatePageId, error, issues, … }`
 
 SHA-256: `7975486284f2851e9d8355e5c3386cd20351ae3515b6bb32ccc06bc2f4b21f6a`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:118`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:124`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17002,7 +17301,7 @@ SHA-256: `7975486284f2851e9d8355e5c3386cd20351ae3515b6bb32ccc06bc2f4b21f6a`
 
 SHA-256: `44064bb7cd1fcef329bdf987d8c2e47608a158cbcff1e54181f2d77b1a7854ab`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:197`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:203`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17198,7 +17497,7 @@ SHA-256: `09ce430474fea30599c47b8d9dd0096f4023f13cbc9c4702d0a1faab149811b5`
 
 SHA-256: `21c14fcf2434ba80f8426a39d54c54ed97e9217614c8e080ddf13a0a82b33006`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:178`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:184`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17248,7 +17547,7 @@ SHA-256: `cf7258dc8cf89126ec8e4fc8bc2af2aed9a265b06521d215ff9de000cea41ca5`
 
 SHA-256: `be41d4ddc516ea1ac2f8ecc310aafa22de3717d0283185c8d0a0c8384ba5920d`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:166`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:172`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17266,7 +17565,7 @@ SHA-256: `be41d4ddc516ea1ac2f8ecc310aafa22de3717d0283185c8d0a0c8384ba5920d`
 
 SHA-256: `de1ded7e50b1e320a8d8a6013c534fcecf25e920344291891044726e47296d55`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:154`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:160`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17309,13 +17608,36 @@ SHA-256: `45f2a07ea94573123b6ae14db787a40062dec3834f36d8be92c523d40ba28448`
 | `reason` | 可选 | `string` |
 | `toolName` | 必需 | `string` |
 
+<a id="persistence-type-sha256-620c2c241d86a7be4c7a901af0da210ff4a6784b994d0f1711e57bc54266f7c5"></a>
+
+### `{ candidatePageId, cited, read, url }`
+
+SHA-256: `620c2c241d86a7be4c7a901af0da210ff4a6784b994d0f1711e57bc54266f7c5`
+
+来源：[`packages/product-insight/workflow/src/source-funnel.ts:24`](../packages/product-insight/workflow/src/source-funnel.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `candidatePageId` | 必需 | `string` |
+| `cited` | 必需 | `boolean` |
+| `read` | 必需 | `boolean` |
+| `url` | 必需 | `string` |
+
+<a id="persistence-type-sha256-286d08e516650c51bb75d228351fbcf9126dccafb8b775e0fb0797bdfaf3d253"></a>
+
+### `{ candidatePageId, cited, read, url }[]`
+
+SHA-256: `286d08e516650c51bb75d228351fbcf9126dccafb8b775e0fb0797bdfaf3d253`
+
+[`{ candidatePageId, cited, read, url }`](#persistence-type-sha256-620c2c241d86a7be4c7a901af0da210ff4a6784b994d0f1711e57bc54266f7c5) 的数组。
+
 <a id="persistence-type-sha256-0b9a2615753e95d015c2238b70047252abd8e52f751daee2f8d869ce083ee8d8"></a>
 
 ### `{ candidatePageId, contentHash, contentRef, text }`
 
 SHA-256: `0b9a2615753e95d015c2238b70047252abd8e52f751daee2f8d869ce083ee8d8`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:96`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:102`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17330,7 +17652,7 @@ SHA-256: `0b9a2615753e95d015c2238b70047252abd8e52f751daee2f8d869ce083ee8d8`
 
 SHA-256: `852ac1cd008771f46aa4f851353480ffee2b7bec9a5bd618be4314c7004d28e2`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:69`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:75`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17352,7 +17674,7 @@ SHA-256: `852ac1cd008771f46aa4f851353480ffee2b7bec9a5bd618be4314c7004d28e2`
 
 SHA-256: `c94ad7099e75847b605d26b4709d068fceac3b4462edcf2dc0c74260efead64a`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:84`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:90`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17371,7 +17693,7 @@ SHA-256: `c94ad7099e75847b605d26b4709d068fceac3b4462edcf2dc0c74260efead64a`
 
 SHA-256: `c09d92628a3cfaab86f6107e462361f4308c9ea0a633eba4f4b9bc40110d5d48`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:109`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:115`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17387,7 +17709,7 @@ SHA-256: `c09d92628a3cfaab86f6107e462361f4308c9ea0a633eba4f4b9bc40110d5d48`
 
 SHA-256: `c33c929c3bb145bdf84e467ffe3c4161e50ce2392ac0dd9c50a356ae37aabd5b`
 
-来源：[`packages/product-insight/model/src/types.ts:200`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:211`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17404,7 +17726,7 @@ SHA-256: `c33c929c3bb145bdf84e467ffe3c4161e50ce2392ac0dd9c50a356ae37aabd5b`
 
 SHA-256: `e355ee6a1067e87964f49d7a20c43786074f771b10f30d20e565f89b78b19743`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:98`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:104`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17422,7 +17744,7 @@ SHA-256: `e355ee6a1067e87964f49d7a20c43786074f771b10f30d20e565f89b78b19743`
 
 SHA-256: `2808f28d284b30607c1b5248e0ab00a62744dda3dd1da90e775e5586ed605147`
 
-来源：[`packages/product-insight/model/src/types.ts:160`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:171`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17444,7 +17766,7 @@ SHA-256: `67ac7515c20d137f2ca7268f065b611f0752be3c8aa4212235147c3b1bff0013`
 
 SHA-256: `6e1dd79a60f9d25ca495063703399f2d39ad2b26c1a5a9a3b446520ac83e3c7a`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:136`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -17518,6 +17840,28 @@ SHA-256: `488e7930a8704d9f69937786e651250b581b8086f5a7912981dd0841ee49ca63`
 SHA-256: `b516a280d6503f71cfad58179c121eb3c6563981718be543b214b8eea18331e8`
 
 [`{ category?, claimId, code, message }`](#persistence-type-sha256-488e7930a8704d9f69937786e651250b581b8086f5a7912981dd0841ee49ca63) 的数组。
+
+<a id="persistence-type-sha256-72b6f758f678d094bd88107fd2b6635b8d97b4a6b172abafced6964f867d79a8"></a>
+
+### `{ channel, newDistinctCount, returnedCount }`
+
+SHA-256: `72b6f758f678d094bd88107fd2b6635b8d97b4a6b172abafced6964f867d79a8`
+
+来源：[`packages/product-insight/source/src/index.ts:55`](../packages/product-insight/source/src/index.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `channel` | 必需 | `string` |
+| `newDistinctCount` | 必需 | `number` |
+| `returnedCount` | 必需 | `number` |
+
+<a id="persistence-type-sha256-2c84d5d4b0fb210d2a402ef95dd8e07acce79d2aabd4d01535101c8341159244"></a>
+
+### `{ channel, newDistinctCount, returnedCount }[]`
+
+SHA-256: `2c84d5d4b0fb210d2a402ef95dd8e07acce79d2aabd4d01535101c8341159244`
+
+[`{ channel, newDistinctCount, returnedCount }`](#persistence-type-sha256-72b6f758f678d094bd88107fd2b6635b8d97b4a6b172abafced6964f867d79a8) 的数组。
 
 <a id="persistence-type-sha256-0e10d7c096b47e61defe372a5fc8bd37d835199410eac44367f95c45082498bd"></a>
 
@@ -17828,7 +18172,7 @@ SHA-256: `1afe8f3a30c717c99e5555dc41768b3566efbdd9fe6930a3481d07d052311e31`
 
 SHA-256: `eef7d0b7e0d287af7db6c623f3dbde11f73fa7e9930705ffdc0c41951d7b34c9`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:204`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:210`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18079,7 +18423,7 @@ SHA-256: `bcf0caf62d964b2fcf5404bd5c909cfa9a21c3f3c96e6b7e36d9e33565223825`
 
 SHA-256: `7b72679f88690cda9ff470a30adda6f8c9c3ce047ff8d2a44c2fad62bb916759`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:189`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:195`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18123,7 +18467,7 @@ SHA-256: `cdd8e96c96f2c3eeae909eca6ec70932da3e5a462728e3b35af6c0bd8050c2c8`
 
 SHA-256: `4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:61`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:67`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18139,7 +18483,7 @@ SHA-256: `4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8`
 
 SHA-256: `035a4f4cb153fa0ec652d4f792b28f132e7cbe3238d4174f06cebcd657fe6eaf`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:143`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:149`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18342,7 +18686,7 @@ SHA-256: `77b6e9c77d02a0a13ca3b09a8389b53403b507e60dd50dba70c85ac13b0321f1`
 
 SHA-256: `06010cb26881e37ab6a392deb1c7b22be3c57f7ab7f9239ea531744d5a4c2a0e`
 
-来源：[`packages/product-insight/model/src/types.ts:297`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:308`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18357,7 +18701,7 @@ SHA-256: `06010cb26881e37ab6a392deb1c7b22be3c57f7ab7f9239ea531744d5a4c2a0e`
 
 SHA-256: `07c8d8c46e3259fbe6dccc8034c5a0f6d9308367e49a6611a0f11edea4cba59a`
 
-来源：[`packages/product-insight/model/src/types.ts:297`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:308`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18496,7 +18840,7 @@ SHA-256: `e3e77b26f0148755a505f5b8ea843a3be117827d4703bb5754d9dc8ddbef521f`
 
 SHA-256: `bd767c9c20e550f33fb58313e930037dae8d5b10705511262a135826fdeaf7e9`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:123`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:129`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18562,7 +18906,7 @@ SHA-256: `1ccb56061942f5ccb0d30c9e4f2883b9d115ff906560029de637b61d3cde896d`
 
 SHA-256: `92b921daca464e6896fed3ab77d61ae6abbc3c61f58e25f9b075746aa1a42dba`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:152`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:158`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18575,7 +18919,7 @@ SHA-256: `92b921daca464e6896fed3ab77d61ae6abbc3c61f58e25f9b075746aa1a42dba`
 
 SHA-256: `f5cd6876ce148d5950cd6e56f89b00ce0789f9a7e9e366f9f0b95c0d1bf51ac6`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:128`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:134`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -18828,7 +19172,7 @@ SHA-256: `ec8b5ff7c77ca6893ac7ba5a0c5b2aefeb52f12c64450b7359660c2a7e8a53d7`
 
 SHA-256: `b940f803b7c850c5bd8958f093816b11e5514eaf3d589881dd7a84106bda5ff7`
 
-来源：[`packages/product-insight/model/src/types.ts:215`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:226`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -19594,7 +19938,7 @@ SHA-256: `1d76406cbb2ddadb0dbbb51e9d8bc6cf678fed455cf8eb512f36f7c86d37a62f`
 
 SHA-256: `64581f8323d5b472439c99ee61823f888cb200bd6f573d16aabe1e0a00c8df0e`
 
-来源：[`packages/product-insight/model/src/types.ts:216`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:227`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -19945,7 +20289,7 @@ SHA-256: `8fcb0b44a575e998665c053643d1ab04c82f39253ebd190ac0c975b78e40b543`
 
 SHA-256: `f0870bf448096c844f730b0e624ad7fcb7c8c4ba0feb03515ecd7d38a2eb56bd`
 
-来源：[`packages/product-insight/model/src/types.ts:214`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:225`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20095,7 +20439,7 @@ SHA-256: `2235d957bf4b7c6cf959231d480f0ba1f3a6d72d82981493fb6c7c963021d3d5`
 
 SHA-256: `9a09d2261814a02f3cfc6e98f5bcb065b192c0896fcfefd82128cd8fbacb8d5d`
 
-来源：[`packages/product-insight/source/src/index.ts:58`](../packages/product-insight/source/src/index.ts)
+来源：[`packages/product-insight/source/src/index.ts:76`](../packages/product-insight/source/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20164,7 +20508,7 @@ SHA-256: `bea6038fa31125506cec429e87223c135d6fc1b7dcadf495d4c4b4deba0e6990`
 
 SHA-256: `72f12daf03d2d6caa6182b36c22e1e357f86920dbb7b9c1965fb2d2178c05238`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:134`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:140`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20198,7 +20542,7 @@ SHA-256: `6b867e97400a5c0ed6cf94aba30bae626cc4121799167c9aa1729ef715c129ba`
 
 SHA-256: `6ff128c15f6116ef5a4d827052c6e3b7bd7e2e150c6293ec76b5d17d8ce7fb0b`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:50`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:56`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20317,7 +20661,7 @@ SHA-256: `9890113e97dd3541787bfe6704f2b223d3a890b5325ca0acae2b0398909b413e`
 
 SHA-256: `267999acf534edb20dacd57a7bd713812021f71fbf3458aad03263342ca348fa`
 
-来源：[`packages/product-insight/model/src/types.ts:231`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:242`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20420,7 +20764,7 @@ SHA-256: `d62eb3ce49a3c505f82b1e86f554e82764ad4badd8bc26dab2db216a402eabed`
 
 SHA-256: `f14ae6587bdefc0e2a6763d7adfcb1a3f5b6d4a89cb6d12f0763780b88515d7f`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:206`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:214`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20437,7 +20781,7 @@ SHA-256: `f14ae6587bdefc0e2a6763d7adfcb1a3f5b6d4a89cb6d12f0763780b88515d7f`
 
 SHA-256: `8e6bbbe078d6fcf2afea465cacf71fe59f6d445d79a627d4fca1ecad8ca57a9e`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:176`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:182`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20491,13 +20835,56 @@ SHA-256: `af9f15b4e61cfe89eaa8352e9ce4c70d0d3757eea039550145db318b7ebbe0fc`
 
 [`{ question, windowIndexes, workVersionId }`](#persistence-type-sha256-6ed6a2c4195043798d3a76706958c9987b4858e00bfbc54578ec7acb08ee2204) 的数组。
 
+<a id="persistence-type-sha256-8b358c29c9f185b963367914affa2a096fb56d8b63b58aea8224adc3e9895031"></a>
+
+### `{ questionId, reason }`
+
+SHA-256: `8b358c29c9f185b963367914affa2a096fb56d8b63b58aea8224adc3e9895031`
+
+来源：[`packages/product-insight/workflow/src/source-funnel.ts:21`](../packages/product-insight/workflow/src/source-funnel.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `questionId` | 必需 | `string` |
+| `reason` | 必需 | `string` |
+
+<a id="persistence-type-sha256-cacbdce84064334304b0ad6df4cd72df15de2a070d7f6d0cf3824dd8b283d90f"></a>
+
+### `{ questionId, reason }[]`
+
+SHA-256: `cacbdce84064334304b0ad6df4cd72df15de2a070d7f6d0cf3824dd8b283d90f`
+
+[`{ questionId, reason }`](#persistence-type-sha256-8b358c29c9f185b963367914affa2a096fb56d8b63b58aea8224adc3e9895031) 的数组。
+
+<a id="persistence-type-sha256-fd546dd73f6239243b0ea223d9880156f637eb8c7ba610a0334cb4b92537da64"></a>
+
+### `{ questionId, reason, source }`
+
+SHA-256: `fd546dd73f6239243b0ea223d9880156f637eb8c7ba610a0334cb4b92537da64`
+
+来源：[`packages/product-insight/source/src/index.ts:73`](../packages/product-insight/source/src/index.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `questionId` | 必需 | `string` |
+| `reason` | 必需 | `string` |
+| `source` | 必需 | [`TopicSource`](#persistence-type-sha256-11e9d7068b7f02e24e8ddda2b52c3f632c17cae8a2ec72f8dd97c3fac8ae76ed) |
+
+<a id="persistence-type-sha256-2f14145fda7b01bdd0e1d77be0fb8c039b2d06bef191d925d375b1050a12a410"></a>
+
+### `{ questionId, reason, source }[]`
+
+SHA-256: `2f14145fda7b01bdd0e1d77be0fb8c039b2d06bef191d925d375b1050a12a410`
+
+[`{ questionId, reason, source }`](#persistence-type-sha256-fd546dd73f6239243b0ea223d9880156f637eb8c7ba610a0334cb4b92537da64) 的数组。
+
 <a id="persistence-type-sha256-b584979e40bb5db4bb401cd31cbf903caf4fc9644f2c139dd559b9697788cc61"></a>
 
 ### `{ questionId, reasons }`
 
 SHA-256: `b584979e40bb5db4bb401cd31cbf903caf4fc9644f2c139dd559b9697788cc61`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:199`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:205`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20518,7 +20905,7 @@ SHA-256: `ab2aa4999b73058ec4c09e9ff56690a8dd37b445f71fb9887a0f70dccd66900c`
 
 SHA-256: `d90920b14d3d321466273fbe9cf903f9e4fcac8f4f1ab67a63e81330ad50565e`
 
-来源：[`packages/product-insight/workflow/src/session-tool.ts:213`](../packages/product-insight/workflow/src/session-tool.ts)
+来源：[`packages/product-insight/workflow/src/session-tool.ts:221`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20554,7 +20941,7 @@ SHA-256: `fa47f96898f93339d16f9c03c1dc2ec058f1d70fcda83b59f60b4c86f85633f6`
 
 SHA-256: `11f3073383e223a0b3e02c769513b5ee839d074e41a3085739cfc3288781b932`
 
-来源：[`packages/product-insight/model/src/types.ts:152`](../packages/product-insight/model/src/types.ts)
+来源：[`packages/product-insight/model/src/types.ts:163`](../packages/product-insight/model/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -20750,6 +21137,27 @@ SHA-256: `06ebe4959ab275d79e8d7d775d6f42ced37e22460fb9d8fa4b70d28cd6c3971b`
 |---|---|---|
 | `reason` | 必需 | `string` |
 | `url` | 必需 | `string` |
+
+<a id="persistence-type-sha256-358edc23e266fa5e4bfccd0d41f4a94f3296baa4d08942e1e228f1d1c9f926fc"></a>
+
+### `{ reason, url }`
+
+SHA-256: `358edc23e266fa5e4bfccd0d41f4a94f3296baa4d08942e1e228f1d1c9f926fc`
+
+来源：[`packages/product-insight/source/src/index.ts:112`](../packages/product-insight/source/src/index.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `reason` | 必需 | [`union (2 variants)`](#persistence-type-sha256-8cc16a9f718baccd5a65344a34f64de72d720b279a9adc8e5de8e6510fb9b08c) |
+| `url` | 必需 | `string` |
+
+<a id="persistence-type-sha256-c1e284c4b336bbccdd313bbe2a0e2eabc6f8e043e87fcad32385c57ea5abc01f"></a>
+
+### `{ reason, url }[]`
+
+SHA-256: `c1e284c4b336bbccdd313bbe2a0e2eabc6f8e043e87fcad32385c57ea5abc01f`
+
+[`{ reason, url }`](#persistence-type-sha256-358edc23e266fa5e4bfccd0d41f4a94f3296baa4d08942e1e228f1d1c9f926fc) 的数组。
 
 <a id="persistence-type-sha256-ecfed58b1f67904fe5a5fd04ee89e098edf83013e048807e26d8c563e953571d"></a>
 
@@ -22324,17 +22732,17 @@ SHA-256: `ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc`
 | `time` | 必需 | `number` |
 | `type` | 必需 | `"product/background-run-v1"` |
 
-<a id="persistence-type-sha256-24bfda38278b5d0083f107ba81fe43748ececde2749c75db4bd00bb934626d9a"></a>
+<a id="persistence-type-sha256-2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda"></a>
 
 <a id="persistence-type-eventproductcheckpoint-v1"></a>
 
 ### `{ type: "product/checkpoint-v1" }`
 
-SHA-256: `24bfda38278b5d0083f107ba81fe43748ececde2749c75db4bd00bb934626d9a`
+SHA-256: `2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda`
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
-| `data` | 必需 | [`ProductInvestigationCheckpoint`](#persistence-type-sha256-77bb30fde0f757db37369033728e3a81cd4b120093ee626b59d384a000ec710e) |
+| `data` | 必需 | [`ProductInvestigationCheckpoint`](#persistence-type-sha256-eb19320f3307dcfc444fbe455ea44a2a044fbbe2bacce15215afaabdabca7756) |
 | `ignorable` | 可选 | `true` |
 | `seq` | 必需 | `number` |
 | `time` | 必需 | `number` |
@@ -22643,6 +23051,22 @@ SHA-256: `b8d490dd3907278680fe8d068ff81cf228e64257f259c6b39f946432ecd6f733`
 | `seq` | 必需 | `number` |
 | `time` | 必需 | `number` |
 | `type` | 必需 | `"product/search-recognition-result-v1"` |
+
+<a id="persistence-type-sha256-d569b9ee9ff4dbd4b5e2bffe0145207e21e94cd2ffc1ed2e57a34e792e2a304d"></a>
+
+<a id="persistence-type-eventproductsource-funnel-v1"></a>
+
+### `{ type: "product/source-funnel-v1" }`
+
+SHA-256: `d569b9ee9ff4dbd4b5e2bffe0145207e21e94cd2ffc1ed2e57a34e792e2a304d`
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `data` | 必需 | [`ProductSourceFunnel`](#persistence-type-sha256-a20f3472b2491648bde018a1e45bcf7afbdcbbe70b26ff4588f3c1389e68fc99) |
+| `ignorable` | 可选 | `true` |
+| `seq` | 必需 | `number` |
+| `time` | 必需 | `number` |
+| `type` | 必需 | `"product/source-funnel-v1"` |
 
 <a id="persistence-type-sha256-d9f87a8bbf89a400b86733fdf1e11147b698cf0636299f82c58ea5be63155bb0"></a>
 

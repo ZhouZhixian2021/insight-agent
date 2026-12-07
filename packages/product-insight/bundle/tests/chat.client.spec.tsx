@@ -54,6 +54,16 @@ it('shows the executable method on the approval card before a background task ex
   const review = (markdown: string) => ({ id: 'plan-review', question: 'Approve?', plan: markdown, approve: { label: 'Approve' } })
   const ui = render(<InsightPlanMethod review={review(plan)} t={t} />)
   expect(ui.container.textContent).toBe('webMethod')
+  const productPlan = (product: object, fence = 'product-insight-plan-json') =>
+    ['先看苹果官方渠道：https://example.org/', '```' + fence,
+      JSON.stringify({ schemaVersion: 2, product, questions: ['Performance?'] }), '```'].join('\n')
+  const chip = { name: '苹果 M6', developer: 'Apple' }
+  ui.rerender(<InsightPlanMethod review={review(productPlan(chip))} t={t} />)
+  expect(ui.container.textContent).toBe('webMethod · openWebStart')
+  ui.rerender(<InsightPlanMethod review={review(productPlan({ ...chip, officialUrl: 'https://www.apple.com/' }))} t={t} />)
+  expect(ui.container.textContent).toBe('webMethod · officialStartingSite https://www.apple.com/')
+  ui.rerender(<InsightPlanMethod review={review(productPlan({ ...chip, officialUrl: 'https://u:p@example.org/' }, 'json'))} t={t} />)
+  expect(ui.container.textContent).toBe('webMethod')
   ui.rerender(<InsightPlanMethod review={review('# 论文\n```academic-research-brief-json\n{}\n```')} t={t} />)
   expect(ui.container.textContent).toBe('paperMethod')
   ui.rerender(<InsightPlanMethod review={review('# Ordinary plan')} t={t} />)

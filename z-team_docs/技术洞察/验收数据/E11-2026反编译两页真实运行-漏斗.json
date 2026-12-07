@@ -1,0 +1,276 @@
+{
+  "sessionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd",
+  "runId": "941c508a-e29b-4cfc-92df-536d426dd912",
+  "startedAt": "2026-12-01T03:26:13.585Z",
+  "settledAt": "2026-12-01T03:35:31.849Z",
+  "elapsedMs": 558264,
+  "settlement": {
+    "planId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad",
+    "runId": "941c508a-e29b-4cfc-92df-536d426dd912",
+    "status": "final",
+    "reportRef": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:report",
+    "reasons": [],
+    "unansweredQuestions": []
+  },
+  "funnel": {
+    "schemaVersion": 1,
+    "planId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad",
+    "runId": "941c508a-e29b-4cfc-92df-536d426dd912",
+    "sources": [
+      {
+        "source": "arxiv",
+        "attempts": 2,
+        "returned": 8,
+        "parsed": 8,
+        "accepted": 7,
+        "pooled": 7,
+        "selected": 2,
+        "read": 2,
+        "cited": 2,
+        "reviewFailed": 0,
+        "skips": [],
+        "rejectedUnrelated": 1,
+        "rejectedMetadata": 0,
+        "pages": [
+          {
+            "candidatePageId": "7e140a08-55a7-41db-b1b2-708bbd06840f",
+            "url": "https://arxiv.org/abs/2610.06900v2",
+            "read": true,
+            "cited": true
+          },
+          {
+            "candidatePageId": "86a942fa-5d9e-4f27-bc2b-7b19cf783d42",
+            "url": "https://arxiv.org/abs/2604.23940v2",
+            "read": true,
+            "cited": true
+          }
+        ]
+      },
+      {
+        "source": "github",
+        "attempts": 2,
+        "returned": 8,
+        "parsed": 4,
+        "accepted": 3,
+        "pooled": 3,
+        "selected": 0,
+        "read": 0,
+        "cited": 0,
+        "reviewFailed": 0,
+        "skips": [],
+        "rejectedUnrelated": 1,
+        "rejectedMetadata": 0,
+        "pages": []
+      },
+      {
+        "source": "hacker-news",
+        "attempts": 2,
+        "returned": 6,
+        "parsed": 6,
+        "accepted": 3,
+        "pooled": 3,
+        "selected": 0,
+        "read": 0,
+        "cited": 0,
+        "reviewFailed": 0,
+        "skips": [],
+        "rejectedUnrelated": 3,
+        "rejectedMetadata": 0,
+        "pages": []
+      },
+      {
+        "source": "web",
+        "attempts": 6,
+        "returned": 101,
+        "parsed": null,
+        "accepted": null,
+        "pooled": null,
+        "selected": 0,
+        "read": 0,
+        "cited": 0,
+        "reviewFailed": 0,
+        "skips": [],
+        "rejectedUnrelated": 0,
+        "rejectedMetadata": 0,
+        "pages": []
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "source": "arxiv",
+      "status": "success",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3Abinary+AND+all%3Adecompilation+AND+submittedDate%3A%5B202601010000+TO+202612010326%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "returnedCount": 4,
+      "parsedCount": 4,
+      "questionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:question:1",
+      "query": "binary decompilation",
+      "plannedQuery": "2026 binary decompilation",
+      "reviewStatus": "completed",
+      "rejections": [],
+      "acceptedCount": 4,
+      "pooledCount": 4,
+      "selectedCount": 2
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "requestUrl": "https://api.github.com/search/repositories?q=decompiler+tool+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=stars&order=desc&per_page=4",
+      "returnedCount": 4,
+      "parsedCount": 4,
+      "questionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:question:1",
+      "query": "decompiler tool",
+      "plannedQuery": "2026 decompiler tool",
+      "reviewStatus": "completed",
+      "rejections": [
+        {
+          "url": "https://github.com/ValveResourceFormat/ValveResourceFormat",
+          "reason": "unrelated"
+        }
+      ],
+      "acceptedCount": 3,
+      "pooledCount": 3,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "requestUrl": "https://hn.algolia.com/api/v1/search?query=binary+decompilation&tags=story&numericFilters=created_at_i%3E%3D1767225600&hitsPerPage=4",
+      "returnedCount": 4,
+      "parsedCount": 4,
+      "questionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:question:1",
+      "query": "binary decompilation",
+      "plannedQuery": "2026 binary decompilation",
+      "reviewStatus": "completed",
+      "rejections": [
+        {
+          "url": "https://byteask.ai/",
+          "reason": "unrelated"
+        },
+        {
+          "url": "https://kvetch.io/conciliatower/",
+          "reason": "unrelated"
+        }
+      ],
+      "acceptedCount": 2,
+      "pooledCount": 2,
+      "selectedCount": 0
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3Adecompiler+AND+all%3Abenchmark+AND+submittedDate%3A%5B202601010000+TO+202612010327%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "returnedCount": 4,
+      "parsedCount": 4,
+      "questionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:question:2",
+      "query": "decompiler benchmark",
+      "plannedQuery": "2026 decompiler benchmark",
+      "reviewStatus": "completed",
+      "rejections": [
+        {
+          "url": "https://arxiv.org/abs/2606.20436v1",
+          "reason": "unrelated"
+        }
+      ],
+      "acceptedCount": 3,
+      "pooledCount": 3,
+      "selectedCount": 1
+    },
+    {
+      "source": "github",
+      "status": "success",
+      "requestUrl": "https://api.github.com/search/repositories?q=decompiler+benchmark+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+      "returnedCount": 4,
+      "parsedCount": 0,
+      "questionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:question:2",
+      "query": "decompiler benchmark",
+      "plannedQuery": "2026 decompiler benchmark",
+      "reviewStatus": "not_requested",
+      "rejections": [],
+      "acceptedCount": 0,
+      "pooledCount": 0,
+      "selectedCount": 0
+    },
+    {
+      "source": "hacker-news",
+      "status": "success",
+      "requestUrl": "https://hn.algolia.com/api/v1/search?query=decompiler+benchmark&tags=story&numericFilters=created_at_i%3E%3D1767225600&hitsPerPage=4",
+      "returnedCount": 2,
+      "parsedCount": 2,
+      "questionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd:approved-product-plan:call_00_mek1f3szlxipxfc7bm6w74ad:question:2",
+      "query": "decompiler benchmark",
+      "plannedQuery": "2026 decompiler benchmark",
+      "reviewStatus": "completed",
+      "rejections": [
+        {
+          "url": "https://bjin.github.io/go-codegolf-benchmark/#leaderboard",
+          "reason": "unrelated"
+        }
+      ],
+      "acceptedCount": 1,
+      "pooledCount": 1,
+      "selectedCount": 0
+    }
+  ],
+  "selected": [
+    {
+      "url": "https://arxiv.org/abs/2610.06900v2",
+      "title": "ASAP: Assembly-Source Aligned Pseudocode Refinement For Binary Decompilation",
+      "candidatePageId": "7e140a08-55a7-41db-b1b2-708bbd06840f"
+    },
+    {
+      "url": "https://arxiv.org/abs/2604.23940v2",
+      "title": "Constraint-Guided Multi-Agent Decompilation for Executable Binary Recovery",
+      "candidatePageId": "86a942fa-5d9e-4f27-bc2b-7b19cf783d42"
+    }
+  ],
+  "summaryResults": [
+    {
+      "seq": 84,
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 86,
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 88,
+      "status": "completed",
+      "error": null
+    },
+    {
+      "seq": 90,
+      "status": "completed",
+      "error": null
+    }
+  ],
+  "phases": {
+    "product/checkpoint-v1": {
+      "first": "2026-12-01T03:28:12.923Z",
+      "last": "2026-12-01T03:30:21.503Z",
+      "count": 3
+    },
+    "product/synthesis-request-v1": {
+      "first": "2026-12-01T03:30:21.533Z",
+      "last": "2026-12-01T03:30:21.533Z",
+      "count": 1
+    },
+    "product/synthesis-result-v1": {
+      "first": "2026-12-01T03:35:31.832Z",
+      "last": "2026-12-01T03:35:31.832Z",
+      "count": 1
+    },
+    "product/report-v1": {
+      "first": "2026-12-01T03:35:31.843Z",
+      "last": "2026-12-01T03:35:31.843Z",
+      "count": 1
+    },
+    "product/source-funnel-v1": {
+      "first": "2026-12-01T03:35:31.849Z",
+      "last": "2026-12-01T03:35:31.849Z",
+      "count": 1
+    }
+  }
+}

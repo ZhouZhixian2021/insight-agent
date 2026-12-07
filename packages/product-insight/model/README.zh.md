@@ -25,7 +25,7 @@ kind: "package-library"
 <a id="use-this-package"></a>
 ## 使用本包
 
-来源、工作流、报告、控制器和浏览器包在后续实现时将通过[公开入口](src/index.ts)使用这些类型。`isExecutableProductPlan()` 只接受当前版本获批的计划。`createProductBatchResult()` 同时保留成功记录和失败记录；有效搜索没有结果仍为成功。`checkProductClaimFreshness()` 比较结论所用计划、证据和网页内容；返回 `current` 仅表示资料未发现变化，不代表结论语义正确或报告可以交付。
+来源、工作流、报告、控制器和浏览器包在后续实现时将通过[公开入口](src/index.ts)使用这些类型。浏览器审批卡与工作流通过可在浏览器加载的 `./plan` 入口读取同一个执行块。`isExecutableProductPlan()` 只接受当前版本获批的计划。`createProductBatchResult()` 同时保留成功记录和失败记录；有效搜索没有结果仍为成功。`checkProductClaimFreshness()` 比较结论所用计划、证据和网页内容；返回 `current` 仅表示资料未发现变化，不代表结论语义正确或报告可以交付。
 
 -----
 

@@ -2,7 +2,7 @@
 import { createCandidatePageId, type CandidatePage, type Product, type ProductPlan,
   type ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
-import { MINIMUM_QUESTION_TERM_HITS, questionTermHits, relevanceSignals, scoreCandidateRelevance, scoreTopicRelevance,
+import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, questionTermHits, relevanceSignals, scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
 
 interface Lead {
@@ -140,6 +140,18 @@ export class ProductCandidatePool {
     }
     return scoreCandidateRelevance(candidate, this.identity).relevant
       || this.topics.some(({ signals }) => questionTermHits(candidate, signals).length >= MINIMUM_QUESTION_TERM_HITS)
+  }
+
+  /**
+   * Offer a valid excluded web result one metadata review when it narrowly misses topic admission.
+   * @param source - One observed web result.
+   * @returns Whether a direct model judgment may reconsider this result.
+   */
+  reviewableWebNearMiss(source: WebSearchSource): boolean {
+    if (this.official !== undefined) return false
+    const url = parseCandidateUrl(candidateKey(source.url))
+    if (!url || isNavigationPage(url) || source.title && isNavigationTitle(source.title)) return false
+    return this.topics.some(({ words }) => isTopicReviewNearMiss(source, words))
   }
 
   /** Merge complementary metadata and preserve the originating search questions for a unique destination. */
@@ -436,7 +448,12 @@ function withoutArxivAliases(rows: readonly RankedPage[]): RankedPage[] {
   return rows.filter(row => !aliases.has(row.key)).map(row => merged.get(row.key) ?? row)
 }
 
-/** URL identity shared across channels; arXiv abstract and PDF forms retain the explicit paper version. */
+/**
+ * URL identity shared across channels; arXiv abstract and PDF forms retain the explicit paper version.
+ * @param url - Discovered destination.
+ * @param parsed - Parsed destination, when already available.
+ * @returns Stable candidate identity for deduplication.
+ */
 export function candidateKey(url: string, parsed = parseCandidateUrl(url)): string {
   if (parsed === null) return `invalid:${url}`
   if (['bing.com', 'www.bing.com'].includes(parsed.hostname) && parsed.pathname.toLowerCase() === '/news/apiclick.aspx') {

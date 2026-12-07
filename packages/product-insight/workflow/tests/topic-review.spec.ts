@@ -3,7 +3,8 @@ import type { TopicSourceLink } from '@deepseek-ai/dsh-product-insight-source'
 import { parseTopicReviews, reviewTopicBatches, topicReviewRequest, TOPIC_REVIEW_SYSTEM } from '../src/topic-review.ts'
 
 const links: TopicSourceLink[] = [
-  { source: 'arxiv', sourceId: 'one', url: 'https://arxiv.org/abs/one', title: 'A paper' },
+  { source: 'arxiv', sourceId: 'one', url: 'https://arxiv.org/abs/one', title: 'A paper',
+    publishedAt: '2026-09-11T21:03:35Z' },
   { source: 'github', sourceId: 'two', url: 'https://github.com/example/tool', title: 'A repository' },
 ]
 
@@ -12,7 +13,7 @@ describe('topic metadata review', () => {
     expect(JSON.parse(topicReviewRequest('仅限钠离子电池', '电池寿命如何测量？', 'battery aging', links)))
       .toMatchObject({
         scope: '仅限钠离子电池', question: '电池寿命如何测量？', query: 'battery aging',
-        candidates: [{ id: 0 }, { id: 1 }],
+        candidates: [{ id: 0, publishedAt: '2026-09-11T21:03:35Z' }, { id: 1 }],
       })
     expect(TOPIC_REVIEW_SYSTEM).not.toMatch(/逆向|反编译|固件/u)
     expect(parseTopicReviews('[{"id":0,"judgment":"unrelated","reason":"Different subject"},'

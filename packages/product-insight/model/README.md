@@ -25,7 +25,7 @@ Product-insight packages can exchange one versioned plan, screened page, capture
 <a id="use-this-package"></a>
 ## Use this package
 
-Source, workflow, report, controller, and browser packages will consume its public [entry](src/index.ts) as they are built. `isExecutableProductPlan()` accepts only approval for the plan's current version. `createProductBatchResult()` retains successful records alongside failures, including an empty successful search. `checkProductClaimFreshness()` compares a conclusion's plan and content hashes with current evidence and page snapshots; `current` does not certify the conclusion's meaning or permit report delivery.
+Source, workflow, report, controller, and browser packages will consume its public [entry](src/index.ts) as they are built. The browser approval card and the workflow read the same execution block through the browser-safe `./plan` entry. `isExecutableProductPlan()` accepts only approval for the plan's current version. `createProductBatchResult()` retains successful records alongside failures, including an empty successful search. `checkProductClaimFreshness()` compares a conclusion's plan and content hashes with current evidence and page snapshots; `current` does not certify the conclusion's meaning or permit report delivery.
 
 -----
 

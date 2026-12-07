@@ -2,6 +2,7 @@
 import type { ProductInsight } from './insight-output.ts'
 import { ProductPageReviewError, type ReviewedProductPage } from './page-summary.ts'
 import { DEFAULT_MATERIAL_MODEL_CONCURRENCY, reviewCapturedPages } from './page-pipeline.ts'
+import { technicalPageReadPolicy } from './technical-page-reader.ts'
 import { setTimeout as delay } from 'node:timers/promises'
 import { registerSearchRecognition } from './search-recognition.ts'
 import type { Context } from '@deepseek-ai/cordis'
@@ -19,7 +20,8 @@ import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages, 
   splitFailedProductFragment,
   PRODUCT_PAGE_FRAGMENT_CHARACTERS, PRODUCT_PAGE_FRAGMENT_OVERLAP_CHARACTERS,
   type ProductDiscoveryResult, type ProductEvidenceDraft, type ProductPageFetchAdapters, type ProductPageFetchResult,
-  type OfficialFeedResult, type OfficialLink, type ProductPageFragment, type TopicReviewLink, type TopicSourceResult,
+  type NewsFeedResult, type OfficialFeedResult, type OfficialLink, type ProductPageFragment, type TopicReviewLink, type TopicSource,
+  type TopicSourceResult,
 } from '@deepseek-ai/dsh-product-insight-source'
 import type { WebSearchRequest, WebSearchResult } from '@deepseek-ai/dsh-web'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
@@ -62,11 +64,23 @@ export interface Config {
   materialModelConcurrency?: number
   /** Experimental metadata review for subjects without an official site. */
   topicReviewEnabled?: boolean
+  /** Enable at most two paid fallback web searches when free results miss approved topic words. */
+  exaFallbackEnabled?: boolean
+  /** Additional attempts for transient technical-page acquisition failures. */
+  technicalPageRetries?: number
+  /** Initial cancellable delay; each retry doubles it. */
+  technicalPageRetryDelayMs?: number
+  /** Maximum concurrent page acquisitions to one technical-source host. */
+  technicalPageHostConcurrency?: number
 }
 export const Config: z<Config> = z.object({
   writingReferenceFile: z.string().min(1),
   materialModelConcurrency: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(DEFAULT_MATERIAL_MODEL_CONCURRENCY),
   topicReviewEnabled: z.boolean().default(false),
+  exaFallbackEnabled: z.boolean().default(false),
+  technicalPageRetries: z.number().step(1).min(0).max(2).default(2),
+  technicalPageRetryDelayMs: z.number().step(1).min(1).max(10000).default(500),
+  technicalPageHostConcurrency: z.number().step(1).min(1).max(8).default(2),
 })
 
 /** Reject malformed product execution blocks without changing approval state. */
@@ -76,7 +90,8 @@ export function apply(ctx: Context, config: Config = {}): void {
   registerProductInvestigationTool(ctx,
     (input, adapters, signal) => runApprovedProductInvestigation({ ...input, materialModelConcurrency,
       topicReviewEnabled: config.topicReviewEnabled === true }, adapters, signal),
-    signal => readProductWritingReference(config.writingReferenceFile, ctx.get('officeToPdf'), signal))
+    signal => readProductWritingReference(config.writingReferenceFile, ctx.get('officeToPdf'), signal),
+    config.exaFallbackEnabled === true, technicalPageReadPolicy(config))
   ctx.on('tools/execute', async (exec, next) => {
     if (exec.name === 'exit_plan_mode') {
       if (exec.agent && ctx.get('jobs')?.list(exec.agent.session.id).some(job =>
@@ -100,6 +115,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       const proposal = parseProductPlanMarkdown(markdown)
       if (proposal.focus && !proposal.searchQueries) {
         throw new Error('请在 searchQueries 中为每个问题列出独立的简短查询，分别查证不同内容，再提交审批。')
+      }
+      if (proposal.focus && proposal.product.officialUrl === undefined && !proposal.sourceQueries) {
+        throw new Error('请在 sourceQueries 中为每个问题分别给 arxiv、github、hackerNews 提供短查询或明确的跳过理由。')
       }
     }
     return next()
@@ -161,14 +179,17 @@ export interface ProductInvestigationAdapters {
   readonly web: ProductPageFetchAdapters['web'] & {
     search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
   }
+  /** Optional bounded fallback supplied only when separately enabled by the operator. */
+  readonly fallbackWeb?: { search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> }
   /** Reads the official site's feed or sitemap; omission keeps discovery limited to search. */
   readonly officialFeed?: (url: string, accept: (link: OfficialLink) => boolean,
     signal?: AbortSignal) => Promise<OfficialFeedResult>
   /** Reads one keyless news feed for the product name; omission leaves search and the official source. */
   readonly newsFeed?: (query: string, accept: (link: OfficialLink) => boolean,
-    signal?: AbortSignal) => Promise<readonly OfficialLink[]>
+    signal?: AbortSignal, observe?: (result: NewsFeedResult) => void) => Promise<readonly OfficialLink[]>
   /** Reads the structured record for a subject without a site; omission leaves it to search alone. */
-  readonly topicFeed?: (query: string, signal?: AbortSignal) => Promise<TopicSourceResult>
+  readonly topicFeed?: (query: string, signal?: AbortSignal, source?: TopicSource,
+    reviewLowStarGithub?: boolean) => Promise<TopicSourceResult>
   /** Judge topic-source metadata against the approved question before reading its page. */
   readonly reviewTopicLinks?: (question: string, query: string, links: readonly TopicReviewLink[],
     signal?: AbortSignal) => Promise<readonly { readonly url: string; readonly judgment: 'direct' | 'possible' | 'unrelated'; readonly reason: string }[]>
@@ -292,6 +313,7 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
     ? deadline : AbortSignal.any([signal, deadline])
   let discovery = input.checkpoint?.discovery
     ?? await discoverCandidatePages(input, { web: adapters.web, now: adapters.now,
+      ...adapters.fallbackWeb === undefined ? {} : { fallbackWeb: adapters.fallbackWeb },
       ...adapters.officialFeed === undefined ? {} : { officialFeed: adapters.officialFeed },
       ...adapters.newsFeed === undefined ? {} : { newsFeed: adapters.newsFeed },
       ...adapters.topicFeed === undefined ? {} : { topicFeed: adapters.topicFeed },
@@ -405,6 +427,7 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
   let images: ProductImageCard[] = []
   if (summarizePage && pageSummaries) {
     const reviewed = await reviewCapturedPages({ candidates: discovery.candidates.items, adapters,
+      ...input.product.officialUrl === undefined && { maximumFollowUpPages: 20 },
       ...input.plan.focus === undefined && { allowedHosts: [
         ...input.product.officialUrl ? [new URL(input.product.officialUrl).hostname] : [],
         ...input.plan.sourcePublishers?.map(publisher => publisher.domain) ?? [],

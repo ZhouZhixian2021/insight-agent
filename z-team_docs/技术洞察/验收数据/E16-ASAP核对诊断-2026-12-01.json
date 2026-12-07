@@ -1,0 +1,53 @@
+{
+  "experiment": "E16",
+  "date": "2026-12-01",
+  "paper": "https://arxiv.org/abs/2610.06900v2",
+  "method": "Direct configured-model approximate replay of E15 selected sections; stop after first review",
+  "fullTextCharacters": 66116,
+  "selectedCharacters": 23481,
+  "baseline": {
+    "experiment": "E11",
+    "reviewInputCharactersApprox": 5904,
+    "readingParagraphs": 3,
+    "reviewAccepted": true,
+    "readingAndReviewElapsedMs": 126520
+  },
+  "calls": [
+    {
+      "phase": "reading",
+      "inputCharacters": 24487,
+      "outputCharacters": 5995,
+      "paragraphs": 7,
+      "elapsedMs": 178673,
+      "finishReason": "stop",
+      "promptTokens": 7000,
+      "completionTokens": 15881,
+      "reasoningTokens": 12165,
+      "accepted": true
+    },
+    {
+      "phase": "review",
+      "inputCharacters": 35476,
+      "outputCharacters": 0,
+      "elapsedMs": 182693,
+      "finishReason": "stop",
+      "promptTokens": 12896,
+      "completionTokens": 12000,
+      "reasoningTokens": 12000,
+      "accepted": false,
+      "corrections": [
+        { "paragraph": 1, "reason": "请返回完整的 JSON 对象" },
+        { "paragraph": 2, "reason": "请返回完整的 JSON 对象" },
+        { "paragraph": 3, "reason": "请返回完整的 JSON 对象" },
+        { "paragraph": 4, "reason": "请返回完整的 JSON 对象" },
+        { "paragraph": 5, "reason": "请返回完整的 JSON 对象" },
+        { "paragraph": 6, "reason": "请返回完整的 JSON 对象" },
+        { "paragraph": 7, "reason": "请返回完整的 JSON 对象" }
+      ]
+    }
+  ],
+  "completedElapsedMs": 361366,
+  "e15OriginalFailureCause": "unknown; original raw review response not retained",
+  "interpretation": "E16 review produced empty visible content with all 12000 completion tokens recorded as reasoning. JSON validation necessarily rejected it; this replay does not isolate the E15 cause.",
+  "decision": "Keep E15 full-text changes reverted; no business source changes in E16"
+}

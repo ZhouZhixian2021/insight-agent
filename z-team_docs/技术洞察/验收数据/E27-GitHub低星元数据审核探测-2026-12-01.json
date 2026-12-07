@@ -1,0 +1,78 @@
+{
+  "experiment": "E27",
+  "model": "deepseek-v4-pro",
+  "source": [
+    "E25",
+    "E22"
+  ],
+  "cases": [
+    {
+      "id": "riscv",
+      "scope": "调查 2026 年 RISC-V 硬件与 ISA 形式化验证的公开研究和实测效果；核对测试条件、规模、覆盖和耗时，不把其他形式化验证任务当作同题证据。",
+      "question": "2026 年 RISC-V 形式化验证有哪些公开实测结果，其测试条件和局限是什么？",
+      "query": "riscv formal 2026",
+      "links": [
+        {
+          "url": "https://github.com/theorem-labs/oss-verify",
+          "title": "theorem-labs/oss-verify",
+          "snippet": "OSS Verify: enrollment and build instructions for formally verifying open-source fuzz targets"
+        },
+        {
+          "url": "https://github.com/DushyantSingh27/rv32-sky",
+          "title": "DushyantSingh27/rv32-sky",
+          "snippet": "Five-stage in-order RISC-V CPU in SystemVerilog on SkyWater 130 nm: RV32I + Zicsr + Zifencei, M-mode (target RV32IMC). Verified against the Sail model in lockstep (904 instructions, 0 divergences), ACT4 47/47, riscv-formal 89/89 and mutation testing (94/98 killed). Leaf blocks DRC/LVS-clean; no full-core harden yet."
+        }
+      ],
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://github.com/theorem-labs/oss-verify",
+          "judgment": "unrelated",
+          "reason": "该来源是针对开源模糊测试目标的形式化验证参与和构建说明，未涉及RISC-V硬件或ISA形式化验证，属于其他主题。"
+        },
+        {
+          "url": "https://github.com/DushyantSingh27/rv32-sky",
+          "judgment": "possible",
+          "reason": "元数据明确描述了RISC-V CPU硬件形式化验证的实测结果，包括Sail模型锁步904条指令、ACT4、riscv-formal和变异测试，并提及局限；但未提供发表时间，无法确认是否属于2026年范围，故证据不足。"
+        }
+      ],
+      "response": "[\n  {\n    \"id\": 0,\n    \"judgment\": \"unrelated\",\n    \"reason\": \"该来源是针对开源模糊测试目标的形式化验证参与和构建说明，未涉及RISC-V硬件或ISA形式化验证，属于其他主题。\"\n  },\n  {\n    \"id\": 1,\n    \"judgment\": \"possible\",\n    \"reason\": \"元数据明确描述了RISC-V CPU硬件形式化验证的实测结果，包括Sail模型锁步904条指令、ACT4、riscv-formal和变异测试，并提及局限；但未提供发表时间，无法确认是否属于2026年范围，故证据不足。\"\n  }\n]",
+      "elapsedMs": 22876,
+      "error": null
+    },
+    {
+      "id": "decompiler",
+      "scope": "调查 2026 年二进制程序逆向工程中反编译方法的新方法或明显改进及其实测效果；不扩展到一般工具教程。",
+      "question": "2026 年二进制反编译方法出现了哪些新方法或明显改进，其核心思想是什么？",
+      "query": "decompiler reverse engineering 2026",
+      "links": [
+        {
+          "url": "https://github.com/dmaivel/binbun",
+          "title": "dmaivel/binbun",
+          "snippet": "Collaborative reverse engineering framework with an interactive decompiler"
+        },
+        {
+          "url": "https://github.com/FlaxyDitto-dev/DecompX",
+          "title": "FlaxyDitto-dev/DecompX",
+          "snippet": "Free offline reverse engineering, binary patching and local-AI decompilation workbench (Windows/Linux, CLI + GUI)"
+        }
+      ],
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://github.com/dmaivel/binbun",
+          "judgment": "possible",
+          "reason": "摘要提到交互式反编译器，与二进制反编译主题相关，但未提供发表时间，也未明确为2026年新方法或明显改进及实测效果，证据不足。"
+        },
+        {
+          "url": "https://github.com/FlaxyDitto-dev/DecompX",
+          "judgment": "possible",
+          "reason": "摘要提到本地AI反编译工作台，可能涉及反编译方法改进，但未提供发表时间，也未明确2026年新方法或明显改进及实测效果，证据不足。"
+        }
+      ],
+      "response": "[\n  {\n    \"id\": 0,\n    \"judgment\": \"possible\",\n    \"reason\": \"摘要提到交互式反编译器，与二进制反编译主题相关，但未提供发表时间，也未明确为2026年新方法或明显改进及实测效果，证据不足。\"\n  },\n  {\n    \"id\": 1,\n    \"judgment\": \"possible\",\n    \"reason\": \"摘要提到本地AI反编译工作台，可能涉及反编译方法改进，但未提供发表时间，也未明确2026年新方法或明显改进及实测效果，证据不足。\"\n  }\n]",
+      "elapsedMs": 21074,
+      "error": null
+    }
+  ]
+}

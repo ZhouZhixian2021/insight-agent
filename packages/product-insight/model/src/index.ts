@@ -5,7 +5,9 @@ export type {
   ProductClaimEvidenceSnapshot, ProductClaimEvidenceSnapshotItem, ProductClaimId, ProductEvidence,
   ProductEvidenceGap, ProductEvidenceId, ProductEvidenceRelation, ProductReadingContext, ProductFailure, ProductFailureId,
   ProductFocusCategoryId, ProductId, ProductMaterialLink, ProductPlan, ProductPlanApproval, ProductPlanFocus, ProductPlanId,
-  ProductPlanLimits, ProductQuestion, ProductQuestionId, ProductReport, ProductReportDelivery,
+  ProductPlanLimits, ProductQuestion, ProductQuestionId, ProductTopicQueries, ProductTopicQuery,
+  ProductReport, ProductReportDelivery,
+
   ProductReportId, ProductRun, ProductRunId, ProductSourceCriteria, ProductSourceLocator,
   ProductSourcePublisher, ProductSourceType, SourceSnapshot, SourceSnapshotId,
 } from './types.ts'

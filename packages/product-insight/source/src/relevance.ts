@@ -184,3 +184,41 @@ export function scoreTopicRelevance(candidate: RelevanceCandidate,
   return verdicts[0] ?? { relevant: false, score: 0,
     reason: 'The planned query contains no topic words after removing search modifiers.' }
 }
+
+/**
+ * Identify a link whose metadata has two distinct topic words and misses only
+ * one word required for normal admission, while still covering both ends of a
+ * longer query. This only grants a bounded metadata review, not admission.
+ * @param candidate - Link metadata plus the optional search snippet.
+ * @param searchWords - Approved queries for one investigation question.
+ * @returns Whether at least one query is one topic word short of admission.
+ */
+export function isTopicReviewNearMiss(candidate: RelevanceCandidate,
+  searchWords: readonly string[]): boolean {
+  const haystack = separateEditionYear(candidateText(candidate))
+  return searchWords.some((query) => {
+    const words = topicWords([query])
+    if (words.length < MINIMUM_TOPIC_WORD_HITS) return false
+    const hits = words.filter(word => topicFamily(word).some(variant => contains(haystack, variant)))
+    if (hits.length !== MINIMUM_TOPIC_WORD_HITS - 1) return false
+    return words.length < 4 || words.slice(0, 2).some(word => hits.includes(word))
+      && words.slice(-2).some(word => hits.includes(word))
+  })
+}
+
+/**
+ * Check whether search metadata names the product terms beyond its developer name.
+ * A company-wide result cannot satisfy a product-specific fallback decision.
+ * @param candidate - Link metadata plus the optional search snippet.
+ * @param product - Investigated product and developer.
+ * @returns Whether all distinguishing product terms occur, or general relevance when none exists.
+ */
+export function namesDistinctProductTerm(candidate: RelevanceCandidate, product: Product): boolean {
+  const tokens = (value: string): string[] => value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const developer = new Set(tokens(product.developer))
+  const distinguishing = tokens(product.name).filter(word => word.length > 1 && /\p{L}/u.test(word)
+    && !developer.has(word))
+  if (!distinguishing.length) return scoreCandidateRelevance(candidate, relevanceSignals(product, '')).relevant
+  const haystack = candidateText(candidate)
+  return distinguishing.every(word => contains(haystack, word))
+}

@@ -1511,6 +1511,27 @@ describe('product plan approval handoff', () => {
       .toThrow(/standalone/u)
   })
 
+  it('retains source-specific topic queries and requires an explicit reason to skip a source', () => {
+    const sourceQueries = [
+      { arxiv: ['agent benchmark', 'AI agent'], github: ['agent framework'],
+        hackerNews: ['agent reliability'] },
+      { arxiv: { skipReason: 'Pricing is not an academic result' }, github: ['pricing tool'],
+        hackerNews: ['tool pricing'] },
+    ]
+    const topic = { ...focusPayload, product: { name: 'Agent tools', developer: 'Research community' }, sourceQueries }
+    const approved = productPlanFromApproval({ sessionId: 'session', identity: 'sources',
+      markdown: markdown(topic), reviewedAt: '2026-11-25T00:00:00Z' })
+    expect(approved.plan.questions.map(question => question.sourceQueries)).toEqual(sourceQueries)
+    expect(() => parseProductPlanMarkdown(markdown({ ...topic, sourceQueries: sourceQueries.slice(1) })))
+      .toThrow(/one entry per question/u)
+    expect(() => parseProductPlanMarkdown(markdown({ ...topic, sourceQueries: [
+      { arxiv: ['agent benchmark'], github: ['agent framework'] }, sourceQueries[1],
+    ] }))).toThrow(/requires one or two short queries or an explicit skipReason/u)
+    expect(() => parseProductPlanMarkdown(markdown({ ...topic, sourceQueries: [
+      { ...sourceQueries[0], arxiv: ['agent 长任务 benchmark'] }, sourceQueries[1],
+    ] }))).toThrow(/short ASCII terms/u)
+  })
+
   it('accepts a version 2 focus plan and records the confirmed directions', () => {
     const approved = productPlanFromApproval({ sessionId: 'session-1', identity: 'call-focus',
       markdown: markdown(focusPayload), reviewedAt: '2026-11-15T00:00:00Z' })
@@ -1608,6 +1629,10 @@ describe('product plan approval handoff', () => {
       expect((await call('# No executable plan')).isError).toBe(true)
       expect(review).not.toHaveBeenCalled()
       expect((await call(markdown(focusPayload))).content[0]).toHaveProperty('text', expect.stringContaining('searchQueries'))
+      expect(review).not.toHaveBeenCalled()
+      expect((await call(markdown({ ...focusPayload, product: { name: 'Agent tools', developer: 'Community' },
+        searchQueries: [['agent benchmark'], ['agent tooling']] }))).content[0])
+        .toHaveProperty('text', expect.stringContaining('sourceQueries'))
       expect(review).not.toHaveBeenCalled()
       expect((await call(markdown({ ...focusPayload, searchQueries: [['Example features'], ['Example price']] }))).isError).not.toBe(true)
       expect(review).toHaveBeenCalledTimes(1)

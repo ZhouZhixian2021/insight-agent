@@ -1,0 +1,17 @@
+{
+  "paper": "https://arxiv.org/abs/2610.06900v2",
+  "baseline": { "sessionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd", "format": "abstract", "modelCalls": 2, "totalCallMs": 126520, "usableSummary": true },
+  "candidate": { "format": "arXiv HTML", "fullTextCharacters": 66116, "selectedExcerptCharacters": 23481,
+    "selection": ["opening", "method", "experiments/results", "limitations"], "model": "deepseek-v4-pro",
+    "firstProbe": { "maxTokens": 3500, "inputCharacters": 24487, "elapsedMs": 49885,
+      "outputCharacters": 0, "reasoningTokens": 3500, "usableSummary": false },
+    "secondProbe": { "maxTokens": 12000, "reasoningEffort": "max", "calls": [
+      { "phase": "reading", "elapsedMs": 129364, "accepted": true },
+      { "phase": "review", "elapsedMs": 172755, "accepted": false },
+      { "phase": "review_repair", "elapsedMs": 163805, "accepted": false }],
+      "completedCallMs": 465924, "stoppedBeforeAnotherRepair": true, "usableReviewedSummary": false } },
+  "pdfFallbackProbe": { "htmlUnavailable": true, "pdfCharacters": 64834, "physicalPages": 19,
+    "captured": true, "modelReviewed": false },
+  "decision": "revert_fulltext_behavior_and_persisted_scope; retain_readonly_probe_and_failure_records",
+  "limitations": ["Direct configured-model probes, not complete DSH investigations", "The exact review validation reasons were not persisted before the final repair was stopped"]
+}

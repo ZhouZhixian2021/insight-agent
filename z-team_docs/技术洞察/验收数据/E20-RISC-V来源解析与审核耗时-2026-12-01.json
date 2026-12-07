@@ -1,0 +1,43 @@
+{
+  "experiment": "E20",
+  "sessionId": "session-cb500678-f244-4c6e-950e-6d3af3f68632",
+  "source": "Read-only analysis of settled session events and current parser code",
+  "discovery": {
+    "elapsedMs": 419984,
+    "topicReviewCalls": 26,
+    "topicReviewCompleted": 25,
+    "topicReviewFailed": 1,
+    "topicReviewCumulativeMs": 362973,
+    "topicReviewAverageMs": 13960,
+    "topicReviewMinimumMs": 2180,
+    "topicReviewMaximumMs": 26997,
+    "structuredReviewCalls": 11,
+    "structuredReviewCumulativeMs": 157619,
+    "webReviewCalls": 15,
+    "webReviewCumulativeMs": 205354,
+    "reviewedCandidatePlacements": 46,
+    "distinctReviewedUrls": 32,
+    "distinctQuestionUrlPairs": 44,
+    "duplicateQuestionUrlPlacements": 2
+  },
+  "github": {
+    "perQuestionAttempts": 4,
+    "distinctQueryKeys": 3,
+    "perQuestionReturnedSum": 16,
+    "perQuestionParsedSum": 2,
+    "queries": [
+      { "query": "riscv-formal 2026", "attemptRecords": 2, "returnedPerAttempt": 4, "parsedPerAttempt": 0 },
+      { "query": "sail-riscv 2026", "attemptRecords": 1, "returnedPerAttempt": 4, "parsedPerAttempt": 2 },
+      { "query": "symbiyosys 2026", "attemptRecords": 1, "returnedPerAttempt": 4, "parsedPerAttempt": 0 }
+    ],
+    "searchOrder": "updated descending",
+    "perPageLimit": 4,
+    "parserRules": ["valid html_url", "not fork", "not archived", "at least 5 stars", "valid full_name"],
+    "parsedRepos": ["riscv/sail-riscv", "CTSRD-CHERI/sail-cheri-riscv"],
+    "individualRejectionReasonsAvailable": false,
+    "selected": 0,
+    "read": 0,
+    "cited": 0
+  },
+  "decision": "No source-code change; do not lower the star threshold or deduplicate question-specific model review without individual rejection and quality evidence"
+}

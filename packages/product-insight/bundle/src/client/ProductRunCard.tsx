@@ -9,7 +9,7 @@ import type { ChatNode, ChatNodeViewProps } from '@deepseek-ai/dsh-client-ui-cha
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-user-questions/client'
-import { insightPlanRoute } from '@deepseek-ai/dsh-product-insight-model/plan'
+import { insightPlanRoute, readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
 import type { CandidatePage, ProductFailure, SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-product-insight-workflow'
@@ -267,7 +267,7 @@ export const productChatDefinition: ConversationNodeDefinition<ProductChatRun> =
 }
 
 const zh = {
-  webMethod: '调查方式 · 网页调查', paperMethod: '调查方式 · 论文精读',
+  webMethod: '调查方式 · 网页调查', officialStartingSite: '官网起点', openWebStart: '未指定官网，使用公开搜索', paperMethod: '调查方式 · 论文精读',
   title: '洞察调查', waiting: '计划已批准，等待调查启动', running: '调查进行中', completed: '调查已完成',
   failed: '调查失败', cancelled: '调查已取消', final: '正式报告', draft: '调查草稿', blocked: '报告受阻',
   pages: '来源发现与网页抓取', evidence: '证据提取', review: '语义审核', verification: '独立佐证', report: '报告生成',
@@ -287,7 +287,7 @@ const zh = {
 } as const
 type ProductRunKey = keyof typeof zh
 const en: Record<ProductRunKey, string> = {
-  webMethod: 'Method · Web investigation', paperMethod: 'Method · Paper review',
+  webMethod: 'Method · Web investigation', officialStartingSite: 'Official starting site', openWebStart: 'Public search (no official site specified)', paperMethod: 'Method · Paper review',
   title: 'Insight investigation', waiting: 'Plan approved; waiting to start', running: 'Investigation running', completed: 'Investigation completed',
   failed: 'Investigation failed', cancelled: 'Investigation cancelled', final: 'Final report', draft: 'Investigation draft', blocked: 'Report blocked',
   pages: 'Source discovery and page capture', evidence: 'Evidence extraction', review: 'Semantic review', verification: 'Independent corroboration', report: 'Report synthesis',
@@ -606,11 +606,29 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
 /** Existing Conversation projection and Chat slot own updates and placement. */
 export const inject = ['slots', 'locale', 'uiConversation']
 
-/** Show the method selected by the executable plan alongside the approval controls. */
+/** A missing site on a product identity selects public search. Unreadable plans keep the method label alone. */
+function reviewedOfficialSite(markdown: string): string | null | undefined {
+  try {
+    const value: unknown = JSON.parse(readProductPlanBlock(markdown))
+    if (!value || typeof value !== 'object' || !('product' in value)) return undefined
+    const product = value.product
+    if (!product || typeof product !== 'object' || !('name' in product) || typeof product.name !== 'string'
+      || !('developer' in product) || typeof product.developer !== 'string') return undefined
+    if (!('officialUrl' in product)) return null
+    if (typeof product.officialUrl !== 'string') return undefined
+    const site = new URL(product.officialUrl)
+    return ['https:', 'http:'].includes(site.protocol) && !site.username && !site.password ? site.href : undefined
+  } catch { return undefined }
+}
+
+/** Show the method and the web plan's official starting site alongside the approval controls. */
 export function InsightPlanMethod({ review, t }: Pick<PropsRuntime<'conversation.plan-review.actions'>, 'review'> & PropsLocale<'productRun'>) {
   const route = insightPlanRoute(review.plan)
-  if (route !== 'web' && route !== 'academic') return null
-  return <span>{t(route === 'web' ? 'webMethod' : 'paperMethod')}</span>
+  if (route === 'academic') return <span>{t('paperMethod')}</span>
+  if (route !== 'web') return null
+  const site = reviewedOfficialSite(review.plan)
+  return <span>{t('webMethod')}{site === null ? <> · {t('openWebStart')}</>
+    : site ? <> · {t('officialStartingSite')} <bdi>{site}</bdi></> : null}</span>
 }
 
 /** Install the product investigation card in the standard Chat transcript. */

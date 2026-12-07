@@ -1,0 +1,16 @@
+{
+  "experiment": "E13-arxiv-fulltext-feasibility",
+  "date": "2026-12-01",
+  "paperId": "2610.06900v2",
+  "method": "Fetch official arXiv URLs and pass each complete response through existing prepareProductPage or prepareProductPdf; no model calls",
+  "sourceRunSession": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd",
+  "results": [
+    { "kind": "abstract", "url": "https://arxiv.org/abs/2610.06900v2", "httpStatus": 200, "responseBytes": 42123, "canonicalCharacters": 4026, "bounded12000CharacterWindows": 1 },
+    { "kind": "html", "url": "https://arxiv.org/html/2610.06900v2", "httpStatus": 200, "responseBytes": 422571, "canonicalCharacters": 66116, "bounded12000CharacterWindows": 7 },
+    { "kind": "pdf", "url": "https://arxiv.org/pdf/2610.06900v2", "httpStatus": 200, "responseBytes": 668203, "canonicalCharacters": 64834, "physicalPages": 19, "bounded12000CharacterWindows": 7 }
+  ],
+  "windowOverlapCharacters": 1499,
+  "currentWorkflowBehaviorWithoutMaximumPageCharacters": "one model extraction request for the entire canonical page",
+  "sourceCodeChanged": false,
+  "modelCallsMade": 0
+}

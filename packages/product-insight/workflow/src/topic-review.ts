@@ -12,8 +12,9 @@ export interface TopicReview {
 }
 
 /** Instructions contain no subject-specific vocabulary or publisher preference. */
-export const TOPIC_REVIEW_SYSTEM = '你只根据批准的整体范围、当前问题、查询及候选标题和摘要判断来源是否值得阅读全文。'
+export const TOPIC_REVIEW_SYSTEM = '你只根据批准的整体范围、当前问题、查询及候选标题、摘要、发表时间判断来源是否值得阅读全文。'
   + '整体范围限定调查目标；当前问题或查询不能放宽整体范围。'
+  + '若整体范围有明确时间限定，核对候选提供的发表时间；时间不符不得判 direct，未提供时间时不要臆测。'
   + 'direct 表示元数据明确研究整体范围内的同一任务并回答当前问题；possible 表示可能相关但证据不足；'
   + 'unrelated 表示属于其他主题或关键词同形异义，不能仅凭共享词语判为 possible。'
   + '不要用来源类型、热度或发表时间代替相关性判断。'
@@ -51,7 +52,8 @@ export async function reviewTopicBatches(links: readonly TopicReviewLink[],
 export function topicReviewRequest(scope: string, question: string, query: string,
   links: readonly TopicReviewLink[]): string {
   return JSON.stringify({ scope, question, query, candidates: links.map((link, id) => ({ id, url: link.url,
-    title: link.title ?? '', summary: link.snippet?.slice(0, 2_000) ?? '' })) })
+    title: link.title ?? '', summary: link.snippet?.slice(0, 2_000) ?? '',
+    ...link.publishedAt === undefined ? {} : { publishedAt: link.publishedAt } })) })
 }
 
 /** Reject incomplete or invented classifications so discovery can fall back safely. */

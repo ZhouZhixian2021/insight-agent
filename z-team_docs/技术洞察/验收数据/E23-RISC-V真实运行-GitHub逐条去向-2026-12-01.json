@@ -1,0 +1,310 @@
+{
+  "experiment": "E23",
+  "sessionId": "session-970436aa-cd7b-49f3-ae60-f9b937c3ed6e",
+  "runId": "a38b2145-0043-4a46-b3b2-60066e82059e",
+  "status": "final",
+  "runStart": 1796119517000,
+  "settlementTime": 1796121657848,
+  "durationMs": 2140848,
+  "question": "2026 年 RISC-V 形式化验证的公开研究与实测效果，中文报告",
+  "sourceFunnel": [
+    {
+      "source": "arxiv",
+      "attempts": 6,
+      "returned": 13,
+      "parsed": 13,
+      "accepted": 6,
+      "pooled": 6,
+      "selected": 1,
+      "read": 1,
+      "cited": 1,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 7
+    },
+    {
+      "source": "github",
+      "attempts": 6,
+      "returned": 17,
+      "parsed": 1,
+      "accepted": 0,
+      "pooled": 0,
+      "selected": 0,
+      "read": 0,
+      "cited": 0,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 1
+    },
+    {
+      "source": "hacker-news",
+      "attempts": 5,
+      "returned": 7,
+      "parsed": 6,
+      "accepted": 1,
+      "pooled": 1,
+      "selected": 0,
+      "read": 0,
+      "cited": 0,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 5
+    },
+    {
+      "source": "web",
+      "attempts": 14,
+      "returned": 249,
+      "parsed": null,
+      "accepted": null,
+      "pooled": null,
+      "selected": 29,
+      "read": 25,
+      "cited": 14,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 0
+    }
+  ],
+  "github": {
+    "perQuestionDecisions": 17,
+    "distinctRepositoryNames": 11,
+    "outcomes": {
+      "accepted": 1,
+      "low_stars": 16
+    },
+    "attempts": [
+      {
+        "requestUrl": "https://api.github.com/search/repositories?q=riscv+formal+verification+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 4,
+        "parsedCount": 1,
+        "decisions": [
+          {
+            "index": 0,
+            "url": "https://github.com/theorem-labs/oss-verify",
+            "fullName": "theorem-labs/oss-verify",
+            "stars": 123,
+            "pushedAt": "2026-12-01T03:18:47Z",
+            "outcome": "accepted"
+          },
+          {
+            "index": 1,
+            "url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+            "fullName": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+            "stars": 0,
+            "pushedAt": "2026-11-30T17:54:33Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 2,
+            "url": "https://github.com/DushyantSingh27/rv32-sky",
+            "fullName": "DushyantSingh27/rv32-sky",
+            "stars": 1,
+            "pushedAt": "2026-11-29T07:06:33Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 3,
+            "url": "https://github.com/Rivoryxa-Technologies/Rivoryxa-Technologies",
+            "fullName": "Rivoryxa-Technologies/Rivoryxa-Technologies",
+            "stars": 0,
+            "pushedAt": "2026-11-28T08:19:08Z",
+            "outcome": "low_stars"
+          }
+        ]
+      },
+      {
+        "requestUrl": "https://api.github.com/search/repositories?q=riscv+rtl+formal+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=stars&order=desc&per_page=4",
+        "returnedCount": 4,
+        "parsedCount": 0,
+        "decisions": [
+          {
+            "index": 0,
+            "url": "https://github.com/marcobenkler/riscv-cpu",
+            "fullName": "marcobenkler/riscv-cpu",
+            "stars": 2,
+            "pushedAt": "2026-11-23T00:12:47Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 1,
+            "url": "https://github.com/Triumphant-24k/riscv-r32-processor-v2",
+            "fullName": "Triumphant-24k/riscv-r32-processor-v2",
+            "stars": 1,
+            "pushedAt": "2026-09-05T07:28:47Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 2,
+            "url": "https://github.com/sen393/riscv-pipelined-cpu",
+            "fullName": "sen393/riscv-pipelined-cpu",
+            "stars": 1,
+            "pushedAt": "2026-10-29T14:37:45Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 3,
+            "url": "https://github.com/Zeyadzz/riscv-asic-design",
+            "fullName": "Zeyadzz/riscv-asic-design",
+            "stars": 0,
+            "pushedAt": "2026-08-11T11:15:41Z",
+            "outcome": "low_stars"
+          }
+        ]
+      },
+      {
+        "requestUrl": "https://api.github.com/search/repositories?q=riscv+constant-time+verification+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=stars&order=desc&per_page=4",
+        "returnedCount": 1,
+        "parsedCount": 0,
+        "decisions": [
+          {
+            "index": 0,
+            "url": "https://github.com/KarpelesLab/latticefoundry",
+            "fullName": "KarpelesLab/latticefoundry",
+            "stars": 3,
+            "pushedAt": "2026-10-06T20:23:23Z",
+            "outcome": "low_stars"
+          }
+        ]
+      },
+      {
+        "requestUrl": "https://api.github.com/search/repositories?q=riscv-formal+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 4,
+        "parsedCount": 0,
+        "decisions": [
+          {
+            "index": 0,
+            "url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+            "fullName": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+            "stars": 0,
+            "pushedAt": "2026-11-30T17:54:33Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 1,
+            "url": "https://github.com/DushyantSingh27/rv32-sky",
+            "fullName": "DushyantSingh27/rv32-sky",
+            "stars": 1,
+            "pushedAt": "2026-11-29T07:06:33Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 2,
+            "url": "https://github.com/realquilly/picorv32-riscv-formal",
+            "fullName": "realquilly/picorv32-riscv-formal",
+            "stars": 0,
+            "pushedAt": "2026-11-29T00:01:49Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 3,
+            "url": "https://github.com/XiangShanLab/riscv-isa-formalization",
+            "fullName": "XiangShanLab/riscv-isa-formalization",
+            "stars": 0,
+            "pushedAt": "2026-11-26T11:00:15Z",
+            "outcome": "low_stars"
+          }
+        ]
+      },
+      {
+        "requestUrl": "https://api.github.com/search/repositories?q=riscv+formal+benchmark+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 0,
+        "parsedCount": 0,
+        "decisions": []
+      },
+      {
+        "requestUrl": "https://api.github.com/search/repositories?q=riscv-formal+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 4,
+        "parsedCount": 0,
+        "decisions": [
+          {
+            "index": 0,
+            "url": "https://github.com/Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+            "fullName": "Yanxiang-ZHU/RISCV-CPU-Hardware-Formal-Verification",
+            "stars": 0,
+            "pushedAt": "2026-11-30T17:54:33Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 1,
+            "url": "https://github.com/DushyantSingh27/rv32-sky",
+            "fullName": "DushyantSingh27/rv32-sky",
+            "stars": 1,
+            "pushedAt": "2026-11-29T07:06:33Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 2,
+            "url": "https://github.com/realquilly/picorv32-riscv-formal",
+            "fullName": "realquilly/picorv32-riscv-formal",
+            "stars": 0,
+            "pushedAt": "2026-11-29T00:01:49Z",
+            "outcome": "low_stars"
+          },
+          {
+            "index": 3,
+            "url": "https://github.com/XiangShanLab/riscv-isa-formalization",
+            "fullName": "XiangShanLab/riscv-isa-formalization",
+            "stars": 0,
+            "pushedAt": "2026-11-26T11:00:15Z",
+            "outcome": "low_stars"
+          }
+        ]
+      }
+    ],
+    "relevanceReviews": [
+      {
+        "url": "https://github.com/theorem-labs/oss-verify",
+        "judgment": "unrelated",
+        "reason": "该候选仅为开源模糊测试目标形式化验证的注册与构建说明，元数据未表明其涉及 RISC-V、指令集/RVFI 级形式化验证，也未提供 2026 年发表时间或 ISA 特性覆盖、设计规模、缺陷数与运行开销等实测信息。",
+        "questionId": "session-970436aa-cd7b-49f3-ae60-f9b937c3ed6e:approved-product-plan:call_00_2so34p6vtt3ivdz4gmxkoll0:question:1",
+        "query": "riscv formal verification 2026"
+      }
+    ]
+  },
+  "webGithubPages": [
+    {
+      "candidatePageId": "7a6a7c0a-11d7-4c11-b0c7-23bcb0f0334e",
+      "url": "https://github.com/YosysHQ/riscv-formal",
+      "read": true,
+      "cited": true
+    },
+    {
+      "candidatePageId": "bf06aae7-451a-4174-8b88-2327e1439896",
+      "url": "https://github.com/SymbioticEDA/riscv-formal",
+      "read": true,
+      "cited": false
+    },
+    {
+      "candidatePageId": "27f9be21-a74f-4650-b314-8f3bbe44fd1a",
+      "url": "https://github.com/iscas-tis/ChiRVFormal",
+      "read": true,
+      "cited": false
+    },
+    {
+      "candidatePageId": "5e488b91-4094-4f2b-9397-68044d6b51e3",
+      "url": "https://github.com/IBM/ACE-RISCV",
+      "read": true,
+      "cited": true
+    },
+    {
+      "candidatePageId": "93dad431-5753-49d2-983b-20ad0145ca5c",
+      "url": "https://github.com/YosysHQ/riscv-formal/issues",
+      "read": true,
+      "cited": true
+    },
+    {
+      "candidatePageId": "aa6326c6-1057-407e-9bd3-fc96abae9e3b",
+      "url": "https://github.com/SymbioticEDA/riscv-formal/issues/",
+      "read": true,
+      "cited": false
+    }
+  ],
+  "reportCharacters": 18907,
+  "reportSourceUrls": [
+    "https://github.com/YosysHQ/riscv-formal",
+    "https://github.com/YosysHQ/riscv-formal/issues",
+    "https://arxiv.org/abs/2610.37454v1",
+    "https://github.com/IBM/ACE-RISCV"
+  ],
+  "pageSummaryStatuses": {
+    "completed": 50,
+    "failed": 11
+  },
+  "note": "Observed completed Web run. Counts in sourceFunnel are per-question placements, not unique network responses. Report claims were not independently fact-checked."
+}

@@ -103,6 +103,7 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'product/run-settlement-v1',
   'product/search-recognition-request-v1',
   'product/search-recognition-result-v1',
+  'product/source-funnel-v1',
   'product/source-text-v1',
   'product/synthesis-request-v1',
   'product/synthesis-result-v1',

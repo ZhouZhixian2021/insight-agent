@@ -3,13 +3,46 @@ import { Context } from '@deepseek-ai/cordis'
 import WebRuntime, { WebError, type WebFetchResult } from '@deepseek-ai/dsh-web'
 import { HttpFetchProvider } from '@deepseek-ai/dsh-web-fetch-http'
 import * as provider from '../src/web-provider.ts'
-import { parseDuckDuckGoResults } from '../src/free-search.ts'
+import { parseDuckDuckGoResults, parseDuckDuckGoLiteResults } from '../src/free-search.ts'
 
 const result = (content: string, statusCode = 200): WebFetchResult => ({ url: 'https://html.duckduckgo.com/html/',
   statusCode, body: { kind: 'html', content }, truncated: false })
 const html = '<div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fspec">Example &amp; specs</a><a class="result__snippet">Version 2 features</a></div>'
 
 describe('free product search', () => {
+  it('offers only configured Windows alternatives when Bing is the sole source', async () => {
+    for (const searchEngines of [['bing', 'yahoo'], ['bing']] as const) {
+      const ctx = new Context()
+      await ctx.plugin(WebRuntime, { searchProvider: 'product-free-search' })
+      await ctx.plugin(provider, { searchEngines: [...searchEngines], browserEnabled: false })
+      const mock = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockImplementation(async ({ url }) => {
+        if (!url.includes('www.bing.com')) throw new Error('No search page')
+        return { ...result('<li class="b_algo"><h2><a href="https://www.apple.com.cn/">Apple</a></h2></li>'), url }
+      })
+      try {
+        const found = await ctx.web.search({ query: 'Apple M6 Geekbench 跑分', maxResults: 5 })
+        expect(found.sources).toMatchObject([{ engine: 'bing' }])
+        if (process.platform === 'win32' && searchEngines.length > 1) {
+          expect(found).toHaveProperty('windowsSearchAlternatives', ['yahoo'])
+        } else {
+          expect(found).not.toHaveProperty('windowsSearchAlternatives')
+        }
+      } finally { mock.mockRestore(); await ctx.fiber.dispose() }
+    }
+  })
+
+  it('reads lite search links and their own snippets without admitting a challenge page', () => {
+    const lite = `<table><tr><td><a class='result-link' href='//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fpaper'>Formal &amp; RISC-V</a></td></tr>
+      <tr><td class='result-snippet'>Verified an <b>ISA</b> core</td></tr>
+      <tr><td><a class='result-link' href='https://example.org/other'>Other result</a></td></tr>
+      <tr><td class='result-snippet'>Other snippet</td></tr></table>`
+    expect(parseDuckDuckGoLiteResults(result(lite), 5).sources).toEqual([
+      { url: 'https://example.org/paper', title: 'Formal & RISC-V', snippet: 'Verified an ISA core' },
+      { url: 'https://example.org/other', title: 'Other result', snippet: 'Other snippet' },
+    ])
+    expect(() => parseDuckDuckGoLiteResults(result('<form id="challenge-form"></form>', 202), 5))
+      .toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CHALLENGE' }))
+  })
   it('uses result content regardless of HTTP status and still rejects challenge pages', () => {
     for (const status of [202, 403, 429, 503]) {
       expect(parseDuckDuckGoResults(result(html, status), 5).sources).toHaveLength(1)
@@ -78,6 +111,25 @@ describe('free product search', () => {
         expect(fetched.statusCode).toBe(retryStatus)
       } finally { mock.mockRestore(); await fiber.dispose(); await ctx.fiber.dispose() }
     }
+  })
+
+  it('rejects the OpenReview challenge landing page before browser rendering', async () => {
+    const ctx = new Context()
+    await ctx.plugin(WebRuntime, { fetchProvider: 'product-public-page' })
+    const fiber = await ctx.plugin(provider, {
+      searchHttp1Only: true, browserEnabled: true, browserChannel: 'msedge', browserTimeoutMs: 30000,
+      browserMaximumRequests: 60, browserMinimumTextCharacters: 300, followPageRedirects: true,
+      searchEngineFailureThreshold: 3, searchEngineCooldownMs: 600000,
+      timeoutMs: 25000, maximumResponseBytes: 5_000_000, maximumBodyCharacters: 500_000, maximumSearchResults: 10,
+    })
+    const mock = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockResolvedValue({
+      ...result('<title>Verifying your browser | OpenReview</title>'), url: 'https://openreview.net/challenge?redirect=%2Fpdf',
+    })
+    try {
+      await expect(ctx.web.fetch({ url: 'https://openreview.net/pdf?id=paper' }))
+        .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CHALLENGE' }))
+      expect(mock).toHaveBeenCalledTimes(1)
+    } finally { mock.mockRestore(); await fiber.dispose(); await ctx.fiber.dispose() }
   })
 
   it('retries once when the site answers with no usable content type', async () => {
