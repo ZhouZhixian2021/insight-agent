@@ -40,8 +40,9 @@ export type {
 } from './progress.ts'
 export { runResearchDraft } from './pipeline.ts'
 export { runModelResearchDraft } from './model-pipeline.ts'
+export { createPdfRenderAdmission } from './paper-figures.ts'
 export { runAcademicResearchDraft, runAcademicEvidenceEnhancement } from './entry.ts'
-export { executeHybridSearch } from './hybrid-search.ts'
+export { ACADEMIC_DIRECT_SEARCH_PROVIDERS, executeHybridSearch } from './hybrid-search.ts'
 export type { HybridRunObservation } from './hybrid-run.ts'
 export type {
   HybridDirectSearchProvider,
@@ -91,6 +92,7 @@ export type {
   AcademicResearchRecoveryTarget,
 } from './recovery.ts'
 export { reconstructAcademicResearchRecoveryState } from './recovery.ts'
+export { createAcademicCheckpointWriter, restoreAcademicCheckpointDelta, type AcademicRecoveryCheckpointDelta } from './checkpoint-delta.ts'
 export type {
   AcademicRecoveryCandidateCheckpoint,
   AcademicRecoveryCheckpointObserver,

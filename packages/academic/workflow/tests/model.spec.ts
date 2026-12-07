@@ -1,6 +1,8 @@
 import { academicWritingMaterials, capturedPaperImages } from '../src/authored-material.ts'
 import { createLoggedModelRunner } from '../src/model-call.ts'
 import { generateReviewedPaper } from '../src/paper-summary-model.ts'
+import { createPdfRenderAdmission, preparePaperImages } from '../src/paper-figures.ts'
+import * as evidence from '@deepseek-ai/dsh-academic-evidence'
 import type { AcademicTraceSpan } from '@deepseek-ai/dsh-academic-model'
 import { MaterialWorkQueue, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
@@ -346,6 +348,45 @@ describe('durable academic model extraction', () => {
     expect(f.adapter.calls).toHaveLength(2)
     expect(result.evidence.sourceLocators.map(l => l.kind === 'page_section' && l.pdfPage)).toEqual([10, 12])
   })
+  it('admits two PDF renderers until close and lets other materials proceed while PDFs wait', async () => {
+    const f = await fixture(false)
+    f.ctx.provide('attachments', { saveImage: async () => ({ attachmentId: 'sha256:' + '1'.repeat(64),
+      mediaType: 'image/png', bytes: 1, width: 1, height: 1 }) } as never)
+    const reserve = createPdfRenderAdmission()
+    const closed = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()]
+    const closing = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()]
+    const open = vi.spyOn(evidence, 'openPaperFigurePdf').mockImplementation(async (bytes) => {
+      const i = bytes[0]!
+      return {
+        renderFigure: () => Promise.reject(Error('unreadable figure')),
+        render: () => Promise.reject(Error('unexpected page fallback')),
+        close: async () => {
+          closing[i]?.resolve(undefined)
+          await closed[i]?.promise
+        },
+      }
+    })
+    const read = (i: number, signal?: AbortSignal) => preparePaperImages(f.ctx, { ...f.source,
+      figurePdfBytes: Uint8Array.of(i), figures: [{ kind: 'pdf', page: 1, number: '1', caption: 'Figure 1' }] },
+    undefined, reserve, undefined, signal)
+    const first = read(0), second = read(1)
+    await Promise.all(closing.map(g => g.promise))
+    const abort = new AbortController()
+    const cancelled = read(2, abort.signal), waiting = read(3)
+    abort.abort()
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' })
+    const html = await preparePaperImages(f.ctx, { ...f.source, figures: [
+      { kind: 'html', number: '1', caption: 'Figure 1', url: 'https://example.org/plot' }] },
+    async () => ({ data: Uint8Array.of(1), mediaType: 'image/png' }), reserve)
+    expect(html.images).toHaveLength(1)
+    expect(open).toHaveBeenCalledTimes(2)
+    closed[0]!.reject(Error('PDF close failed'))
+    await expect(first).rejects.toThrow('PDF close failed')
+    expect((await waiting).notes.join(' ')).toContain('unreadable figure')
+    expect(open.mock.calls.map(([bytes]) => bytes[0])).toEqual([0, 1, 3])
+    closed[1]!.resolve(undefined)
+    await second
+  })
   it('reads text and recoverable images together and checks the cited image again', async () => {
     const f = await fixture()
     f.adapter.acceptsImages = true
@@ -374,7 +415,8 @@ describe('durable academic model extraction', () => {
       return { data: new Uint8Array(16), mediaType: 'image/png' as const }
     })
     const run = createModelFragmentEvidenceGenerator(f.ctx, f.session, config, { ...policy, reviewedSummary: true },
-      undefined, undefined, undefined, { queue: new MaterialWorkQueue(12, lifetime.signal), fetch })
+      undefined, undefined, undefined,
+      { queue: new MaterialWorkQueue(12, lifetime.signal), fetch, reservePdfRender: createPdfRenderAdmission() })
     const { evidence } = await run({ ...f.source, figures: [
       { kind: 'html', number: '1', caption: 'Figure 1: Latency', url: 'https://example.org/plot' },
       { kind: 'html', number: '2', caption: 'Figure 2: Memory', url: 'https://example.org/broken' }] }, scope, undefined, lifetime.signal)

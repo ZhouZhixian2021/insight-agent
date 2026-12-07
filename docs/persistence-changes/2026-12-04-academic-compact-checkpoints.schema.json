@@ -1,0 +1,4987 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {
+      "key": "event:academic/recovery-checkpoint-delta-v1",
+      "kind": "event",
+      "event": "academic/recovery-checkpoint-delta-v1",
+      "surface": false,
+      "digest": "03641fda70188906c157e5032bb62d16c0c6e72d2cf2450b081ea0976815d09f",
+      "schema": {
+        "root": 0,
+        "nodes": [
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "data",
+                "type": 1,
+                "optional": false
+              },
+              {
+                "name": "ignorable",
+                "type": 393,
+                "optional": true
+              },
+              {
+                "name": "seq",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "time",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "type",
+                "type": 394,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "assessments",
+                "type": 2,
+                "optional": true
+              },
+              {
+                "name": "baseCheckpointSeq",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "candidates",
+                "type": 90,
+                "optional": true
+              },
+              {
+                "name": "evaluations",
+                "type": 121,
+                "optional": true
+              },
+              {
+                "name": "progress",
+                "type": 152,
+                "optional": false
+              },
+              {
+                "name": "queues",
+                "type": 375,
+                "optional": true
+              },
+              {
+                "name": "rankingLimitations",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "readingReserve",
+                "type": 376,
+                "optional": true
+              },
+              {
+                "name": "removed",
+                "type": 380,
+                "optional": true
+              },
+              {
+                "name": "retrievalRunId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "versions",
+                "type": 384,
+                "optional": true
+              },
+              {
+                "name": "works",
+                "type": 386,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "order",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "upserts",
+                "type": 5,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 4
+          },
+          {
+            "kind": "primitive",
+            "type": "string"
+          },
+          {
+            "kind": "array",
+            "element": 6
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "abstract",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contributionSignals",
+                "type": 18,
+                "optional": false
+              },
+              {
+                "name": "diversityTags",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "evidencePotential",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "exclusionRuleMatches",
+                "type": 27,
+                "optional": false
+              },
+              {
+                "name": "fulltextAvailability",
+                "type": 31,
+                "optional": false
+              },
+              {
+                "name": "inclusionRuleMatches",
+                "type": 27,
+                "optional": false
+              },
+              {
+                "name": "keywords",
+                "type": 36,
+                "optional": false
+              },
+              {
+                "name": "matchedQuestions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "methodMatch",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "reasons",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "recency",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "screening",
+                "type": 39,
+                "optional": true
+              },
+              {
+                "name": "semanticReview",
+                "type": 76,
+                "optional": true
+              },
+              {
+                "name": "sourceQuality",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "topicRelevance",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              16
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 9,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "unknown"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 11,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "not_applicable"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 13,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "not_extracted"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 15,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "failed"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "available"
+          },
+          {
+            "kind": "array",
+            "element": 19
+          },
+          {
+            "kind": "union",
+            "types": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "core_method"
+          },
+          {
+            "kind": "literal",
+            "value": "benchmark_or_dataset"
+          },
+          {
+            "kind": "literal",
+            "value": "empirical_evaluation"
+          },
+          {
+            "kind": "literal",
+            "value": "review"
+          },
+          {
+            "kind": "literal",
+            "value": "adjacent_technology"
+          },
+          {
+            "kind": "literal",
+            "value": "application"
+          },
+          {
+            "kind": "primitive",
+            "type": "number"
+          },
+          {
+            "kind": "array",
+            "element": 28
+          },
+          {
+            "kind": "union",
+            "types": [
+              29,
+              30
+            ]
+          },
+          {
+            "kind": "primitive",
+            "type": "boolean"
+          },
+          {
+            "kind": "primitive",
+            "type": "null"
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              32,
+              34
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 33,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "unresolved"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 35,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "resolvable"
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              37
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "tuple",
+            "elements": [
+              {
+                "type": 4,
+                "optional": false,
+                "rest": false
+              },
+              {
+                "type": 4,
+                "optional": false,
+                "rest": true
+              }
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "directions",
+                "type": 40,
+                "optional": true
+              },
+              {
+                "name": "schemaVersion",
+                "type": 54,
+                "optional": false
+              },
+              {
+                "name": "scope",
+                "type": 57,
+                "optional": false
+              },
+              {
+                "name": "signals",
+                "type": 62,
+                "optional": false
+              },
+              {
+                "name": "surfaceKeywordHits",
+                "type": 72,
+                "optional": false
+              },
+              {
+                "name": "uncertainties",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 41
+          },
+          {
+            "kind": "union",
+            "types": [
+              42,
+              50
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "grade",
+                "type": 43,
+                "optional": false
+              },
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "quote",
+                "type": 46,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              44,
+              45
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "direct"
+          },
+          {
+            "kind": "literal",
+            "value": "partial"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "source",
+                "type": 47,
+                "optional": false
+              },
+              {
+                "name": "text",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              48,
+              49
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "abstract"
+          },
+          {
+            "kind": "literal",
+            "value": "title"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "grade",
+                "type": 51,
+                "optional": false
+              },
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              52,
+              53
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "none"
+          },
+          {
+            "kind": "literal",
+            "value": "unclear"
+          },
+          {
+            "kind": "union",
+            "types": [
+              55,
+              56
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": 1
+          },
+          {
+            "kind": "literal",
+            "value": 2
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              58,
+              60
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "quote",
+                "type": 46,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "ruleId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 59,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "off_topic"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 61,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "potentially_relevant"
+          },
+          {
+            "kind": "array",
+            "element": 63
+          },
+          {
+            "kind": "union",
+            "types": [
+              64,
+              66,
+              70
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "classification",
+                "type": 19,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 65,
+                "optional": false
+              },
+              {
+                "name": "quote",
+                "type": 46,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "contribution"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "kind",
+                "type": 67,
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "quote",
+                "type": 46,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              68,
+              69
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "evidence_type"
+          },
+          {
+            "kind": "literal",
+            "value": "method"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "kind",
+                "type": 71,
+                "optional": false
+              },
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "quote",
+                "type": 46,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "question"
+          },
+          {
+            "kind": "array",
+            "element": 73
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "source",
+                "type": 74,
+                "optional": false
+              },
+              {
+                "name": "term",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "text",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              48,
+              49,
+              75
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "keywords"
+          },
+          {
+            "kind": "union",
+            "types": [
+              77,
+              85,
+              88,
+              89
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 78,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 84,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              79,
+              80,
+              81,
+              82,
+              83
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "cancelled_before_dispatch"
+          },
+          {
+            "kind": "literal",
+            "value": "fulltext_unresolvable"
+          },
+          {
+            "kind": "literal",
+            "value": "hard_excluded"
+          },
+          {
+            "kind": "literal",
+            "value": "abstract_unavailable"
+          },
+          {
+            "kind": "literal",
+            "value": "not_selected_budget"
+          },
+          {
+            "kind": "literal",
+            "value": "not_selected"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "scope",
+                "type": 86,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 87,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              59,
+              61
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "validated"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "code",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 15,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 9,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "order",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "upserts",
+                "type": 91,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 92
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "extractionMethod",
+                "type": 93,
+                "optional": false
+              },
+              {
+                "name": "hasHistoricalEvidence",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "sourceProvider",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "urls",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "version",
+                "type": 94,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "method",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "methodVersion",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contentHash",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "externalIdentifiers",
+                "type": 95,
+                "optional": false
+              },
+              {
+                "name": "releaseDate",
+                "type": 103,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sourceRecords",
+                "type": 110,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 112,
+                "optional": false
+              },
+              {
+                "name": "supersedesWorkVersionId",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "versionLabel",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "versionType",
+                "type": 117,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 96
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "kind",
+                "type": 97,
+                "optional": false
+              },
+              {
+                "name": "normalizedValue",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "originalValue",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceProvider",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              98,
+              99,
+              100,
+              101,
+              102
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "arxiv"
+          },
+          {
+            "kind": "literal",
+            "value": "doi"
+          },
+          {
+            "kind": "literal",
+            "value": "openalex"
+          },
+          {
+            "kind": "literal",
+            "value": "provider_record"
+          },
+          {
+            "kind": "literal",
+            "value": "pubmed"
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              104
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 105,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "iso",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "precision",
+                "type": 106,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              107,
+              108,
+              109
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "day"
+          },
+          {
+            "kind": "literal",
+            "value": "month"
+          },
+          {
+            "kind": "literal",
+            "value": "year"
+          },
+          {
+            "kind": "array",
+            "element": 111
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "provider",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "recordId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              113,
+              114,
+              115
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "corrected"
+          },
+          {
+            "kind": "literal",
+            "value": "active"
+          },
+          {
+            "kind": "literal",
+            "value": "retracted"
+          },
+          {
+            "kind": "union",
+            "types": [
+              4,
+              30
+            ]
+          },
+          {
+            "kind": "union",
+            "types": [
+              9,
+              113,
+              115,
+              118,
+              119,
+              120
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "preprint"
+          },
+          {
+            "kind": "literal",
+            "value": "accepted_manuscript"
+          },
+          {
+            "kind": "literal",
+            "value": "version_of_record"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "order",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "upserts",
+                "type": 122,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 123
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "classification",
+                "type": 124,
+                "optional": false
+              },
+              {
+                "name": "decisionReasons",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "discoveredBy",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "diversityTags",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "fulltextAvailability",
+                "type": 31,
+                "optional": false
+              },
+              {
+                "name": "hardFilter",
+                "type": 127,
+                "optional": false
+              },
+              {
+                "name": "matchedQuestions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "priority",
+                "type": 147,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "score",
+                "type": 151,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              125,
+              126
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "irrelevant"
+          },
+          {
+            "kind": "literal",
+            "value": "background"
+          },
+          {
+            "kind": "union",
+            "types": [
+              128,
+              144
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reasons",
+                "type": 129,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 143,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 130
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "code",
+                "type": 131,
+                "optional": false
+              },
+              {
+                "name": "detail",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              59,
+              132,
+              133,
+              134,
+              135,
+              136,
+              137,
+              138,
+              139,
+              140,
+              141,
+              142
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "excluded_term_matched"
+          },
+          {
+            "kind": "literal",
+            "value": "exclusion_rule_matched"
+          },
+          {
+            "kind": "literal",
+            "value": "inclusion_rule_not_met"
+          },
+          {
+            "kind": "literal",
+            "value": "work_type_not_included"
+          },
+          {
+            "kind": "literal",
+            "value": "preprint_not_allowed"
+          },
+          {
+            "kind": "literal",
+            "value": "publication_date_unknown"
+          },
+          {
+            "kind": "literal",
+            "value": "required_term_missing"
+          },
+          {
+            "kind": "literal",
+            "value": "after_publication_window"
+          },
+          {
+            "kind": "literal",
+            "value": "version_retracted"
+          },
+          {
+            "kind": "literal",
+            "value": "work_retracted"
+          },
+          {
+            "kind": "literal",
+            "value": "before_publication_window"
+          },
+          {
+            "kind": "literal",
+            "value": "eligible"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reasons",
+                "type": 145,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 146,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "tuple",
+            "elements": [
+              {
+                "type": 130,
+                "optional": false,
+                "rest": false
+              },
+              {
+                "type": 130,
+                "optional": false,
+                "rest": true
+              }
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "excluded"
+          },
+          {
+            "kind": "union",
+            "types": [
+              146,
+              148,
+              149,
+              150
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "p0"
+          },
+          {
+            "kind": "literal",
+            "value": "p1"
+          },
+          {
+            "kind": "literal",
+            "value": "p2"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidencePotential",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "fulltextAvailability",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "methodMatch",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "questionMatch",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "recency",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "sourceQuality",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "topicRelevance",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "total",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "workTypeFit",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "availableFulltextWorks",
+                "type": 26,
+                "optional": true
+              },
+              {
+                "name": "completedBatchCount",
+                "type": 26,
+                "optional": true
+              },
+              {
+                "name": "completedSearchRounds",
+                "type": 26,
+                "optional": true
+              },
+              {
+                "name": "consecutiveBatchesWithoutEvidence",
+                "type": 26,
+                "optional": true
+              },
+              {
+                "name": "coverage",
+                "type": 153,
+                "optional": true
+              },
+              {
+                "name": "coverageRepairState",
+                "type": 168,
+                "optional": true
+              },
+              {
+                "name": "decisions",
+                "type": 199,
+                "optional": true
+              },
+              {
+                "name": "executedQueries",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "paperFailures",
+                "type": 205,
+                "optional": true
+              },
+              {
+                "name": "papers",
+                "type": 210,
+                "optional": true
+              },
+              {
+                "name": "pendingBatchIndex",
+                "type": 194,
+                "optional": true
+              },
+              {
+                "name": "plan",
+                "type": 324,
+                "optional": true
+              },
+              {
+                "name": "policy",
+                "type": 349,
+                "optional": true
+              },
+              {
+                "name": "providerFailures",
+                "type": 351,
+                "optional": true
+              },
+              {
+                "name": "publicationDateContext",
+                "type": 223,
+                "optional": true
+              },
+              {
+                "name": "rounds",
+                "type": 363,
+                "optional": true
+              },
+              {
+                "name": "scheduledWorkVersionIds",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "search",
+                "type": 371,
+                "optional": true
+              },
+              {
+                "name": "selectionLimitations",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "selectionTruncated",
+                "type": 29,
+                "optional": true
+              },
+              {
+                "name": "settlements",
+                "type": 373,
+                "optional": true
+              },
+              {
+                "name": "startedAt",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              154
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "allQuestionsCovered",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "assessedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "basis",
+                "type": 155,
+                "optional": true
+              },
+              {
+                "name": "evidenceRequirementsMet",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "questions",
+                "type": 158,
+                "optional": false
+              },
+              {
+                "name": "researchBriefId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "researchBriefVersion",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              156,
+              157
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "paper_count"
+          },
+          {
+            "kind": "literal",
+            "value": "reviewed_aspects"
+          },
+          {
+            "kind": "array",
+            "element": 159
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "aspects",
+                "type": 160,
+                "optional": true
+              },
+              {
+                "name": "evidenceIds",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "gaps",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 166,
+                "optional": false
+              },
+              {
+                "name": "supportingWorkIds",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 161
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "aspectId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 162,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              45,
+              163,
+              164,
+              165
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "covered"
+          },
+          {
+            "kind": "literal",
+            "value": "missing"
+          },
+          {
+            "kind": "literal",
+            "value": "uncertain"
+          },
+          {
+            "kind": "union",
+            "types": [
+              45,
+              163,
+              167
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "uncovered"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "coverage",
+                "type": 153,
+                "optional": false
+              },
+              {
+                "name": "evidenceDigests",
+                "type": 169,
+                "optional": true
+              },
+              {
+                "name": "failure",
+                "type": 171,
+                "optional": false
+              },
+              {
+                "name": "fingerprint",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "pending",
+                "type": 174,
+                "optional": false
+              },
+              {
+                "name": "policy",
+                "type": 176,
+                "optional": false
+              },
+              {
+                "name": "repairCandidateIds",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "repairRounds",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "repairSearchRounds",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "repairedWorkVersionIds",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "requirements",
+                "type": 178,
+                "optional": false
+              },
+              {
+                "name": "review",
+                "type": 184,
+                "optional": false
+              },
+              {
+                "name": "reviewCalls",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 54,
+                "optional": false
+              },
+              {
+                "name": "targeting",
+                "type": 191,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 170
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "digest",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              172,
+              173
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "repair_failed"
+          },
+          {
+            "kind": "literal",
+            "value": "review_failed"
+          },
+          {
+            "kind": "union",
+            "types": [
+              23,
+              30,
+              175
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "repair"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "maximumExcerptCharacters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumNewCandidateWorks",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumRepairCharacters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumRepairPapers",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumRepairRounds",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumReviews",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "minimumSupportingWorks",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "targeting",
+                "type": 177,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidateMaxTokens",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "contextCharacters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "deltaReviewMaxTokens",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "finalReviewReserveTokens",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumCandidateReads",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumElapsedMs",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumModelCalls",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumModelTokens",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumPreviewCharacters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumSourceOptions",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumTotalCharacters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumWindowCharacters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumWindowsPerPaper",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "repairMaxTokens",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 179
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "aspects",
+                "type": 180,
+                "optional": false
+              },
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 181
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "aspectId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceRequirement",
+                "type": 182,
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "searchTerms",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              44,
+              183
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "quantitative"
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              185
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "aspects",
+                "type": 160,
+                "optional": false
+              },
+              {
+                "name": "gapTerms",
+                "type": 186,
+                "optional": true
+              },
+              {
+                "name": "invalidatedAspectIds",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "preferredRepairs",
+                "type": 188,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 187
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "aspectId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "terms",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 189
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "windowIndexes",
+                "type": 190,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 26
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidateReads",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "characters",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "dispatches",
+                "type": 192,
+                "optional": false
+              },
+              {
+                "name": "exhausted",
+                "type": 195,
+                "optional": false
+              },
+              {
+                "name": "startedAt",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 193
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "actualTokens",
+                "type": 194,
+                "optional": false
+              },
+              {
+                "name": "reservedTokens",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              26,
+              30
+            ]
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              196,
+              197,
+              198
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "characters"
+          },
+          {
+            "kind": "literal",
+            "value": "time"
+          },
+          {
+            "kind": "literal",
+            "value": "tokens"
+          },
+          {
+            "kind": "array",
+            "element": 200
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "action",
+                "type": 201,
+                "optional": false
+              },
+              {
+                "name": "batchIndex",
+                "type": 194,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "retrievalRunId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "searchQuestions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "workVersionIds",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              202,
+              203,
+              204
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "schedule_batch"
+          },
+          {
+            "kind": "literal",
+            "value": "search_evidence_gap"
+          },
+          {
+            "kind": "literal",
+            "value": "stop"
+          },
+          {
+            "kind": "array",
+            "element": 206
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "stage",
+                "type": 207,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              208,
+              209
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "extraction"
+          },
+          {
+            "kind": "literal",
+            "value": "fulltext"
+          },
+          {
+            "kind": "array",
+            "element": 211
+          },
+          {
+            "kind": "union",
+            "types": [
+              212,
+              237,
+              318,
+              320,
+              322
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "pause",
+                "type": 213,
+                "optional": false
+              },
+              {
+                "name": "publicationDate",
+                "type": 222,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 236,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "newHash",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "oldHash",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 214,
+                "optional": false
+              },
+              {
+                "name": "retrievedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceUrl",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              215,
+              216,
+              217,
+              218,
+              219,
+              220,
+              221
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "empty_hash"
+          },
+          {
+            "kind": "literal",
+            "value": "hash_conflict"
+          },
+          {
+            "kind": "literal",
+            "value": "hash_unavailable"
+          },
+          {
+            "kind": "literal",
+            "value": "history_requires_review"
+          },
+          {
+            "kind": "literal",
+            "value": "identity_mismatch"
+          },
+          {
+            "kind": "literal",
+            "value": "input_too_large"
+          },
+          {
+            "kind": "literal",
+            "value": "scope_needs_more_context"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "context",
+                "type": 223,
+                "optional": false
+              },
+              {
+                "name": "evaluation",
+                "type": 233,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "asOfDate",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "endMode",
+                "type": 224,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "startedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "timeZone",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "window",
+                "type": 228,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              225,
+              226,
+              227
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "fixed"
+          },
+          {
+            "kind": "literal",
+            "value": "run_start"
+          },
+          {
+            "kind": "literal",
+            "value": "unbounded"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "dateBasis",
+                "type": 229,
+                "optional": false
+              },
+              {
+                "name": "end",
+                "type": 232,
+                "optional": false
+              },
+              {
+                "name": "start",
+                "type": 232,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              230,
+              231
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "first_public_release"
+          },
+          {
+            "kind": "literal",
+            "value": "published"
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              105
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidateDate",
+                "type": 103,
+                "optional": false
+              },
+              {
+                "name": "dateBasis",
+                "type": 229,
+                "optional": false
+              },
+              {
+                "name": "verdict",
+                "type": 234,
+                "optional": false
+              },
+              {
+                "name": "window",
+                "type": 228,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              137,
+              139,
+              142,
+              235
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "within_window"
+          },
+          {
+            "kind": "literal",
+            "value": "paused"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidence",
+                "type": 238,
+                "optional": false
+              },
+              {
+                "name": "publicationDate",
+                "type": 222,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 317,
+                "optional": false
+              },
+              {
+                "name": "version",
+                "type": 94,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceCard",
+                "type": 239,
+                "optional": false
+              },
+              {
+                "name": "evidenceRecords",
+                "type": 291,
+                "optional": false
+              },
+              {
+                "name": "questionLinks",
+                "type": 295,
+                "optional": false
+              },
+              {
+                "name": "rejectedDrafts",
+                "type": 297,
+                "optional": false
+              },
+              {
+                "name": "sourceLocators",
+                "type": 305,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "datasets",
+                "type": 240,
+                "optional": false
+              },
+              {
+                "name": "evidenceCardId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "findings",
+                "type": 242,
+                "optional": false
+              },
+              {
+                "name": "limitations",
+                "type": 252,
+                "optional": false
+              },
+              {
+                "name": "methods",
+                "type": 261,
+                "optional": false
+              },
+              {
+                "name": "metrics",
+                "type": 269,
+                "optional": false
+              },
+              {
+                "name": "researchQuestions",
+                "type": 280,
+                "optional": false
+              },
+              {
+                "name": "reviewedParagraphs",
+                "type": 289,
+                "optional": true
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 241
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "datasetName",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "evidenceCardItemId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "scale",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "split",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "statement",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "version",
+                "type": 7,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 243
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "conditions",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "evidenceCardItemId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "findingType",
+                "type": 244,
+                "optional": false
+              },
+              {
+                "name": "statement",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              245
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 246,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              247,
+              248,
+              249,
+              250,
+              251
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "negative"
+          },
+          {
+            "kind": "literal",
+            "value": "null_result"
+          },
+          {
+            "kind": "literal",
+            "value": "other"
+          },
+          {
+            "kind": "literal",
+            "value": "primary"
+          },
+          {
+            "kind": "literal",
+            "value": "secondary"
+          },
+          {
+            "kind": "array",
+            "element": 253
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceCardItemId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "limitationType",
+                "type": 254,
+                "optional": false
+              },
+              {
+                "name": "statement",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              255
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 256,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              69,
+              249,
+              257,
+              258,
+              259,
+              260
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "data"
+          },
+          {
+            "kind": "literal",
+            "value": "evaluation"
+          },
+          {
+            "kind": "literal",
+            "value": "generalizability"
+          },
+          {
+            "kind": "literal",
+            "value": "author_stated"
+          },
+          {
+            "kind": "array",
+            "element": 262
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceCardItemId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "methodName",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "methodRole",
+                "type": 263,
+                "optional": false
+              },
+              {
+                "name": "statement",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              264
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 265,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              249,
+              258,
+              266,
+              267,
+              268
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "proposed"
+          },
+          {
+            "kind": "literal",
+            "value": "analysis"
+          },
+          {
+            "kind": "literal",
+            "value": "baseline"
+          },
+          {
+            "kind": "array",
+            "element": 270
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "direction",
+                "type": 271,
+                "optional": false
+              },
+              {
+                "name": "evaluationContext",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "evidenceCardItemId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "metricName",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "statement",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "unit",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 277,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              272
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 273,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              274,
+              275,
+              276
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "context_dependent"
+          },
+          {
+            "kind": "literal",
+            "value": "higher_better"
+          },
+          {
+            "kind": "literal",
+            "value": "lower_better"
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              278
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 279,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              4,
+              26
+            ]
+          },
+          {
+            "kind": "array",
+            "element": 281
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceCardItemId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceIds",
+                "type": 38,
+                "optional": false
+              },
+              {
+                "name": "questionType",
+                "type": 282,
+                "optional": false
+              },
+              {
+                "name": "statement",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              283
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 284,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              249,
+              285,
+              286,
+              287,
+              288
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "causal"
+          },
+          {
+            "kind": "literal",
+            "value": "comparative"
+          },
+          {
+            "kind": "literal",
+            "value": "descriptive"
+          },
+          {
+            "kind": "literal",
+            "value": "exploratory"
+          },
+          {
+            "kind": "array",
+            "element": 290
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceIds",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "text",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 292
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contentHash",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "extractionMethod",
+                "type": 93,
+                "optional": false
+              },
+              {
+                "name": "level",
+                "type": 293,
+                "optional": false
+              },
+              {
+                "name": "qualityNotes",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "retrievedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceProvider",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceUrl",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourcedStatement",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "verbatimExcerpt",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              48,
+              209,
+              294
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "metadata"
+          },
+          {
+            "kind": "array",
+            "element": 296
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "question",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 298
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "code",
+                "type": 299,
+                "optional": false
+              },
+              {
+                "name": "draftIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "segmentIndex",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              300,
+              301,
+              302,
+              303,
+              304
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "EVIDENCE_INVALID_QUESTION_INDEX"
+          },
+          {
+            "kind": "literal",
+            "value": "EVIDENCE_INVALID_SEGMENT_INDEX"
+          },
+          {
+            "kind": "literal",
+            "value": "PAPER_SUMMARY_INCOMPLETE"
+          },
+          {
+            "kind": "literal",
+            "value": "EVIDENCE_EMPTY_EXCERPT"
+          },
+          {
+            "kind": "literal",
+            "value": "EVIDENCE_EXCERPT_NOT_FOUND"
+          },
+          {
+            "kind": "array",
+            "element": 306
+          },
+          {
+            "kind": "union",
+            "types": [
+              307,
+              308,
+              310,
+              312,
+              314,
+              316
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "characterEnd",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "characterStart",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "contentHash",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 48,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "figureNumber",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 309,
+                "optional": false
+              },
+              {
+                "name": "pdfPage",
+                "type": 194,
+                "optional": false
+              },
+              {
+                "name": "printedPage",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "title",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "figure"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 311,
+                "optional": false
+              },
+              {
+                "name": "paragraphNumber",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sectionTitle",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "paragraph"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 313,
+                "optional": false
+              },
+              {
+                "name": "pdfPage",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "printedPage",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sectionTitle",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "page_section"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 315,
+                "optional": false
+              },
+              {
+                "name": "pdfPage",
+                "type": 194,
+                "optional": false
+              },
+              {
+                "name": "printedPage",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "tableNumber",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "title",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "table"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "contentHash",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 101,
+                "optional": false
+              },
+              {
+                "name": "provider",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "recordId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "sourceLocatorId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "partially_extracted"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidence",
+                "type": 238,
+                "optional": false
+              },
+              {
+                "name": "publicationDate",
+                "type": 222,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 319,
+                "optional": false
+              },
+              {
+                "name": "version",
+                "type": 94,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "extracted"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidence",
+                "type": 238,
+                "optional": false
+              },
+              {
+                "name": "publicationDate",
+                "type": 222,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 321,
+                "optional": false
+              },
+              {
+                "name": "version",
+                "type": 94,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "extraction_failed"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "exclusion",
+                "type": 323,
+                "optional": false
+              },
+              {
+                "name": "publicationDate",
+                "type": 222,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 146,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "retrievedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "ruleId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "sourceUrl",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "citationExpansionSeeds",
+                "type": 325,
+                "optional": false
+              },
+              {
+                "name": "constraints",
+                "type": 337,
+                "optional": false
+              },
+              {
+                "name": "inclusionTargets",
+                "type": 338,
+                "optional": false
+              },
+              {
+                "name": "maximumSearchRounds",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "queries",
+                "type": 339,
+                "optional": false
+              },
+              {
+                "name": "rankingPolicy",
+                "type": 346,
+                "optional": false
+              },
+              {
+                "name": "researchBriefId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "researchBriefVersion",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 326
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "direction",
+                "type": 327,
+                "optional": false
+              },
+              {
+                "name": "maximumResults",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "purpose",
+                "type": 331,
+                "optional": false
+              },
+              {
+                "name": "questions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "roundIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              328,
+              329,
+              330
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "citations"
+          },
+          {
+            "kind": "literal",
+            "value": "references"
+          },
+          {
+            "kind": "literal",
+            "value": "related"
+          },
+          {
+            "kind": "union",
+            "types": [
+              332,
+              333,
+              334,
+              335,
+              336
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "citation_expansion"
+          },
+          {
+            "kind": "literal",
+            "value": "core"
+          },
+          {
+            "kind": "literal",
+            "value": "evidence_gap"
+          },
+          {
+            "kind": "literal",
+            "value": "site_restricted"
+          },
+          {
+            "kind": "literal",
+            "value": "synonym_expansion"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "coverageRequirements",
+                "type": 178,
+                "optional": true
+              },
+              {
+                "name": "excludedTerms",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "exclusionRules",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "includedWorkTypes",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "inclusionRules",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "publicationWindow",
+                "type": 228,
+                "optional": false
+              },
+              {
+                "name": "requiredTerms",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "maximum",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "minimum",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "target",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 340
+          },
+          {
+            "kind": "union",
+            "types": [
+              341,
+              342,
+              344
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "expression",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 335,
+                "optional": false
+              },
+              {
+                "name": "maximumResults",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "purpose",
+                "type": 331,
+                "optional": false
+              },
+              {
+                "name": "questions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "roundIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "searchQueryId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "siteHost",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "expression",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 343,
+                "optional": false
+              },
+              {
+                "name": "maximumResults",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "purpose",
+                "type": 331,
+                "optional": false
+              },
+              {
+                "name": "questions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "roundIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "searchQueryId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "web_discovery"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "expression",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 345,
+                "optional": false
+              },
+              {
+                "name": "providers",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "purpose",
+                "type": 331,
+                "optional": false
+              },
+              {
+                "name": "questions",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "roundIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "searchQueryId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "academic"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "thresholds",
+                "type": 347,
+                "optional": false
+              },
+              {
+                "name": "weights",
+                "type": 348,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "p0",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "p1",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "p2",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidencePotential",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "fulltextAvailability",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "methodMatch",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "questionMatch",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "recency",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "sourceQuality",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "topicRelevance",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "workTypeFit",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceGapBatchSize",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "fulltext",
+                "type": 350,
+                "optional": true
+              },
+              {
+                "name": "initialBatchSize",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "minimumQuestionSupportingWorks",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "replenishmentBatchSize",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "maximumUncertainWorks",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "maximumWorks",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 352
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "affectedWorkVersionId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "category",
+                "type": 353,
+                "optional": false
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "message",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "operation",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "provider",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "retryAfter",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "retryable",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              9,
+              354,
+              355,
+              356,
+              357,
+              358,
+              359,
+              360,
+              361,
+              362
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "fulltext_unavailable"
+          },
+          {
+            "kind": "literal",
+            "value": "invalid_request"
+          },
+          {
+            "kind": "literal",
+            "value": "network_error"
+          },
+          {
+            "kind": "literal",
+            "value": "not_found"
+          },
+          {
+            "kind": "literal",
+            "value": "authentication_failed"
+          },
+          {
+            "kind": "literal",
+            "value": "parse_failed"
+          },
+          {
+            "kind": "literal",
+            "value": "rate_limited"
+          },
+          {
+            "kind": "literal",
+            "value": "timeout"
+          },
+          {
+            "kind": "literal",
+            "value": "upstream_error"
+          },
+          {
+            "kind": "array",
+            "element": 364
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "completedAt",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "purpose",
+                "type": 331,
+                "optional": false
+              },
+              {
+                "name": "roundIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "searchQueryIds",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "startedAt",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 365,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              15,
+              366,
+              367,
+              368,
+              369,
+              370
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "partial_success"
+          },
+          {
+            "kind": "literal",
+            "value": "planned"
+          },
+          {
+            "kind": "literal",
+            "value": "running"
+          },
+          {
+            "kind": "literal",
+            "value": "success"
+          },
+          {
+            "kind": "literal",
+            "value": "cancelled"
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              372
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "deduplicatedWorks",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "discoveredRecords",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "failures",
+                "type": 351,
+                "optional": false
+              },
+              {
+                "name": "limitations",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "providers",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "truncated",
+                "type": 29,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 374
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "admittedEvidence",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "batchIndex",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "completedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "coverage",
+                "type": 154,
+                "optional": true
+              },
+              {
+                "name": "retrievalRunId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "excluded",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "p0",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "p1",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "p2",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              30,
+              377
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "order",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "upserts",
+                "type": 378,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 379
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "extractionMethod",
+                "type": 93,
+                "optional": false
+              },
+              {
+                "name": "hasHistoricalEvidence",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "sourceProvider",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "urls",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "workVersionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 381
+          },
+          {
+            "kind": "union",
+            "types": [
+              382,
+              383
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "coverageRepairState"
+          },
+          {
+            "kind": "literal",
+            "value": "publicationDateContext"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "order",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "upserts",
+                "type": 385,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 94
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "order",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "upserts",
+                "type": 387,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 388
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "academicWorkId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "authors",
+                "type": 3,
+                "optional": false
+              },
+              {
+                "name": "canonicalVersionId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "externalIdentifiers",
+                "type": 95,
+                "optional": false
+              },
+              {
+                "name": "firstPublicDate",
+                "type": 103,
+                "optional": false
+              },
+              {
+                "name": "publicationStatus",
+                "type": 389,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 55,
+                "optional": false
+              },
+              {
+                "name": "title",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "venue",
+                "type": 7,
+                "optional": false
+              },
+              {
+                "name": "workVersionIds",
+                "type": 3,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              8,
+              10,
+              12,
+              14,
+              390
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "status",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "value",
+                "type": 391,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              9,
+              113,
+              115,
+              118,
+              231,
+              392
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "accepted"
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "literal",
+            "value": "academic/recovery-checkpoint-delta-v1"
+          }
+        ]
+      }
+    }
+  ],
+  "types": []
+}

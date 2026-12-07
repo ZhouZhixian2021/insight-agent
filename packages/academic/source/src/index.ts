@@ -570,4 +570,5 @@ function roundRobin<T>(groups: readonly (readonly T[])[]): T[] {
 }
 
 export default AcademicSourceRuntime
+export { officialAcademicPdfUrl } from './official-pdf.ts'
 export { identifyAcademicReferences } from './identify-reference.ts'

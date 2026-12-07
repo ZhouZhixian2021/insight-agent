@@ -126,8 +126,10 @@ flowchart TD
     pkg_academic_source_arxiv["academic-source-arxiv"]
     pkg_academic_source_browser["academic-source-browser"]
     pkg_academic_source_cvf["academic-source-cvf"]
+    pkg_academic_source_dblp["academic-source-dblp"]
     pkg_academic_source_openalex["academic-source-openalex"]
     pkg_academic_source_pmlr["academic-source-pmlr"]
+    pkg_academic_source_usenix["academic-source-usenix"]
     pkg_academic_workflow["academic-workflow"]
     pkg_api_academic_research_controller["api-academic-research-controller"]
     pkg_client_ui_academic_research["client-ui-academic-research"]
@@ -262,6 +264,7 @@ flowchart TD
     pkg_deepseek_account_platform["deepseek-account-platform"]
   end
   subgraph group_deliverables["packages/deliverables"]
+    pkg_authored_report["authored-report"]
     pkg_tool_present["tool-present"]
     pkg_workspace_changes["workspace-changes"]
   end
@@ -586,10 +589,12 @@ flowchart TD
   pkg_academic_source_arxiv --> pkg_academic_source
   pkg_academic_source_cvf --> pkg_academic_model
   pkg_academic_source_cvf --> pkg_academic_source
+  pkg_academic_source_dblp --> pkg_academic_source
   pkg_academic_source_openalex --> pkg_academic_model
   pkg_academic_source_openalex --> pkg_academic_source
   pkg_academic_source_pmlr --> pkg_academic_model
   pkg_academic_source_pmlr --> pkg_academic_source
+  pkg_academic_source_usenix --> pkg_academic_source
   pkg_config_editor --> pkg_app_boot
   pkg_config_editor --> pkg_hmr
   pkg_experimental_speech_to_text --> pkg_settings
@@ -1309,16 +1314,6 @@ flowchart TD
   pkg_webhook_github --> pkg_host_webserver
   pkg_webhook_github --> pkg_session
   pkg_webhook_github --> pkg_webhook
-  pkg_product_insight_workflow --> pkg_brand
-  pkg_product_insight_workflow --> pkg_jobs
-  pkg_product_insight_workflow --> pkg_llm
-  pkg_product_insight_workflow --> pkg_product_insight_model
-  pkg_product_insight_workflow --> pkg_product_insight_source
-  pkg_product_insight_workflow --> pkg_session
-  pkg_product_insight_workflow --> pkg_session_query
-  pkg_product_insight_workflow --> pkg_token_meter
-  pkg_product_insight_workflow --> pkg_tools
-  pkg_product_insight_workflow --> pkg_web
   pkg_goal_round_driver --> pkg_agent
   pkg_goal_round_driver --> pkg_goal
   pkg_goal_round_driver --> pkg_llm
@@ -1458,6 +1453,7 @@ flowchart TD
   pkg_api_academic_research_controller --> pkg_academic_source
   pkg_api_academic_research_controller --> pkg_academic_workflow
   pkg_api_academic_research_controller --> pkg_agent
+  pkg_api_academic_research_controller --> pkg_agent_preset_registry
   pkg_api_academic_research_controller --> pkg_api_session_controller
   pkg_api_academic_research_controller --> pkg_llm
   pkg_api_academic_research_controller --> pkg_session
@@ -1521,6 +1517,18 @@ flowchart TD
   pkg_subagent_dsh_sdk --> pkg_session
   pkg_subagent_dsh_sdk --> pkg_subagent
   pkg_subagent_dsh_sdk --> pkg_subprocess
+  pkg_product_insight_workflow --> pkg_api_academic_research_controller
+  pkg_product_insight_workflow --> pkg_brand
+  pkg_product_insight_workflow --> pkg_jobs
+  pkg_product_insight_workflow --> pkg_llm
+  pkg_product_insight_workflow --> pkg_office_to_pdf
+  pkg_product_insight_workflow --> pkg_product_insight_model
+  pkg_product_insight_workflow --> pkg_product_insight_source
+  pkg_product_insight_workflow --> pkg_session
+  pkg_product_insight_workflow --> pkg_session_query
+  pkg_product_insight_workflow --> pkg_token_meter
+  pkg_product_insight_workflow --> pkg_tools
+  pkg_product_insight_workflow --> pkg_web
   pkg_tool_schedule --> pkg_llm
   pkg_tool_schedule --> pkg_schedule
   pkg_tool_schedule --> pkg_subagent
@@ -1629,6 +1637,7 @@ flowchart TD
 | [`client-ui-workspace`](../packages/client/ui-workspace) | `client` | — |
 | [`client-web`](../packages/client/web) | `client` | — |
 | [`credentials`](../packages/credentials/credentials) | `credentials` | — |
+| [`authored-report`](../packages/deliverables/authored-report) | `deliverables` | — |
 | [`office-to-pdf`](../packages/document/office-to-pdf) | `document` | — |
 | [`experimental-agent-team-profile`](../packages/experimental/agent-team-profile) | `experimental` | — |
 | [`experimental-badge-skill-bundle`](../packages/experimental/badge-skill-bundle) | `experimental` | — |
@@ -1725,8 +1734,10 @@ flowchart TD
 | [`academic-source-acl`](../packages/academic/source-acl) | `academic` | [`academic-model`](../packages/academic/model), [`academic-source`](../packages/academic/source) |
 | [`academic-source-arxiv`](../packages/academic/source-arxiv) | `academic` | [`academic-model`](../packages/academic/model), [`academic-source`](../packages/academic/source) |
 | [`academic-source-cvf`](../packages/academic/source-cvf) | `academic` | [`academic-model`](../packages/academic/model), [`academic-source`](../packages/academic/source) |
+| [`academic-source-dblp`](../packages/academic/source-dblp) | `academic` | [`academic-source`](../packages/academic/source) |
 | [`academic-source-openalex`](../packages/academic/source-openalex) | `academic` | [`academic-model`](../packages/academic/model), [`academic-source`](../packages/academic/source) |
 | [`academic-source-pmlr`](../packages/academic/source-pmlr) | `academic` | [`academic-model`](../packages/academic/model), [`academic-source`](../packages/academic/source) |
+| [`academic-source-usenix`](../packages/academic/source-usenix) | `academic` | [`academic-source`](../packages/academic/source) |
 | [`config-editor`](../packages/boot/config-editor) | `boot` | [`app-boot`](../packages/boot/app-boot), [`hmr`](../packages/boot/hmr) |
 | [`experimental-speech-to-text`](../packages/experimental/speech-to-text) | `experimental` | [`settings`](../packages/settings/settings) |
 | [`experimental-translator`](../packages/experimental/translator) | `experimental` | [`credentials`](../packages/credentials/credentials), [`launch-environment`](../packages/util/launch-environment), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`timeout`](../packages/util/timeout), [`util-values`](../packages/util/values) |
@@ -1868,7 +1879,6 @@ flowchart TD
 | [`experimental-claude-code-mods`](../packages/experimental/claude-code-mods) | `experimental` | [`agent`](../packages/core/agent), [`commands`](../packages/interaction/commands), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`storage-domain`](../packages/storage/storage-domain), [`subprocess`](../packages/subprocess/subprocess), [`token-meter`](../packages/llm/token-meter), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol), [`user-questions`](../packages/interaction/user-questions), [`working-directory`](../packages/session/working-directory) |
 | [`tool-session-query`](../packages/experimental/tool-session-query) | `experimental` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`session-query`](../packages/session-query/session-query), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
 | [`webhook-github`](../packages/experimental/webhook-github) | `experimental` | [`credentials`](../packages/credentials/credentials), [`host-webserver`](../packages/host/webserver), [`session`](../packages/core/session), [`webhook`](../packages/experimental/webhook) |
-| [`product-insight-workflow`](../packages/product-insight/workflow) | `product-insight` | [`brand`](../packages/util/brand), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`product-insight-model`](../packages/product-insight/model), [`product-insight-source`](../packages/product-insight/source), [`session`](../packages/core/session), [`session-query`](../packages/session-query/session-query), [`token-meter`](../packages/llm/token-meter), [`tools`](../packages/core/tools), [`web`](../packages/web/web) |
 | [`goal-round-driver`](../packages/goal/goal-round-driver) | `goal` | [`agent`](../packages/core/agent), [`goal`](../packages/goal/goal), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent) |
 | [`subagent-acp`](../packages/subagent/subagent-acp) | `subagent` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`subprocess`](../packages/subprocess/subprocess), [`timeout`](../packages/util/timeout) |
 | [`subagent-claude-code`](../packages/subagent/subagent-claude-code) | `subagent` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`subprocess`](../packages/subprocess/subprocess), [`timeout`](../packages/util/timeout) |
@@ -1887,12 +1897,13 @@ flowchart TD
 | [`tool-ralph`](../packages/experimental/tool-ralph) | `experimental` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`subagent`](../packages/subagent/subagent), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workflow`](../packages/workflow/workflow) |
 | [`sdk-protocol`](../packages/sdk/protocol) | `sdk` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent) |
 | [`workflow-ptc`](../packages/workflow/workflow-ptc) | `workflow` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`ptc-runtime`](../packages/ptc-runtime/ptc-runtime), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`tools`](../packages/core/tools), [`workflow`](../packages/workflow/workflow), [`working-directory`](../packages/session/working-directory) |
-| [`api-academic-research-controller`](../packages/academic/research-controller) | `academic` | [`academic-evidence`](../packages/academic/evidence), [`academic-ingestion`](../packages/academic/ingestion), [`academic-model`](../packages/academic/model), [`academic-retrieval`](../packages/academic/retrieval), [`academic-source`](../packages/academic/source), [`academic-workflow`](../packages/academic/workflow), [`agent`](../packages/core/agent), [`api-session-controller`](../packages/api/session-controller), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`session-query`](../packages/session-query/session-query), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol), [`web`](../packages/web/web) |
+| [`api-academic-research-controller`](../packages/academic/research-controller) | `academic` | [`academic-evidence`](../packages/academic/evidence), [`academic-ingestion`](../packages/academic/ingestion), [`academic-model`](../packages/academic/model), [`academic-retrieval`](../packages/academic/retrieval), [`academic-source`](../packages/academic/source), [`academic-workflow`](../packages/academic/workflow), [`agent`](../packages/core/agent), [`agent-preset-registry`](../packages/preset/agent-preset-registry), [`api-session-controller`](../packages/api/session-controller), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`session-query`](../packages/session-query/session-query), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol), [`web`](../packages/web/web) |
 | [`experimental-tool-agent-team`](../packages/experimental/tool-agent-team) | `experimental` | [`agent`](../packages/core/agent), [`experimental-agent-team`](../packages/experimental/agent-team), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`schedule`](../packages/schedule/schedule) | `schedule` | [`agent`](../packages/core/agent), [`api-session-controller`](../packages/api/session-controller), [`brand`](../packages/util/brand), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`session-projection`](../packages/session/session-projection), [`storage-domain`](../packages/storage/storage-domain), [`subagent`](../packages/subagent/subagent), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol), [`workspace`](../packages/workspace/workspace) |
 | [`sdk-client`](../packages/sdk/client) | `sdk` | [`llm`](../packages/llm/llm), [`sdk-protocol`](../packages/sdk/protocol), [`session`](../packages/core/session) |
 | [`sdk-jsonrpc-server`](../packages/sdk/server) | `sdk` | [`agent`](../packages/core/agent), [`attachment`](../packages/attachment/attachment), [`llm`](../packages/llm/llm), [`llm-deepseek-api-key`](../packages/llm/llm-deepseek-api-key), [`scope`](../packages/core/scope), [`sdk-protocol`](../packages/sdk/protocol), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`working-directory`](../packages/session/working-directory) |
 | [`client-test-runtime`](../packages/test-support/client-runtime) | `test-support` | [`api-gateway`](../packages/api/gateway), [`api-session-controller`](../packages/api/session-controller), [`api-workspace-controller`](../packages/api/workspace-controller), [`attachment`](../packages/attachment/attachment), [`client-connection`](../packages/client/connection), [`client-hmr`](../packages/client/hmr), [`client-modules`](../packages/client/modules), [`client-store`](../packages/client/store), [`client-ui-chat`](../packages/client/ui-chat), [`client-ui-conversation`](../packages/client/ui-conversation), [`client-ui-renderer`](../packages/client/ui-renderer), [`client-ui-session`](../packages/client/ui-session), [`client-ui-settings`](../packages/client/ui-settings), [`client-ui-slots`](../packages/client/ui-slots), [`client-web`](../packages/client/web), [`remote-mock`](../packages/test-support/remote-mock), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`typert-protocol`](../packages/typert/protocol) |
 | [`subagent-dsh-sdk`](../packages/subagent/subagent-dsh-sdk) | `subagent` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`sdk-client`](../packages/sdk/client), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`subprocess`](../packages/subprocess/subprocess) |
+| [`product-insight-workflow`](../packages/product-insight/workflow) | `product-insight` | [`api-academic-research-controller`](../packages/academic/research-controller), [`brand`](../packages/util/brand), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`office-to-pdf`](../packages/document/office-to-pdf), [`product-insight-model`](../packages/product-insight/model), [`product-insight-source`](../packages/product-insight/source), [`session`](../packages/core/session), [`session-query`](../packages/session-query/session-query), [`token-meter`](../packages/llm/token-meter), [`tools`](../packages/core/tools), [`web`](../packages/web/web) |
 | [`tool-schedule`](../packages/schedule/tool-schedule) | `schedule` | [`llm`](../packages/llm/llm), [`schedule`](../packages/schedule/schedule), [`subagent`](../packages/subagent/subagent), [`tools`](../packages/core/tools) |
 <!-- END GENERATED module-graph:packages -->

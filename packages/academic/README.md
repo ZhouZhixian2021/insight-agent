@@ -36,6 +36,8 @@ The academic group brings research logic, backend coordination, browser presenta
 | [`source`](source/README.md) | Scholarly-source access seam: provider registry, single/all-source search, and full-text resolution | `academicSource` |
 | [`source-arxiv`](source-arxiv/README.md) | arXiv scholarly-source provider searching `/api/query` and normalizing into the shared model | injects `academicSource` |
 | [`source-openalex`](source-openalex/README.md) | OpenAlex search, scholarly metadata, and full-text locations | injects `academicSource` |
+| [`source-dblp`](source-dblp/README.md) | Topic search across the DBLP computer science bibliography | injects `academicSource` |
+| [`source-usenix`](source-usenix/README.md) | Topic search across USENIX proceedings and official paper PDFs | injects `academicSource` |
 | [`source-cvf`](source-cvf/README.md) | CVF Open Access catalog and PDF provider | injects `academicSource` |
 | [`source-acl`](source-acl/README.md) | ACL Anthology catalog and PDF provider | injects `academicSource` |
 | [`source-browser`](source-browser/README.md) | Optional configured website search through DSH Playwright | injects `academicSource` |

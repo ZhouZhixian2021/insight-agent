@@ -208,6 +208,32 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-academic-source-pmlr -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-academic-source-usenix -->
+<a id="deepseek-aidsh-academic-source-usenix"></a>
+
+## `@deepseek-ai/dsh-academic-source-usenix`
+
+- `inject`: `academicSource`
+- `source`: [`packages/academic/source-usenix/src/index.ts:13`](../packages/academic/source-usenix/src/index.ts)
+
+```ts config-catalog
+/** Loader settings for the official proceedings index and its paper metadata pages. */
+export type Config = Partial<UsenixOptions>
+
+/** Instance-owned directory and metadata request limits. */
+export interface UsenixOptions {
+  /** Total directory and bibliographic detail time per query. */
+  readonly timeoutMs: number
+  /** Number of first-page results to inspect per query. */
+  readonly maxResults: number
+  /** Maximum concurrent requests for paper metadata across this instance. */
+  readonly detailConcurrency: number
+  /** Number of recently discovered papers whose metadata and PDF links are retained. */
+  readonly maxCachedRecords: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-academic-source-usenix -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-acp -->
 <a id="deepseek-aidsh-acp"></a>
 
@@ -4949,6 +4975,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | --- | --- | --- |
 | `@deepseek-ai/dsh-academic-bundle` | `tools` · `academicResearchController` | [`packages/academic/bundle/src/index.ts`](../packages/academic/bundle/src/index.ts) |
 | `@deepseek-ai/dsh-academic-client-remote` | — | [`packages/academic/client-remote/src/index.ts`](../packages/academic/client-remote/src/index.ts) |
+| `@deepseek-ai/dsh-academic-source-dblp` | `academicSource` | [`packages/academic/source-dblp/src/index.ts`](../packages/academic/source-dblp/src/index.ts) |
 | `@deepseek-ai/dsh-acp-app` | `cmdlineArgs` | [`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts) |
 | `@deepseek-ai/dsh-agent` | — | [`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts) |
 | `@deepseek-ai/dsh-api-account-controller` | `deepseekAccount` · `agents` | [`packages/api/account-controller/src/index.ts`](../packages/api/account-controller/src/index.ts) |

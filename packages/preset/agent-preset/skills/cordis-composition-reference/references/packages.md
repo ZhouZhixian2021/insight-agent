@@ -15,8 +15,10 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-academic-source-arxiv` | yes | arXiv scholarly-source provider (ctx.academicSource) that searches the public Atom /api/query endpoint and normalizes each entry into the shared academic model |
 | `@deepseek-ai/dsh-academic-source-browser` | yes | Optional scholarly website search through existing DSH Playwright browser tools |
 | `@deepseek-ai/dsh-academic-source-cvf` | yes | CVF Open Access catalog provider for academic search and full-text PDF acquisition |
+| `@deepseek-ai/dsh-academic-source-dblp` | no | DBLP publication discovery with DOI-matched scholarly metadata and full-text locations |
 | `@deepseek-ai/dsh-academic-source-openalex` | yes | OpenAlex single-query discovery and version-aware full-text candidates |
 | `@deepseek-ai/dsh-academic-source-pmlr` | yes | PMLR volume catalog provider for academic search and full-text PDF acquisition |
+| `@deepseek-ai/dsh-academic-source-usenix` | yes | Cross-conference USENIX proceedings discovery and official paper locations |
 | `@deepseek-ai/dsh-api-academic-research-controller` | yes | Session-backed Academic research Remote controller |
 | `@deepseek-ai/dsh-client-ui-academic-research` | no | Web-client surface for the academic research report |
 

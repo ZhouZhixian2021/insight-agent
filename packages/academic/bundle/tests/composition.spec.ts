@@ -29,11 +29,14 @@ describe('Academic profile composition', () => {
     const entries = composeEntries(profile.layers.map(layer => layer.patches), warning => warnings.push(warning))
     expect(warnings).toEqual([])
     for (const id of ['academic-source', 'academic-source-arxiv', 'academic-source-openalex',
-      'academic-source-acl', 'academic-source-cvf', 'academic-source-pmlr',
+      'academic-source-dblp', 'academic-source-usenix', 'academic-source-acl', 'academic-source-cvf', 'academic-source-pmlr',
       'academic-research-controller', 'ui-academic-research', 'ui-product-insight',
       'preset-academic', 'preset-product-insight']) {
       expect(entries.filter(entry => entry.id === id), id).toHaveLength(1)
     }
+    expect(entries.find(entry => entry.id === 'academic-source')?.config).toMatchObject({
+      searchProviders: ['openalex', 'arxiv', 'dblp', 'usenix'],
+    })
     expect(entries.find(entry => entry.id === 'academic-research-controller')?.config).toMatchObject({
       fulltextFetchProvider: 'http', extractionMaxTokens: 16384, synthesisMaxTokens: 32768,
       extractionMaxAttempts: 2, extractionAttemptTimeoutMs: 150000,

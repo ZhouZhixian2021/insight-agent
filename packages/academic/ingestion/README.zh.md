@@ -36,6 +36,8 @@ const second = ingestWorks(first.index, recordsFromSecondSearch)
 
 对于经 Academic Provider 核验的 Web 引用，混合检索工作流在记录的 `verifiedDiscoveries` 中加入 `{ discoveryUrl, verificationProvider }`。共享带 Provider 命名空间的记录 ID 的直接搜索记录和核验记录会归于同一版本；新增的已核验精确标识符与不同的发现 URL 仍保留在该版本上。`IngestOutcome.verifiedDiscoveries` 给出各 URL、核验 Provider、分配的成果 ID 和保留的版本 ID。摄取库不核验 URL 或 Provider 声明。
 
+不同目录的正式出版记录在版本 DOI 相同且修订标记、发布日期与内容哈希相容时，可以归于同一版本。合并后保留各自的来源记录和全文入口。仅成果层面的 DOI 相同仍分别保留版本。
+
 每次结果还报告去重后的成果、重新指向身份的版本，以及记录新建、合并或疑似重复的审计。`summarizeIngestAudit()` 把该审计转换为进度计数，把合并的成果身份、合并的版本记录、疑似重复与最终保留的版本总数保留为四个互不混用的独立事实。
 
 `metadataForVersion(index, version)` 读取该版本保留的学术摘要与关键词。同版本重复记录保留首份可用摘要，并合并可用关键词；不可用字段不覆盖已知值。其他版本（包括预印本）的元数据不补充规范发表版本缺失的摘要。

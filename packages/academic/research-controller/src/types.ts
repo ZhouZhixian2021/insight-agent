@@ -8,6 +8,7 @@ import type {
   SearchQueryId, SearchStopDecision, SourceLocatorId, WorkVersion, WorkVersionId, DomainResearchPlan,
 } from '@deepseek-ai/dsh-academic-model'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { HybridDirectSearchProvider } from '@deepseek-ai/dsh-academic-workflow'
 import type {
   AcademicWorkflowProgressActivity,
   AcademicWorkflowProgressCounts,
@@ -127,7 +128,7 @@ export interface AcademicBackgroundRunDisplay extends AcademicBackgroundRunView 
     readonly works: number | null
     readonly selected: number | null
   }[]
-  /** First observation at which every paper on the frozen list finished acquisition. */
+  /** Time at which the full-text target was reached, or acquisition ended with fewer papers. */
   readonly fulltextFinishedAt?: string
   /** Individual committed outcomes before the terminal result becomes available. */
   readonly reading?: {
@@ -174,8 +175,8 @@ export type AcademicBackgroundRunSummary = Pick<AcademicBackgroundRunView,
 /** Search channels that one approved query may execute. */
 export type AcademicRetrievalChannel = 'academic' | 'web_discovery'
 
-/** Providers supported for direct scholarly discovery in the first hybrid-plan version. */
-export type AcademicDirectSearchProvider = 'openalex' | 'arxiv' | 'browser'
+/** Providers supported for direct scholarly discovery in an approved plan. */
+export type AcademicDirectSearchProvider = HybridDirectSearchProvider
 
 /** Providers with a first-version Web-reference verification contract. */
 export type AcademicReferenceVerificationProvider = 'openalex' | 'arxiv' | 'acl' | 'pmlr' | 'cvf'

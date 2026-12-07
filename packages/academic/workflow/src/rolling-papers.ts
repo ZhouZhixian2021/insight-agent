@@ -1,4 +1,4 @@
-/** Start the next paper as soon as text capacity frees up, while publishing in approved selection order. */
+/** Wake the scheduler when a worker is released or a paper outcome becomes available. */
 export class RollingPapers<P, R> {
   private entries: { paper: P; done?: Promise<void>; outcome?: PromiseSettledResult<R> }[] = []
   private notification = Promise.withResolvers<void>()
@@ -27,12 +27,19 @@ export class RollingPapers<P, R> {
     ).finally(() => { release(); this.notification.resolve() })
   }
 
-  async advance(collect: (paper: P, value: R) => void) {
+  async advance(collect: (paper: P, value: R) => void, order: 'scheduled' | 'ready' = 'scheduled') {
     await this.notification.promise
     this.notification = Promise.withResolvers<void>()
-    for (let entry; (entry = this.entries[0])?.outcome;) {
+    for (let index = 0;;) {
+      const entry = this.entries[index]
+      if (!entry) break
       const outcome = entry.outcome
-      this.entries.shift()
+      if (!outcome) {
+        if (order === 'scheduled') break
+        index++
+        continue
+      }
+      this.entries.splice(index, 1)
       if (outcome.status === 'rejected') throw outcome.reason
       collect(entry.paper, outcome.value)
     }

@@ -16,6 +16,7 @@ import type {
 import type { PaperEvidenceResult } from './types.ts'
 import type { CoverageRepairState } from './coverage-types.ts'
 import type { CandidateBatchPolicy } from './candidate-batches.ts'
+import type { SelectedPaper } from './pipeline-types.ts'
 import type { AcademicBatchDecisionEvent, AcademicBatchSettlementEvent } from './query-workflow.ts'
 
 /** One selected candidate and exact version required to restart its full-text handoff. */
@@ -50,6 +51,8 @@ export interface AcademicResearchRecoveryCheckpoint {
   readonly works: readonly AcademicWork[]
   readonly versions: readonly WorkVersion[]
   readonly candidates: readonly AcademicRecoveryCandidateCheckpoint[]
+  /** Links from the original search for candidates that can still enter abstract review. */
+  readonly readingReserve?: readonly SelectedPaper[]
   readonly plan: HybridSearchPlan
   readonly assessments: readonly CandidateAssessment[]
   readonly ranking: AcademicCandidateRankingResult
@@ -71,7 +74,7 @@ export interface AcademicResearchRecoveryCheckpoint {
   readonly completedBatchCount: number
   readonly consecutiveBatchesWithoutEvidence: number
   readonly completedSearchRounds: number
-  /** Batch that must be retried as a unit; null at a settled boundary. */
+  /** Earliest scheduled batch without a settlement, or null when all batches have settled. */
   readonly pendingBatchIndex: number | null
 }
 

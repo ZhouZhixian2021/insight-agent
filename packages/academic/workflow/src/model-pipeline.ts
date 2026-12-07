@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { MaterialWorkQueue, type LlmCallConfig } from '@deepseek-ai/dsh-llm'
+import { createPdfRenderAdmission } from './paper-figures.ts'
 import { createModelEvidenceGenerator } from './model.ts'
 import { createModelFragmentEvidenceGenerator } from './fragment-model.ts'
 import { createQuestionEvidenceLedger } from './question-ledger.ts'
@@ -47,7 +48,8 @@ export function runModelResearchDraft(
   const capacity = input.paperConcurrency ?? 12
   const evidencePolicy = fixed ? { ...policies.evidence, reviewedSummary: true } : policies.evidence
   const materials = evidencePolicy.reviewedSummary
-    ? { queue: new MaterialWorkQueue(capacity, lifetime), fetch: adapters.fetchFigure } : undefined
+    ? { queue: new MaterialWorkQueue(capacity, lifetime), fetch: adapters.fetchFigure,
+      reservePdfRender: adapters.reservePdfRender ?? createPdfRenderAdmission(lifetime) } : undefined
   const coverageAdapters = coverage === undefined || policies.coverage === undefined ? {} : {
     reviewCoverage: createModelCoverageReviewer(ctx, session,
       { ...config, maxTokens: Math.min(config.maxTokens ?? policies.coverage.maxTokens, policies.coverage.maxTokens) },

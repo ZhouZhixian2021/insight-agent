@@ -41,9 +41,9 @@ P2 下限为零时，元数据分数只决定候选顺序：缺少线索或低�
 
 ### 最小语义审核与送审选择
 
-`parseCandidateSemanticReview(text, title, abstract, approvedQuestions)` 接受 `CandidateSemanticReviewRequestV1` 定义的、两个版本都可的最小判断：三态 `scope` 与已批准问题匹配。版本 1 要求每项匹配都带逐字出现在规范标题或学术摘要中的引文；版本 2 接受不带引文的匹配，只校验它实际提供的引文。排除是唯一必须带可核验引文的判断：引文缺失或不能逐字命中时，版本 2 返回标记 `downgraded: 'unverifiable_exclusion_quote'` 的 `unknown` 范围，而不是排除该论文。两个版本都拒绝额外字段、未批准或重复问题、捏造或来源不可用的引文，以及自相矛盾的范围结论与问题列表。传输失败、超时、截断和无效 JSON 仍属调用方失败，不会变成模型的 `unknown`。
+`parseCandidateSemanticReview()` 核验版本 3 的逐方向判断，每个获批问题对应一项。直接或部分支持都要附规范题名或摘要中的原句，反例和局限也可以提供直接依据。引文无法定位时只将该方向降为不确定。其余等级为未涉及、不确定。按计划排除论文须有可核验引文。解析器也可读取旧版本 1、2 的判断。
 
-`selectCandidateReviews(brief, plan, ranking, assessments, attemptedWorkIds, maximumModelReviews)` 是确定性的送审前选择器。它先按每篇候选的 `discoveredBy` 路由为已批准问题分配覆盖名额，再按词项初排补足剩余名额，最终以规范论文身份破同分。它为每篇候选给出 `selected`、`not_selected_budget`、`hard_excluded`、`fulltext_unresolvable` 或 `already_attempted`，且查询路由不增加语义匹配分。共享预算跨初轮与缺口轮，独立于 Plan 候选上限和 P0/P1/P2 队列规模。
+学术精读候审名单先保留初筛领先和临界位置的论文，再从题名或摘要中寻找同时涉及各方向研究对象与具体机制的论文。摘要审核后，精读次序优先补充直接材料较少的方向，再按部分支持情况和初筛分破同分。发现论文的查询记录单独保留。
 
 `screeningFromSemanticReview(review)` 把通过校验的判断投影为初筛记录，`assessPlannedCandidates()` 再与本地计算线索合并：问题匹配始终是模型的语义结论，方法、证据类型和贡献分项在审核未提供时保留代码计算的线索，明确的偏题结论则不计任何线索。本地 `surfaceKeywordHits` 与不确定项保留，因此语义审核不会清零确定性词项线索，也不会把词项线索标作已核实证据。
 

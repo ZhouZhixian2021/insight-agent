@@ -13,23 +13,24 @@ function resultLabel(paper: AcademicPaperResultView): RunKey {
   return paper.status === 'partially_extracted' ? 'partialPaper' : 'usablePaper'
 }
 
-/** Rows follow the frozen list and keep failed downloads visible even when they produced no paper result. */
+/** Show attempted papers in scheduling order, including replacements and failed downloads. */
 export function ReadingList({ view, t }: PropsLocale<'academicRun'> & { view: RunView }) {
   const result = view.phase === 'settled' ? view.value : undefined
   const q6 = view.q6 ?? result?.q6, batches = q6?.batches, candidates = q6?.candidates
   const decisions = batches && 'value' in batches ? batches.value.decisions : []
-  const roster = decisions.find(d => d.reason === 'fixed_reading_list')?.workVersionIds
+  const roster = decisions.filter(d => d.reason === 'fixed_reading_list' && d.action === 'schedule_batch')
   const reading = result ?? view.reading
   const titles = new Map(candidates && 'value' in candidates ? candidates.value.items.map(i => [i.version.workVersionId, i.work.title]) : [])
   const activities = new Map(view.progress?.activities.filter(a => a.kind === 'paper').map(a => [a.workVersionId, a]))
   const settled = new Map(reading?.papers.map(p => [p.workVersionId, p]))
   const failures = new Map(reading?.failures.map(f => [f.workVersionId, f]))
-  const ids = roster ?? [...new Set([
-    ...decisions.flatMap(d => d.workVersionIds), ...settled.keys(), ...failures.keys(), ...activities.keys(),
+  const ids = [...new Set([
+    ...(roster.length ? roster : decisions).flatMap(d => d.workVersionIds), ...settled.keys(), ...failures.keys(), ...activities.keys(),
   ])]
-  if (!ids.length) return <p>{t(roster ? 'emptyPapers' : view.phase === 'running' ? 'pendingList' : 'unavailableList')}</p>
-  return <>{ids.length > 12 && <p>{t('firstTwelve')} · {ids.length}</p>}
-    <ol className={css.paperList}>{ids.slice(0, 12).map((id) => {
+  if (!ids.length) return <p>{t(decisions.some(d => d.reason === 'fixed_reading_list') ? 'emptyPapers' : view.phase === 'running' ? 'pendingList' : 'unavailableList')}</p>
+  const limited = !q6?.fixedReadingList && ids.length > 12
+  return <>{limited && <p>{t('firstTwelve')} · {ids.length}</p>}
+    <ol className={css.paperList}>{(limited ? ids.slice(0, 12) : ids).map((id) => {
       const paper = settled.get(id), failure = failures.get(id), active = activities.get(id)
       const label = paper ? resultLabel(paper) : failure ? (failure.stage === 'fulltext' ? 'fulltextFailed' : 'readFailed')
         : active && view.phase === 'running' ? paperActivityLabel(active) : 'unreportedPaper'

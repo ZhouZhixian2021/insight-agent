@@ -3,9 +3,9 @@ import type { DomainResearchPlan, PublicationDatePolicy, PublicationWindow, Rese
 import { isValidPublicationDate, publicationDateBounds } from '@deepseek-ai/dsh-academic-model'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-tools/types'
-import { MAX_DRAFT_SEARCH_QUERIES, MAX_READING_LIST_PAPERS, validateResearchBriefRequirements } from '@deepseek-ai/dsh-academic-workflow'
+import { ACADEMIC_DIRECT_SEARCH_PROVIDERS, MAX_DRAFT_SEARCH_QUERIES, MAX_READING_LIST_PAPERS,
+  validateResearchBriefRequirements } from '@deepseek-ai/dsh-academic-workflow'
 import type {
-  AcademicDirectSearchProvider,
   AcademicPlannedRetrieval,
   AcademicPlannedSearch,
   AcademicReferenceVerificationProvider,
@@ -15,7 +15,6 @@ import type { AcademicCandidateScreening } from './candidate-screening.ts'
 
 const EXIT_PLAN_MODE = 'exit_plan_mode'
 const BRIEF_FENCE = 'academic-research-brief-json'
-const DIRECT_SEARCH_PROVIDERS = ['openalex', 'arxiv', 'browser'] as const satisfies readonly AcademicDirectSearchProvider[]
 const REFERENCE_VERIFICATION_PROVIDERS = [
   'openalex', 'arxiv', 'acl', 'pmlr', 'cvf',
 ] as const satisfies readonly AcademicReferenceVerificationProvider[]
@@ -70,19 +69,22 @@ export function researchPlanFromApprovedPlan(
  *
  * @param sessionId - Session that owns the approval.
  * @param approved - Explicit approval identity, Markdown, and review timestamp.
+ * @param perQueryLimit Maximum records requested per academic source when the plan uses the whole search pool.
  * @returns The validated Brief and optional search handoff from that approval.
  */
 export function researchPlanFromApproval(
   sessionId: string,
   approved: ApprovedPlan,
+  perQueryLimit?: number,
 ): {
   brief: ResearchBrief
   searches: readonly AcademicPlannedSearch[] | undefined
   candidateScreening: AcademicCandidateScreening | undefined
+  useSearchPool?: true
 } {
-  const { searchPlan, candidateScreening, ...payload } = parseBriefPayload(approved.markdown)
+  const { searchPlan, candidateScreening, useSearchPool, ...payload } = parseBriefPayload(approved.markdown, false, perQueryLimit)
   validateResearchBriefRequirements(payload)
-  return { searches: searchPlan, candidateScreening, brief: {
+  return { searches: searchPlan, candidateScreening, ...(useSearchPool && { useSearchPool }), brief: {
     ...payload,
     researchBriefId: `${sessionId}:approved-plan:${approved.identity}` as ResearchBriefId,
     version: 1,
@@ -203,9 +205,10 @@ function planFromUnknownArguments(value: unknown): string | undefined {
   return typeof value.plan === 'string' ? value.plan : undefined
 }
 
-function parseBriefPayload(plan: string, proposed = false): Omit<ResearchBrief, 'researchBriefId' | 'version' | 'approval'> & {
+function parseBriefPayload(plan: string, proposed = false, perQueryLimit = 100): Omit<ResearchBrief, 'researchBriefId' | 'version' | 'approval'> & {
   searchPlan?: readonly AcademicPlannedSearch[]
   candidateScreening?: AcademicCandidateScreening
+  useSearchPool?: true
 } {
   const markdown = plan.replace(/\r\n/gu, '\n')
   const pattern = new RegExp('(?:^|\\n)```' + BRIEF_FENCE + '\\s*\\n([\\s\\S]*?)\\n```(?=\\n|$)', 'gu')
@@ -249,11 +252,19 @@ function parseBriefPayload(plan: string, proposed = false): Omit<ResearchBrief, 
     ? scopeDecision(root.scopeDecision, domainPlan !== undefined) : undefined
   if (scope !== undefined) validateReadableScope(readable, root.topic, scope, domainPlan !== undefined)
   if (domainPlan !== undefined && scope !== undefined) validateDomainScope(domainPlan, scope)
+  const requested = record(root.stopConditions, 'stopConditions')
+  const searches = 'searchPlan' in root ? parseSearchPlan(root.searchPlan, questions,
+    positiveInteger(requested.maximumSearchRounds, 'stopConditions.maximumSearchRounds'), root.schemaVersion >= 3, domainPlan, fixed) : undefined
+  const useSearchPool = fixed && !('maximumCandidateWorks' in requested)
+  // The domain model takes a finite bound. Each returned record can contribute at most one distinct work.
+  const poolBound = useSearchPool ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(MAX_READING_LIST_PAPERS,
+    (searches ?? []).reduce((sum, search) => sum + perQueryLimit * (search.retrieval?.academicProviders.length ?? 1)
+      + (search.retrieval?.maximumReferenceVerifications ?? 0), 0))) : undefined
   const limits = stopConditions(fixed ? { saturationRounds: 1, stopWhenEvidenceRequirementsMet: false,
-    ...record(root.stopConditions, 'stopConditions') } : root.stopConditions)
+    maximumCandidateWorks: poolBound, ...requested } : requested)
   if (fixed && (limits.maximumSearchRounds !== 1 || limits.maximumIncludedWorks > MAX_READING_LIST_PAPERS
     || limits.stopWhenEvidenceRequirementsMet || limits.saturationRounds !== 1)) {
-    throw new Error('研究计划采用一轮检索，一次选定最多 12 篇论文。请调整检索轮次和选文上限。')
+    throw new Error('研究计划采用一轮检索，目标最多为 12 篇可读全文。请调整检索轮次和精读目标。')
   }
   if (domainPlan !== undefined) validateReadableDomainBudget(markdown.slice(0, matches[0]?.index ?? 0),
     domainPlan, limits.maximumCandidateWorks, limits.maximumIncludedWorks, limits.maximumElapsedMinutes)
@@ -272,8 +283,6 @@ function parseBriefPayload(plan: string, proposed = false): Omit<ResearchBrief, 
     || domainPlan.directions.some(direction => direction.targetSupportingWorks > limits.maximumIncludedWorks))) {
     throw new Error('领域深入研究须要求可定位全文证据，且方向目标不得超过全局纳入上限。')
   }
-  const searches = 'searchPlan' in root ? parseSearchPlan(root.searchPlan, questions,
-    limits.maximumSearchRounds, root.schemaVersion >= 3, domainPlan, fixed) : undefined
   if (domainPlan !== undefined && searches !== undefined) validateDomainSearches(domainPlan, searches)
   if (scope !== undefined && searches !== undefined && scope.deepDiveDirections.some(direction =>
     !searches.some(search => search.purpose.includes(direction)))) {
@@ -312,6 +321,7 @@ function parseBriefPayload(plan: string, proposed = false): Omit<ResearchBrief, 
         includeResearchGaps: false, includeEvidenceAppendix: false }
       : reportRequirements(root.reportRequirements),
     stopConditions: limits,
+    ...(useSearchPool && { useSearchPool: true }),
     assumptions: stringArray(root.assumptions, 'assumptions'),
     ...root.schemaVersion >= 5 ? { candidateScreening: parseCandidateScreening(root.candidateScreening, questions) } : {},
     ...searches === undefined ? {} : { searchPlan: searches },
@@ -582,7 +592,7 @@ function parseRetrieval(value: unknown, searchIndex: number): AcademicPlannedRet
   const channels = distinctEnumArray(item.channels, RETRIEVAL_CHANNELS, `${label}.channels`, true)
   const academicProviders = distinctEnumArray(
     item.academicProviders,
-    DIRECT_SEARCH_PROVIDERS,
+    ACADEMIC_DIRECT_SEARCH_PROVIDERS,
     `${label}.academicProviders`,
     false,
   )

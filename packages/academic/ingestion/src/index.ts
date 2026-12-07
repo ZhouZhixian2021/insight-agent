@@ -6,7 +6,7 @@
  */
 
 import { createAcademicWorkId, externalIdentifierDedupKey } from '@deepseek-ai/dsh-academic-model'
-import type { AcademicWorkId, ExternalIdentifierDedupKey } from '@deepseek-ai/dsh-academic-model'
+import type { AcademicWorkId, ExternalIdentifierDedupKey, WorkVersion } from '@deepseek-ai/dsh-academic-model'
 
 import { dedupKeys } from './dedup.ts'
 import { reconcileWork, workVersionsOf } from './merge.ts'
@@ -196,16 +196,30 @@ function appendRecord(records: readonly IngestRecord[], record: IngestRecord): r
     ...(matched.discoveredBy ?? []), ...(record.discoveredBy ?? []),
   ], queryId => queryId)
   const metadata = mergeRecordMetadata(matched.metadata, record.metadata)
+  const previousDate = matched.workVersion.releaseDate
+  const incomingDate = record.workVersion.releaseDate
+  const releaseDate = incomingDate.status === 'available' && (previousDate.status !== 'available'
+    || (incomingDate.value.iso !== previousDate.value.iso && incomingDate.value.iso.startsWith(previousDate.value.iso)))
+    ? incomingDate : previousDate
+  const venue = matched.academicWork.venue.status !== 'available' && record.academicWork.venue.status === 'available'
+    ? record.academicWork.venue : matched.academicWork.venue
+  const previousFirst = matched.academicWork.firstPublicDate
+  const incomingFirst = record.academicWork.firstPublicDate
+  const firstPublicDate = incomingFirst.status === 'available' && (previousFirst.status !== 'available'
+    || incomingFirst.value.iso < previousFirst.value.iso) ? incomingFirst : previousFirst
+  const contentHash = matched.workVersion.contentHash.status !== 'available' && record.workVersion.contentHash.status === 'available'
+    ? record.workVersion.contentHash : matched.workVersion.contentHash
   if (workIdentifiers.length === matched.academicWork.externalIdentifiers.length
     && versionIdentifiers.length === matched.workVersion.externalIdentifiers.length
     && sourceRecords.length === matched.workVersion.sourceRecords.length
     && verifiedDiscoveries.length === (matched.verifiedDiscoveries?.length ?? 0)
     && discoveredBy.length === (matched.discoveredBy?.length ?? 0)
-    && metadata === matched.metadata) return records
+    && metadata === matched.metadata && releaseDate === previousDate && venue === matched.academicWork.venue
+    && firstPublicDate === previousFirst && contentHash === matched.workVersion.contentHash) return records
   return records.map(existing => existing === matched ? {
     ...existing,
-    academicWork: { ...existing.academicWork, externalIdentifiers: workIdentifiers },
-    workVersion: { ...existing.workVersion, externalIdentifiers: versionIdentifiers, sourceRecords },
+    academicWork: { ...existing.academicWork, externalIdentifiers: workIdentifiers, venue, firstPublicDate },
+    workVersion: { ...existing.workVersion, externalIdentifiers: versionIdentifiers, sourceRecords, releaseDate, contentHash },
     verifiedDiscoveries,
     discoveredBy,
     ...(metadata === undefined ? {} : { metadata }),
@@ -223,12 +237,30 @@ function uniqueBy<T>(values: readonly T[], keyOf: (value: T) => string): readonl
   })
 }
 
-/** Finds a record that repeats an internal id or provider-owned version record. */
+/** Finds a repeated provider record or the same published edition in another catalog. */
 function matchingVersion(records: readonly IngestRecord[], record: IngestRecord): IngestRecord | undefined {
   return records.find(existing => (
     existing.workVersion.workVersionId === record.workVersion.workVersionId
     || existing.workVersion.sourceRecords.some(left => record.workVersion.sourceRecords.some(
       right => left.provider === right.provider && left.recordId === right.recordId,
-    ))
+    )) || samePublishedEdition(existing.workVersion, record.workVersion)
   ))
+}
+
+function samePublishedEdition(a: WorkVersion, b: WorkVersion): boolean {
+  if ([a, b].some(v => v.versionType !== 'version_of_record' || v.status !== 'active' || !v.sourceRecords.length)) return false
+  if (a.sourceRecords.some(left => b.sourceRecords.some(right => left.provider === right.provider))) return false
+  const revision = (v: WorkVersion): string | null => {
+    if (v.versionLabel.status !== 'available') return null
+    const label = v.versionLabel.value
+    return v.sourceRecords.some(r => r.recordId === label) ? null : label
+  }
+  if (revision(a) !== revision(b)) return false
+  if (a.contentHash.status === 'available' && b.contentHash.status === 'available' && a.contentHash.value !== b.contentHash.value) return false
+  if (a.releaseDate.status === 'available' && b.releaseDate.status === 'available') {
+    const left = a.releaseDate.value.iso, right = b.releaseDate.value.iso
+    if (!left.startsWith(right) && !right.startsWith(left)) return false
+  }
+  return a.externalIdentifiers.some(id => id.kind === 'doi'
+    && b.externalIdentifiers.some(other => other.kind === 'doi' && id.normalizedValue === other.normalizedValue))
 }

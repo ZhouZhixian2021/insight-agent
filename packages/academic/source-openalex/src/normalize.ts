@@ -1,6 +1,6 @@
 /** Validate OpenAlex JSON and retain bibliography and full-text locations for one content version. */
 import type { ExternalIdentifier, WorkVersionType } from '@deepseek-ai/dsh-academic-model'
-import { AcademicSourceError, normalizeAcademicCatalogRecord } from '@deepseek-ai/dsh-academic-source'
+import { AcademicSourceError, normalizeAcademicCatalogRecord, officialAcademicPdfUrl } from '@deepseek-ai/dsh-academic-source'
 import type { AcademicSourceWork } from '@deepseek-ai/dsh-academic-source'
 
 type JsonObject = Record<string, unknown>
@@ -90,36 +90,6 @@ function canonicalPdf(value: unknown): string | null {
   return url.href
 }
 
-function aclPdf(doi: string | null): string | null {
-  const id = doi?.match(/^10\.18653\/v1\/(.+)$/iu)?.[1]
-  if (id === undefined) return null
-  const canonical = /^[a-z]\d{2}-\d{4}$/iu.test(id) ? id.toUpperCase() : id
-  return /^(?:[A-Z]\d{2}-\d{4}|\d{4}\.[a-z0-9]+-[a-z0-9]+\.[a-z0-9-]+)$/u.test(canonical)
-    ? `https://aclanthology.org/${canonical}.pdf` : null
-}
-
-/** Official landing pages with a deterministic PDF route; arbitrary HTML is not treated as full text. */
-function officialPdf(value: unknown): string | null {
-  const href = publicUrl(value)
-  if (href === null) return null
-  const url = new URL(href)
-  if (url.hostname === 'aclanthology.org' && /^\/(?:[A-Z]\d{2}-\d{4}|\d{4}\.[a-z0-9]+-[a-z0-9]+\.[a-z0-9-]+)\/?$/u.test(url.pathname)) {
-    return `https://aclanthology.org${url.pathname.replace(/\/$/u, '')}.pdf`
-  }
-  if (url.hostname === 'openaccess.thecvf.com' && url.pathname.includes('/html/') && url.pathname.endsWith('.html')) {
-    url.protocol = 'https:'
-    url.pathname = url.pathname.replace('/html/', '/papers/').replace(/\.html$/u, '.pdf')
-    url.search = ''
-    url.hash = ''
-    return url.href
-  }
-  if (url.hostname === 'proceedings.mlr.press') {
-    const match = url.pathname.match(/^\/(v\d+)\/([a-z0-9][a-z0-9_-]*)\.html$/iu)
-    if (match !== null) return `https://proceedings.mlr.press/${match[1]}/${match[2]}/${match[2]}.pdf`
-  }
-  return null
-}
-
 /** Normalize one work without substituting preprint bytes for a published version.
  * @param value Upstream OpenAlex work.
  * @returns Validated bibliography and download candidates; unknown first-public dates remain unknown.
@@ -146,9 +116,11 @@ export function normalizeOpenAlexWork(value: unknown): OpenAlexRecord {
       : versionType === 'version_of_record' ? location.version === 'publishedVersion'
         : versionType === 'accepted_manuscript' && location.version === 'acceptedVersion')
   const urls = sameVersion.map(location => canonicalPdf(location.pdf_url)).filter(url => url !== null)
-  urls.push(...sameVersion.map(location => officialPdf(location.landing_page_url)).filter(url => url !== null))
+  // Only the work's own DOI identifies its publication. A location can carry a different DOI.
+  urls.push(...sameVersion.map(location => officialAcademicPdfUrl(location.landing_page_url, false))
+    .filter(url => url !== null))
   if (versionType === 'version_of_record') {
-    const acl = aclPdf(doi)
+    const acl = officialAcademicPdfUrl(doi && 'https://doi.org/' + doi)
     if (acl !== null) urls.unshift(acl)
   }
   const arxivCandidate = versionType === 'preprint' ? doi?.match(/^10\.48550\/arxiv\.(.+)$/iu)?.[1] : undefined

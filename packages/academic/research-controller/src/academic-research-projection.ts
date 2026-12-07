@@ -4,7 +4,8 @@ import type { ZodType } from 'zod'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { SessionSeq } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
-import type { AcademicResearchDraftResult, AcademicSearchPlanEvent } from '@deepseek-ai/dsh-academic-workflow'
+import type { AcademicResearchDraftResult, AcademicResearchRecoveryCheckpoint, AcademicSearchPlanEvent } from '@deepseek-ai/dsh-academic-workflow'
+import { restoreAcademicCheckpointDelta } from '@deepseek-ai/dsh-academic-workflow'
 import type { AcademicBackgroundRunDisplay, AcademicBackgroundRunView, AcademicDomainSurveyView, AcademicPaperResultView } from './types.ts'
 import { applyBackgroundRunProgress, applyBackgroundRunQ6Update } from './background-run.ts'
 
@@ -29,6 +30,7 @@ type RecoveryEvent = SessionEvent<'academic/candidate-batch-decision'>
   | SessionEvent<'academic/candidate-batch-settlement'>
   | SessionEvent<'academic/run-settlement'>
   | SessionEvent<'academic/recovery-checkpoint'>
+  | SessionEvent<'academic/recovery-checkpoint-delta-v1'>
 
 interface RecoveryRunProjection {
   readonly searchPlan: AcademicSearchPlanEvent | null
@@ -77,7 +79,7 @@ const EMPTY_STATE: AcademicResearchProjectionState = {
 /** The Academic Research host projection registered by its controller plugin. */
 export const academicResearchProjectionDefinition: ProjectionDefinition<'academicResearch'> = {
   key: 'academicResearch',
-  stateVersion: 6,
+  stateVersion: 8,
   stateSchema,
   init: header => ({ ...EMPTY_STATE, sessionId: String(header.id) }),
   apply: (state, event) => {
@@ -117,11 +119,19 @@ export const academicResearchProjectionDefinition: ProjectionDefinition<'academi
       case 'academic/candidate-batch-decision':
       case 'academic/candidate-batch-settlement':
       case 'academic/run-settlement':
-      case 'academic/recovery-checkpoint': {
+      case 'academic/recovery-checkpoint':
+      case 'academic/recovery-checkpoint-delta-v1': {
         const key = String(event.data.retrievalRunId)
         const current = state.recoveryRuns[key] ?? { searchPlan: state.latestSearchPlan, events: [] }
+        // Each update references the full baseline directly. Keep all scheduling facts for crash reconciliation.
+        let events = current.events
+        if (event.type === 'academic/recovery-checkpoint') {
+          events = events.filter(e => e.type !== 'academic/recovery-checkpoint' && e.type !== 'academic/recovery-checkpoint-delta-v1')
+        } else if (event.type === 'academic/recovery-checkpoint-delta-v1') {
+          events = events.filter(e => e.type !== 'academic/recovery-checkpoint-delta-v1')
+        }
         return { ...state, recoveryRuns: { ...state.recoveryRuns,
-          [key]: { ...current, events: [...current.events, event] } } }
+          [key]: { ...current, events: [...events, event] } } }
       }
       case 'academic/coverage-repair-state-v1':
       case 'academic/coverage-repair-paper-v1':
@@ -162,18 +172,32 @@ export const academicResearchProjectionDefinition: ProjectionDefinition<'academi
   },
 }
 
+type CheckpointCache = WeakMap<readonly SessionEvent[], AcademicResearchRecoveryCheckpoint | null>
+
+function displayCheckpoint(events: readonly RecoveryEvent[], cache: CheckpointCache) {
+  const cached = cache.get(events)
+  if (cached !== undefined) return cached
+  const anchor = events.findLast(e => e.type === 'academic/recovery-checkpoint')
+  const update = events.findLast(e => e.type === 'academic/recovery-checkpoint-delta-v1')
+  const checkpoint = update ? restoreAcademicCheckpointDelta(anchor, update.data) : anchor?.data ?? null
+  cache.set(events, checkpoint)
+  return checkpoint
+}
+
 /**
  * Read the observed download finish and per-paper outcomes for a background task.
  * @param view Current task snapshot.
  * @param state Committed observations from its owning Session.
+ * @param cache Controller-owned materialized boundaries shared by live progress reads.
  * @returns The task with compact, read-only display facts.
  */
 export function displayBackgroundRun(view: AcademicBackgroundRunView,
-  state: AcademicResearchProjectionState): AcademicBackgroundRunDisplay {
+  state: AcademicResearchProjectionState, cache: CheckpointCache): AcademicBackgroundRunDisplay {
   if (!view.retrievalRunId) return view
   const saved = state.backgroundRuns[view.backgroundRunId]
   const fulltextFinishedAt = saved?.retrievalRunId === view.retrievalRunId ? saved.fulltextFinishedAt : undefined
-  const latest = state.recoveryRuns[view.retrievalRunId]?.events.findLast(e => e.type === 'academic/recovery-checkpoint')?.data
+  const events = state.recoveryRuns[view.retrievalRunId]?.events
+  const latest = events && displayCheckpoint(events, cache)
   const checkpoint = latest?.plan.researchBriefId === view.researchBriefId &&
     (!view.q6 || latest?.plan.researchBriefVersion === view.q6.researchBriefVersion) ? latest : undefined
   const results = state.sourceQueries[view.retrievalRunId] ?? {}
@@ -239,6 +263,8 @@ function observeAcquisitionEnd(previous: AcademicBackgroundRunDisplay | undefine
   view: AcademicBackgroundRunView): AcademicBackgroundRunDisplay {
   const progress = view.progress, stage = progress?.stages.fulltext
   if (!view.q6?.fixedReadingList || !progress || !stage?.totalItems || stage.completedItems < stage.totalItems) return view
+  const target = view.q6.plan.inclusionTargets?.target
+  if (target !== undefined && progress.counts.availableFulltextPapers < target && stage.status === 'running') return view
   const prior = previous?.retrievalRunId === view.retrievalRunId ? previous?.fulltextFinishedAt : undefined
   return { ...view, fulltextFinishedAt: prior ?? stage.completedAt ?? progress.updatedAt }
 }

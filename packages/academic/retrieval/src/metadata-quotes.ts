@@ -21,6 +21,14 @@ export function validateScreeningQuotes(screening: CandidateScreeningDetails, ti
     }
   }
   const requireQuote = screening.schemaVersion === 1
+  if (screening.directions) {
+    const remaining = new Set(questions)
+    for (const direction of screening.directions) {
+      if (!remaining.delete(direction.question)) throw new RangeError('unapproved or duplicate screening direction')
+      if (direction.grade === 'direct' || direction.grade === 'partial') validate(direction.quote)
+    }
+    if (remaining.size) throw new RangeError('missing screening direction')
+  }
   for (const signal of screening.signals) {
     if (signal.kind === 'question' && !questions.includes(signal.question)) {
       throw new RangeError('screening signal must reference an approved Brief question')

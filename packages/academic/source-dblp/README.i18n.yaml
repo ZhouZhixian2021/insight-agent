@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/academic/source-dblp/README.md
+/deepseek-ai-dsh-academic-source-dblp:
+  en: 08ef918bffb18d8f
+  zh: bf68a47204e64d3c
+/deepseek-ai-dsh-academic-source-dblp/summary:
+  en: f5b3d6b4876fac62
+  zh: f4c7f2cc19687dd1
+/deepseek-ai-dsh-academic-source-dblp/table-of-contents:
+  en: 3460b3e585e0c020
+  zh: ed9485893732e7ea
+/deepseek-ai-dsh-academic-source-dblp/use-this-package:
+  en: eaaf7426b6dab509
+  zh: 4d5c05e637fb102f
+/deepseek-ai-dsh-academic-source-dblp/understand-the-implementation:
+  en: dacfb5bc597eff0a
+  zh: aac89f40e0ed1eb7
+/deepseek-ai-dsh-academic-source-dblp/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery:
+  en: 48907d26e65cdfc2
+  zh: b54ca9c7a5abfffa
+/deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery/what-the-model-sees:
+  en: f164e28bb14cce3c
+  zh: 03ff0d8bfe1d5bb5
+/deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery/token-effect:
+  en: 14461cb4d2cd5cb7
+  zh: 6c710b553cabbefa
+/deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery/kv-cache-effect:
+  en: e27e2e8b2d49e9dd
+  zh: aa7a38a9c343fb5d
+/deepseek-ai-dsh-academic-source-dblp/known-limitations-and-deferred-work:
+  en: 3b10dc2cf6c4c632
+  zh: 82f0acb35ab9e0e8

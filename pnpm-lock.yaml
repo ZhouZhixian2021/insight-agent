@@ -1193,12 +1193,18 @@ importers:
       '@deepseek-ai/dsh-academic-source-cvf':
         specifier: workspace:*
         version: link:../source-cvf
+      '@deepseek-ai/dsh-academic-source-dblp':
+        specifier: workspace:*
+        version: link:../source-dblp
       '@deepseek-ai/dsh-academic-source-openalex':
         specifier: workspace:*
         version: link:../source-openalex
       '@deepseek-ai/dsh-academic-source-pmlr':
         specifier: workspace:*
         version: link:../source-pmlr
+      '@deepseek-ai/dsh-academic-source-usenix':
+        specifier: workspace:*
+        version: link:../source-usenix
       '@deepseek-ai/dsh-agent-instructions':
         specifier: workspace:*
         version: link:../../context/agent-instructions
@@ -1505,6 +1511,19 @@ importers:
         specifier: workspace:*
         version: link:../source
 
+  packages/academic/source-dblp:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-academic-source':
+        specifier: workspace:*
+        version: link:../source
+
   packages/academic/source-openalex:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -1533,6 +1552,25 @@ importers:
       '@deepseek-ai/dsh-academic-model':
         specifier: workspace:*
         version: link:../model
+      '@deepseek-ai/dsh-academic-source':
+        specifier: workspace:*
+        version: link:../source
+
+  packages/academic/source-usenix:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      p-limit:
+        specifier: 7.3.3
+        version: 7.3.3
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
       '@deepseek-ai/dsh-academic-source':
         specifier: workspace:*
         version: link:../source

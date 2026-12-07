@@ -201,6 +201,8 @@ export interface FetchedAcademicFullTextInput {
 export interface AcademicFullTextFetchInput extends Omit<FetchedAcademicFullTextInput, 'fetched'> {
   /** Candidate URLs in preference order, normally HTML before PDF. */
   readonly urls: readonly string[]
+  /** Discovery provider for each candidate when multiple records describe the same selected version. */
+  readonly providersByUrl?: ReadonlyMap<string, string>
 }
 
 /** Caller-owned adapter over `ctx.web.fetch()`. */

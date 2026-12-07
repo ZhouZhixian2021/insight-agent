@@ -9,6 +9,7 @@ import {
   openPaperFigurePdf,
   prepareFetchedAcademicPdf,
   type FetchedAcademicFullTextInput,
+  type AcademicFullTextObservation,
 } from '../src/index.ts'
 
 const base: Omit<FetchedAcademicFullTextInput, 'fetched'> = {
@@ -68,6 +69,27 @@ describe('academic PDF full text', () => {
     ])
     expect(result.segments).toEqual(direct.segments)
     expect(result.contentHash).toBe(direct.contentHash)
+  })
+
+  it.each([false, true])('skips a references-only PDF and tries the next mirror (cached: %s)', async (cached) => {
+    const urls = ['https://example.test/refs.pdf', 'https://example.test/full.pdf']
+    const pages = new Map([
+      [urls[0]!, onePagePdf('References [1] A cited paper.')],
+      [urls[1]!, onePagePdf('We evaluated the proposed method.')],
+    ])
+    const fetcher = async (url: string) => ({ ...fetched(pages.get(url)!), url })
+    const cache = cached ? new Map(await Promise.all(urls.map(async url =>
+      [url, await prepareFetchedAcademicPdf({ ...base, fetched: await fetcher(url) })] as const))) : undefined
+    const prepare = cache === undefined ? undefined : async (input: FetchedAcademicFullTextInput) => cache.get(input.fetched.url)!
+    const events: AcademicFullTextObservation[] = []
+    const result = await fetchAcademicFullText({ ...base, urls }, fetcher, undefined, event => events.push(event), prepare)
+    expect(result.sourceUrl).toBe(urls[1])
+    expect(events.filter(event => event.phase === 'settled')).toMatchObject([
+      { candidateIndex: 1, settlement: 'failed', category: 'fulltext_unavailable' },
+      { candidateIndex: 2, settlement: 'success', bodyKind: 'pdf' },
+    ])
+    await expect(fetchAcademicFullText({ ...base, urls: [urls[0]!] }, fetcher, undefined, undefined, prepare))
+      .rejects.toThrow(expect.objectContaining({ code: 'EVIDENCE_FULLTEXT_UNCONFIRMED' }))
   })
 
   it('renders actual pixels for a captioned figure page and preserves the original bytes', async () => {

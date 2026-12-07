@@ -7,7 +7,7 @@ import type { CoverageModelBudget } from './coverage-types.ts'
 import { reportPaperEvidenceProgress } from './evidence-progress.ts'
 import { createLoggedModelRunner } from './model-call.ts'
 import type { EvidenceExtractionModelPolicy, PaperEvidenceProgressObserver } from './model-types.ts'
-import { preparePaperImages, paperImageBlocks, type PaperImage, type PaperMaterialReaders } from './paper-figures.ts'
+import { createPdfRenderAdmission, preparePaperImages, paperImageBlocks, type PaperImage, type PaperMaterialReaders } from './paper-figures.ts'
 import { readReviewedPaper, validateSummaryEnvelope } from './paper-summary.ts'
 import type { AcademicTraceObserver } from './trace.ts'
 
@@ -36,7 +36,8 @@ export async function generateReviewedPaper(ctx: Context, session: Session, conf
   const context = route.context?.contextWindow, output = route.config.maxTokens
   if (!context || !output) throw new EvidenceError('Unknown academic model context or output size.', 'EVIDENCE_MODEL_BUDGET_UNKNOWN')
   const assets = !supplemental && input.figures?.length
-    ? route.inputModalities?.includes('image') ? await preparePaperImages(ctx, input, materials?.fetch, trace, signal)
+    ? route.inputModalities?.includes('image') ? await preparePaperImages(ctx, input, materials?.fetch,
+      materials?.reservePdfRender ?? createPdfRenderAdmission(signal), trace, signal)
       : { images: [], notes: ['当前模型线路仅使用论文文字，原图未传入。'] } : { images: [], notes: [] }
   const pricing = llm.imageRequestPricing(route.config.provider, route.config.model)
   const estimateMessage = (msg: Message) => {

@@ -55,7 +55,8 @@ function stageInfo(view: RunView, names: readonly AcademicResearchProgressStage[
     const s = p.stages[name]
     if (name !== 'fulltext' || !view.fulltextFinishedAt || !s.totalItems || s.completedItems < s.totalItems) return s
     const n = p.counts.availableFulltextPapers
-    const status: AcademicResearchProgressStatus = n === 0 ? 'failed' : n === s.totalItems ? 'success' : 'partial_success'
+    const target = view.q6?.fixedReadingList ? view.q6.plan.inclusionTargets?.target : undefined
+    const status: AcademicResearchProgressStatus = n === 0 ? 'failed' : n >= (target ?? s.totalItems) ? 'success' : 'partial_success'
     return { ...s, status, completedAt: view.fulltextFinishedAt }
   })
   const measured = rows.filter(s => s.startedAt)
@@ -82,8 +83,10 @@ export function RunOverview({ view, live, t }: Copy & { view: RunView; live: boo
   const reading = value ?? view.reading
   const candidates = view.q6 ?? value?.q6
   const batches = candidates?.batches
-  const roster = batches && 'value' in batches ? batches.value.decisions.find(d => d.reason === 'fixed_reading_list') : undefined
-  const selected = roster?.workVersionIds.length ?? counts?.totalPapers
+  const decisions = batches && 'value' in batches ? batches.value.decisions : []
+  const attempted = new Set(decisions.filter(d => d.action === 'schedule_batch').flatMap(d => d.workVersionIds)).size
+  const target = candidates?.fixedReadingList ? candidates.plan.inclusionTargets?.target : undefined
+  const selected = target ?? counts?.totalPapers
   const summaries = reading?.papers.filter(paper => 'reviewedParagraphCount' in paper && (paper.reviewedParagraphCount ?? 0) > 0).length
   const summaryMode = candidates?.fixedReadingList || reading?.papers.some(paper => 'reviewedParagraphCount' in paper)
   const time = p ? p.elapsedMs + (now - observed) : now - clock(view.startedAt)
@@ -101,7 +104,8 @@ export function RunOverview({ view, live, t }: Copy & { view: RunView; live: boo
   const stats: [RunKey, number | null | undefined][] = [
     ['discoveredRecords', counts?.discoveredRecords ?? coverage?.discoveredRecords],
     ['deduplicatedWorks', p?.stages.screening.startedAt ? counts?.deduplicatedWorks : coverage?.deduplicatedWorks],
-    ['selectedPapers', selected],
+    [target === undefined ? 'selectedPapers' : 'fulltextTarget', selected],
+    ...(candidates?.fixedReadingList && attempted ? [['attemptedPapers', attempted] as [RunKey, number]] : []),
   ]
   const acquired = counts?.availableFulltextPapers ?? coverage?.availableFulltextWorks
   const stageDetail = {

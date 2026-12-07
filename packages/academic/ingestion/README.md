@@ -36,6 +36,8 @@ const second = ingestWorks(first.index, recordsFromSecondSearch)
 
 For a Web reference verified by an Academic Provider, the hybrid workflow adds `{ discoveryUrl, verificationProvider }` to the record's `verifiedDiscoveries`. Repeated direct and verified records sharing a provider-namespaced record ID resolve to one version; newly verified exact identifiers and distinct discovery URLs remain on that version. `IngestOutcome.verifiedDiscoveries` exposes each URL, verification Provider, assigned work ID, and retained version ID. Ingestion does not verify URLs or provider claims.
 
+Independent catalog records can also describe a single published edition when they share a version-level DOI and have compatible revision labels, release dates and content hashes. The merged version retains both source records and their full-text routes. A work-level DOI alone is insufficient to merge versions.
+
 Each outcome also reports the deduplicated works, the re-pointed versions, and an audit of what was created, merged, or flagged as suspected. `summarizeIngestAudit()` turns that audit into progress counters, keeping merged work identities, merged version records, suspected duplicates, and the retained version total as four independent facts.
 
 `metadataForVersion(index, version)` reads retained scholarly abstracts and keywords for that version. Same-version duplicates preserve the first available abstract and union available keywords; unavailable fields do not erase known values. Metadata from another version, including a preprint, never fills a canonical published version's missing abstract.

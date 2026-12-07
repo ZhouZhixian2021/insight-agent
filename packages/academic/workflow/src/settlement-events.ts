@@ -2,6 +2,7 @@
 import type { ResearchBriefId, RetrievalRunId, SearchQueryId, WorkVersionId } from '@deepseek-ai/dsh-academic-model'
 import type { AcademicBatchDecisionEvent, AcademicBatchSettlementEvent } from './query-workflow.ts'
 import type { AcademicResearchRecoveryCheckpoint } from './recovery-checkpoint.ts'
+import type { AcademicRecoveryCheckpointDelta } from './checkpoint-delta.ts'
 
 /** One stable search-query identity persisted with the approved plan so a resumed run reuses it. */
 export interface AcademicSearchPlanQueryEvent {
@@ -68,6 +69,8 @@ declare module '@deepseek-ai/dsh-session/types' {
     'academic/run-settlement': AcademicRunSettlementEvent
     /** Durable A-S3 state captured at a scheduled or settled batch boundary. */
     'academic/recovery-checkpoint': AcademicResearchRecoveryCheckpoint
+    /** Updates a paper boundary against the identified full recovery checkpoint of the same run. */
+    'academic/recovery-checkpoint-delta-v1': AcademicRecoveryCheckpointDelta
     /** User-selected paper for the one bounded post-draft second-tier pass. */
     'academic/evidence-enhancement-selection': AcademicEvidenceEnhancementSelectionEvent
     /** Terminal result of that pass; initial evidence and draft remain unchanged. */

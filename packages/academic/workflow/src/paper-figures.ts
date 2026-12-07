@@ -1,12 +1,25 @@
 /** Prepare figure attachments for the same request that reads or reviews their paper. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { ContentBlock, MaterialWorkQueue } from '@deepseek-ai/dsh-llm'
+import { MaterialWorkQueue, type ContentBlock } from '@deepseek-ai/dsh-llm'
 import { createSourceLocator, openPaperFigurePdf, type EvidenceExtractionInput, type PaperFigure } from '@deepseek-ai/dsh-academic-evidence'
 import type { FigureLocator } from '@deepseek-ai/dsh-academic-model'
 import type { DraftPipelineAdapters } from './pipeline-types.ts'
 import { traceAcademicOperation, type AcademicTraceObserver } from './trace.ts'
 
-export interface PaperMaterialReaders { queue: MaterialWorkQueue; fetch: DraftPipelineAdapters['fetchFigure'] }
+export interface PaperMaterialReaders {
+  queue: MaterialWorkQueue
+  fetch: DraftPipelineAdapters['fetchFigure']
+  reservePdfRender: NonNullable<DraftPipelineAdapters['reservePdfRender']>
+}
+
+/** Limit open PDF renderers across the papers served by this owner, independently of model requests.
+ * @param lifetime Owner cancellation signal. Individual papers may supply their own signal.
+ * @returns FIFO admission for two documents; release each reservation after the document closes.
+ */
+export function createPdfRenderAdmission(lifetime = new AbortController().signal): PaperMaterialReaders['reservePdfRender'] {
+  const queue = new MaterialWorkQueue(2, lifetime)
+  return signal => queue.reserve('image', signal)
+}
 export type PaperImageRef = Extract<ContentBlock, { type: 'image' }>['attachment']
 export interface PaperImage {
   id: number
@@ -42,15 +55,18 @@ export function paperImageBlocks(images: readonly PaperImage[]): ContentBlock[] 
  * @param ctx Attachment service serving the active academic Agent.
  * @param source Parsed source and immutable version.
  * @param fetchImage Approved transport for original HTML figures.
+ * @param reservePdfRender Admission shared by papers opening a PDF for rendering.
  * @param trace Observer of individual asset loads.
  * @param signal Owning paper's cancellation signal.
  * @returns Successfully captured images and precise limitations.
  */
 export async function preparePaperImages(ctx: Context, source: EvidenceExtractionInput, fetchImage: PaperMaterialReaders['fetch'],
-  trace?: AcademicTraceObserver, signal?: AbortSignal) {
+  reservePdfRender: PaperMaterialReaders['reservePdfRender'], trace?: AcademicTraceObserver, signal?: AbortSignal) {
   const images: PaperImage[] = [], notes: string[] = []
   const store = ctx.get('attachments')
   if (!store) return { images, notes: ['当前附件服务不可用，提要仅依据论文文字。'] }
+  using _renderSlot = source.figurePdfBytes && source.figures?.some(f => f.kind === 'pdf')
+    ? { [Symbol.dispose]: await reservePdfRender(signal) } : undefined
   let pdf: ReturnType<typeof openPaperFigurePdf> | undefined
   const pages = new Map<number, PaperImageRef>(), originals = new Map<string, PaperImageRef>()
   const { academicWorkId, workVersionId, contentHash } = source
