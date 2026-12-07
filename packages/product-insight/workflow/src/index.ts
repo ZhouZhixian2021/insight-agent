@@ -34,6 +34,7 @@ import { evaluateProductReport, productSynthesisInput, renderProductReport, rend
   type ProductImageCard, type ProductReportAssessment, type ProductReportInput, type ProductSynthesisInput } from './report.ts'
 import { productHtmlDraft, type AuthoredProductReport } from './html-report.ts'
 import { registerProductInvestigationTool } from './session-tool.ts'
+import { registerInsightReportReader } from './read-insight-report.ts'
 import { readProductWritingReference } from './writing-reference.ts'
 
 // Publish the Session event declarations consumed by the product transcript card.
@@ -86,6 +87,7 @@ export const Config: z<Config> = z.object({
 /** Reject malformed product execution blocks without changing approval state. */
 export function apply(ctx: Context, config: Config = {}): void {
   registerSearchRecognition(ctx)
+  registerInsightReportReader(ctx)
   const materialModelConcurrency = config.materialModelConcurrency ?? DEFAULT_MATERIAL_MODEL_CONCURRENCY
   registerProductInvestigationTool(ctx,
     (input, adapters, signal) => runApprovedProductInvestigation({ ...input, materialModelConcurrency,

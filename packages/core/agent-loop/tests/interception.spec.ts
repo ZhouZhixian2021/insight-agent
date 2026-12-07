@@ -72,6 +72,59 @@ function events(agent: Agent): readonly SessionEvent[] {
   return agent.session.snapshotEvents()
 }
 
+describe('agent/prepare-step', () => {
+  it('awaits preparation before assembling the prompt for only the claiming agent', async () => {
+    const adapter = new MockAdapter([textResponse('first'), textResponse('second')])
+    const ctx = await harness(adapter)
+    const options = { provider: 'mock', model: 'mock' }
+    const prepared = await ctx.agents.create({ sessionId: SessionId('prepared'), agentOptions: options })
+    const other = await ctx.agents.create({ sessionId: SessionId('other'), agentOptions: options })
+    const started = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    let policy = 'initial policy'
+    prepared.agent.ctx.systemPrompt.section({ name: 'test:prepared', order: 10, text: () => policy })
+    prepared.agent.ctx.on('agent/prepare-step', async ({ messages, turn, step }) => {
+      expect([messages.length, turn, step]).toEqual([1, 1, 1])
+      started.resolve(undefined)
+      await release.promise
+      policy = 'updated before prompt assembly'
+    })
+    try {
+      send(prepared.agent, 'choose policy')
+      await started.promise
+      expect(adapter.requests).toHaveLength(0)
+      send(other.agent, 'ordinary prompt')
+      await other.agent.whenIdle()
+      expect(adapter.requests).toHaveLength(1)
+      release.resolve(undefined)
+      await prepared.agent.whenIdle()
+      expect(JSON.stringify(adapter.requests[1]?.messages)).toContain(policy)
+      expect(JSON.stringify(adapter.requests[0]?.messages)).not.toContain(policy)
+    } finally {
+      release.resolve(undefined)
+      await prepared.dispose()
+      await other.dispose()
+    }
+  })
+
+  it('stops before prompt assembly when preparation is cancelled', async () => {
+    const adapter = new MockAdapter([])
+    const ctx = await harness(adapter)
+    const agent = await ctx.agentLoop.create(SessionId('cancel-prepare'), { provider: 'mock', model: 'mock' })
+    let assembled = false
+    ctx.on('system-prompt/assemble', (_assembly, _context, next) => {
+      assembled = true
+      return next()
+    })
+    ctx.on('agent/prepare-step', ({ agent: subject }) => { subject.cancel({ kind: 'user' }) })
+    send(agent, 'cancel')
+    await agent.whenIdle()
+    expect(assembled).toBe(false)
+    expect(adapter.requests).toHaveLength(0)
+    expect(events(agent).filter(event => event.type === 'turn/end').at(-1)?.data.reason.kind).toBe('aborted')
+  })
+})
+
 describe('agent/pre-step', () => {
   it('enter (default via next) records the user/message unchanged', async () => {
     const adapter = new MockAdapter([textResponse('ok')])
