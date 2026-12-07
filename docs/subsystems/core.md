@@ -951,6 +951,30 @@ Types: [Scoped](scope.md) · [UserMessage](session.md)
 
 Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
+<a id="agentprepare-step--serial"></a>
+
+#### `agent/prepare-step` — serial
+
+Prepare prompt policy for newly claimed input. The loop awaits scoped listeners before resolving sections and tool schemas. Admission still belongs to agent/pre-step.
+
+```ts cordis-catalog
+/**
+ * Prepare prompt policy for newly claimed input. The loop awaits scoped listeners
+ * before resolving sections and tool schemas. Admission still belongs to agent/pre-step.
+ * @param payload.agent - agent that claimed the messages, including a restored inbox.
+ * @param payload.messages - nonempty batch claimed for this step, in delivery order.
+ * @param payload.turn - owning turn number.
+ * @param payload.step - proposed step number.
+ * @param payload.signal - current turn's cancellation signal.
+ * @mode serial
+ */
+'agent/prepare-step'(this: Scoped<Agent>, payload: { agent: Agent; messages: readonly UserMessage[]; turn: number; step: number; signal: AbortSignal }): Promise<void> | void
+```
+
+Types: [Scoped](scope.md) · [UserMessage](session.md)
+
+Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
+
 <a id="agentrequest--waterfall"></a>
 
 #### `agent/request` — waterfall

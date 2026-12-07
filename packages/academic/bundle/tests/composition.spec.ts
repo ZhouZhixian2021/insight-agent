@@ -52,12 +52,12 @@ describe('Academic profile composition', () => {
         { id: 'agent-instructions' },
         { id: 'tool-ask-user' },
         { id: 'product-plan-validation', name: '@deepseek-ai/dsh-product-insight-workflow' },
-        { id: 'academic-plan-guide', name: '@deepseek-ai/dsh-academic-bundle' },
         {
-          id: 'planning', isolate: { planMode: true }, config: [{
-            id: 'plan-mode', name: '@deepseek-ai/dsh-plan-mode',
-            config: { initialActive: true, reenterOnUserMessage: true, missingExitRetries: 1 },
-          }],
+          id: 'planning', isolate: { planMode: true }, config: [
+            { id: 'plan-mode', name: '@deepseek-ai/dsh-plan-mode',
+              config: { initialActive: false, reenterOnUserMessage: false, missingExitRetries: 1, concludeOnApprove: true } },
+            { id: 'academic-plan-guide', name: '@deepseek-ai/dsh-academic-bundle' },
+          ],
         },
       ] }],
     })

@@ -9,6 +9,14 @@
   ],
   "references": [
     { "path": "../research-controller" },
+    { "path": "../../api/session-controller/tsconfig.host.json" },
+    { "path": "../../core/agent" },
+    { "path": "../../core/agent-default-model" },
+    { "path": "../../core/system-prompt" },
+    { "path": "../../llm/llm" },
+    { "path": "../../plan/plan-mode" },
+    { "path": "../../product-insight/workflow" },
+    { "path": "../../session-query/session-query" },
     { "path": "../../core/tools" },
     {
       "path": "../../../vendor/cordis"
