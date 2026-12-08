@@ -14,7 +14,7 @@ describe('free product search', () => {
     for (const searchEngines of [['bing', 'yahoo'], ['bing']] as const) {
       const ctx = new Context()
       await ctx.plugin(WebRuntime, { searchProvider: 'product-free-search' })
-      await ctx.plugin(provider, { searchEngines: [...searchEngines], browserEnabled: false })
+      await ctx.plugin(provider, { ...provider.Config(), searchEngines: [...searchEngines], browserEnabled: false })
       const mock = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockImplementation(async ({ url }) => {
         if (!url.includes('www.bing.com')) throw new Error('No search page')
         return { ...result('<li class="b_algo"><h2><a href="https://www.apple.com.cn/">Apple</a></h2></li>'), url }
