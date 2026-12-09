@@ -198,8 +198,8 @@ export function displayBackgroundRun(view: AcademicBackgroundRunView,
   const fulltextFinishedAt = saved?.retrievalRunId === view.retrievalRunId ? saved.fulltextFinishedAt : undefined
   const events = state.recoveryRuns[view.retrievalRunId]?.events
   const latest = events && displayCheckpoint(events, cache)
-  const checkpoint = latest?.plan.researchBriefId === view.researchBriefId &&
-    (!view.q6 || latest?.plan.researchBriefVersion === view.q6.researchBriefVersion) ? latest : undefined
+  const checkpoint = latest && latest.plan.researchBriefId === view.researchBriefId &&
+    (!view.q6 || latest.plan.researchBriefVersion === view.q6.researchBriefVersion) ? latest : undefined
   const results = state.sourceQueries[view.retrievalRunId] ?? {}
   const providers = new Set([...Object.keys(results), ...checkpoint?.search?.providers ?? []])
   const works = new Map<string, Set<string>>(), selected = new Map<string, Set<string>>()
@@ -249,7 +249,7 @@ function observeQueries(state: AcademicResearchProjectionState, view: AcademicBa
   if (!id || !progress || progress.retrievalRunId !== id || view.sessionId !== state.sessionId) return state.sourceQueries
   let providers = state.sourceQueries[id]
   for (const a of progress.activities) {
-    if (a.kind !== 'provider' || a.operation !== 'academic_search' || a.queryIndex == null ||
+    if (a.kind !== 'provider' || a.operation !== 'academic_search' || !Number.isSafeInteger(a.queryIndex) ||
       (a.status !== 'running' && a.status !== 'success' && a.status !== 'failed')) continue
     const queries = providers?.[a.providerId] ?? {}, prior = queries[a.queryIndex]
     if (prior === a.status || (prior !== undefined && a.status === 'running')) continue
@@ -263,9 +263,11 @@ function observeAcquisitionEnd(previous: AcademicBackgroundRunDisplay | undefine
   view: AcademicBackgroundRunView): AcademicBackgroundRunDisplay {
   const progress = view.progress, stage = progress?.stages.fulltext
   if (!view.q6?.fixedReadingList || !progress || !stage?.totalItems || stage.completedItems < stage.totalItems) return view
-  const target = view.q6.plan.inclusionTargets?.target
+  // Older saved plan views may contain only the plan identity.
+  const plan: Partial<typeof view.q6.plan> = view.q6.plan
+  const target = plan.inclusionTargets?.target
   if (target !== undefined && progress.counts.availableFulltextPapers < target && stage.status === 'running') return view
-  const prior = previous?.retrievalRunId === view.retrievalRunId ? previous?.fulltextFinishedAt : undefined
+  const prior = previous?.retrievalRunId === view.retrievalRunId ? previous.fulltextFinishedAt : undefined
   return { ...view, fulltextFinishedAt: prior ?? stage.completedAt ?? progress.updatedAt }
 }
 

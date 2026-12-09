@@ -19,9 +19,9 @@ import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages, 
   resolveProductPageCharacterLimit, splitProductPageText,
   splitFailedProductFragment,
   PRODUCT_PAGE_FRAGMENT_CHARACTERS, PRODUCT_PAGE_FRAGMENT_OVERLAP_CHARACTERS,
-  type ProductDiscoveryResult, type ProductEvidenceDraft, type ProductPageFetchAdapters, type ProductPageFetchResult,
-  type NewsFeedResult, type OfficialFeedResult, type OfficialLink, type ProductPageFragment, type TopicReviewLink, type TopicSource,
-  type TopicSourceResult,
+  type ProductDiscoveryAdapters, type ProductDiscoveryResult, type ProductEvidenceDraft,
+  type ProductPageFetchAdapters, type ProductPageFetchResult,
+  type OfficialFeedResult, type OfficialLink, type ProductPageFragment, type TopicReviewLink, type TopicSource, type TopicSourceResult,
 } from '@deepseek-ai/dsh-product-insight-source'
 import type { WebSearchRequest, WebSearchResult } from '@deepseek-ai/dsh-web'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
@@ -186,9 +186,8 @@ export interface ProductInvestigationAdapters {
   /** Reads the official site's feed or sitemap; omission keeps discovery limited to search. */
   readonly officialFeed?: (url: string, accept: (link: OfficialLink) => boolean,
     signal?: AbortSignal) => Promise<OfficialFeedResult>
-  /** Reads one keyless news feed for the product name; omission leaves search and the official source. */
-  readonly newsFeed?: (query: string, accept: (link: OfficialLink) => boolean,
-    signal?: AbortSignal, observe?: (result: NewsFeedResult) => void) => Promise<readonly OfficialLink[]>
+  /** Reads the product-wide and per-question feeds during initial discovery. */
+  readonly newsFeed?: ProductDiscoveryAdapters['newsFeed']
   /** Reads the structured record for a subject without a site; omission leaves it to search alone. */
   readonly topicFeed?: (query: string, signal?: AbortSignal, source?: TopicSource,
     reviewLowStarGithub?: boolean) => Promise<TopicSourceResult>

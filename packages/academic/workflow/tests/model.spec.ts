@@ -193,13 +193,15 @@ describe('durable academic model extraction', () => {
         expect(options.messages[0]!.content.filter(b => b.type === 'image')).toHaveLength(withFigures ? 1 : 0)
         if (withFigures) {
           const label = options.messages[0]!.content[1]
-          expect(label?.type === 'text' && JSON.parse(label.text).paperFigures.map((f: { number: string }) => f.number)).toEqual(['4'])
+          if (label?.type !== 'text') throw new Error('Expected the figure labels as text')
+          const labels = JSON.parse(label.text) as { paperFigures: { number: string }[] }
+          expect(labels.paperFigures.map(f => f.number)).toEqual(['4'])
         }
         value = { paragraphs: [{ id: 1, decision: 'revise', replacement: text, reason: '原文仅说明方法。',
           figureIds: withFigures ? [2] : [], anchors: [{ passage: 1, quote: 'Uses reranking.' }] }, { id: 2, decision: 'omit', reason: '无原文支持。' }] }
       } else if (block.text.startsWith('只修订 repair')) {
         seen.push('repair')
-        const patch = JSON.parse(block.text.slice(block.text.indexOf('\n') + 1))
+        const patch = JSON.parse(block.text.slice(block.text.indexOf('\n') + 1)) as { repair: [{ id: string; original: string }] }
         expect(patch.repair).toHaveLength(1)
         expect(patch.repair[0].original).toContain('E99999')
         expect(patch.repair[0].original).not.toContain(finding)
@@ -235,7 +237,7 @@ describe('durable academic model extraction', () => {
     }
     const { ctx: agentCtx } = await f.ctx.plugin({ name: 'academic-writing-agent', inject: ['sessions', 'llm'], apply() {} })
     const result = await runAcademicResearchDraft({ ctx: agentCtx, session: f.session,
-      model: { ...config, maxTokens: f.adapter.contextWindow! },
+      model: { ...config, maxTokens: f.adapter.contextWindow },
       modelPolicies: { evidence: { ...policy, reviewedSummary: true }, synthesis: policy },
       input: draft.input, adapters: draft.adapters })
     expect(seen.filter(op => op === 'read')).toHaveLength(2)
@@ -279,9 +281,9 @@ describe('durable academic model extraction', () => {
       const cause = new Error('unavailable journal')
       vi.spyOn(f.ctx.sessionPersistence, 'open').mockRejectedValueOnce(cause)
       const writer = createModelSynthesisGenerator(agentCtx, f.session, request.data.config, policy)
-      await expect(writer(request.data.input)).rejects.toMatchObject({
-        code: 'SYNTHESIS_FIGURE_RECORD_READ_FAILED', message: expect.stringContaining('写作请求尚未发出'), cause,
-      })
+      const attempt = writer(request.data.input)
+      await expect(attempt).rejects.toMatchObject({ code: 'SYNTHESIS_FIGURE_RECORD_READ_FAILED', cause })
+      await expect(attempt).rejects.toThrow('写作请求尚未发出')
       expect((await f.read()).filter(e => e.type === 'academic/synthesis-request').length)
         .toBe(events.filter(e => e.type === 'academic/synthesis-request').length)
     }
@@ -311,9 +313,9 @@ describe('durable academic model extraction', () => {
     const run = runAcademicResearchDraft({ ctx: f.ctx, session: f.session, model: config,
       modelPolicies: { evidence: { ...policy, reviewedSummary: true }, synthesis: policy }, input: draft.input, adapters: draft.adapters })
     try {
-      await vi.waitFor(() => expect(gates).toHaveLength(12))
+      await vi.waitFor(() => { expect(gates).toHaveLength(12) })
       gates[0]!.resolve(undefined)
-      await vi.waitFor(() => expect(f.adapter.calls.some(c => c.messages[0]?.content.some(b => b.type === 'text' && b.text.startsWith('提要原文审核')))).toBe(true))
+      await vi.waitFor(() => { expect(f.adapter.calls.some(c => c.messages[0]?.content.some(b => b.type === 'text' && b.text.startsWith('提要原文审核')))).toBe(true) })
     } finally {
       f.adapter.beforeDispatch = async () => {}
       for (const gate of gates) gate.resolve(undefined)
@@ -327,8 +329,8 @@ describe('durable academic model extraction', () => {
     const design = 'Nine workloads were evaluated.', comparison = 'We compared Firecracker and FaaSnap.'
     const segments = Array.from({ length: 15 }, (_, index) => {
       const pdfPage = index + 1
-      return { locator: { kind: 'page_section' as const, pdfPage, sectionTitle: 'PDF page ' + pdfPage },
-        text: 'Paper page ' + pdfPage + '. ' + 'Context. '.repeat(180)
+      return { locator: { kind: 'page_section' as const, pdfPage, sectionTitle: `PDF page ${pdfPage}` },
+        text: `Paper page ${pdfPage}. ` + 'Context. '.repeat(180)
           + (pdfPage === 10 ? design : pdfPage === 12 ? comparison : 'Discussion.') }
     })
     f.adapter.scriptForCall = ({ messages }) => {

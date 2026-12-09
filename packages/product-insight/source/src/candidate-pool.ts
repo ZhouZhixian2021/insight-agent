@@ -2,7 +2,8 @@
 import { createCandidatePageId, type CandidatePage, type Product, type ProductPlan,
   type ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
-import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, questionTermHits, relevanceSignals, scoreCandidateRelevance, scoreTopicRelevance,
+import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, newsModelMatcher, questionTermHits, relevanceSignals,
+  scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
 
 interface Lead {
@@ -109,13 +110,16 @@ export class ProductCandidatePool {
   private readonly topics: readonly TopicRule[]
   private readonly official: URL | undefined
   private readonly identity: RelevanceSignals
+  private readonly newsModel: ReturnType<typeof newsModelMatcher>
+  private readonly missingNewsModel = new Set<string>()
 
   constructor(private readonly product: Product, private readonly plan: ProductPlan, private readonly now: () => string) {
     this.official = product.officialUrl ? new URL(product.officialUrl) : undefined
     this.identity = relevanceSignals(product, '')
+    this.newsModel = this.official !== undefined || plan.questions.some(q => q.newsSearchPhrase) ? newsModelMatcher(product) : undefined
     this.topics = plan.questions.map((q) => {
       const words = q.searchQueries ?? q.searchTerms ?? []
-      const wording = [q.text, ...words].join(' ')
+      const wording = [q.text, ...words, q.newsSearchPhrase ?? ''].join(' ')
       const seeksWinningSolution = WINNING_SOLUTION.test(wording)
       const years = wording.match(EDITION_YEAR) ?? (seeksWinningSolution ? product.name.match(EDITION_YEAR) : null)
       return { id: q.questionId, intents: materialIntents(product, q.searchQueries),
@@ -131,7 +135,7 @@ export class ProductCandidatePool {
    * @returns Whether the link belongs to this investigation.
    */
   matchesFeed(source: WebSearchSource, searchWords?: readonly string[], reviewed = false): boolean {
-    const url = parseCandidateUrl(candidateKey(source.url))
+    const url = candidatePublisherUrl(source.url)
     if (!url || isNavigationPage(url) || (source.title && isNavigationTitle(source.title))) return false
     if (reviewed) return true
     const candidate = { ...source, url: url.href }
@@ -142,6 +146,18 @@ export class ProductCandidatePool {
       || this.topics.some(({ signals }) => questionTermHits(candidate, signals).length >= MINIMUM_QUESTION_TERM_HITS)
   }
 
+  /** A second discovery channel can recover an unconfirmed news link by supplying the missing model identity. */
+  matchesNews(source: WebSearchSource): boolean {
+    const publisher = candidatePublisherUrl(source.url)
+    if (!publisher) return false
+    const candidate = { ...source, url: publisher.href }
+    if (this.newsModel && !this.newsModel(candidate)) {
+      this.missingNewsModel.add(candidateKey(source.url, publisher))
+      return false
+    }
+    return this.matchesFeed(candidate)
+  }
+
   /**
    * Offer a valid excluded web result one metadata review when it narrowly misses topic admission.
    * @param source - One observed web result.
@@ -149,7 +165,7 @@ export class ProductCandidatePool {
    */
   reviewableWebNearMiss(source: WebSearchSource): boolean {
     if (this.official !== undefined) return false
-    const url = parseCandidateUrl(candidateKey(source.url))
+    const url = candidatePublisherUrl(source.url)
     if (!url || isNavigationPage(url) || source.title && isNavigationTitle(source.title)) return false
     return this.topics.some(({ words }) => isTopicReviewNearMiss(source, words))
   }
@@ -158,11 +174,10 @@ export class ProductCandidatePool {
   observe(source: WebSearchSource & { publishedAt?: string }, rank: number, channel: string,
     questionIds: Iterable<ProductQuestionId> = [],
     review?: TopicJudgment): string {
-    const key = candidateKey(source.url)
-    const parsed = parseCandidateUrl(source.url)
+    const parsed = candidatePublisherUrl(source.url)
+    const key = candidateKey(source.url, parsed)
     const lead: Lead = this.leads.get(key) ?? {
-      url: parsed && (arxivPaper(parsed) || productMaterialAddress(source.url) !== source.url)
-        ? dedupUrl(parsed) : parsed ? key : source.url,
+      url: parsed ? dedupUrl(parsed) : source.url,
       titles: new Set<string>(), snippets: new Set<string>(), channel, rank, questionIds: new Set<ProductQuestionId>(),
     }
     if (source.title) lead.titles.add(source.title)
@@ -191,10 +206,8 @@ export class ProductCandidatePool {
   screen(source: WebSearchSource, originIds: ReadonlySet<ProductQuestionId>, channel: string, rank = 0,
     titles: readonly string[] = source.title ? [source.title] : [], review?: TopicJudgment,
     publishedAt?: string): RankedPage {
-    const key = candidateKey(source.url)
-    const original = parseCandidateUrl(source.url)
-    const parsed = original && (arxivPaper(original) || productMaterialAddress(source.url) !== source.url)
-      ? original : parseCandidateUrl(key)
+    const parsed = candidatePublisherUrl(source.url)
+    const key = candidateKey(source.url, parsed)
     const officialPage = this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
     const focusDriven = this.plan.focus !== undefined
     const namedSites = focusDriven ? this.plan.additionalSites : this.plan.sourcePublishers
@@ -221,14 +234,17 @@ export class ProductCandidatePool {
     const screened = screenLink(parsed, titles, best, focusDriven, trusted,
       sparse || matches.some(m => m.terms.size > 0))
     const validPage = parsed && !isNavigationPage(parsed) && !titles.some(isNavigationTitle)
-    const decision: Decision = this.official === undefined && review === 'unrelated' && validPage
+    const reviewed: Decision = this.official === undefined && review === 'unrelated' && validPage
       ? { status: 'excluded', reason: 'Metadata review found this source unrelated to the approved topic.' }
       : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
         ? { status: 'selected', reason: 'Metadata review retained this source for page inspection.' } : screened
+    const decision: Decision = this.missingNewsModel.has(key) && this.newsModel
+      && !this.newsModel({ ...source, url: parsed?.href ?? source.url })
+      ? { status: 'excluded', reason: 'The available news and web metadata do not identify the requested product model.' } : reviewed
     const timestamp = this.now()
     const publisher = officialPage ? this.product.developer : site?.name
     const page: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(), planId: this.plan.planId,
-      productId: this.product.productId, url: parsed?.href ?? source.url, ...(source.title && { title: source.title }),
+      productId: this.product.productId, url: parsed ? dedupUrl(parsed) : source.url, ...(source.title && { title: source.title }),
       sourceType: officialPage ? 'official_product_page' : 'other', discoveredAt: timestamp, questionIds,
       screening: { ...decision, screenedAt: timestamp }, ...(publisher && { publisher }), discoveryChannel: channel }
     const entry = parsed !== null && isEntryPoint(parsed)
@@ -321,7 +337,12 @@ export class ProductCandidatePool {
   }
 }
 
-/** Match the reviewed host and its subdomains on a DNS label boundary. */
+/**
+ * Match a candidate host against a reviewed domain.
+ * @param host - Hostname of the candidate URL, when available.
+ * @param domain - Domain accepted by the review.
+ * @returns Whether the hostname is the domain itself or one of its subdomains.
+ */
 export function withinDomain(host: string | undefined, domain: string): boolean {
   return host === domain || (host?.endsWith(`.${domain}`) ?? false)
 }
@@ -448,17 +469,31 @@ function withoutArxivAliases(rows: readonly RankedPage[]): RankedPage[] {
   return rows.filter(row => !aliases.has(row.key)).map(row => merged.get(row.key) ?? row)
 }
 
+/** Keep the publisher's observed address for screening and reading, even when several paths share one key. */
+function candidatePublisherUrl(raw: string): URL | null {
+  const parsed = parseCandidateUrl(raw)
+  if (parsed && ['bing.com', 'www.bing.com'].includes(parsed.hostname) && parsed.pathname.toLowerCase() === '/news/apiclick.aspx') {
+    return parseCandidateUrl(parsed.searchParams.get('url') ?? '') ?? parsed
+  }
+  return parsed
+}
+
 /**
- * URL identity shared across channels; arXiv abstract and PDF forms retain the explicit paper version.
+ * Identify one destination across channels while preserving article locales, paper revisions and content parameters.
  * @param url - Discovered destination.
  * @param parsed - Parsed destination, when already available.
  * @returns Stable candidate identity for deduplication.
  */
-export function candidateKey(url: string, parsed = parseCandidateUrl(url)): string {
-  if (parsed === null) return `invalid:${url}`
-  if (['bing.com', 'www.bing.com'].includes(parsed.hostname) && parsed.pathname.toLowerCase() === '/news/apiclick.aspx') {
-    const target = parseCandidateUrl(parsed.searchParams.get('url') ?? '')
-    if (target) return dedupUrl(target)
+export function candidateKey(url: string, parsed = candidatePublisherUrl(url)): string {
+  if (parsed === null) return 'invalid:' + url
+  if (parsed.hostname === 'www.msn.com' || parsed.hostname === 'msn.com') {
+    const article = /^\/([a-z]{2}-[a-z]{2})\/(?:[^/]+\/)*(ar-AA[a-z0-9]+)\/?$/iu.exec(parsed.pathname)
+    if (article?.[1] && article[2]) {
+      const canonical = new URL(parsed)
+      canonical.hostname = 'www.msn.com'
+      canonical.pathname = '/' + article[1] + '/' + article[2]
+      return dedupUrl(canonical)
+    }
   }
   const paper = arxivPaper(parsed)
   if (paper) {
@@ -468,30 +503,42 @@ export function candidateKey(url: string, parsed = parseCandidateUrl(url)): stri
     canonical.pathname = `/abs/${paper.id}${paper.version ?? ''}`
     return dedupUrl(canonical)
   }
-  const document = productMaterialAddress(url)
-  return dedupUrl(document === url ? parsed : new URL(document))
+  const document = productMaterialAddress(parsed.href)
+  return dedupUrl(document === parsed.href ? parsed : new URL(document))
 }
 
-/** Read the actual paper behind an arXiv landing page or a GitHub PDF viewer, keeping explicit revisions. */
+/**
+ * Resolve an arXiv paper or a GitHub PDF viewer to its document, keeping explicit revisions.
+ * @param raw - Address observed on the source page.
+ * @returns The document URL for a recognized viewer or the supplied address for other links.
+ */
 export function productMaterialAddress(raw: string): string {
   const url = parseCandidateUrl(raw)
   if (!url) return raw
   const paper = arxivPaper(url)
   if (paper) return 'https://arxiv.org/pdf/' + paper.id + (paper.version ?? '')
   const file = url.hostname === 'github.com' && /^\/([^/]+\/[^/]+)\/(?:blob|raw)\/(.+\.pdf)$/iu.exec(url.pathname)
-  if (file) return 'https://raw.githubusercontent.com/' + file[1] + '/' + file[2]
+  if (file) return 'https://raw.githubusercontent.com/' + file.slice(1).join('/')
   return raw
 }
 
-/** Identity of an observed document, preserving hash routes, distinct editions and non-tracking query parameters. */
+/**
+ * Identify an observed document while preserving hash routes, editions and non-tracking query parameters.
+ * @param raw - Address of the document or its viewer.
+ * @returns The key used to deduplicate links to this document.
+ */
 export function productMaterialKey(raw: string): string {
   const target = productMaterialAddress(raw)
-  const url = parseCandidateUrl(target)
+  const url = candidatePublisherUrl(target)
   if (!url) return raw
   return candidateKey(target, url)
 }
 
-/** Historical captures from a landing page establish reading that page only. New captures store the full-text address. */
+/**
+ * Identify the material a saved capture actually read.
+ * @param raw - Address recorded by the capture.
+ * @returns A viewer-specific key for a captured landing page, or the document key for a captured document.
+ */
 export function productCapturedMaterialKey(raw: string): string {
   const url = parseCandidateUrl(raw)
   if (url && productMaterialAddress(raw) !== raw && (arxivPaper(url) && url.pathname.startsWith('/abs/')

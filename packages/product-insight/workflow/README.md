@@ -99,8 +99,7 @@ Reading and each review attempt send the full page. Only the initial review incl
 
 #### KV Cache effect
 
-First-round pages and one-hop original materials share the same reading and review slots (12 by default). A free slot can start another page. Each task reads its page and reviews the summary against the capture. Exact saved inputs, model settings, phase and request sequence identify responses that can be reused on resume.
-For a web investigation without an official site, at most 20 new one-hop pages enter that queue. References to an already selected page remain attached even after the limit is reached. Investigations of a product with an official site retain their existing follow-up behavior.
+First-round pages and one-hop original materials share the same reading and review slots (12 by default). A free slot can start another page. Each task reads its page and reviews the summary against the capture. Exact saved inputs, model settings, phase and request sequence identify responses that can be reused on resume. For a web investigation without an official site, at most 20 new one-hop pages enter that queue. References to an already selected page remain attached even after the limit is reached. Investigations of a product with an official site retain their existing follow-up behavior.
 
 ## Known Limitations and Deferred Work
 

@@ -77,7 +77,7 @@ export function Q6Candidates({ data, t }: PropsLocale<'academicRun'> & { readonl
       })}</ol>
     </section>)}
     {results.length === 0 && <p role="status">{t('q6_noMatches')}</p>}
-    {results.length > limit && <button type="button" onClick={() => setLimit(n => n + pageSize)}>
+    {results.length > limit && <button type="button" onClick={() => { setLimit(n => n + pageSize) }}>
       {t('moreCandidates')} · {shown.length} / {results.length}</button>}
     <h4>{t('limits')}</h4><ul>{ranking.limitations.map((limit, i) => <li key={i}>{limit}</li>)}</ul>
   </section>

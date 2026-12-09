@@ -356,7 +356,7 @@ export function registerProductInvestigationTool(ctx: Context,
     }
   }
   // The host consumes the committed approval after the planning turn has ended.
-  type PendingPlan = { route: 'web'; planId: ProductPlan['planId'] } | { route: 'academic'; callId: string; turn: number }
+  type PendingPlan = { route: 'web'; planId: ProductPlan['planId'] } | { route: 'academic'; callId: string; approvalOffset: number }
   const pending = new WeakMap<NonNullable<ToolExecution['agent']>, PendingPlan>()
   const lifetime = new AbortController()
   ctx.effect(() => () => { lifetime.abort() }, 'product approval lifetime')
@@ -366,8 +366,7 @@ export function registerProductInvestigationTool(ctx: Context,
       && !Array.isArray(result.meta) && result.meta.approved === true) {
       const args = exec.arguments as { plan: string }
       if (insightPlanRoute(args.plan) === 'academic') {
-        const turn = exec.agent.session.snapshotEvents().findLast(event => event.type === 'turn/start')
-        if (turn) pending.set(exec.agent, { route: 'academic', callId: String(exec.callId), turn: turn.data.turn })
+        pending.set(exec.agent, { route: 'academic', callId: String(exec.callId), approvalOffset: exec.agent.session.seq })
         return
       }
       const { plan } = productPlanFromApproval({ sessionId: String(exec.agent.session.id),
@@ -386,9 +385,18 @@ export function registerProductInvestigationTool(ctx: Context,
     pending.delete(agent)
     if (handoff.route === 'academic') {
       const session = agent.session
-      const end = session.snapshotEvents().findLast(event => event.type === 'turn/end')
-      if (end?.data.turn !== handoff.turn || end.data.reason.kind !== 'completed') return
+      const idleOffset = session.seq
       if (!await ctx.get('sessions')?.flush(session)) throw new Error('Academic plan approval was not durably saved')
+      const query = ctx.get('sessionQuery')
+      if (!query) throw new Error('Academic plan approval history is unavailable')
+      {
+        using observation = await query.observeSession(session.id, { signal: lifetime.signal, projectionMode: 'none' })
+        const turn = observation.events.findLast((event): event is SessionEvent<'turn/start'> =>
+          event.type === 'turn/start' && event.seq < handoff.approvalOffset)
+        const end = observation.events.findLast((event): event is SessionEvent<'turn/end'> =>
+          event.type === 'turn/end' && event.seq < idleOffset && event.seq >= handoff.approvalOffset)
+        if (!turn || end?.data.turn !== turn.data.turn || end.data.reason.kind !== 'completed') return
+      }
       const academic = ctx.get('academicResearchController')
       if (!academic) throw new Error('Academic research controller is unavailable')
       const brief = await academic.plan(session.id)
@@ -538,9 +546,9 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     && event.data.planId === plan.planId)
   let reportMarkdown = priorReport?.type === 'product/report-v1' ? priorReport.data.markdown : undefined
   const pageReader = topicWithoutSite ? createTechnicalPageReader((request, active) => web.fetch(request, active),
-    pageReadPolicy, signal, observation => ctx.logger.info(`[technical-page-read] ${JSON.stringify({
-      planId: plan.planId, ...observation,
-    })}`)) : (request: { readonly url: string }, active?: AbortSignal) => web.fetch(request, active)
+    pageReadPolicy, signal, (observation) => {
+      ctx.logger.info(`[technical-page-read] ${JSON.stringify({ planId: plan.planId, ...observation })}`)
+    }) : (request: { readonly url: string }, active?: AbortSignal) => web.fetch(request, active)
   const productWeb: ProductInvestigationAdapters['web'] = {
     search: async (request, signal) => {
       if (!topicWithoutSite || process.platform !== 'win32') return web.search(request, signal)
@@ -750,7 +758,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
           const originals = await figures.prepare(missing, snapshot.contentHash, active)
           await reviewSavedPageImages(page, snapshot, text, plan,
             pageSummaryModel(ctx, session, model, plan.planId, page.candidatePageId, snapshot.contentHash, events, persist, active),
-            originals, figures.previousObservation, active)
+            originals, source => figures.previousObservation(source), active)
         }
       }
       return figures.cards(sources)

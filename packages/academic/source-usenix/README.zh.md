@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 摘要
+## 概述
 
 为学术洞察提供 USENIX 会议论文。每组获批查询都检索出版方的[跨会议论文目录](https://www.usenix.org/publications/proceedings)。
 
@@ -17,6 +17,7 @@ kind: "package-reference"
 - [实现说明](#understand-the-implementation)
 - [模型体验](#model-experience)
 - [已知限制与待办](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 <a id="use-this-package"></a>
 ## 使用
@@ -63,3 +64,8 @@ kind: "package-reference"
 
 - USENIX 收录其出版的计算机领域文献。每组查询检查目录首页。部分元数据请求失败时保留成功的论文，标记结果不完整。
 - 缺少正式论文元数据或论文集标记的条目不纳入。PDF 地址缺失或缓存被淘汰时需要重新发现。
+
+<a id="dev-note"></a>
+### 开发备注
+
+[提供方测试](tests/provider.spec.ts)覆盖目录检索、出版方 PDF 地址复用、部分元数据获取失败和取消请求。

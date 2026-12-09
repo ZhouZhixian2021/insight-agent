@@ -25,11 +25,12 @@ export async function fetchProductImage(url: string, signal?: AbortSignal): Prom
   const file = link?.origin === 'https://github.com' && !link.username && !link.password &&
     /^\/([\w.-]+)\/([\w.-]+)\/raw\/(?:refs\/heads\/)?(main|master|[a-f\d]{40})\/(.+)$/u.exec(link.pathname)
   if (!file) return images.fetchImage(url, signal, renderStaticSvg)
-  const [, owner, repo, ref, name = ''] = file
+  const [, owner, repo, ref, name] = file
+  if (!owner || !repo || !ref || !name) return images.fetchImage(url, signal, renderStaticSvg)
   const timeout = AbortSignal.timeout(limits.timeoutMs)
   const active = signal ? AbortSignal.any([signal, timeout]) : timeout
-  const coordinates = owner + '/' + repo + '/' + ref + '/' + name
-  const api = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + name + '?ref=' + ref
+  const coordinates = `${owner}/${repo}/${ref}/${name}`
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${name}?ref=${ref}`
   try {
     const stored = await githubBlob(api, name, active)
     if (stored && 'bytes' in stored) {
@@ -65,7 +66,7 @@ async function githubBlob(api: string, name: string, signal: AbortSignal): Promi
     const f = JSON.parse(response.body.content) as Record<string, unknown>
     if (f.type !== 'file' || f.path !== decodeURIComponent(name) || typeof f.content !== 'string' || f.encoding !== 'base64') return
     const bytes = Buffer.from(f.content, 'base64')
-    if (!bytes.length || createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') !== f.sha) return
+    if (!bytes.length || createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex') !== f.sha) return
     const pointer = bytes.length < 1024
       && /^version https:\/\/git-lfs\.github\.com\/spec\/v1\r?\noid sha256:([0-9a-f]{64})\r?\nsize (\d+)\s*$/u.exec(bytes.toString())
     if (pointer && pointer[1] && Number(pointer[2]) <= imageBytes) return { sha256: pointer[1], size: Number(pointer[2]) }

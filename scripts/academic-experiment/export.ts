@@ -6,7 +6,7 @@ import type { ReportInput, RetrievalDisclosure } from '@deepseek-ai/dsh-academic
 import type { AcademicBackgroundRunView } from '../../packages/academic/research-controller/src/types.ts'
 import type { AcademicResearchRecoveryCheckpoint } from '../../packages/academic/workflow/src/recovery-checkpoint.ts'
 import { restoreAcademicCheckpointDelta, type AcademicRecoveryCheckpointDelta } from '../../packages/academic/workflow/src/checkpoint-delta.ts'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
+import { SessionSeq } from '../../packages/core/session/src/types.ts'
 import type { SynthesisModelRequest, SynthesisModelResult } from '../../packages/academic/workflow/src/synthesis-model.ts'
 import { captureCode } from './code.ts'
 import { artifact, digest, newDirectory } from './files.ts'

@@ -28,7 +28,7 @@ export function capturedPaperImages(events: readonly SessionEvent[], input: Acad
         for (const [i,block] of m.content.entries()) {
           const image=m.content[i+1]
           if (block.type!=='text' || !block.text.startsWith('{"paperFigures":') || image?.type!=='image') continue
-          let group: { paperFigures?: { locatorId?: string; view?: string; url?: string }[] }
+          let group: { paperFigures?: ({ locatorId?: string; view?: string; url?: string } | null)[] } | null
           try { group = JSON.parse(block.text) as typeof group } catch { continue }
           if (!Array.isArray(group?.paperFigures)) continue
           for (const f of group.paperFigures) {
@@ -49,7 +49,7 @@ export function capturedPaperImages(events: readonly SessionEvent[], input: Acad
       if (!image || !text) continue
       const start = text.text.indexOf('\n{')
       if (start < 0) continue
-      let data: { figures?: { number?: string; caption?: string; page?: number; url?: string; kind?: string }[] }
+      let data: { figures?: ({ number?: string; caption?: string; page?: number; url?: string; kind?: string } | null)[] } | null
       try { data = JSON.parse(text.text.slice(start + 1)) as typeof data } catch { continue }
       if (!Array.isArray(data?.figures)) continue
       for (const fig of data.figures) {
@@ -64,10 +64,10 @@ export function capturedPaperImages(events: readonly SessionEvent[], input: Acad
 
 function position(l?: SourceLocator): string | undefined {
   if (!l) return
-  if (l.kind === 'page_section') return ['PDF p.' + l.pdfPage, l.sectionTitle].filter(Boolean).join(' ')
-  if (l.kind === 'paragraph') return [l.sectionTitle, '¶' + l.paragraphNumber].filter(Boolean).join(' ')
+  if (l.kind === 'page_section') return [`PDF p.${l.pdfPage}`, l.sectionTitle].filter(Boolean).join(' ')
+  if (l.kind === 'paragraph') return [l.sectionTitle, `¶${l.paragraphNumber}`].filter(Boolean).join(' ')
   if (l.kind === 'figure' || l.kind === 'table') return [l.kind === 'figure' ? 'Fig. ' + l.figureNumber : 'Table ' + l.tableNumber,
-    l.pdfPage && 'PDF p.' + l.pdfPage].filter(Boolean).join(', ')
+    l.pdfPage && `PDF p.${l.pdfPage}`].filter(Boolean).join(', ')
   if (l.kind === 'abstract') return 'abstract'
   return l.provider
 }
@@ -112,7 +112,7 @@ export async function academicWritingMaterials(input: AcademicSynthesisInput, ca
         if (original) {
           originals.set(item.id, original.attachment)
           images.push({ id: item.id, caption: f.quote ?? '', summary: f.observation, referenceLabel: '图 ' + l.figureNumber, imageUrl: original.url ?? '',
-            ...(original.single && { boundCaption: (l.pdfPage ? 'PDF 第 '+l.pdfPage+' 页 · ' : '') + (f.quote || '图 '+l.figureNumber) }) })
+            ...(original.single && { boundCaption: (l.pdfPage ? `PDF 第 ${l.pdfPage} 页 · ` : '') + (f.quote || '图 '+l.figureNumber) }) })
         }
         return [{ ...item, observation: f.observation, original: original ? original.url ? 'article image' : original.single ? 'original PDF figure' : 'original PDF page' : null }]
       }),

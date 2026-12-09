@@ -18,6 +18,8 @@ const entrySchema = z.strictObject({
     kind: z.enum(['commit-hash', 'organization-url', 'concrete-term']),
     contextSha256: digest,
     count: z.number().int().positive(),
+    /** Zero-based positions among hex tokens when a reviewed line also names dates or Session IDs. */
+    commitTokenIndexes: z.array(z.number().int().nonnegative()).min(1).optional(),
   })).min(1),
 }).refine(entry => !['historical-identity', 'dependency-pin', 'frozen-sample'].includes(entry.reason)
   || entry.fileSha256 !== undefined, 'Retained evidence requires a whole-file digest')

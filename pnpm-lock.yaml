@@ -12307,9 +12307,6 @@ importers:
       '@deepseek-ai/dsh-plan-mode':
         specifier: workspace:*
         version: link:../../plan/plan-mode
-      '@deepseek-ai/dsh-product-insight-model':
-        specifier: workspace:*
-        version: link:../model
       '@deepseek-ai/dsh-product-insight-source':
         specifier: workspace:*
         version: link:../source
@@ -12347,6 +12344,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-user-questions':
         specifier: workspace:*
         version: link:../../client/ui-user-questions
+      '@deepseek-ai/dsh-product-insight-model':
+        specifier: workspace:*
+        version: link:../model
       '@deepseek-ai/dsh-tools':
         specifier: workspace:*
         version: link:../../core/tools

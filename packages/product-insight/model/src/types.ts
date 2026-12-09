@@ -54,6 +54,8 @@ export interface ProductQuestion {
   readonly searchTerms?: readonly string[]
   /** Standalone approved queries, one per search intent. Older plans use searchTerms. */
   readonly searchQueries?: readonly string[]
+  /** Short headline phrase for this question. Discovery pairs it with the product name for news search. */
+  readonly newsSearchPhrase?: string
   /** Source-specific searches for a subject without an official site; absent on earlier plans. */
   readonly sourceQueries?: ProductTopicQueries
 }

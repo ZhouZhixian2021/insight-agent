@@ -87,7 +87,7 @@ describe('product page evidence', () => {
     const { fetchProductImage } = await import('../src/article-image.ts')
     const { HttpFetchProvider } = await import('@deepseek-ai/dsh-web-fetch-http')
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="24"><text x="1" y="18">score</text></svg>')
-    const sha = createHash('sha1').update('blob ' + svg.length + '\0').update(svg).digest('hex')
+    const sha = createHash('sha1').update(`blob ${svg.length}\0`).update(svg).digest('hex')
     const api = 'https://api.github.com/repos/example/repo/contents/figures/results.svg?ref=main'
     const fetch = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockResolvedValue({ url: api, statusCode: 200, truncated: false,
       body: { kind: 'text', content: JSON.stringify({ type: 'file', path: 'figures/results.svg', encoding: 'base64',

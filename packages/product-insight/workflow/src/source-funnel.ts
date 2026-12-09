@@ -21,8 +21,12 @@ export interface ProductSourceFunnel {
     readonly skips: readonly { readonly questionId: string; readonly reason: string }[]
     readonly rejectedUnrelated: number
     readonly rejectedMetadata: number
-    readonly pages: readonly { readonly candidatePageId: string; readonly url: string;
-      readonly read: boolean; readonly cited: boolean }[]
+    readonly pages: readonly {
+      readonly candidatePageId: string
+      readonly url: string
+      readonly read: boolean
+      readonly cited: boolean
+    }[]
   }[]
 }
 
@@ -44,7 +48,7 @@ export function productSourceFunnel(planId: string, runId: string, discovery: Pr
     ? page.discoveryChannel?.startsWith('web:') === true
     : page.discoveryChannel === `topic-feed:${source}`
       || acceptedSources.get(candidateKey(page.url))?.has(source) === true
-  const sources = (['arxiv', 'github', 'hacker-news', 'web'] as const).map(source => {
+  const sources = (['arxiv', 'github', 'hacker-news', 'web'] as const).map((source) => {
     const attempts = source === 'web' ? discovery.searches : (discovery.topicSourceAttempts ?? [])
       .filter(attempt => attempt.source === source)
     const sourcePages = selected.filter(page => belongs(page, source)).map(page => ({

@@ -120,7 +120,7 @@ export function rankReviewedReadingCandidates(assessments: readonly CandidateAss
   const byVersion = new Map(evaluations.map(item => [item.workVersionId, item]))
   const remaining = order.flatMap((id) => {
     const ev = byVersion.get(id), a = ev && byWork.get(ev.academicWorkId)
-    if (!a || ev?.hardFilter.status !== 'eligible' || ev.fulltextAvailability.status !== 'resolvable'
+    if (!a || ev.hardFilter.status !== 'eligible' || ev.fulltextAvailability.status !== 'resolvable'
       || a.abstract.status !== 'available' || a.semanticReview?.status !== 'validated'
       || a.semanticReview.scope !== 'potentially_relevant') return []
     const directions = a.screening?.directions

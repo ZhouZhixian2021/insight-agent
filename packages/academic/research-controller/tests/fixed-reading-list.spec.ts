@@ -79,7 +79,7 @@ describe('one fixed academic reading list', () => {
     })
     const pending = runResearchDraft(f.input, f.adapters)
     for (const [start, end] of [[0, 12], [12, 19]] as const) {
-      await vi.waitFor(() => expect(selected).toHaveLength(end))
+      await vi.waitFor(() => { expect(selected).toHaveLength(end) })
       expect(active).toBe(end - start)
       for (const release of releases.slice(start, end).reverse()) release()
     }
@@ -160,7 +160,7 @@ describe('one fixed academic reading list', () => {
           quote: { source: 'abstract', text: 'We evaluate a research system.' } }] } }
     })
     const f = fixedFixture(15, reviewer, window)
-    const reviewReserve = vi.fn(f.adapters.reviewReadingReserve!)
+    const reviewReserve = vi.fn(f.adapters.reviewReadingReserve)
     const failLastDownload = Promise.withResolvers<undefined>()
     const finishReading = Promise.withResolvers<undefined>()
     const fetch = vi.mocked(f.adapters.fetcher)
@@ -183,11 +183,11 @@ describe('one fixed academic reading list', () => {
     })
     const pending = runResearchDraft({ ...f.input, paperConcurrency: 12 }, { ...f.adapters, reviewReadingReserve: reviewReserve })
     try {
-      await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(11))
+      await vi.waitFor(() => { expect(read).toHaveBeenCalledTimes(11) })
       expect(fetch).toHaveBeenCalledTimes(12)
       expect(reviewer).toHaveBeenCalledTimes(window)
       failLastDownload.resolve(undefined)
-      await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(12))
+      await vi.waitFor(() => { expect(read).toHaveBeenCalledTimes(12) })
       const replacement = f.checkpoints.find(c => c.scheduledWorkVersionIds.length === 13)!
       expect(replacement.pendingBatchIndex).toBe(1)
       expect(replacement.settlements).toHaveLength(0)

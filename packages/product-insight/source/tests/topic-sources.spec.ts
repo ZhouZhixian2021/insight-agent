@@ -30,14 +30,15 @@ const arxivSearch = `<html><body>
     <p class="is-size-7">Submitted 20 November, 2026; v1 submitted 11 February, 2025</p></li>
 </body></html>`
 
-const github = JSON.stringify({ items: [
+const githubItems = [
   { html_url: 'https://github.com/neil-wu/OLLVM_Deobfuscation', full_name: 'neil-wu/OLLVM_Deobfuscation', description: 'Binary deobfuscation toolkit', stargazers_count: 120 },
   { html_url: 'https://github.com/sanfengAndroid/AntiOllvm', full_name: 'sanfengAndroid/AntiOllvm', stargazers_count: 40 },
   { html_url: 'https://github.com/noise/GhidraMCP-12', full_name: 'noise/GhidraMCP-12', stargazers_count: 0 },
   { html_url: 'https://github.com/old/archived', full_name: 'old/archived', stargazers_count: 500, archived: true },
   { html_url: 'https://github.com/fork/copy', full_name: 'fork/copy', stargazers_count: 500, fork: true },
   { full_name: 'no-url/entry' },
-] })
+]
+const github = JSON.stringify({ items: githubItems })
 
 const hackerNews = JSON.stringify({ hits: [
   { objectID: '42', url: 'https://blog.example/decompile', title: 'Decompilers in practice', story_text: 'Binary analysis discussion' },
@@ -91,7 +92,7 @@ describe('topic sources', () => {
     })
     const requested: string[] = []
     const result = await discoverTopicLinks('RISC-V formal verification 2026', {
-      asOf, read: async url => {
+      asOf, read: async (url) => {
         requested.push(url)
         if (url.includes('/api/query')) throw new Error('arXiv source returned HTTP 403')
         return arxivSearch
@@ -121,7 +122,7 @@ describe('topic sources', () => {
 
   it('records each GitHub parser decision without changing retained links', async () => {
     const body = JSON.stringify({ items: [
-      ...JSON.parse(github).items,
+      ...githubItems,
       { html_url: 'https://github.com/no-name/repo', stargazers_count: 8, pushed_at: '2026-11-30T00:00:00Z' },
     ] })
     const result = await discoverTopicLinks('decompiler 2026', { read: async () => body }, undefined, 'github')
@@ -151,8 +152,8 @@ describe('topic sources', () => {
     const read = async (url: string) => {
       requested.push(url)
       if (url.includes('/search/repositories')) return body
-      if (url.endsWith('/README.md')) return '| riscv-formal | [stage 1](docs/results/0026-stage1.md), '
-        + '[stage 2](docs/results/0031-stage2.md) |'
+      if (url.endsWith('/README.md')) return '| riscv-formal | [stage 1](research/results/0026-stage1.md), '
+        + '[stage 2](research/results/0031-stage2.md) |'
       if (url.endsWith('/0031-stage2.md')) return '# Results\nDate: 2026-11-11\n89/89 checks at depth 20; three faults missed.'
       throw new Error('Unexpected source read')
     }
@@ -162,10 +163,8 @@ describe('topic sources', () => {
     const enriched = await discoverTopicLinks('riscv formal verification 2026',
       { read, reviewLowStarGithub: true }, undefined, 'github')
     expect(enriched.links.map(link => link.sourceId)).toEqual(['example/other', 'example/subject'])
-    expect(enriched.links[1]).toMatchObject({
-      url: 'https://raw.githubusercontent.com/example/subject/main/docs/results/0031-stage2.md',
-      snippet: expect.stringContaining('89/89 checks at depth 20'),
-    })
+    expect(enriched.links[1]?.url).toBe('https://raw.githubusercontent.com/example/subject/main/research/results/0031-stage2.md')
+    expect(enriched.links[1]?.snippet).toContain('89/89 checks at depth 20')
     expect(enriched.scans[0]).toMatchObject({ returnedCount: 3, parsedCount: 2,
       githubParse: [{ outcome: 'accepted' }, { outcome: 'low_stars' }, { outcome: 'accepted', stars: 1 }] })
     expect(requested).toHaveLength(4)
@@ -192,16 +191,17 @@ describe('topic sources', () => {
       stargazers_count: 1, default_branch: 'main' }] })
     const requested: string[] = []
     const result = await discoverTopicLinks('RISC-V formal 2026', { reviewLowStarGithub: true,
-      read: async url => {
+      read: async (url) => {
         requested.push(url)
         if (url.includes('/search/repositories')) return body
-        if (url.endsWith('/README.md')) return '# RISC-V formal checks\nriscv-formal [Results](docs/results/formal.md)'
+        if (url.endsWith('/README.md')) return '# RISC-V formal checks\nriscv-formal [Results](research/results/formal.md)'
         throw new Error('Detailed record unavailable')
       } }, undefined, 'github')
     expect(result.links).toMatchObject([{ url: 'https://raw.githubusercontent.com/example/subject/main/README.md',
-      sourceId: 'example/subject', snippet: expect.stringContaining('RISC-V formal checks') }])
+      sourceId: 'example/subject' }])
+    expect(result.links[0]?.snippet).toContain('RISC-V formal checks')
     expect(result.scans[0]).toMatchObject({ status: 'success', parsedCount: 1 })
-    expect(requested.at(-1)).toContain('docs/results/formal.md')
+    expect(requested.at(-1)).toContain('research/results/formal.md')
   })
 
   it('keeps accepted links from every source and drops duplicates', async () => {
@@ -248,7 +248,7 @@ describe('topic sources', () => {
 
   it('requests only the selected structured source', async () => {
     const requested: string[] = []
-    const result = await discoverTopicLinks('decompiler tools', { read: async url => {
+    const result = await discoverTopicLinks('decompiler tools', { read: async (url) => {
       requested.push(url)
       return '{"hits":[]}'
     } }, undefined, 'hacker-news')

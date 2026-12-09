@@ -114,11 +114,11 @@ describe('gen-persistence-catalog collectLogEvents', () => {
     expect(events[0]).toMatchObject({ name: 'fix/merged', doc: 'Merged event source record.' })
   })
 
-  it('collapses a newline-separated multi-line payload to a valid one-line fragment', () => {
+  it.each(['\n', '\r\n'])('renders multiline source using canonical line endings for %j', (newline) => {
     const events = collectLogEvents(make({
       'packages/group/fix/src/types.ts': merge(
         '    /** Wide payload. */\n    \'fix/wide\': {\n      /** Alpha values. */\n      alpha: string[]\n      range: { start: number; end: number }\n      count: number\n    }',
-      ),
+      ).replaceAll('\n', newline),
     }))
     expect(events[0]?.payload).toBe('{ alpha: string[]; range: { start: number; end: number }; count: number }')
     expect(events[0]?.declaration).toBe(

@@ -220,8 +220,8 @@ describe('Academic plan compatibility before review', () => {
     expect(new Set(handoff.plan.queries.map(q => q.roundIndex))).toEqual(new Set([1]))
     expect(brief.coverageRequirements).toBeUndefined()
     for (const limits of [{ maximumSearchRounds: 2 }, { maximumIncludedWorks: 13 }]) {
-      expect(() => validateAcademicPlan(planWithPayload({ ...payload, stopConditions: {
-        ...payload.stopConditions as object, ...limits } }))).toThrow('一轮检索')
+      const plan = planWithPayload({ ...payload, stopConditions: { ...payload.stopConditions as object, ...limits } })
+      expect(() => { validateAcademicPlan(plan) }).toThrow('一轮检索')
     }
   })
 
@@ -260,9 +260,9 @@ describe('Academic plan compatibility before review', () => {
     expect(approval(planWithPayload(current)).brief.reportRequirements.requiredSections).toEqual([])
     const old = planWithPayload({ ...current, reportRequirements: historicalPayload().reportRequirements })
     expect(approval(old).brief.reportRequirements.requiredSections).toEqual(['limitations'])
-    expect(() => validateAcademicPlan(old)).toThrow('交付要求')
-    expect(() => validateAcademicPlan(planWithPayload(current).replace('## 研究范围', '## 交付结果\n编号附录\n## 研究范围'))).toThrow('交付要求')
-    expect(() => validateAcademicPlan(planWithPayload(current) + '\n\n**报告结构**：附方法说明与索引。')).toThrow('交付要求')
+    expect(() => { validateAcademicPlan(old) }).toThrow('交付要求')
+    expect(() => { validateAcademicPlan(planWithPayload(current).replace('## 研究范围', '## 交付结果\n编号附录\n## 研究范围')) }).toThrow('交付要求')
+    expect(() => { validateAcademicPlan(planWithPayload(current) + '\n\n**报告结构**：附方法说明与索引。') }).toThrow('交付要求')
   })
 
   it('requires an explicit direction decision in new plans and keeps old plans readable', () => {
@@ -457,14 +457,14 @@ describe('Academic plan compatibility before review', () => {
 
   it('requires academic discovery before approval and uses only authorized databases from older plans', () => {
     const payload = templatePayload()
-    expect(() => validateAcademicPlan(planWithPayload(payload))).not.toThrow()
+    expect(() => { validateAcademicPlan(planWithPayload(payload)) }).not.toThrow()
     const savedSearches = () => researchPlanFromApproval('s', { identity: 'saved', markdown: planWithPayload(payload),
       reviewedAt: '2026-12-01T00:57:25Z' }).searches!
     Object.assign(retrievalOf(payload), historicalWebPolicy, { academicProviders: ['arxiv'] })
-    expect(() => validateAcademicPlan(planWithPayload(payload))).toThrow('只按学术数据库检索')
+    expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow('只按学术数据库检索')
     const mixed = savedSearches()
     Object.assign(retrievalOf(payload), { channels: ['web_discovery'], academicProviders: [] })
-    expect(() => validateAcademicPlan(planWithPayload(payload))).toThrow('只按学术数据库检索')
+    expect(() => { validateAcademicPlan(planWithPayload(payload)) }).toThrow('只按学术数据库检索')
     const webOnly = savedSearches()
     expect(() => academicSearchesForNewRun(webOnly)).toThrow('只批准了普通网页搜索')
     expect(academicSearchesForNewRun([...webOnly, ...mixed])).toEqual([{ ...mixed[0], retrieval: {

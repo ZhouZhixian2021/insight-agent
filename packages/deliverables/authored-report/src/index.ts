@@ -1,6 +1,6 @@
 import { parse, parseFragment, Parser, type DefaultTreeAdapterTypes as Tree, type Token } from 'parse5'
 
-import { fragmentIds, repairPacket, type RepairNote } from './repair-material.ts'
+import { fragmentIds, normalizeWebCitationLabels, repairPacket, type RepairNote } from './repair-material.ts'
 export type { RepairNote } from './repair-material.ts'
 
 /** A captured source or paper version; IDs in a report resolve only in this catalog. */
@@ -132,6 +132,7 @@ class ReportEnvelope extends Parser<Tree.DefaultTreeAdapterMap> {
 }
 
 /** Bind captured sources and images to the authored static layout.
+ * Web report material IDs in brackets resolve to the same sources as explicit citation markers.
  * @param raw Writer response containing the report HTML.
  * @param input Source and image identities from this investigation.
  * @returns A validated report or the precise issues that need a correction.
@@ -151,6 +152,7 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
   const title = matches(head, 'title').map(textOf).find(t => t.trim())
   if (!title || !matches(body, 'h1').some(h => textOf(h).trim())
     || !textOf(body).trim()) return { issues: [], problem: '需要完整的 HTML 文档、文档标题和有内容的正文标题。' }
+  if (!input.bindEvidence) normalizeWebCitationLabels(body)
   const catalog = input.catalog
   const readingLinks = new Map([...input.readingLinks ?? []].filter(([, link]) => httpUrl(link.url)))
   const readingAnchor = (link: ReportReadingLink) => '<a class="dsh-reading-link" href="' + esc(link.url)
@@ -435,7 +437,7 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
   if (inspected.issues.length && (first.error === null || first.error === 'invalid_output')) {
     const units = inspected.issues
     const scope = repairPacket(units, input.repairNotes?.() ?? [...input.catalog].map(([id, source]) =>
-      ({ source: source.title, ids: [id], material: { url: source.url } })), (input.images ?? []).map(i => i.id))
+      ({ source: source.title, ids: [id], material: { url: source.url } })), (input.images ?? []).map(i => i.id), !input.bindEvidence)
     const merge = (text: string): string => {
       let edits: { id: string; html: string }[] = []
       try {
@@ -449,7 +451,7 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
         const candidates = edits.filter(e => e.id === unit.id)
         if (candidates.length !== 1 || typeof candidates[0]?.html !== 'string') continue
         const replacement = candidates[0].html.trim()
-        if (fragmentIds(replacement).some(id => !scope.allowed.get(unit.id)?.has(id))) continue
+        if (fragmentIds(replacement, !input.bindEvidence).some(id => !scope.allowed.get(unit.id)?.has(id))) continue
         const nodes = parseFragment(replacement).childNodes.filter(n => element(n) || 'value' in n && n.value.trim())
         const tag = unit.original.match(/^<([a-z0-9]+)/iu)?.[1]?.toLowerCase()
         const replacementNode = nodes[0]

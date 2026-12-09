@@ -13,8 +13,6 @@ English | [中文](README.zh.md)
 
 Select **Insight** in DSH and describe the question. The planner proposes a web investigation for current information or a paper review for published methods and experiments. The approval card shows the method; approval starts one background task with its own progress, sources and report. Requests requiring both methods are split by asking which part to do first.
 
-The web plan records priorities, questions and sources. The writer receives the planning conversation and follows the requested report format or order.
-
 ## Table of Contents
 
 - [Use this package](#use-this-package)
@@ -28,6 +26,8 @@ The web plan records priorities, questions and sources. The writer receives the 
 
 <a id="use-this-package"></a>
 ## Use this package
+
+The web plan records reader priorities, retrieval questions and needed sources. The writer receives the original request and follow-up messages from that planning session and organizes the report around available material and any format or order the reader specified.
 
 For a broad paper review, choose suggested search terms or enter your own before reviewing the plan. When you already supplied terms or delegated their choice, the plan goes directly to approval. Approved queries run against the academic databases in one round. The academic workflow deduplicates the candidates, selects up to 12 papers and writes from the full texts it could read and review. The academic task card provides progress, original figures and the saved report.
 

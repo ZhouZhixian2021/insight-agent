@@ -85,7 +85,7 @@ The [format references](persistence-changes/historical-formats/README.md) cover 
 | `event:permission/preset` | event | `5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b` | [`{ type: "permission/preset" }`](#persistence-type-sha256-5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b) |
 | `event:plan/mode` | event | `a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f` | [`{ type: "plan/mode" }`](#persistence-type-sha256-a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f) |
 | `event:product/background-run-v1` | event | `ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc` | [`{ type: "product/background-run-v1" }`](#persistence-type-sha256-ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc) |
-| `event:product/checkpoint-v1` | event | `2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda` | [`{ type: "product/checkpoint-v1" }`](#persistence-type-sha256-2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda) |
+| `event:product/checkpoint-v1` | event | `3be9c98c07f69ab85d4c3d7a177973bc6946ac6690490611135dee08314a6949` | [`{ type: "product/checkpoint-v1" }`](#persistence-type-sha256-3be9c98c07f69ab85d4c3d7a177973bc6946ac6690490611135dee08314a6949) |
 | `event:product/claim-review-request-v1` | event | `607da22033187a771db7dd16a4230f1112b413d0e360ab4bc0ecd229679d58ec` | [`{ type: "product/claim-review-request-v1" }`](#persistence-type-sha256-607da22033187a771db7dd16a4230f1112b413d0e360ab4bc0ecd229679d58ec) |
 | `event:product/claim-review-result-v1` | event | `45fb4bcb0f6900d00c6da947c126aef777bb2d6fb00da465514bb4f3388f4825` | [`{ type: "product/claim-review-result-v1" }`](#persistence-type-sha256-45fb4bcb0f6900d00c6da947c126aef777bb2d6fb00da465514bb4f3388f4825) |
 | `event:product/claims-v1` | event | `f44c9708b7489b881a5aeb2122ebd4db4ef8219f2ce995e6f0d19f6c67cb901c` | [`{ type: "product/claims-v1" }`](#persistence-type-sha256-f44c9708b7489b881a5aeb2122ebd4db4ef8219f2ce995e6f0d19f6c67cb901c) |
@@ -1194,7 +1194,7 @@ Source: [`packages/product-insight/workflow/src/background-run.ts:19`](../packag
 'product/checkpoint-v1': ProductInvestigationCheckpoint
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:138`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:139`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaim-review-request-v1--log-only"></a>
 
@@ -1212,7 +1212,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:138`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:140`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:141`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaim-review-result-v1--log-only"></a>
 
@@ -1230,7 +1230,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:140`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:149`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:150`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productclaims-v1--log-only"></a>
 
@@ -1241,7 +1241,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:149`](../package
 'product/claims-v1': { planId: string; items: readonly ProductClaim[] }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:158`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:159`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productcross-check-request-v1--log-only"></a>
 
@@ -1262,7 +1262,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:158`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:160`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:161`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productcross-check-result-v1--log-only"></a>
 
@@ -1281,7 +1281,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:160`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:172`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:173`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productevidence-v1--log-only"></a>
 
@@ -1292,7 +1292,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:172`](../package
 'product/evidence-v1': { planId: string; items: readonly ProductEvidence[] }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:134`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:135`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productextraction-inspection-v1--log-only"></a>
 
@@ -1311,7 +1311,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:134`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:124`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:125`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productimage-reading-v1--log-only"></a>
 
@@ -1343,7 +1343,7 @@ Source: [`packages/product-insight/workflow/src/visual-material.ts:16`](../packa
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:104`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:105`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productmodel-result-v1--log-only"></a>
 
@@ -1361,7 +1361,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:104`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:115`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:116`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpage-image-asset-v1--log-only"></a>
 
@@ -1413,7 +1413,7 @@ Source: [`packages/product-insight/workflow/src/page-images.ts:32`](../packages/
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:75`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:76`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpage-summary-result-v1--log-only"></a>
 
@@ -1434,7 +1434,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:75`](../packages
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:90`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:91`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productpages-v1--log-only"></a>
 
@@ -1445,7 +1445,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:90`](../packages
 'product/pages-v1': { planId: string; candidates: readonly CandidatePage[]; snapshots: readonly SourceSnapshot[] }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:136`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:137`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productreport-v1--log-only"></a>
 
@@ -1456,7 +1456,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:136`](../package
 'product/report-v1': { contentRef: string; planId: string; markdown: string; html?: string }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:210`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:211`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productrun-settlement-v1--log-only"></a>
 
@@ -1475,7 +1475,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:210`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:214`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:215`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsearch-recognition-request-v1--log-only"></a>
 
@@ -1520,7 +1520,7 @@ Source: [`packages/product-insight/workflow/src/search-recognition.ts:22`](../pa
 'product/source-funnel-v1': ProductSourceFunnel
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:212`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:213`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsource-text-v1--log-only"></a>
 
@@ -1531,7 +1531,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:212`](../package
 'product/source-text-v1': { contentRef: string; candidatePageId: string; contentHash: string; text: string }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:102`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:103`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsynthesis-request-v1--log-only"></a>
 
@@ -1551,7 +1551,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:102`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:184`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:185`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productsynthesis-result-v1--log-only"></a>
 
@@ -1575,7 +1575,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:184`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:195`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:196`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="producttopic-review-request-v1--log-only"></a>
 
@@ -1595,7 +1595,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:195`](../package
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:56`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:57`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="producttopic-review-result-v1--log-only"></a>
 
@@ -1612,7 +1612,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:56`](../packages
 }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:67`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:68`](../packages/product-insight/workflow/src/session-tool.ts)
 
 <a id="productverification-v1--log-only"></a>
 
@@ -1623,7 +1623,7 @@ Source: [`packages/product-insight/workflow/src/session-tool.ts:67`](../packages
 'product/verification-v1': { planId: string; verification: ProductQuestionVerification }
 ```
 
-Source: [`packages/product-insight/workflow/src/session-tool.ts:182`](../packages/product-insight/workflow/src/session-tool.ts)
+Source: [`packages/product-insight/workflow/src/session-tool.ts:183`](../packages/product-insight/workflow/src/session-tool.ts)
 
 ### `request/*`
 
@@ -3626,6 +3626,14 @@ SHA-256: `23af3759678a30de1d11d946772da8c051c63caa67997c5da05d30d7a9fe8a97`
 SHA-256: `ad22a5ca5bbaab2e1440779cd3648e85ddfc6f73b5207394eda699555cf31430`
 
 `"edit"`
+
+<a id="persistence-type-sha256-c3a8b107ddcb8beba48c10201c787d4bad0fe3aa17286307a7eee2b883d31c93"></a>
+
+### `"elapsed_limit"`
+
+SHA-256: `c3a8b107ddcb8beba48c10201c787d4bad0fe3aa17286307a7eee2b883d31c93`
+
+`"elapsed_limit"`
 
 <a id="persistence-type-sha256-02df80339442c0058b038f97acafdc4326220ea9c1f948807870fd629776d7bb"></a>
 
@@ -8730,7 +8738,7 @@ Array of [`AssistantStreamRecord`](#persistence-type-sha256-33341aac09312300de5a
 
 SHA-256: `25f77e0b19a24f7d878b0d9b870bd003f93658c8f44fdd445b281a1f33e555bd`
 
-Sources: [`packages/product-insight/model/src/types.ts:196`](../packages/product-insight/model/src/types.ts) · [`packages/product-insight/model/src/types.ts:221`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:198`](../packages/product-insight/model/src/types.ts) · [`packages/product-insight/model/src/types.ts:223`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8762,7 +8770,7 @@ Sources: [`packages/product-insight/model/src/types.ts:196`](../packages/product
 
 SHA-256: `5ceb25eb81e1ff9c42745e76028de42ee3f3471799e9bff59a739596983c390d`
 
-Sources: [`packages/academic/model/src/results.ts:35`](../packages/academic/model/src/results.ts) · [`packages/product-insight/model/src/types.ts:305`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/academic/model/src/results.ts:35`](../packages/academic/model/src/results.ts) · [`packages/product-insight/model/src/types.ts:307`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -9036,7 +9044,7 @@ Array of [`CandidateMetadataSignal`](#persistence-type-sha256-acc22e76877e1da3f7
 
 SHA-256: `a34f1bcb13f3a5c1cfd50d4a5138b2bdad8b46911dc60d0b6fa66d8c51089c74`
 
-Sources: [`packages/product-insight/model/src/types.ts:153`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:155`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -11895,7 +11903,7 @@ Sources: [`packages/api/session-controller/src/types.ts:101`](../packages/api/se
 
 SHA-256: `c397e70d6190d954fa7ea07851981760218d40893c9dce38e077130879043913`
 
-Sources: [`packages/product-insight/source/src/official-feed.ts:43`](../packages/product-insight/source/src/official-feed.ts)
+Sources: [`packages/product-insight/source/src/official-feed.ts:44`](../packages/product-insight/source/src/official-feed.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12192,7 +12200,7 @@ Sources: [`packages/product-insight/workflow/src/background-run.ts:5`](../packag
 
 SHA-256: `21258d61d5525f302e91dcff31041e077d21b6570650643cdfec594025ad595a`
 
-Sources: [`packages/product-insight/model/src/types.ts:278`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:280`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12218,7 +12226,7 @@ Sources: [`packages/product-insight/model/src/types.ts:278`](../packages/product
 
 SHA-256: `86ee6135566d767a2ead9098de46259a7ec49c3a2a6d90e53214dc77ed4a625b`
 
-Sources: [`packages/product-insight/model/src/types.ts:257`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:259`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12244,7 +12252,7 @@ Array of [`ProductClaimEvidenceLink`](#persistence-type-sha256-86ee6135566d767a2
 
 SHA-256: `ebe559b2a5dfbcbc4b3ccd648908aee2ca48b92fd012084c74f30b23b183bb30`
 
-Sources: [`packages/product-insight/model/src/types.ts:271`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:273`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12262,7 +12270,7 @@ Sources: [`packages/product-insight/model/src/types.ts:271`](../packages/product
 
 SHA-256: `e18fd9fdfc42909c5decbdbbf0bceba55117352461097d41ff29be25e59d7446`
 
-Sources: [`packages/product-insight/model/src/types.ts:264`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:266`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12312,7 +12320,7 @@ SHA-256: `993e9f919eff4878cd2c72db392c2ca7fb47d48d3a327a15f5801ddfcd22c530`
 
 Array of [`ProductCrossSourceJudgment`](#persistence-type-sha256-bc35be9f30420ecd7b97ecc621d4115e7d7f0188a10143e8d836f351b4cf777e).
 
-<a id="persistence-type-sha256-018f02694f2bbb539e0859db0db2e5b13b40f1bf30f7e546426e7c7a6523501a"></a>
+<a id="persistence-type-sha256-8b56d790ed6af8a14198713dc0a687134923cfc8e1d2f44f7193808c11dc9714"></a>
 
 <a id="persistence-type-packagesproduct-insightsourcesrcindextsproductdiscoveryresult"></a>
 
@@ -12320,15 +12328,16 @@ Array of [`ProductCrossSourceJudgment`](#persistence-type-sha256-bc35be9f30420ec
 
 ### `ProductDiscoveryResult`
 
-SHA-256: `018f02694f2bbb539e0859db0db2e5b13b40f1bf30f7e546426e7c7a6523501a`
+SHA-256: `8b56d790ed6af8a14198713dc0a687134923cfc8e1d2f44f7193808c11dc9714`
 
-Sources: [`packages/product-insight/source/src/index.ts:65`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:69`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
 | `cancelled` | required | `boolean` |
 | `candidates` | required | [`{ failures, items, schemaVersion, status }`](#persistence-type-sha256-07c8d8c46e3259fbe6dccc8034c5a0f6d9308367e49a6611a0f11edea4cba59a) |
 | `feedAttempts` | optional | [`ProductFeedAttempt[]`](#persistence-type-sha256-a8acd175a21e441ea914e9a99c9c158a8deefc81418592df364c39ab8936acc3) |
+| `newsSearches` | optional | [`ProductNewsSearchAttempt[]`](#persistence-type-sha256-e435734758138a7fdf9265c8d8ae933cc8b63e3177955d61c4f3208cc13d1fa6) |
 | `searches` | required | [`ProductSearchAttempt[]`](#persistence-type-sha256-9d3c0b45abaeff5a59caeb545109ab86478c48eaaa8b20ce12e826e490fa2d05) |
 | `topicRelevanceReviews` | optional | [`ProductTopicRelevanceReview[]`](#persistence-type-sha256-1c7de67fec5f799525f4594011cc5d5c853cb1fa9d3d9381b2bce2237f2a15fd) |
 | `topicSourceAttempts` | optional | [`ProductTopicSourceAttempt[]`](#persistence-type-sha256-74d67f9f77107628c217bab0cf167f8e4e4d065da66d2d47a9380a8fe3a5142b) |
@@ -12345,7 +12354,7 @@ Sources: [`packages/product-insight/source/src/index.ts:65`](../packages/product
 
 SHA-256: `8c826864551b6bcca85a1dff3b6da04cb8aac803a03b9ca9ae6603039b53d12c`
 
-Sources: [`packages/product-insight/model/src/types.ts:230`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:232`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12372,7 +12381,7 @@ Sources: [`packages/product-insight/model/src/types.ts:230`](../packages/product
 
 SHA-256: `52ef9c5de81c4fb760080a21bef7780f631562aaabe30fa55899d276fa96d8a9`
 
-Sources: [`packages/product-insight/model/src/types.ts:254`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:256`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -12398,7 +12407,7 @@ Array of [`ProductEvidence`](#persistence-type-sha256-8c826864551b6bcca85a1dff3b
 
 SHA-256: `a092d293caa314b76c41ebe6796cc4ee0d263767fe1c0040b494aac6acdd1eda`
 
-Sources: [`packages/product-insight/model/src/types.ts:175`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:177`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12429,7 +12438,7 @@ Array of [`ProductFailure`](#persistence-type-sha256-a092d293caa314b76c41ebe6796
 
 SHA-256: `a80c6fee0ca9f2402b5f1156202e41d0a7753af5e470ebddd38db37b94c3219f`
 
-Sources: [`packages/product-insight/source/src/index.ts:82`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:103`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12476,7 +12485,7 @@ Sources: [`packages/product-insight/workflow/src/report.ts:42`](../packages/prod
 | `pageUrl` | required | `string` |
 | `summary` | required | `string` |
 
-<a id="persistence-type-sha256-eb19320f3307dcfc444fbe455ea44a2a044fbbe2bacce15215afaabdabca7756"></a>
+<a id="persistence-type-sha256-be9c08c6d349efbb653a3d5514730c23d4260bdae60a49957d07c6b1500fedc9"></a>
 
 <a id="persistence-type-packagesproduct-insightworkflowsrcindextsproductinvestigationcheckpoint"></a>
 
@@ -12484,14 +12493,14 @@ Sources: [`packages/product-insight/workflow/src/report.ts:42`](../packages/prod
 
 ### `ProductInvestigationCheckpoint`
 
-SHA-256: `eb19320f3307dcfc444fbe455ea44a2a044fbbe2bacce15215afaabdabca7756`
+SHA-256: `be9c08c6d349efbb653a3d5514730c23d4260bdae60a49957d07c6b1500fedc9`
 
-Sources: [`packages/product-insight/workflow/src/index.ts:136`](../packages/product-insight/workflow/src/index.ts)
+Sources: [`packages/product-insight/workflow/src/index.ts:148`](../packages/product-insight/workflow/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
 | `claims` | required | [`ProductClaim[]`](#persistence-type-sha256-582e05085b7c3268db9309ea5f3435d630e5f3510545448c912c3523f99acc29) |
-| `discovery` | required | [`ProductDiscoveryResult`](#persistence-type-sha256-018f02694f2bbb539e0859db0db2e5b13b40f1bf30f7e546426e7c7a6523501a) |
+| `discovery` | required | [`ProductDiscoveryResult`](#persistence-type-sha256-8b56d790ed6af8a14198713dc0a687134923cfc8e1d2f44f7193808c11dc9714) |
 | `elapsedMilliseconds` | required | `number` |
 | `evidence` | required | [`ProductEvidence[]`](#persistence-type-sha256-21997f71569b67a2dd995dd26b48f6f979a5b5b67e942494111c19858dce9e6d) |
 | `failures` | required | [`ProductFailure[]`](#persistence-type-sha256-5812aec89676f8c84468dd9f22d11b7dcf679b6321b8d03d672ab2822e8d5e1f) |
@@ -12521,7 +12530,7 @@ Sources: [`packages/product-insight/workflow/src/index.ts:136`](../packages/prod
 
 SHA-256: `f233ddb9a38d01a8b901a2009351489e76142c5769525b181a58db8eb1f41869`
 
-Sources: [`packages/product-insight/model/src/types.ts:187`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:189`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12537,6 +12546,36 @@ Sources: [`packages/product-insight/model/src/types.ts:187`](../packages/product
 SHA-256: `d1699e876ade2ae831e1db3d9c03183204fc95aa8d9b4070d0a3883be3f85920`
 
 Array of [`ProductMaterialLink`](#persistence-type-sha256-f233ddb9a38d01a8b901a2009351489e76142c5769525b181a58db8eb1f41869).
+
+<a id="persistence-type-sha256-5652a1773367108e1a06cf4ec1f88d152f271247b2921c555ca024a133a19d4e"></a>
+
+<a id="persistence-type-packagesproduct-insightsourcesrcindextsproductnewssearchattempt"></a>
+
+<a id="persistence-type-productnewssearchattempt"></a>
+
+### `ProductNewsSearchAttempt`
+
+SHA-256: `5652a1773367108e1a06cf4ec1f88d152f271247b2921c555ca024a133a19d4e`
+
+Sources: [`packages/product-insight/source/src/index.ts:92`](../packages/product-insight/source/src/index.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `acceptedCount` | optional | `number` |
+| `failureId` | optional | `string` |
+| `query` | required | `string` |
+| `questionIds` | required | [`string[]`](#persistence-type-sha256-93c33d9687613293f8c95d46c4d922fe9ceae83b84c384beff5c3315abe005f2) |
+| `reason` | optional | [`union (2 variants)`](#persistence-type-sha256-90062fe86e4e27b5c720b417bf9162fe61fac54eeb2a71e0f288a5e813d136f8) |
+| `returnedCount` | optional | `number` |
+| `status` | required | [`union (4 variants)`](#persistence-type-sha256-0b62c36120971b1cc4b90a3658ff3b19b77e94747976dbf18351876f3738a7ce) |
+
+<a id="persistence-type-sha256-e435734758138a7fdf9265c8d8ae933cc8b63e3177955d61c4f3208cc13d1fa6"></a>
+
+### `ProductNewsSearchAttempt[]`
+
+SHA-256: `e435734758138a7fdf9265c8d8ae933cc8b63e3177955d61c4f3208cc13d1fa6`
+
+Array of [`ProductNewsSearchAttempt`](#persistence-type-sha256-5652a1773367108e1a06cf4ec1f88d152f271247b2921c555ca024a133a19d4e).
 
 <a id="persistence-type-sha256-c9b765453ee7ac5c0f6eddeca517d60e295ab93c0a8542fc3ec2f7bfc3d563f2"></a>
 
@@ -12566,7 +12605,7 @@ Sources: [`packages/product-insight/source/src/page-fetch.ts:28`](../packages/pr
 
 SHA-256: `b56d17c52856e7f1b938930185ede1407317f307557521813bc3295d6fed27f8`
 
-Sources: [`packages/product-insight/source/src/page-content.ts:410`](../packages/product-insight/source/src/page-content.ts)
+Sources: [`packages/product-insight/source/src/page-content.ts:417`](../packages/product-insight/source/src/page-content.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12621,7 +12660,7 @@ Array of [`ProductQuestionVerification`](#persistence-type-sha256-7afd252587ac1f
 
 SHA-256: `becc0a9e14300b0a07446ecc9dce246cb3b6be23b0bb8ff66b8d8e5bba6e0c92`
 
-Sources: [`packages/product-insight/model/src/types.ts:247`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:249`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12639,7 +12678,7 @@ Sources: [`packages/product-insight/model/src/types.ts:247`](../packages/product
 
 SHA-256: `e09c0b332a9ee1178eb0f55c4438ca05ecb63019c7f0dd0a7d4383e7d0f30ef1`
 
-Sources: [`packages/product-insight/source/src/index.ts:46`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:47`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12719,7 +12758,7 @@ Sources: [`packages/product-insight/workflow/src/source-funnel.ts:6`](../package
 
 SHA-256: `d7c01dd80243410ad612e8d65f42126a0805fd2bb95c2d1e7b701f987e732794`
 
-Sources: [`packages/product-insight/model/src/types.ts:224`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:226`](../packages/product-insight/model/src/types.ts)
 
 | kind | Form property | Other required fields | Full definition |
 |---|---|---|---|
@@ -12737,7 +12776,7 @@ Sources: [`packages/product-insight/model/src/types.ts:224`](../packages/product
 
 SHA-256: `ee2e2eac578f47c3fd60d1ccfff45e497708991f003fa103ab349ec8518738bd`
 
-Sources: [`packages/product-insight/model/src/types.ts:150`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:152`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -12756,7 +12795,7 @@ One of:
 
 SHA-256: `d06272d9a026901b9e6278dce6748110d7a1798b99bb849210c3a15558507e3f`
 
-Sources: [`packages/product-insight/source/src/index.ts:97`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:118`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -12784,7 +12823,7 @@ Array of [`ProductTopicRelevanceReview`](#persistence-type-sha256-d06272d9a02690
 
 SHA-256: `e875f19f12ddc522e8e0de243679ca8bc44c2805b82ddf8239f32b1ec6304ed1`
 
-Sources: [`packages/product-insight/source/src/index.ts:106`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:127`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -14026,7 +14065,7 @@ Array of [`SourceLocator`](#persistence-type-sha256-2add0edfb10263b03a6b3ad22318
 
 SHA-256: `de46fca7d34e82fd3f27562e6f1802f6b6925eb1eb80693bed7ab6ff0e89bbf0`
 
-Sources: [`packages/product-insight/model/src/types.ts:195`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:197`](../packages/product-insight/model/src/types.ts)
 
 One of:
 
@@ -15693,6 +15732,17 @@ One of:
 - `"draft"`
 - `"final"`
 
+<a id="persistence-type-sha256-90062fe86e4e27b5c720b417bf9162fe61fac54eeb2a71e0f288a5e813d136f8"></a>
+
+### `union (2 variants)`
+
+SHA-256: `90062fe86e4e27b5c720b417bf9162fe61fac54eeb2a71e0f288a5e813d136f8`
+
+One of:
+
+- `"cancelled"`
+- `"elapsed_limit"`
+
 <a id="persistence-type-sha256-98c4bc8834095fe634dff009955686945b9750659f110a14775276d7f373e088"></a>
 
 ### `union (2 variants)`
@@ -17281,7 +17331,7 @@ Array of [`{ accepted, attempts, cited, pages, … }`](#persistence-type-sha256-
 
 SHA-256: `7975486284f2851e9d8355e5c3386cd20351ae3515b6bb32ccc06bc2f4b21f6a`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:124`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:125`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17299,7 +17349,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:124`](../packag
 
 SHA-256: `44064bb7cd1fcef329bdf987d8c2e47608a158cbcff1e54181f2d77b1a7854ab`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:203`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:204`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17495,7 +17545,7 @@ SHA-256: `09ce430474fea30599c47b8d9dd0096f4023f13cbc9c4702d0a1faab149811b5`
 
 SHA-256: `21c14fcf2434ba80f8426a39d54c54ed97e9217614c8e080ddf13a0a82b33006`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:184`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:185`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17545,7 +17595,7 @@ SHA-256: `cf7258dc8cf89126ec8e4fc8bc2af2aed9a265b06521d215ff9de000cea41ca5`
 
 SHA-256: `be41d4ddc516ea1ac2f8ecc310aafa22de3717d0283185c8d0a0c8384ba5920d`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:172`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:173`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17563,7 +17613,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:172`](../packag
 
 SHA-256: `de1ded7e50b1e320a8d8a6013c534fcecf25e920344291891044726e47296d55`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:160`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:161`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17635,7 +17685,7 @@ Array of [`{ candidatePageId, cited, read, url }`](#persistence-type-sha256-620c
 
 SHA-256: `0b9a2615753e95d015c2238b70047252abd8e52f751daee2f8d869ce083ee8d8`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:102`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:103`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17650,7 +17700,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:102`](../packag
 
 SHA-256: `852ac1cd008771f46aa4f851353480ffee2b7bec9a5bd618be4314c7004d28e2`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:75`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:76`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17672,7 +17722,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:75`](../package
 
 SHA-256: `c94ad7099e75847b605d26b4709d068fceac3b4462edcf2dc0c74260efead64a`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:90`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:91`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17691,7 +17741,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:90`](../package
 
 SHA-256: `c09d92628a3cfaab86f6107e462361f4308c9ea0a633eba4f4b9bc40110d5d48`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:115`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:116`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17707,7 +17757,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:115`](../packag
 
 SHA-256: `c33c929c3bb145bdf84e467ffe3c4161e50ce2392ac0dd9c50a356ae37aabd5b`
 
-Sources: [`packages/product-insight/model/src/types.ts:211`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:213`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17724,7 +17774,7 @@ Sources: [`packages/product-insight/model/src/types.ts:211`](../packages/product
 
 SHA-256: `e355ee6a1067e87964f49d7a20c43786074f771b10f30d20e565f89b78b19743`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:104`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:105`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17742,7 +17792,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:104`](../packag
 
 SHA-256: `2808f28d284b30607c1b5248e0ab00a62744dda3dd1da90e775e5586ed605147`
 
-Sources: [`packages/product-insight/model/src/types.ts:171`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:173`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17764,7 +17814,7 @@ Array of [`{ candidatePageId, reason, url }`](#persistence-type-sha256-2808f28d2
 
 SHA-256: `6e1dd79a60f9d25ca495063703399f2d39ad2b26c1a5a9a3b446520ac83e3c7a`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:136`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:137`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -17845,7 +17895,7 @@ Array of [`{ category?, claimId, code, message }`](#persistence-type-sha256-488e
 
 SHA-256: `72b6f758f678d094bd88107fd2b6635b8d97b4a6b172abafced6964f867d79a8`
 
-Sources: [`packages/product-insight/source/src/index.ts:55`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:56`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18170,7 +18220,7 @@ SHA-256: `1afe8f3a30c717c99e5555dc41768b3566efbdd9fe6930a3481d07d052311e31`
 
 SHA-256: `eef7d0b7e0d287af7db6c623f3dbde11f73fa7e9930705ffdc0c41951d7b34c9`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:210`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:211`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18421,7 +18471,7 @@ Sources: [`packages/core/session/src/types.ts:465`](../packages/core/session/src
 
 SHA-256: `7b72679f88690cda9ff470a30adda6f8c9c3ce047ff8d2a44c2fad62bb916759`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:195`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:196`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18465,7 +18515,7 @@ SHA-256: `cdd8e96c96f2c3eeae909eca6ec70932da3e5a462728e3b35af6c0bd8050c2c8`
 
 SHA-256: `4f2aa23d35a55667278dd436888a7ba19fc7ce2a3bc4ac84ab16849529a218c8`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:67`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:68`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18481,7 +18531,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:67`](../package
 
 SHA-256: `035a4f4cb153fa0ec652d4f792b28f132e7cbe3238d4174f06cebcd657fe6eaf`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:149`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:150`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18684,7 +18734,7 @@ Sources: [`packages/academic/model/src/types.ts:68`](../packages/academic/model/
 
 SHA-256: `06010cb26881e37ab6a392deb1c7b22be3c57f7ab7f9239ea531744d5a4c2a0e`
 
-Sources: [`packages/product-insight/model/src/types.ts:308`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:310`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18699,7 +18749,7 @@ Sources: [`packages/product-insight/model/src/types.ts:308`](../packages/product
 
 SHA-256: `07c8d8c46e3259fbe6dccc8034c5a0f6d9308367e49a6611a0f11edea4cba59a`
 
-Sources: [`packages/product-insight/model/src/types.ts:308`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:310`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18838,7 +18888,7 @@ SHA-256: `e3e77b26f0148755a505f5b8ea843a3be117827d4703bb5754d9dc8ddbef521f`
 
 SHA-256: `bd767c9c20e550f33fb58313e930037dae8d5b10705511262a135826fdeaf7e9`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:129`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:130`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18904,7 +18954,7 @@ Sources: [`packages/core/session/src/types.ts:342`](../packages/core/session/src
 
 SHA-256: `92b921daca464e6896fed3ab77d61ae6abbc3c61f58e25f9b075746aa1a42dba`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:158`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:159`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -18917,7 +18967,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:158`](../packag
 
 SHA-256: `f5cd6876ce148d5950cd6e56f89b00ce0789f9a7e9e366f9f0b95c0d1bf51ac6`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:134`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:135`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19170,7 +19220,7 @@ Sources: [`packages/core/session/src/types.ts:229`](../packages/core/session/src
 
 SHA-256: `b940f803b7c850c5bd8958f093816b11e5514eaf3d589881dd7a84106bda5ff7`
 
-Sources: [`packages/product-insight/model/src/types.ts:226`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:228`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -19936,7 +19986,7 @@ Sources: [`packages/llm/llm/src/types.ts:157`](../packages/llm/llm/src/types.ts)
 
 SHA-256: `64581f8323d5b472439c99ee61823f888cb200bd6f573d16aabe1e0a00c8df0e`
 
-Sources: [`packages/product-insight/model/src/types.ts:227`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:229`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20287,7 +20337,7 @@ Sources: [`packages/core/tools/src/index.ts:35`](../packages/core/tools/src/inde
 
 SHA-256: `f0870bf448096c844f730b0e624ad7fcb7c8c4ba0feb03515ecd7d38a2eb56bd`
 
-Sources: [`packages/product-insight/model/src/types.ts:225`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:227`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20437,7 +20487,7 @@ Sources: [`packages/session/working-directory/src/index.ts:29`](../packages/sess
 
 SHA-256: `9a09d2261814a02f3cfc6e98f5bcb065b192c0896fcfefd82128cd8fbacb8d5d`
 
-Sources: [`packages/product-insight/source/src/index.ts:76`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:85`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20506,7 +20556,7 @@ SHA-256: `bea6038fa31125506cec429e87223c135d6fc1b7dcadf495d4c4b4deba0e6990`
 
 SHA-256: `72f12daf03d2d6caa6182b36c22e1e357f86920dbb7b9c1965fb2d2178c05238`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:140`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:141`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20540,7 +20590,7 @@ Sources: [`packages/product-insight/workflow/src/search-recognition.ts:13`](../p
 
 SHA-256: `6ff128c15f6116ef5a4d827052c6e3b7bd7e2e150c6293ec76b5d17d8ce7fb0b`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:56`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:57`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20659,7 +20709,7 @@ Sources: [`packages/sandbox/sandbox-policy/src/session-mode.ts:33`](../packages/
 
 SHA-256: `267999acf534edb20dacd57a7bd713812021f71fbf3458aad03263342ca348fa`
 
-Sources: [`packages/product-insight/model/src/types.ts:242`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:244`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20762,7 +20812,7 @@ SHA-256: `d62eb3ce49a3c505f82b1e86f554e82764ad4badd8bc26dab2db216a402eabed`
 
 SHA-256: `f14ae6587bdefc0e2a6763d7adfcb1a3f5b6d4a89cb6d12f0763780b88515d7f`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:214`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:215`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20779,7 +20829,7 @@ Sources: [`packages/product-insight/workflow/src/session-tool.ts:214`](../packag
 
 SHA-256: `8e6bbbe078d6fcf2afea465cacf71fe59f6d445d79a627d4fca1ecad8ca57a9e`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:182`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:183`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20860,7 +20910,7 @@ Array of [`{ questionId, reason }`](#persistence-type-sha256-8b358c29c9f185b9633
 
 SHA-256: `fd546dd73f6239243b0ea223d9880156f637eb8c7ba610a0334cb4b92537da64`
 
-Sources: [`packages/product-insight/source/src/index.ts:73`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:79`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20882,7 +20932,7 @@ Array of [`{ questionId, reason, source }`](#persistence-type-sha256-fd546dd73f6
 
 SHA-256: `b584979e40bb5db4bb401cd31cbf903caf4fc9644f2c139dd559b9697788cc61`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:205`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:206`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20903,7 +20953,7 @@ Array of [`{ questionId, reasons }`](#persistence-type-sha256-b584979e40bb5db4bb
 
 SHA-256: `d90920b14d3d321466273fbe9cf903f9e4fcac8f4f1ab67a63e81330ad50565e`
 
-Sources: [`packages/product-insight/workflow/src/session-tool.ts:221`](../packages/product-insight/workflow/src/session-tool.ts)
+Sources: [`packages/product-insight/workflow/src/session-tool.ts:222`](../packages/product-insight/workflow/src/session-tool.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -20939,7 +20989,7 @@ Sources: [`packages/academic/model/src/query-workflow.ts:227`](../packages/acade
 
 SHA-256: `11f3073383e223a0b3e02c769513b5ee839d074e41a3085739cfc3288781b932`
 
-Sources: [`packages/product-insight/model/src/types.ts:163`](../packages/product-insight/model/src/types.ts)
+Sources: [`packages/product-insight/model/src/types.ts:165`](../packages/product-insight/model/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -21142,7 +21192,7 @@ Sources: [`packages/product-insight/workflow/src/page-summary.ts:14`](../package
 
 SHA-256: `358edc23e266fa5e4bfccd0d41f4a94f3296baa4d08942e1e228f1d1c9f926fc`
 
-Sources: [`packages/product-insight/source/src/index.ts:112`](../packages/product-insight/source/src/index.ts)
+Sources: [`packages/product-insight/source/src/index.ts:133`](../packages/product-insight/source/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -22730,17 +22780,17 @@ SHA-256: `ccb7bf8644155dcbd5626ca6e4a589de69349309fa03a367c9e56a354053f7cc`
 | `time` | required | `number` |
 | `type` | required | `"product/background-run-v1"` |
 
-<a id="persistence-type-sha256-2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda"></a>
+<a id="persistence-type-sha256-3be9c98c07f69ab85d4c3d7a177973bc6946ac6690490611135dee08314a6949"></a>
 
 <a id="persistence-type-eventproductcheckpoint-v1"></a>
 
 ### `{ type: "product/checkpoint-v1" }`
 
-SHA-256: `2873d004c33720020bcf8f9b279b1fddfba23d3a90d9ad4094fc7aed05528eda`
+SHA-256: `3be9c98c07f69ab85d4c3d7a177973bc6946ac6690490611135dee08314a6949`
 
 | Property | Presence | Type |
 |---|---|---|
-| `data` | required | [`ProductInvestigationCheckpoint`](#persistence-type-sha256-eb19320f3307dcfc444fbe455ea44a2a044fbbe2bacce15215afaabdabca7756) |
+| `data` | required | [`ProductInvestigationCheckpoint`](#persistence-type-sha256-be9c08c6d349efbb653a3d5514730c23d4260bdae60a49957d07c6b1500fedc9) |
 | `ignorable` | optional | `true` |
 | `seq` | required | `number` |
 | `time` | required | `number` |

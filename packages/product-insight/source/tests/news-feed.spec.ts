@@ -35,6 +35,7 @@ describe('news feed', () => {
     const result = await discoverNewsLinks('Apple M6', accepts, { maximumLinks: 1,
       read: async () => feed(...general, item('iMac M6 hands-on', 'https://review.test/imac-m6')) })
     expect(result.links.map(link => link.url)).toEqual(['https://review.test/imac-m6'])
+    expect(result.returnedCount).toBe(9)
   })
 
   it('collapses repeated links inside one feed', async () => {
@@ -47,7 +48,7 @@ describe('news feed', () => {
     const read = async () => feed(item('M6 review', 'https://review.test/m6'))
     expect((await discoverNewsLinks('Apple M6', accepts, { maximumLinks: 6, read })).attempted)
       .toEqual([newsFeedUrl('Apple M6')])
-    expect(await discoverNewsLinks('   ', accepts, { maximumLinks: 6, read })).toEqual({ links: [], attempted: [] })
+    expect(await discoverNewsLinks('   ', accepts, { maximumLinks: 6, read })).toEqual({ links: [], attempted: [], returnedCount: 0 })
   })
 
   it('fails when the transport returns no document', async () => {

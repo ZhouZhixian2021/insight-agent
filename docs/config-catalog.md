@@ -2856,7 +2856,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-product-insight-workflow`
 
 - `inject`: `tools`
-- `source`: [`packages/product-insight/workflow/src/index.ts:58`](../packages/product-insight/workflow/src/index.ts)
+- `source`: [`packages/product-insight/workflow/src/index.ts:61`](../packages/product-insight/workflow/src/index.ts)
 
 ```ts config-catalog
 /** Operator settings for product research and report writing. */
@@ -2867,6 +2867,14 @@ export interface Config {
   materialModelConcurrency?: number
   /** Experimental metadata review for subjects without an official site. */
   topicReviewEnabled?: boolean
+  /** Enable at most two paid fallback web searches when free results miss approved topic words. */
+  exaFallbackEnabled?: boolean
+  /** Additional attempts for transient technical-page acquisition failures. */
+  technicalPageRetries?: number
+  /** Initial cancellable delay; each retry doubles it. */
+  technicalPageRetryDelayMs?: number
+  /** Maximum concurrent page acquisitions to one technical-source host. */
+  technicalPageHostConcurrency?: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-product-insight-workflow -->
@@ -4973,7 +4981,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 <!-- BEGIN GENERATED config-catalog:no-config -->
 | `package` | `inject` | `source` |
 | --- | --- | --- |
-| `@deepseek-ai/dsh-academic-bundle` | `tools` · `academicResearchController` | [`packages/academic/bundle/src/index.ts`](../packages/academic/bundle/src/index.ts) |
+| `@deepseek-ai/dsh-academic-bundle` | `tools` · `planMode` · `llm` · `sessionQuery` · `systemPrompt` | [`packages/academic/bundle/src/index.ts`](../packages/academic/bundle/src/index.ts) |
 | `@deepseek-ai/dsh-academic-client-remote` | — | [`packages/academic/client-remote/src/index.ts`](../packages/academic/client-remote/src/index.ts) |
 | `@deepseek-ai/dsh-academic-source-dblp` | `academicSource` | [`packages/academic/source-dblp/src/index.ts`](../packages/academic/source-dblp/src/index.ts) |
 | `@deepseek-ai/dsh-acp-app` | `cmdlineArgs` | [`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts) |

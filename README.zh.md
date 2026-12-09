@@ -44,6 +44,8 @@ pnpm dsh web
 
 `pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
 
+在 Windows 上，`pnpm run insight:web` 使用固定地址 `http://127.0.0.2:3080` 打开洞察界面，重启后可沿用浏览器的登录状态。默认数据目录为当前检出目录下的 `.dsh-runtime`。要打开其他目录中已有的对话，可传入 `-RuntimeHome <目录>`。要指定端口，可传入 `-Port <端口号>`。
+
 ## 社区与支持
 
 - 通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。

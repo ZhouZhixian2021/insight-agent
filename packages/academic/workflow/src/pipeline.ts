@@ -1031,7 +1031,7 @@ export async function runResearchDraft(
         const batches = (recovery?.decisions ?? []).filter(d => d.action === 'schedule_batch').map(d => d.workVersionIds)
         let cursor = 0
         let exhausted = recovery?.decisions.some(d => d.action === 'stop') ?? false
-        savePaperOutcome = () => persistCheckpoint(checkpointPendingBatch)
+        savePaperOutcome = () => { persistCheckpoint(checkpointPendingBatch) }
         plannedFulltextAttempts = Math.max(fulltextTarget, scheduled.length)
         const recordReadingBatch = (ids: WorkVersionId[]) => {
           if (ids.length) batches.push(ids)
@@ -1047,8 +1047,9 @@ export async function runResearchDraft(
           updateQueryWorkflow({ decisions: [...(queryWorkflow?.decisions ?? []), event] })
           persistCheckpoint(batches.length > completedBatchCount ? completedBatchCount + 1 : null)
         }
+        const readingAborted = () => paperSignal.aborted
         try {
-          while (!paperSignal.aborted) {
+          while (!readingAborted()) {
             while (batches[completedBatchCount]?.every(id => settledPaperIds.has(id))) {
               completedBatchCount++
               recordSettlement(completedBatchCount, undefined, completedBatchCount < batches.length ? completedBatchCount + 1 : null)
@@ -1072,7 +1073,7 @@ export async function runResearchDraft(
               if (!ready.length && selection.readingReserve?.length && adapters.reviewReadingReserve) {
                 const reviewed = await adapters.reviewReadingReserve(scheduling, ingested, scheduled, Math.min(count, free),
                   paperSignal, undefined, selection.readingReserve, [...acquiredForReading])
-                if (paperSignal.aborted) break
+                if (readingAborted()) break
                 scheduling = reviewed.candidateScheduling
                 appendCandidates(reviewed.papers.filter(paper => !byVersion.has(paper.workVersionId)))
                 updateQueryWorkflow({ assessments: scheduling.assessments, ranking: scheduling.ranking })

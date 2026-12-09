@@ -15,17 +15,17 @@ export class MaterialWorkQueue {
       this.running[branch]++
       return
     }
-    return new Promise<void>((resolve, reject) => {
+    return new Promise<boolean>((resolve) => {
       const waiting = this.waiting[branch]
-      const wake = () => { signal?.removeEventListener('abort', cancel); resolve() }
+      const wake = () => { signal?.removeEventListener('abort', cancel); resolve(true) }
       const cancel = () => {
         const i = waiting.indexOf(wake)
-        if (i >= 0) { waiting.splice(i, 1); reject(signal?.reason) }
+        if (i >= 0) { waiting.splice(i, 1); resolve(false) }
       }
       if (resume) waiting.unshift(wake)
       else waiting.push(wake)
       signal?.addEventListener('abort', cancel, { once: true })
-    })
+    }).then((acquired) => { if (!acquired) signal?.throwIfAborted() })
   }
 
   private release(branch: Branch): void {

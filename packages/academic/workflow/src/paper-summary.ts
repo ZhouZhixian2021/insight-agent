@@ -92,7 +92,7 @@ export function checkReviewedParagraph(paragraph: DraftParagraph, row: Record<st
       && typeof row.replacement === 'string' ? row.replacement.trim() : ''
   if (!text) return '请明确保留、给出修订理由及完整替换段落，或说明删除原因。'
   const verifiedIds = row.figureIds ?? []
-  if (!Array.isArray(verifiedIds) || verifiedIds.some(id => !paragraph.figureIds.includes(id)) ||
+  if (!Array.isArray(verifiedIds) || verifiedIds.some((id: unknown) => typeof id !== 'number' || !paragraph.figureIds.includes(id)) ||
     (row.decision === 'keep' && paragraph.figureIds.some(id => !verifiedIds.includes(id)))) return '请逐一核对本段引用的图片编号。原段附图 id 为 ' + JSON.stringify(paragraph.figureIds)
       + '，本次返回 ' + JSON.stringify(verifiedIds) + '。按所附图片的 id、原图号和图注对应核对；若部分图不能支持原句，修订该段并只列实际依据。'
   if (!Array.isArray(row.anchors) || !row.anchors.length && !verifiedIds.length) return '该段缺少可定位的原文或原图依据。'

@@ -76,10 +76,36 @@ export function questionTermHits(candidate: RelevanceCandidate, signals: Relevan
   return [...signals.questionTerms].filter(term => contains(haystack, term))
 }
 
-function candidateText(candidate: RelevanceCandidate): string {
+function candidatePath(url: string): string {
   let path = ''
-  try { path = new URL(candidate.url).pathname; path = decodeURIComponent(path) } catch { /* Use the readable part. */ }
-  return `${candidate.title ?? ''} ${candidate.snippet ?? ''} ${path}`.toLocaleLowerCase()
+  try { path = new URL(url).pathname; path = decodeURIComponent(path) } catch { /* Use the readable part. */ }
+  return path
+}
+
+function candidateText(candidate: RelevanceCandidate): string {
+  return [candidate.title, candidate.snippet, candidatePath(candidate.url)].join(' ').toLocaleLowerCase()
+}
+
+/** Match a numbered product in news metadata, including model codes such as M6 in publisher URL slugs. */
+export function newsModelMatcher(product: Product): ((candidate: RelevanceCandidate) => boolean) | undefined {
+  const normalize = (text: string) => text.normalize('NFKC').replace(/[_\p{Pd}\s]+/gu, ' ').trim().toLowerCase()
+  const names = [product.name, ...product.aliases ?? []]
+    .map(name => normalize(name.replace(/\s*[（(][^）)]*[）)]/gu, ' '))).filter(name => /\d/u.test(name))
+  if (!names.length) return undefined
+  const patterns = new Set(names)
+  const developer = normalize(product.developer)
+  for (const name of names) {
+    if (developer && name.startsWith(developer + ' ')) patterns.add(name.slice(developer.length + 1))
+    // A letter-number code can stand on its own. A bare generation number needs its family name.
+    const code = /(?:^| )([a-z]+\d+[a-z0-9]*(?: [^\d]+)?)$/u.exec(name)?.[1]
+    if (code) patterns.add(code)
+  }
+  const alternatives = [...patterns].filter(name => /\p{L}/u.test(name))
+    .map(name => name.replace(/[\\^$.*+?()[\]{}|]/gu, '\\$&'))
+  if (!alternatives.length) return undefined
+  const model = new RegExp('(?<![a-z0-9])(?:' + alternatives.join('|') + ')(?![a-z0-9]|\\.\\d)', 'u')
+  return candidate => [candidate.title, candidate.snippet, candidatePath(candidate.url)]
+    .some(part => part !== undefined && model.test(normalize(part)))
 }
 
 /**

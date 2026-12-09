@@ -118,6 +118,22 @@ function stageNumber(value: unknown): number {
 
 function count(value: unknown): number { return Array.isArray(value) ? value.length : 0 }
 
+function includedPage(page: Partial<Pick<CandidatePage, 'screening'>>): boolean {
+  return page.screening?.status !== 'excluded'
+}
+
+function checkpointProgress(checkpoint: {
+  readonly discovery?: { readonly candidates?: { readonly items?: readonly CandidatePage[] } }
+  readonly pages?: { readonly snapshots?: { readonly items?: readonly SourceSnapshot[] } }
+  readonly failures?: readonly ProductFailure[]
+}) {
+  const { discovery, pages, failures } = checkpoint
+  return {
+    ...pageProgress(discovery?.candidates?.items, pages?.snapshots?.items),
+    ...(Array.isArray(failures) && { materialFailures: failures.filter((failure: ProductFailure) => failure.stage === 'fetch') }),
+  }
+}
+
 function pageProgress(candidates?: readonly CandidatePage[], snapshots?: readonly SourceSnapshot[]) {
   if (!candidates || !snapshots) return {}
   const followed = new Set(candidates.filter(page => page.discoveryChannel === 'material-link')
@@ -129,7 +145,7 @@ function pageProgress(candidates?: readonly CandidatePage[], snapshots?: readonl
     .map(page => [page.candidatePageId, page.status] as const)).values()]
   return {
     ...trail,
-    candidatePages: candidates.filter(page => !followed.has(page.candidatePageId) && page.screening?.status !== 'excluded').length,
+    candidatePages: candidates.filter(page => !followed.has(page.candidatePageId) && includedPage(page)).length,
     availablePages: available.filter(page => !followed.has(page.candidatePageId)).length,
     followedPages: { selected: followed.size, available: followOutcomes.filter(status => status === 'available').length,
       failed: followOutcomes.filter(status => status === 'failed').length },
@@ -183,8 +199,7 @@ function applyEvent(state: ProductChatRun, event: Parameters<ConversationNodeDef
         ...pageProgress(event.data.candidates, event.data.snapshots) }
     case 'product/checkpoint-v1':
       return { ...state, ...(planId === undefined ? {} : { planId }), stage: Math.max(stageNumber(data.stage), state.stage),
-        ...pageProgress(event.data.discovery?.candidates?.items, event.data.pages?.snapshots?.items),
-        ...(Array.isArray(event.data.failures) && { materialFailures: event.data.failures.filter(failure => failure.stage === 'fetch') }),
+        ...checkpointProgress(event.data),
         ...(data.schemaVersion === 4 ? { summaryMode: true, claims: Math.max(state.claims, count(data.pageSummaries)),
           evidence: Math.max(state.evidence, count(data.pageSummaries)) }
           : data.schemaVersion === 1 || data.schemaVersion === 2 || data.schemaVersion === 3 ? { summaryMode: false } : {}),
@@ -317,7 +332,7 @@ function MaterialTrail({ trail, failures, t }: { trail: NonNullable<ProductChatR
   const groups = useMemo(() => {
     if (!open) return null
     const parents = new Map(trail.candidates.map(page => [page.candidatePageId, page]))
-    const targets = new Map(trail.candidates.filter(page => page.screening?.status !== 'excluded').map(page => [page.url, page]))
+    const targets = new Map(trail.candidates.filter(includedPage).map(page => [page.url, page]))
     for (const page of trail.candidates) for (const via of page.followedFrom ?? []) targets.set(via.url, page)
     const snapshots = new Map(trail.snapshots.map(snapshot => [snapshot.candidatePageId, snapshot]))
     const messages = new Map(failures?.map(failure => [failure.failureId, failure.message]))

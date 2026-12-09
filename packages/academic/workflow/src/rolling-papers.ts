@@ -23,7 +23,7 @@ export class RollingPapers<P, R> {
     }
     entry.done = Promise.resolve().then(() => process(release)).then(
       (value) => { entry.outcome = { status: 'fulfilled', value } },
-      (reason) => { entry.outcome = { status: 'rejected', reason } },
+      (reason: unknown) => { entry.outcome = { status: 'rejected', reason } },
     ).finally(() => { release(); this.notification.resolve() })
   }
 
@@ -45,5 +45,5 @@ export class RollingPapers<P, R> {
     }
   }
 
-  async drain() { await Promise.all(this.entries.map(e => e.done)) }
+  async drain() { await Promise.all(this.entries.map(entry => entry.done).filter(done => done !== undefined)) }
 }

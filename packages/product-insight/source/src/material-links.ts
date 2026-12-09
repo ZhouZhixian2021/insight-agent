@@ -49,7 +49,7 @@ export class MaterialLinkCollector {
       && !url.username && !url.password) {
       const target = /^(https?:\/\/([a-z0-9.-]+\.[a-z]{2,}))\/?:[\w-]{43}$/iu.exec(url.searchParams.get('url') ?? '')
       const homepage = target?.[1]
-      if (homepage && target?.[2]?.toLowerCase() === name.trim().toLowerCase() && URL.canParse(homepage)) {
+      if (homepage && target[2]?.toLowerCase() === name.trim().toLowerCase() && URL.canParse(homepage)) {
         url = new URL(homepage)
       }
     }
@@ -91,7 +91,12 @@ export class MaterialLinkCollector {
   }
 }
 
-/** Recover explicit resource destinations from historical saved text where original HTML is unavailable. */
+/**
+ * Recover explicit resource destinations from saved page text.
+ * @param text - Captured text containing links or document identifiers.
+ * @param pageUrl - Address of the page that supplied the text.
+ * @returns The material links recovered from that capture in discovery order.
+ */
 export function productTextMaterialLinks(text: string, pageUrl: string): ProductMaterialLink[] {
   const collector = new MaterialLinkCollector(pageUrl)
   collector.scan(text)

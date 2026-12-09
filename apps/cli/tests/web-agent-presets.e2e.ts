@@ -579,7 +579,7 @@ describe('the shipped Web composition', () => {
               yield { type: 'finish', reason: { kind: 'tool-calls' } }
               return
             }
-            expect(result.content).toContainEqual(expect.objectContaining({ type: 'text', text: expect.stringContaining('example.com/releases') }))
+            expect(result.content.some(block => block.type === 'text' && block.text.includes('example.com/releases'))).toBe(true)
             yield * insightText(shortlist)
           } else yield * insightText(decisions.at(-1) === ambiguous ? clarification : previousReply)
         } else yield * super.stream(options)
@@ -710,6 +710,8 @@ describe('the shipped Web composition', () => {
         `)
       expect(planning?.split('\n').find(line => line.startsWith('**Keep the reader')))
         .toMatchInlineSnapshot('"**Keep the reader\'s question in the plan.** Preserve the comparison, decision or uncertainty the user wants to resolve, even when answering it takes several sources. A question such as “M6 的短时跑分表现能在持续负载下保持吗？这对长时间任务有什么影响？” belongs in the readable plan and in questions. Keep a simple lookup as a simple question. Derive the separate searchQueries from the material needed to answer each question. Once the user has chosen a focus for a broad topic, that choice narrows the topic: do not add a catch-all question about other trends, controversies, applications, or adjacent areas outside the chosen focus. Before submitting, map every readable and structured question and each query group to a confirmed direction or a named part of one compound direction; remove any item that lacks such a match. Do not fill the two-question minimum by reopening an excluded area; split a selected part into two answerable questions when necessary."')
+      expect(planning?.split('\n').find(line => line.startsWith('For a named product, add newsSearchPhrases')))
+        .toMatchInlineSnapshot('"For a named product, add newsSearchPhrases in question order. Give one short phrase per question in the language publications use in headlines, such as “SVG export”, “hands-on review” or “Figma integration”. Omit the product name from each phrase. Bing News searches the product name on its own and paired with each phrase. Keep the detailed web queries in searchQueries. For a general research topic, omit newsSearchPhrases."')
       expect(toolNames(ctx, handle.agent)).toContain('run_product_investigation')
       expect(toolNames(ctx, handle.agent)).toContain('get_product_investigation')
       expect(toolNames(ctx, handle.agent)).not.toContain('job_output')
@@ -1230,9 +1232,7 @@ describe('the shipped Web composition', () => {
             yield { type: 'finish', reason: { kind: 'tool-calls' } }
             return
           }
-          expect(reply.content).toEqual(expect.arrayContaining([expect.objectContaining({
-            type: 'text', text: expect.stringContaining('Example Runtime 可以离线导出'),
-          })]))
+          expect(reply.content.some(block => block.type === 'text' && block.text.includes('Example Runtime 可以离线导出'))).toBe(true)
           text = explanation
         } else if (options.purpose === undefined && options.messages.some(m => m.role === 'user'
           && m.content.some(b => b.type === 'text' && b.text === quotedFollowup))) text = explanation
@@ -1325,7 +1325,7 @@ describe('the shipped Web composition', () => {
       expect(first.backgroundRunId).toBe(second.backgroundRunId)
       expect(first.state).toBe('running')
       const overlapping = await tool('exit_plan_mode', { plan: '# 新调查\n```product-insight-plan-json\n{}\n```' })
-      expect(overlapping.content[0]).toMatchObject({ text: expect.stringContaining('论文精读仍在运行') })
+      expect(overlapping.content[0]).toHaveProperty('text', expect.stringContaining('论文精读仍在运行'))
       release.resolve(undefined)
       await vi.waitFor(async () => {
         expect(await owner.listBackgroundRuns(sessionId)).toEqual([expect.objectContaining({
