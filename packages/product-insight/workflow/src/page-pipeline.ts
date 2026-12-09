@@ -40,6 +40,7 @@ export async function reviewCapturedPages(options: {
   maximumCharacters: number
   /** Historical plans that authorized only named publishers retain their host boundary. */
   allowedHosts?: readonly string[]
+  maximumFollowUpPages?: number
   modelConcurrency?: number
   checkpoint?: ProductInvestigationCheckpoint
   signal?: AbortSignal
@@ -52,7 +53,7 @@ export async function reviewCapturedPages(options: {
   const capacity = options.modelConcurrency ?? DEFAULT_MATERIAL_MODEL_CONCURRENCY
   const slots = new MaterialWorkQueue(capacity, active)
   const fetchSlots = new MaterialWorkQueue(PRODUCT_PAGE_FETCH_CONCURRENCY, active)
-  const pool = new MaterialFollowUps(candidates, adapters.now, options.allowedHosts)
+  const pool = new MaterialFollowUps(candidates, adapters.now, options.allowedHosts, options.maximumFollowUpPages)
   const tasks = new Map<string, Promise<PageOutcome>>()
   const captures: Promise<void>[] = []
   const additional: ProductPageFetchResult[] = []

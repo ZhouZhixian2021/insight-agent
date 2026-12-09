@@ -1,0 +1,61 @@
+{
+  "experiment": "E28",
+  "baseline": "E27",
+  "model": "deepseek-v4-pro",
+  "cases": [
+    {
+      "id": "riscv",
+      "scope": "调查 2026 年 RISC-V 硬件与 ISA 形式化验证的公开研究和实测效果；核对测试条件、规模、覆盖和耗时，不把其他形式化验证任务当作同题证据。",
+      "question": "2026 年 RISC-V 形式化验证有哪些公开实测结果，其测试条件和局限是什么？",
+      "query": "riscv formal 2026",
+      "contentUrl": "https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md",
+      "contentCharacters": 27280,
+      "excerpt": "# 0031 — riscv-formal stage 2. 44 CSR checks, 89 of 89 at depth 20, every new check shown reachable.\n\n**Date:** 2026-11-11\n**Milestone:** M3.6 stage 2. Closes M3.6, and with it M3.\n**DUT:** `rtl/core/rv32_core.sv` and `rtl/core/csr.sv` (+ the other nine modules in `rtl/files.f`)\n**Harness:** `verif/formal/rv32sky/{wrapper.sv,checks.cfg,Makefile}`, symlinked\ninto `~/src/riscv-formal/cores/rv32sky/`; riscv-formal at `c992aa61`, no local\nchanges to tracked files\n**Tools:** Yosys 0.69+152 (`6f876ae0e-dirty`, Clang 21.1.8), SBY, boolector,\nyosys-slang (bundled), OSS CAD Suite `VERSION` 20260925 — the same Yosys version\nstring as `0026`. Regressions on Verilator 5.050 (`v5.050-60-g3d2421f3b`), Sail\nRISC-V 0.13.1 (`55de5754…`).\n**Commits:** `3870804` RVFI CSR ports and the 44 checks (2026-11-08); `3070590`\nbmc depth 20 for all 89 checks (2026-11-08; its mutation evidence completed\n2026-11-11); this commit, the runners, the evidence files and this record.\n**Status:** Stage 2 complete. `mode prove` measured, not adopted.\n\n---\n\n## Result\n\n| | |\n|---|---|\n| Checks generated | **89** — 45 stage 1 (`0026`) + **44 stage 2**: 16 `csrw`, 15 `csrc_*`, 13 `csr_ill` |\n| Checks passing | **89 of 89, bounded depth 20** (and 89 of 89 at depth 10 before the change) |\n| Stage-2 checks **reached** — a vacuity probe in each check's guard FAILS | **44 of 44** (60 probes, 60 FAIL) |\n| Stage-2 checks **killed by at least one mutant** | **32 of 44**; the other 12 are `csr_ill` addresses, whose checker one mutant kills (`c00`) and whose 13 guards are all reached |\n| Deliberate CSR faults **no formal check catches** | **3**, each confirmed by running it: M10, M18, M19 |\n| …of those, caught by lockstep or ACT4 | **M10, M18.** **M19 is caught by nothing ",
+      "status": "failed",
+      "reviews": [],
+      "response": "[\n  {\n    \"id\": 0,\n    \"judgment\": \"unrelated\",\n    \"reason\": \"该来源是关于对开源 fuzz targets 进行形式化验证的登记与构建说明，不涉及 RISC-V 硬件或 ISA 形式化验证，属于其他形式化验证任务，与当前问题不同题。\"\n  }\n]",
+      "elapsedMs": 8312,
+      "error": "Topic review does not cover every candidate",
+      "singleRetry": {
+        "status": "completed",
+        "reviews": [
+          {
+            "url": "https://github.com/DushyantSingh27/rv32-sky",
+            "judgment": "direct",
+            "reason": "该来源明确报告 2026 年 RISC-V CPU 的 riscv-formal 实测：89/89 通过、bounded depth 20、44 个新增 CSR 检查及其可达性与变异测试证据，并给出工具版本、提交和测试条件，直接回答当前问题且符合整体范围。"
+          }
+        ],
+        "response": "[\n  {\n    \"id\": 0,\n    \"judgment\": \"direct\",\n    \"reason\": \"该来源明确报告 2026 年 RISC-V CPU 的 riscv-formal 实测：89/89 通过、bounded depth 20、44 个新增 CSR 检查及其可达性与变异测试证据，并给出工具版本、提交和测试条件，直接回答当前问题且符合整体范围。\"\n  }\n]",
+        "elapsedMs": 6318,
+        "error": null
+      }
+    },
+    {
+      "id": "decompiler",
+      "scope": "调查 2026 年二进制程序逆向工程中反编译方法的新方法或明显改进及其实测效果；不扩展到一般工具教程。",
+      "question": "2026 年二进制反编译方法出现了哪些新方法或明显改进，其核心思想是什么？",
+      "query": "decompiler reverse engineering 2026",
+      "contentUrl": "https://raw.githubusercontent.com/FlaxyDitto-dev/DecompX/main/README.md",
+      "contentCharacters": 6301,
+      "excerpt": "# DecompX\n\nOffline-first reverse engineering, binary analysis, patching and local-AI decompilation workbench for\nWindows and Linux. One core library (`decompx_core`) drives a CLI (`decompx`) and a desktop app (`decompx-gui`).\nNo cloud accounts, no API keys.\n\n**Website:** https://flaxyditto-dev.github.io/DecompX/\n\n![DecompX desktop app](docs/screenshot.png)\n\n\n## Known limits\n\n- AI lifted code is unverified; parity checking covers integer-argument, integer-return functions only.\n- Function discovery is recursive descent plus x86 prologue scanning; indirect jumps/switch tables are not resolved.\n- Fat Mach-O files: only the first slice is analysed. Mach-O imports have no addresses.\n- The built-in FLIRT-style signature set is tiny; use `analyzer.make_signature` to build your own.\n- Byte diffing compares equal offsets (ideal for patches, noisy after a relink).\n\n## Tests\n\n```\npython -m pytest\n```\n",
+      "status": "failed",
+      "reviews": [],
+      "response": "",
+      "elapsedMs": 38796,
+      "error": "Unexpected end of JSON input",
+      "singleRetry": {
+        "status": "completed",
+        "reviews": [
+          {
+            "url": "https://github.com/FlaxyDitto-dev/DecompX",
+            "judgment": "unrelated",
+            "reason": "候选是一个通用逆向/补丁/本地AI反编译工作台工具，未提供2026年发表时间，也未描述反编译方法的新方法或明显改进及实测效果，属于一般工具范畴，不符合范围。"
+          }
+        ],
+        "response": "[{\"id\":0,\"judgment\":\"unrelated\",\"reason\":\"候选是一个通用逆向/补丁/本地AI反编译工作台工具，未提供2026年发表时间，也未描述反编译方法的新方法或明显改进及实测效果，属于一般工具范畴，不符合范围。\"}]",
+        "elapsedMs": 6566,
+        "error": null
+      }
+    }
+  ]
+}

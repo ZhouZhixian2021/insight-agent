@@ -1,0 +1,12 @@
+{
+  "url": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Aformal+AND+all%3Averification+AND+submittedDate%3A%5B202601010000+TO+202612020129%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+  "provider": "http",
+  "userAgent": "deepseek-harness/0.0.1 (+https://github.com/deepseek-ai)",
+  "elapsedMs": 2249,
+  "statusCode": 403,
+  "bodyKind": "html",
+  "bodyCharacters": 134,
+  "startsWithAtomFeed": false,
+  "bodyStart": "<!doctype html><meta charset=\"utf-8\"><meta name=viewport content=\"width=device-width, initial-scale=1\"><title>403</title>403 Forbidden",
+  "error": null
+}

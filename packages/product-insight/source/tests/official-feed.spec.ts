@@ -79,6 +79,10 @@ describe('official link discovery', () => {
       'https://example.com/news/2026/11/m6/', 'https://example.com/news/2026/11/m6-ultra/',
     ])
     expect(result.notes[0]).toContain('2 条')
+    expect(result.probes).toMatchObject([
+      { url: 'https://example.com/product', status: 'success' },
+      { url: 'https://example.com/feed', status: 'success', returnedCount: 3, acceptedCount: 3 },
+    ])
   })
 
   it('probes well-known feed paths when the page advertises nothing', async () => {
@@ -133,6 +137,29 @@ describe('official link discovery', () => {
     expect(result.notes.at(-1)).toContain('命中 1 条')
   })
 
+  it('recovers a readable product child page when the site has no usable feed or sitemap', async () => {
+    const requested: string[] = []
+    const result = await discoverOfficialLinks('https://example.com/products/alpha', {
+      ...options, maximumProbes: 8,
+      accept: link => /alpha/iu.test(link.url) && /plans|features/iu.test(`${link.url} ${link.title ?? ''}`),
+      fetch: async (url) => {
+        requested.push(url)
+        return url === 'https://example.com/products/alpha' ? fetched(`<a href="/products/alpha/plans">Alpha plans</a>
+          <a href="/products/alpha/features">Alpha features</a>
+          <a href="/products/alpha/plans?locale=en-US">Alpha plans in English</a>
+          <a href="/products/beta/plans">Other product</a>
+          <a href="https://other.example/products/alpha/plans">External mirror</a>
+          <a href="/login">Sign in</a>`) : missing()
+      },
+    })
+    expect(result.links.map(link => link.url)).toEqual([
+      'https://example.com/products/alpha/plans', 'https://example.com/products/alpha/features',
+    ])
+    expect(result.probes?.[0]).toMatchObject({ returnedCount: 2, acceptedCount: 2 })
+    expect(requested.filter(url => url === 'https://example.com/products/alpha')).toHaveLength(1)
+    expect(result.notes.at(-1)).toContain('官网产品页')
+  })
+
   it('spends no more requests than the caller budget and explains an empty result', async () => {
     let calls = 0
     const result = await discoverOfficialLinks('https://example.com/product', {
@@ -141,6 +168,8 @@ describe('official link discovery', () => {
     })
     expect(calls).toBe(3)
     expect(result.links).toEqual([])
+    expect(result.probes).toHaveLength(3)
+    expect(result.probes?.every(probe => probe.status === 'failed' && probe.reason === 'HTTP 404')).toBe(true)
     expect(result.notes.at(-1)).toContain('未提供订阅源或站点地图')
   })
 

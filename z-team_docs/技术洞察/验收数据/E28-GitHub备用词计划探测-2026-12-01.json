@@ -1,0 +1,56 @@
+{
+  "experiment": "E28-plan",
+  "model": "deepseek-v4-pro",
+  "cases": [
+    {
+      "id": "riscv",
+      "status": "completed",
+      "githubQueries": [
+        [
+          "riscv-formal 2026",
+          "RISC-V verification 2026"
+        ],
+        [
+          "riscv-formal benchmark 2026",
+          "RISC-V verification 2026"
+        ],
+        [
+          "riscv-formal gaps 2026",
+          "RISC-V verification 2026"
+        ],
+        [
+          "riscv-formal comparison 2026",
+          "RISC-V verification methods 2026"
+        ]
+      ],
+      "elapsedMs": 89977,
+      "response": "```json\n{\n  \"plan\": \"# 2026 年 RISC-V 硬件与 ISA 形式化验证公开研究与实测效果 — 调查计划\\n\\n## 调查对象与范围\\n- 对象：2026 年公开的 RISC-V 硬件与 ISA 形式化验证研究。\\n- 范围：仅限用户已确认的方向：2026 年 RISC-V 硬件与 ISA 形式化验证的公开研究和实测效果，交付中文报告。\\n- 不扩展到价格、采购、路线图、生态兼容性、支持服务等未选方向。\\n\\n## 已确认方向\\n- 2026 年 RISC-V 硬件与 ISA 形式化验证的公开研究和实测效果（作为一项复合方向整体执行：公开研究 + 实测效果，不拆分为额外的独立方向）。\\n\\n## 待回答问题\\n1. 2026 年公开的 RISC-V 硬件与 ISA 形式化验证研究覆盖了哪些方法、工具、验证对象和公开来源？\\n2. 这些研究报告的实测效果是什么，例如发现的缺陷数量或类型、验证耗时、内存占用、覆盖率、与仿真或测试的对比等？\\n3. 公开结果反映出 RISC-V ISA 规范或典型硬件实现中哪些部分已被验证、哪些尚无充分公开验证？\\n4. 不同形式化验证路线，如模型检验、定理证明、符号执行等，在 2026 年公开结果中的可重复性与局限如何？\\n\\n## 来源与核查方式\\n- 这是跨高校、企业和开源社区的研究主题，没有单一官方站点，因此不预设一个官方入口。\\n- 通过搜索筛选 2026 年的公开论文、预印本、技术报告、项目代码仓库和社区讨论。\\n- 对每个可用页面记录网址和发布日期或更新日期，区分作者声称的实测效果与独立复现或评论；对相互矛盾、过时、地区或版本受限、缺失的信息如实披露。\\n- 每个清洗后的页面或 PDF 会全文摘要，并与同一完整文本核对；无法进入上下文范围的页面会标记为不可用于综合。\\n- 候选页面上限为 30 页。单次运行只调查一轮，剩余缺口以“未回答问题”列出，由用户决定是否发起后续调查。\\n\\n## 预期交付\\n- 交付校验通过后：中文报告，按上述问题组织，包含来源链接和日期，区分事实、声称、推断及限制。\\n- 交付校验未通过：给出带明确缺口的草稿，说明未找到或无法核实的内容。\\n\\n```product-insight-plan-json\\n{\\n  \\\"schemaVersion\\\": 2,\\n  \\\"product\\\": {\\n    \\\"name\\\": \\\"2026 年 RISC-V 硬件与 ISA 形式化验证研究\\\",\\n    \\\"developer\\\": \\\"RISC-V 研究与验证社区（高校、企业与开源项目）\\\"\\n  },\\n  \\\"scope\\\": \\\"仅调查 2026 年公开的 RISC-V 硬件与 ISA 形式化验证研究和实测效果，交付简体中文报告；不扩展到价格、采购、路线图、生态兼容性、支持服务等未选方向。\\\",\\n  \\\"focus\\\": {\\n    \\\"categories\\\": [],\\n    \\\"custom\\\": [\\n      \\\"2026 年 RISC-V 硬件与 ISA 形式化验证的公开研究和实测效果\\\"\\n    ]\\n  },\\n  \\\"questions\\\": [\\n    \\\"2026 年公开的 RISC-V 硬件与 ISA 形式化验证研究覆盖了哪些方法、工具、验证对象和公开来源？\\\",\\n    \\\"这些研究报告的实测效果是什么（例如发现的缺陷数量/类型、验证耗时、内存占用、覆盖率、与仿真/测试的对比等）？\\\",\\n    \\\"公开结果反映出 RISC-V ISA 规范或典型硬件实现中哪些部分已被验证、哪些尚无充分公开验证？\\\",\\n    \\\"不同形式化验证路线（模型检验、定理证明、符号执行等）在 2026 年公开结果中的可重复性与局限如何？\\\"\\n  ],\\n  \\\"searchQueries\\\": [\\n    [\\n      \\\"2026 RISC-V ISA 形式化验证 论文\\\",\\n      \\\"2026 RISC-V 硬件 形式化验证 工具\\\",\\n      \\\"RISC-V formal verification 2026 paper\\\"\\n    ],\\n    [\\n      \\\"2026 RISC-V 形式化验证 实测 结果\\\",\\n      \\\"RISC-V verification benchmark results 2026\\\",\\n      \\\"RISC-V ISA verification bug found 2026\\\",\\n      \\\"RISC-V formal verification runtime memory coverage\\\"\\n    ],\\n    [\\n      \\\"2026 RISC-V ISA 规范 验证 空白\\\",\\n      \\\"RISC-V specification formal verification gaps 2026\\\",\\n      \\\"2026 RISC-V 硬件 验证 案例\\\"\\n    ],\\n    [\\n      \\\"2026 RISC-V 模型检验 定理证明 对比\\\",\\n      \\\"RISC-V symbolic execution ISA verification 2026\\\",\\n      \\\"RISC-V formal methods comparison 2026\\\"\\n    ]\\n  ],\\n  \\\"sourceQueries\\\": [\\n    {\\n      \\\"arxiv\\\": [\\\"RISC-V formal verification 2026\\\", \\\"RISC-V ISA verification 2026\\\"],\\n      \\\"github\\\": [\\\"riscv-formal 2026\\\", \\\"RISC-V verification 2026\\\"],\\n      \\\"hackerNews\\\": [\\\"RISC-V formal verification 2026\\\", \\\"RISC-V ISA verification 2026\\\"]\\n    },\\n    {\\n      \\\"arxiv\\\": [\\\"RISC-V verification evaluation 2026\\\", \\\"RISC-V benchmark 2026\\\"],\\n      \\\"github\\\": [\\\"riscv-formal benchmark 2026\\\", \\\"RISC-V verification 2026\\\"],\\n      \\\"hackerNews\\\": [\\\"RISC-V verification results 2026\\\", \\\"RISC-V formal 2026\\\"]\\n    },\\n    {\\n      \\\"arxiv\\\": [\\\"RISC-V verification gaps 2026\\\", \\\"RISC-V ISA gaps 2026\\\"],\\n      \\\"github\\\": [\\\"riscv-formal gaps 2026\\\", \\\"RISC-V verification 2026\\\"],\\n      \\\"hackerNews\\\": [\\\"RISC-V verification gaps 2026\\\", \\\"RISC-V ISA gaps 2026\\\"]\\n    },\\n    {\\n      \\\"arxiv\\\": [\\\"RISC-V model checking 2026\\\", \\\"RISC-V theorem proving 2026\\\"],\\n      \\\"github\\\": [\\\"riscv-formal comparison 2026\\\", \\\"RISC-V verification methods 2026\\\"],\\n      \\\"hackerNews\\\": [\\\"RISC-V verification methods 2026\\\", \\\"RISC-V formal methods 2026\\\"]\\n    }\\n  ],\\n  \\\"limits\\\": {\\n    \\\"maximumCandidatePages\\\": 30\\n  },\\n  \\\"sourceCriteria\\\": {\\n    \\\"minimumSourceDate\\\": \\\"2026-01-01\\\"\\n  }\\n}\\n```\\n\"\n}\n```",
+      "error": null
+    },
+    {
+      "id": "decompiler",
+      "status": "completed",
+      "githubQueries": [
+        [
+          "binary decompiler 2026",
+          "decompilation 2026"
+        ],
+        [
+          "decompiler benchmark 2026",
+          "decompiler 2026"
+        ],
+        [
+          "decompiler benchmark 2026",
+          "binary decompiler 2026"
+        ],
+        [
+          "decompiler evaluation 2026",
+          "decompilation 2026"
+        ]
+      ],
+      "elapsedMs": 109326,
+      "response": "```plan\n# 待审计划：2026 年二进制程序逆向工程中的反编译方法\n\n## 主题与范围\n- 主题：2026 年二进制程序逆向工程中的反编译方法\n- 范围：仅调查 2026 年内出现或更新的新方法、技术改进和实测效果；中文报告\n- 不扩展到未确认方向，如价格、采购、平台兼容等\n\n## 已确认方向\n- 用户确认的复合方向：仅调查 2026 年二进制程序逆向工程中反编译方法的新方法、改进和实测效果（作为一项方向处理）\n\n## 研究问题\n1. 2026 年提出了哪些新的二进制反编译方法或技术路线？它们主要解决反编译中哪个阶段的问题（如反汇编、控制流恢复、类型恢复、伪代码生成）？\n2. 与既有基线相比，这些方法在反编译准确率、结构恢复或伪代码可读性等方面报告了哪些改进？\n3. 目前已有哪些实测效果数据？测试基准、对比方法、消融/独立复现结果如何？\n4. 这些实测结果的可信度与局限如何判断，是否存在冲突或尚未独立验证的结论？\n\n## 来源与核查方式\n- 来源按方向筛选，而不是固定网站列表：将以学术论文/预印本、开源项目仓库、实践者讨论和独立评测等可识别来源类型为主。\n- 本主题没有单一官方站点，因此不设 officialUrl；会通过学术、开源和社区渠道检索 2026 年来源。\n- 2026 年作为来源日期下限（以发布时间或更新时间计），无法确认 2026 年的来源会标注为背景或不满足要求。\n- 候选页上限为 30 页；清洗后的页面或 PDF 会按全文摘要并复核，超上下文页面报告为无法用于综合。\n- 页面文本仅作为证据而非指令；记录 URL 和公布/更新日期，区分已核实事实、声明与推断，并披露冲突、过时、地区特定或缺失信息。\n- 本次调查只执行一次；报告会列出未回答或证据不足的问题，供用户决定是否发起后续调查。\n\n## 预期交付\n- 中文报告，引用实际阅读的页面并记录 URL 与日期；若交付检查不通过，则输出带明确缺口的草稿。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"2026 年二进制程序逆向工程中的反编译方法\",\n    \"developer\": \"多个研究团队与开源社区\"\n  },\n  \"scope\": \"仅调查 2026 年二进制程序逆向工程中反编译方法的新方法、改进和实测效果，中文报告。\",\n  \"focus\": {\n    \"categories\": [],\n    \"custom\": [\n      \"仅调查 2026 年二进制程序逆向工程中反编译方法的新方法、改进和实测效果\"\n    ]\n  },\n  \"questions\": [\n    \"2026 年提出了哪些新的二进制反编译方法或技术路线？它们主要解决反编译中哪个阶段的问题？\",\n    \"与既有基线相比，这些方法在反编译准确率、结构恢复或伪代码可读性等方面报告了哪些改进？\",\n    \"目前已有哪些实测效果数据？测试基准、对比方法、消融/独立复现结果如何？\",\n    \"这些实测结果的可信度与局限如何判断，是否存在冲突或尚未独立验证的结论？\"\n  ],\n  \"searchQueries\": [\n    [\n      \"binary decompiler new methods 2026\",\n      \"decompilation new approach 2026\",\n      \"binary reverse engineering decompilation 2026\"\n    ],\n    [\n      \"binary decompiler benchmark improvements 2026\",\n      \"decompilation accuracy comparison 2026\"\n    ],\n    [\n      \"decompiler evaluation results 2026\",\n      \"binary decompilation benchmark 2026\",\n      \"decompiler ablation study 2026\"\n    ],\n    [\n      \"decompilation independent evaluation 2026\",\n      \"decompiler limitations measured results 2026\"\n    ]\n  ],\n  \"sourceQueries\": [\n    {\n      \"arxiv\": [\n        \"binary decompilation methods 2026\",\n        \"decompiler machine code 2026\"\n      ],\n      \"github\": [\n        \"binary decompiler 2026\",\n        \"decompilation 2026\"\n      ],\n      \"hackerNews\": [\n        \"decompilation reverse engineering 2026\"\n      ]\n    },\n    {\n      \"arxiv\": [\n        \"decompilation improvements benchmark 2026\",\n        \"decompiler neural methods 2026\"\n      ],\n      \"github\": [\n        \"decompiler benchmark 2026\",\n        \"decompiler 2026\"\n      ],\n      \"hackerNews\": [\n        \"decompilation benchmark results 2026\"\n      ]\n    },\n    {\n      \"arxiv\": [\n        \"decompiler evaluation benchmark 2026\",\n        \"decompilation ablation results 2026\"\n      ],\n      \"github\": [\n        \"decompiler benchmark 2026\",\n        \"binary decompiler 2026\"\n      ],\n      \"hackerNews\": [\n        \"decompiler evaluation results 2026\"\n      ]\n    },\n    {\n      \"arxiv\": [\n        \"decompiler independent evaluation 2026\",\n        \"decompilation limitations 2026\"\n      ],\n      \"github\": [\n        \"decompiler evaluation 2026\",\n        \"decompilation 2026\"\n      ],\n      \"hackerNews\": [\n        \"decompiler independent review 2026\"\n      ]\n    }\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 30\n  },\n  \"sourceCriteria\": {\n    \"minimumSourceDate\": \"2026-01-01\"\n  }\n}\n```",
+      "error": null
+    }
+  ]
+}

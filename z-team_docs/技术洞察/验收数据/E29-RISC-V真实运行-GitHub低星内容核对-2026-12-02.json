@@ -1,0 +1,462 @@
+{
+  "sessionId": "session-91e7f277-f94e-4886-998b-6176b3fa3337",
+  "runId": "aeaa8aaf-9df4-4970-9603-cf3d46f63f8c",
+  "status": "final",
+  "startedAt": "2026-12-02T01:29:27.816Z",
+  "settledAt": "2026-12-02T01:58:49.772Z",
+  "durationMs": 1761956,
+  "sourceFunnel": [
+    {
+      "source": "arxiv",
+      "attempts": 4,
+      "returned": 0,
+      "parsed": 0,
+      "accepted": 0,
+      "pooled": 0,
+      "selected": 0,
+      "read": 0,
+      "cited": 0,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 0,
+      "rejectedMetadata": 0,
+      "pages": []
+    },
+    {
+      "source": "github",
+      "attempts": 7,
+      "returned": 9,
+      "parsed": 4,
+      "accepted": 1,
+      "pooled": 1,
+      "selected": 1,
+      "read": 1,
+      "cited": 1,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 3,
+      "rejectedMetadata": 0,
+      "pages": [
+        {
+          "candidatePageId": "687f3216-2929-4484-ab06-e536cdacb2b4",
+          "url": "https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md",
+          "read": true,
+          "cited": true
+        }
+      ]
+    },
+    {
+      "source": "hacker-news",
+      "attempts": 4,
+      "returned": 3,
+      "parsed": 2,
+      "accepted": 0,
+      "pooled": 0,
+      "selected": 0,
+      "read": 0,
+      "cited": 0,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 2,
+      "rejectedMetadata": 0,
+      "pages": []
+    },
+    {
+      "source": "web",
+      "attempts": 14,
+      "returned": 264,
+      "parsed": null,
+      "accepted": null,
+      "pooled": null,
+      "selected": 29,
+      "read": 23,
+      "cited": 15,
+      "reviewFailed": 0,
+      "rejectedUnrelated": 0,
+      "rejectedMetadata": 0,
+      "pages": [
+        {
+          "candidatePageId": "afefe6da-5929-495d-8b1e-5b875ff89265",
+          "url": "https://versys.ios.ac.cn/blog/JSA26/",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "a36fa162-9c18-48b1-bd7f-504b7ec2cf3a",
+          "url": "https://cellcog.ai/blog/anthropic-formal-verification/",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "3823a42a-a850-418c-afec-00fbc902dbdb",
+          "url": "https://comsec-files.ethz.ch/papers/invariants_dac26.pdf",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "d398768f-2155-4892-9e3e-a7d9fae2fd41",
+          "url": "https://comsec.ethz.ch/research/hardware-design-security/leveraging-invariants-for-scalable-verification-of-risc-v-cryptography-extensions/",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "1ba24ef3-ecde-46e1-a109-240dbe51d723",
+          "url": "https://agra.informatik.uni-bremen.de/doc/konf/DSD2026_LM.pdf",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "adc9ebe0-64e3-4c66-8bda-73f662a7a220",
+          "url": "https://popl26.sigplan.org/details/prisc-2026-papers/14/Modular-and-automatic-formal-verification-of-a-RISC-V-processor-with-security-mechani",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "a2d93971-705b-4746-8ffe-d74d33d302a5",
+          "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2026/EECS-2026-133.html",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "1aa027ae-588b-4223-8773-c5724ed2ddfb",
+          "url": "https://lubis-eda.com/formal-verification-to-find-critical-rtl-bugs-in-risc-v/",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "32758f96-a663-4e8e-a566-c6294b1602a5",
+          "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2026/EECS-2026-170.html",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "981647ce-62dc-4380-a089-17a8d71d6717",
+          "url": "https://songfu1983.github.io/publications/JSA26.pdf",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "5fd11951-0991-4d9d-b74b-b05490e78f6c",
+          "url": "https://www.unite.ai/anthropic-says-claude-proved-security-properties-across-123-libraries/",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "713f2696-3b6f-47f9-8a09-4032c6182e59",
+          "url": "https://sld.cs.columbia.edu/pubs/alvanaki_mlarchsys26.pdf",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "89dbde97-d99d-4693-aba1-445429b04e14",
+          "url": "https://github.com/iscas-tis/ChiRVFormal",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "4df38c03-a8a7-4795-86da-c92ffd53f3ed",
+          "url": "https://www.eet-china.com/mp/a474446.html",
+          "read": true,
+          "cited": true
+        },
+        {
+          "candidatePageId": "3fb0f224-fb69-4af1-99dd-fe404c2981ec",
+          "url": "https://yosyshq.readthedocs.io/projects/riscv-formal/en/latest/examplebugs.html",
+          "read": true,
+          "cited": true
+        }
+      ]
+    }
+  ],
+  "topicAttempts": [
+    {
+      "source": "arxiv",
+      "question": "1",
+      "query": "RISC-V formal verification",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Aformal+AND+all%3Averification+AND+submittedDate%3A%5B202601010000+TO+202612020129%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "error": "arXiv response has no Atom feed"
+    },
+    {
+      "source": "github",
+      "question": "1",
+      "query": "riscv-formal",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 1,
+      "acceptedCount": 1,
+      "reviewStatus": "completed",
+      "lowStars": 3,
+      "acceptedGithub": [
+        {
+          "name": "DushyantSingh27/rv32-sky",
+          "stars": 1
+        }
+      ]
+    },
+    {
+      "source": "hacker-news",
+      "question": "1",
+      "query": "RISC-V formal verification",
+      "status": "success",
+      "returnedCount": 1,
+      "parsedCount": 1,
+      "acceptedCount": 0,
+      "reviewStatus": "completed"
+    },
+    {
+      "source": "arxiv",
+      "question": "2",
+      "query": "RISC-V formal bugs",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Aformal+AND+all%3Abugs+AND+submittedDate%3A%5B202601010000+TO+202612020129%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "error": "arXiv response has no Atom feed"
+    },
+    {
+      "source": "github",
+      "question": "2",
+      "query": "riscv-formal bug report",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "lowStars": 0,
+      "acceptedGithub": []
+    },
+    {
+      "source": "github",
+      "question": "2",
+      "query": "formal verification runtime results",
+      "status": "success",
+      "returnedCount": 1,
+      "parsedCount": 1,
+      "acceptedCount": 0,
+      "reviewStatus": "completed",
+      "lowStars": 0,
+      "acceptedGithub": [
+        {
+          "name": "Hirakhyzer/assurance-case-evidence-graph-cps",
+          "stars": 0
+        }
+      ]
+    },
+    {
+      "source": "hacker-news",
+      "question": "2",
+      "query": "riscv-formal coverage",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested"
+    },
+    {
+      "source": "arxiv",
+      "question": "3",
+      "query": "RISC-V formal artifact",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Aformal+AND+all%3Aartifact+AND+submittedDate%3A%5B202601010000+TO+202612020129%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "error": "arXiv response has no Atom feed"
+    },
+    {
+      "source": "github",
+      "question": "3",
+      "query": "riscv-formal reproducibility",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "lowStars": 0,
+      "acceptedGithub": []
+    },
+    {
+      "source": "github",
+      "question": "3",
+      "query": "formal verification artifacts",
+      "status": "success",
+      "returnedCount": 4,
+      "parsedCount": 2,
+      "acceptedCount": 0,
+      "reviewStatus": "completed",
+      "lowStars": 2,
+      "acceptedGithub": [
+        {
+          "name": "ElChupacobra2233/sha256-formal-verification-artifacts",
+          "stars": 0
+        },
+        {
+          "name": "hyperpolymath/zerostep",
+          "stars": 5
+        }
+      ]
+    },
+    {
+      "source": "hacker-news",
+      "question": "3",
+      "query": "formal verification reproducibility",
+      "status": "success",
+      "returnedCount": 2,
+      "parsedCount": 1,
+      "acceptedCount": 0,
+      "reviewStatus": "completed"
+    },
+    {
+      "source": "arxiv",
+      "question": "4",
+      "query": "RISC-V vector formal",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Avector+AND+all%3Aformal+AND+submittedDate%3A%5B202601010000+TO+202612020129%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "status": "failed",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "error": "arXiv response has no Atom feed"
+    },
+    {
+      "source": "github",
+      "question": "4",
+      "query": "RISC-V vector formal",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "lowStars": 0,
+      "acceptedGithub": []
+    },
+    {
+      "source": "github",
+      "question": "4",
+      "query": "RISC-V privileged formal",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested",
+      "lowStars": 0,
+      "acceptedGithub": []
+    },
+    {
+      "source": "hacker-news",
+      "question": "4",
+      "query": "RISC-V vector formal verification",
+      "status": "success",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "acceptedCount": 0,
+      "reviewStatus": "not_requested"
+    }
+  ],
+  "reportChars": 23561,
+  "reportMentions": [
+    "表 1：2026 年材料中可核对的核心工作。“实测”一列均为作者或项目方报告，不是第三方独立复现[1][2][6][11][12]。",
+    "| rv32-sky独立项目记录 | RV32 核 + M 态 CSR | riscv-formal；SBY / Boolector；有界模型检验 depth 20 | 89/89 个检查通过；4 分 09 秒；3 个注入故障穿过全部形式检查[\\[2\\]](<https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md>)。 | 有界；无 Vector/Crypto/VM；prove 模式 15 UNKNOWN、3 FAIL。 |",
+    "### 89/89 通过，仍然漏掉 3 个故障",
+    "**读法：**89/89 PASS 只能说明在 depth 20 的有界范围内、对 solver 可达的 20 周期指令流通过了这组检查。它不是 ISA 合规证明，也不是覆盖率。",
+    "| rv32-sky | 有界模型检验，depth 20 | 89 个检查；44/44 可达；60/60 probe；无代码覆盖率百分比 | 89/89 PASS；4 分 09 秒；3 个注入故障穿过[\\[2\\]](<https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md>)。 | Yosys 0.69+152、SBY、Boolector、OSS CAD Suite 20260925；回归用 Verilator 5.050 与 Sail 0.13.1；TSV sha256，depth 10/20 逐字节相同。 |",
+    "**可复现性最强的是 rv32-sky，但不等于已被独立复现。**它有 TSV、sha256、mutation/probe 表、脚本和命令；但仍是作者自测。χRVFormal 有公开仓库，参考模型与同步机制未形式化证明；Marian 有脚本，但需适配工具命令；ALU 没有脚本；SmallBOOM 只有摘要。本轮没有第三方独立复现[\\[1\\]](<https://songfu1983.github.io/publications/JSA26.pdf>)[\\[2\\]](<https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md>)[\\[6\\]](<https://www2.eecs.berkeley.edu/Pub",
+    "是有界还是无界？depth、timeout 是多少？有没有 vacuity probe、mutation、反例？rv32-sky 的 89/89 与 Marian 的无界证明不是同一种证据；前者仍被 3 个注入故障穿过[\\[2\\]](<https://raw.githubusercontent.com/DushyantSingh27/rv32-sky/main/docs/results/0031-riscv-formal-stage2.md>)[\\[11\\]](<https://comsec-files.ethz.ch/papers/invariants_dac26.pdf>)。"
+  ],
+  "timing": {
+    "firstCheckpointMs": 278451,
+    "firstTopicReviewMs": 3972,
+    "lastTopicReviewMs": 245227,
+    "firstPageReviewMs": 245449,
+    "lastPageReviewMs": 1422833,
+    "synthesisRequestMs": 1422939,
+    "synthesisResultMs": 1761941,
+    "topicReviews": 22,
+    "pageReviews": 52
+  },
+  "arxiv": {
+    "pages": [],
+    "attempts": [
+      {
+        "question": "1",
+        "status": "failed",
+        "returnedCount": 0,
+        "parsedCount": 0,
+        "acceptedCount": 0,
+        "rejections": []
+      },
+      {
+        "question": "2",
+        "status": "failed",
+        "returnedCount": 0,
+        "parsedCount": 0,
+        "acceptedCount": 0,
+        "rejections": []
+      },
+      {
+        "question": "3",
+        "status": "failed",
+        "returnedCount": 0,
+        "parsedCount": 0,
+        "acceptedCount": 0,
+        "rejections": []
+      },
+      {
+        "question": "4",
+        "status": "failed",
+        "returnedCount": 0,
+        "parsedCount": 0,
+        "acceptedCount": 0,
+        "rejections": []
+      }
+    ],
+    "reviews": [
+      {
+        "url": "https://arxiv.org/abs/2611.36857",
+        "judgment": "unrelated",
+        "reason": "标题仅表明其研究面向大规模 RTL 形式化验证的代理定理证明与中间表示方法，未显示针对 RISC-V 处理器微架构或 ISA 合规验证，且更接近验证工具/方法工程；不能仅凭“RTL”“形式化验证”等共享词判为相关。",
+        "questionId": "session-91e7f277-f94e-4886-998b-6176b3fa3337:approved-product-plan:call_00_yapclz3pper6m19q0tdv0f7t:question:1",
+        "query": "riscv-formal 2026 verification results"
+      }
+    ],
+    "sourceTexts": [],
+    "reportMentions": []
+  },
+  "reviewTiming": [
+    {
+      "seq": 41,
+      "durationMs": 4937,
+      "judgment": "direct"
+    },
+    {
+      "seq": 43,
+      "durationMs": 2082,
+      "judgment": "unrelated"
+    },
+    {
+      "seq": 45,
+      "durationMs": 2297,
+      "judgment": "unrelated"
+    },
+    {
+      "seq": 47,
+      "durationMs": 2040,
+      "judgment": "unrelated"
+    },
+    {
+      "seq": 49,
+      "durationMs": 2121,
+      "judgment": "unrelated"
+    },
+    {
+      "seq": 51,
+      "durationMs": 1614,
+      "judgment": "unrelated"
+    }
+  ]
+}

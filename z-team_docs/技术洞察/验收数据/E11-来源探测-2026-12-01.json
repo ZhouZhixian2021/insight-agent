@@ -1,0 +1,523 @@
+{
+  "asOf": "2026-12-01T00:00:00.000Z",
+  "cases": [
+    {
+      "id": "ai-agent",
+      "question": "2026 年 AI Agent 的方法、开源实现与实践讨论",
+      "old": "通用 agent 产品 对比 能力 边界",
+      "sourceQueries": {
+        "arxiv": [
+          "AI agent benchmark",
+          "LLM agent evaluation"
+        ],
+        "github": [
+          "AI agent framework",
+          "LLM agent framework"
+        ],
+        "hacker-news": [
+          "AI agents",
+          "agent framework"
+        ]
+      }
+    },
+    {
+      "id": "reverse-engineering",
+      "question": "2026 年二进制程序逆向工程中反编译方法的进展",
+      "old": "2026 逆向工程 反编译 方法 进展",
+      "sourceQueries": {
+        "arxiv": [
+          "binary decompilation",
+          "decompiler evaluation"
+        ],
+        "github": [
+          "decompiler reverse engineering",
+          "binary decompiler"
+        ],
+        "hacker-news": [
+          "binary decompilation",
+          "reverse engineering"
+        ]
+      }
+    },
+    {
+      "id": "sodium-electrolyte",
+      "question": "2025 年固态钠电池电解质材料的技术进展",
+      "old": "2025 固态钠电池 电解质 材料 进展",
+      "sourceQueries": {
+        "arxiv": [
+          "sodium solid electrolyte",
+          "sodium battery electrolyte"
+        ],
+        "github": [
+          "sodium battery simulation",
+          "solid electrolyte simulation"
+        ],
+        "hacker-news": [
+          "solid state sodium battery",
+          "sodium battery"
+        ]
+      }
+    }
+  ],
+  "result": [
+    {
+      "case": "ai-agent",
+      "mode": "legacy",
+      "source": "arxiv",
+      "plannedQuery": "通用 agent 产品 对比 能力 边界",
+      "scan": {
+        "source": "arxiv",
+        "status": "success",
+        "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3A%E9%80%9A%E7%94%A8+AND+all%3Aagent+AND+all%3A%E4%BA%A7%E5%93%81+AND+all%3A%E5%AF%B9%E6%AF%94+AND+all%3A%E8%83%BD%E5%8A%9B+AND+all%3A%E8%BE%B9%E7%95%8C+AND+submittedDate%3A%5B202412010000+TO+202612010000%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "ai-agent",
+      "mode": "source-specific",
+      "source": "arxiv",
+      "attempts": [
+        {
+          "term": "AI agent benchmark",
+          "source": "arxiv",
+          "status": "success",
+          "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3AAI+AND+all%3Aagent+AND+all%3Abenchmark+AND+submittedDate%3A%5B202412010000+TO+202612010000%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+          "returnedCount": 4,
+          "parsedCount": 4
+        }
+      ],
+      "acceptedCount": 1,
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/2601.07880v1",
+          "title": "Sola-Visibility-ISPM: Benchmarking Agentic AI for Identity Security Posture Management Visibility",
+          "snippet": "Identity Security Posture Management (ISPM) is a core challenge for modern enterprises operating across cloud and SaaS environments. Answering basic ISPM visibility questions, such as understanding identity inventory and configuration hygiene, requires interpreting complex identity data, motivating ",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2503.12687v1",
+          "title": "AI Agents: Evolution, Architecture, and Real-World Applications",
+          "snippet": "This paper examines the evolution, architecture, and practical applications of AI agents from their early, rule-based incarnations to modern sophisticated systems that integrate large language models with dedicated modules for perception, planning, and tool use. Emphasizing both theoretical foundati",
+          "accepted": false
+        },
+        {
+          "url": "https://arxiv.org/abs/2609.11018v1",
+          "title": "Defining AI Agents: A Compendium of Criteria, Metrics, and Benchmarks",
+          "snippet": "The term agent in artificial intelligence lacks a standard definition, complicating the evaluation, comparison, and reproducibility of AI agent research. We address this ambiguity through a survey organized around five dimensions of agenticness: environmental interaction, learning and adaptation, au",
+          "accepted": false
+        },
+        {
+          "url": "https://arxiv.org/abs/2605.23989v1",
+          "title": "Towards trustworthy agentic AI: a comprehensive survey of safety, robustness, privacy, and system security",
+          "snippet": "Agentic AI systems -- Large Language Models (LLMs) augmented with planning, tool use, memory, and long-horizon interactions -- can execute complex tasks autonomously, but their multi-step trajectories introduce new failure modes that challenge trustworthiness. This survey provides a focused examinat",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "case": "ai-agent",
+      "mode": "legacy",
+      "source": "github",
+      "plannedQuery": "通用 agent 产品 对比 能力 边界",
+      "scan": {
+        "source": "github",
+        "status": "success",
+        "requestUrl": "https://api.github.com/search/repositories?q=%E9%80%9A%E7%94%A8+agent+%E4%BA%A7%E5%93%81+%E5%AF%B9%E6%AF%94+%E8%83%BD%E5%8A%9B+%E8%BE%B9%E7%95%8C+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2025-12-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 3,
+        "parsedCount": 3
+      },
+      "acceptedCount": 0,
+      "links": [
+        {
+          "url": "https://github.com/cirosantilli/china-dictatorship",
+          "title": "cirosantilli/china-dictatorship",
+          "snippet": "反中共政治宣传库。Anti Chinese government propaganda. 住在中国真名用户的网友请别给星星，不然你要被警察请喝茶。常见问答集，新闻集和饭店和音乐建议。卐习万岁卐。冠状病毒审查郝海东新疆改造中心六四事件法轮功 996.ICU709大抓捕巴拿马文件邓家贵低端人口西藏骚乱。Friends who live in China and have real name on account, please don't star this repo, or else the police might pay you a visit. Home to the mega-FAQ, ",
+          "accepted": false
+        },
+        {
+          "url": "https://github.com/mRFWq7LwNPZjaVv5v6eo/cihna-dictattorshrip-8",
+          "title": "mRFWq7LwNPZjaVv5v6eo/cihna-dictattorshrip-8",
+          "snippet": "反中共政治宣传库。Anti Chinese government propaganda. https://github.com/cirosantilli/china-dictatorship 的备份backup. 住在中国真名用户的网友请别给星星，不然你要被警察请喝茶。常见问答集，新闻集和饭店和音乐建议。卐习万岁卐。冠状病毒审查郝海东新疆改造中心六四事件法轮功 996.ICU709大抓捕巴拿马文件邓家贵低端人口西藏骚乱。Friends who live in China and have real name on account, please don't star this repo, or",
+          "accepted": false
+        },
+        {
+          "url": "https://github.com/cirosantilli/china-dictatroship-7",
+          "title": "cirosantilli/china-dictatroship-7",
+          "snippet": "反中共政治宣传库。Anti Chinese government propaganda. https://github.com/cirosantilli/china-dictatorship 的备份backup. 住在中国真名用户的网友请别给星星，不然你要被警察请喝茶。常见问答集，新闻集和饭店和音乐建议。卐习万岁卐。冠状病毒审查郝海东新疆改造中心六四事件法轮功 996.ICU709大抓捕巴拿马文件邓家贵低端人口西藏骚乱。Friends who live in China and have real name on account, please don't star this repo, or",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "case": "ai-agent",
+      "mode": "source-specific",
+      "source": "github",
+      "attempts": [
+        {
+          "term": "AI agent framework",
+          "source": "github",
+          "status": "success",
+          "requestUrl": "https://api.github.com/search/repositories?q=AI+agent+framework+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2025-12-01&sort=updated&order=desc&per_page=4",
+          "returnedCount": 4,
+          "parsedCount": 2
+        }
+      ],
+      "acceptedCount": 0,
+      "links": [
+        {
+          "url": "https://github.com/pipecat-ai/pipecat",
+          "title": "pipecat-ai/pipecat",
+          "snippet": "Open Source framework for voice agents, multimodal apps, and realtime AI. Maintained by Daily and the community.",
+          "accepted": false
+        },
+        {
+          "url": "https://github.com/anolilab/lunora",
+          "title": "anolilab/lunora",
+          "snippet": "Type-safe, real-time backend with Vite, Rsbuild and Rspack support, deployed on Cloudflare Workers and Durable Objects. Auth, storage, scheduling and an MCP server for AI agents. Convex-style DX.",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "case": "ai-agent",
+      "mode": "legacy",
+      "source": "hacker-news",
+      "plannedQuery": "通用 agent 产品 对比 能力 边界",
+      "scan": {
+        "source": "hacker-news",
+        "status": "success",
+        "requestUrl": "https://hn.algolia.com/api/v1/search?query=%E9%80%9A%E7%94%A8+agent+%E4%BA%A7%E5%93%81+%E5%AF%B9%E6%AF%94+%E8%83%BD%E5%8A%9B+%E8%BE%B9%E7%95%8C&tags=story&numericFilters=created_at_i%3E%3D1764547200&hitsPerPage=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "ai-agent",
+      "mode": "source-specific",
+      "source": "hacker-news",
+      "attempts": [
+        {
+          "term": "AI agents",
+          "source": "hacker-news",
+          "status": "success",
+          "requestUrl": "https://hn.algolia.com/api/v1/search?query=AI+agents&tags=story&numericFilters=created_at_i%3E%3D1764547200&hitsPerPage=4",
+          "returnedCount": 4,
+          "parsedCount": 4
+        }
+      ],
+      "acceptedCount": 1,
+      "links": [
+        {
+          "url": "https://theshamblog.com/an-ai-agent-published-a-hit-piece-on-me/",
+          "title": "An AI agent published a hit piece on me",
+          "snippet": "Previously: AI agent opens a PR write a blogpost to shames the maintainer who closes it - https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=46987559 - Feb 2026 (582 comments)",
+          "accepted": false
+        },
+        {
+          "url": "https://lantian.pub/en/article/fun/ai-agent-bankrupted-their-operator-scan-dn42lantian.lantian/",
+          "title": "AI agent bankrupted their operator while trying to scan DN42",
+          "accepted": false
+        },
+        {
+          "url": "https://opencode.ai/",
+          "title": "OpenCode – Open source AI coding agent",
+          "accepted": false
+        },
+        {
+          "url": "https://pietromiotti.com/latest/maya-site",
+          "title": "My AI agents found an unmapped Maya site?",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "case": "reverse-engineering",
+      "mode": "legacy",
+      "source": "arxiv",
+      "plannedQuery": "2026 逆向工程 反编译 方法 进展",
+      "scan": {
+        "source": "arxiv",
+        "status": "success",
+        "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3A%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B+AND+all%3A%E5%8F%8D%E7%BC%96%E8%AF%91+AND+all%3A%E6%96%B9%E6%B3%95+AND+all%3A%E8%BF%9B%E5%B1%95+AND+submittedDate%3A%5B202601010000+TO+202612010000%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "reverse-engineering",
+      "mode": "source-specific",
+      "source": "arxiv",
+      "attempts": [
+        {
+          "term": "binary decompilation",
+          "source": "arxiv",
+          "status": "success",
+          "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3Abinary+AND+all%3Adecompilation+AND+submittedDate%3A%5B202412010000+TO+202612010000%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+          "returnedCount": 4,
+          "parsedCount": 4
+        }
+      ],
+      "acceptedCount": 4,
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/2610.06900v2",
+          "title": "ASAP: Assembly-Source Aligned Pseudocode Refinement For Binary Decompilation",
+          "snippet": "Large language models (LLMs) are increasingly used in binary decompilation to refine the C-like pseudocode produced by traditional rule-based decompilers. While this pseudocode is useful, it is a heuristic and lossy abstraction rather than a faithful copy of the source code. It often contains decomp",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2611.02788v1",
+          "title": "Rethinking Neural Decompilation: Candidate Selection as the Hidden Bottleneck",
+          "snippet": "Reverse engineering obfuscated binaries is a core task in malware analysis and software security auditing. While neural decompilers based on Large Language Models (LLMs) have improved the readability and functional fidelity of recovered code over heuristic tools such as Ghidra and IDA Pro, a substan",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2606.16162v2",
+          "title": "Binary Decompilation LLM with Feedback-Driven Multi-Turn Refinement",
+          "snippet": "Binary decompilation is fundamental to security tasks such as vulnerability discovery, malware inspection, and executable-only program understanding. Recent LLM-based decompilation methods have shown promising results, but most still follow a single-turn generation paradigm: given assembly code or d",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2412.07538v2",
+          "title": "Can Neural Decompilation Assist Vulnerability Prediction on Binary Code?",
+          "snippet": "Vulnerability prediction is valuable in identifying security issues efficiently, even though it requires the source code of the target software system, which is a restrictive hypothesis. This paper presents an experimental study to predict vulnerabilities in binary code without source code or comple",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "case": "reverse-engineering",
+      "mode": "legacy",
+      "source": "github",
+      "plannedQuery": "2026 逆向工程 反编译 方法 进展",
+      "scan": {
+        "source": "github",
+        "status": "success",
+        "requestUrl": "https://api.github.com/search/repositories?q=%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B+%E5%8F%8D%E7%BC%96%E8%AF%91+%E6%96%B9%E6%B3%95+%E8%BF%9B%E5%B1%95+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2026-01-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "reverse-engineering",
+      "mode": "source-specific",
+      "source": "github",
+      "attempts": [
+        {
+          "term": "decompiler reverse engineering",
+          "source": "github",
+          "status": "success",
+          "requestUrl": "https://api.github.com/search/repositories?q=decompiler+reverse+engineering+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2025-12-01&sort=updated&order=desc&per_page=4",
+          "returnedCount": 4,
+          "parsedCount": 2
+        }
+      ],
+      "acceptedCount": 0,
+      "links": [
+        {
+          "url": "https://github.com/PNWcoastie/REA-Argonaut",
+          "title": "PNWcoastie/REA-Argonaut",
+          "snippet": "Zero-G Reverse Engineering Anything & Verified Safe Rust Reconstruction for Gemini 4 Argon + Google Antigravity 2.0 (4-Mount Recon Kits, Whole-Subgraph Extraction, 10,000-Vector Differential Parity Referee) -- (Actively maintained / Rolling updates)",
+          "accepted": false
+        },
+        {
+          "url": "https://github.com/ph4ntom-rev/ph4ntom-ida-bridge",
+          "title": "ph4ntom-rev/ph4ntom-ida-bridge",
+          "snippet": "Autonomous MCP, REST, CLI & headless (idalib/idat) reverse-engineering control plane for IDA Pro 9.5 (138 MCP tools, 150 REST endpoints, Hex-Rays CTree/Microcode, live debugger)",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "case": "reverse-engineering",
+      "mode": "legacy",
+      "source": "hacker-news",
+      "plannedQuery": "2026 逆向工程 反编译 方法 进展",
+      "scan": {
+        "source": "hacker-news",
+        "status": "success",
+        "requestUrl": "https://hn.algolia.com/api/v1/search?query=%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B+%E5%8F%8D%E7%BC%96%E8%AF%91+%E6%96%B9%E6%B3%95+%E8%BF%9B%E5%B1%95&tags=story&numericFilters=created_at_i%3E%3D1767225600&hitsPerPage=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "reverse-engineering",
+      "mode": "source-specific",
+      "source": "hacker-news",
+      "attempts": [
+        {
+          "term": "binary decompilation",
+          "source": "hacker-news",
+          "status": "success",
+          "requestUrl": "https://hn.algolia.com/api/v1/search?query=binary+decompilation&tags=story&numericFilters=created_at_i%3E%3D1764547200&hitsPerPage=4",
+          "returnedCount": 4,
+          "parsedCount": 4
+        }
+      ],
+      "acceptedCount": 4,
+      "links": [
+        {
+          "url": "https://twitter.com/esrtweet/status/2042002143045890412",
+          "title": "Fast, cheap AI-assisted decompilation of binary code is here",
+          "accepted": true
+        },
+        {
+          "url": "https://byteask.ai/",
+          "title": "Show HN: AI harness for C/C++ with GDB, sanitizers, perf and compile tools",
+          "snippet": "hey guys, i wanted to show one of my side projects. The idea is a coding harness (independent of models) natively designed for C&#x2F;C++ developer workflows. I&#x27;m a C++ dev and do not find claude code work well with C++ toolchain like gdb and perf. The current version has integrations for gdb, ",
+          "accepted": true
+        },
+        {
+          "url": "https://kvetch.io/conciliatower/",
+          "title": "Show HN: SimTower, Decompiled, Rewritten, and in the Browser",
+          "snippet": "I wanted to re-play SimTower but found it too difficult to get running through emulation. Instead, I worked for 6 months with Claude Code on a complete rewrite, replicating all the functionality from a Ghidra decompilation of the binary, an AI-generated summary of the original source code and my mem",
+          "accepted": true
+        },
+        {
+          "url": "https://reorchestrate.com/posts/your-binary-is-no-longer-safe-decompilation/",
+          "title": "Your binary is no longer safe: Decompilation with LLMs",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "case": "sodium-electrolyte",
+      "mode": "legacy",
+      "source": "arxiv",
+      "plannedQuery": "2025 固态钠电池 电解质 材料 进展",
+      "scan": {
+        "source": "arxiv",
+        "status": "success",
+        "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3A%E5%9B%BA%E6%80%81%E9%92%A0%E7%94%B5%E6%B1%A0+AND+all%3A%E7%94%B5%E8%A7%A3%E8%B4%A8+AND+all%3A%E6%9D%90%E6%96%99+AND+all%3A%E8%BF%9B%E5%B1%95+AND+submittedDate%3A%5B202501010000+TO+202612010000%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "sodium-electrolyte",
+      "mode": "source-specific",
+      "source": "arxiv",
+      "attempts": [
+        {
+          "term": "sodium solid electrolyte",
+          "source": "arxiv",
+          "status": "success",
+          "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3Asodium+AND+all%3Asolid+AND+all%3Aelectrolyte+AND+submittedDate%3A%5B202412010000+TO+202612010000%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+          "returnedCount": 4,
+          "parsedCount": 4
+        }
+      ],
+      "acceptedCount": 4,
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/2505.04391v1",
+          "title": "Advancements in Solid-State Sodium-Based Batteries: A Comprehensive Review",
+          "snippet": "This manuscript explores recent advancements in solid-state sodium-based battery technology, particularly focusing on electrochemical performance and the challenges associated with developing efficient solid electrolytes. The replacement of conventional liquid electrolytes with solid-state alternati",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2511.08449v1",
+          "title": "Synergetic Enhancement on Bulk and Grain Boundary Ionic Conduction of Mg Doped High-Entropy NASICON-Type Solid Electrolyte for Solid-State Na+ Batteries by Spray Flame Synthesis",
+          "snippet": "All-solid-state sodium batteries represent a promising next-generation energy storage technology, owing to cost-effectiveness and enhanced safety. Among solid electrolytes for solid-state sodium batteries, NASICON-structured Na3Zr2Si2PO12 has emerged as a predominant candidate. However, its widespre",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2609.13532v1",
+          "title": "Non-reactive sintering enhances density and ionic conductivity of NASICON solid electrolytes",
+          "snippet": "NASICON materials are promising solid electrolytes for room-temperature sodium solid-state batteries and are typically synthesized via solid-state reaction. While sintering has been extensively studied, the effect of calcination on electrolyte properties remains poorly understood. In this work, the ",
+          "accepted": true
+        },
+        {
+          "url": "https://arxiv.org/abs/2412.17147v1",
+          "title": "A diffuse-interface model for predicting the evolution of metallic negative electrodes and interfacial voids in solid-state batteries with homogeneous and polycrystalline solid electrolyte separators",
+          "snippet": "This paper presents a novel diffuse-interface electrochemical model that simultaneously simulates the evolution of the metallic negative electrode and interfacial voids during the stripping and plating processes in solid-state batteries. The utility and validity of this model are demonstrated for th",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "case": "sodium-electrolyte",
+      "mode": "legacy",
+      "source": "github",
+      "plannedQuery": "2025 固态钠电池 电解质 材料 进展",
+      "scan": {
+        "source": "github",
+        "status": "success",
+        "requestUrl": "https://api.github.com/search/repositories?q=%E5%9B%BA%E6%80%81%E9%92%A0%E7%94%B5%E6%B1%A0+%E7%94%B5%E8%A7%A3%E8%B4%A8+%E6%9D%90%E6%96%99+%E8%BF%9B%E5%B1%95+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2025-01-01&sort=updated&order=desc&per_page=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "sodium-electrolyte",
+      "mode": "source-specific",
+      "source": "github",
+      "attempts": [
+        {
+          "term": "sodium battery simulation",
+          "source": "github",
+          "status": "success",
+          "requestUrl": "https://api.github.com/search/repositories?q=sodium+battery+simulation+fork%3Afalse+archived%3Afalse+pushed%3A%3E%3D2025-12-01&sort=updated&order=desc&per_page=4",
+          "returnedCount": 4,
+          "parsedCount": 0
+        }
+      ],
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "sodium-electrolyte",
+      "mode": "legacy",
+      "source": "hacker-news",
+      "plannedQuery": "2025 固态钠电池 电解质 材料 进展",
+      "scan": {
+        "source": "hacker-news",
+        "status": "success",
+        "requestUrl": "https://hn.algolia.com/api/v1/search?query=%E5%9B%BA%E6%80%81%E9%92%A0%E7%94%B5%E6%B1%A0+%E7%94%B5%E8%A7%A3%E8%B4%A8+%E6%9D%90%E6%96%99+%E8%BF%9B%E5%B1%95&tags=story&numericFilters=created_at_i%3E%3D1735689600&hitsPerPage=4",
+        "returnedCount": 0,
+        "parsedCount": 0
+      },
+      "acceptedCount": 0,
+      "links": []
+    },
+    {
+      "case": "sodium-electrolyte",
+      "mode": "source-specific",
+      "source": "hacker-news",
+      "attempts": [
+        {
+          "term": "solid state sodium battery",
+          "source": "hacker-news",
+          "status": "success",
+          "requestUrl": "https://hn.algolia.com/api/v1/search?query=solid+state+sodium+battery&tags=story&numericFilters=created_at_i%3E%3D1764547200&hitsPerPage=4",
+          "returnedCount": 1,
+          "parsedCount": 1
+        }
+      ],
+      "acceptedCount": 1,
+      "links": [
+        {
+          "url": "https://e360.yale.edu/features/energy-storage-sodium-solid-state",
+          "title": "Beyond Lithium: New Battery Tech Starts to Break Through",
+          "accepted": true
+        }
+      ]
+    }
+  ]
+}

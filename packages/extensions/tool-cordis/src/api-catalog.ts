@@ -7716,10 +7716,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SearchMatchesResultView {\n    card: \'search\';\n    shape: \'matches\';\n    title?: string;\n    files: SearchFileMatches[];\n    truncated: boolean;\n    total: number;\n}',
   },
   {
-    name: 'SearchObservation',
-    declaration: 'export interface SearchObservation {\n    readonly query: string;\n    readonly pageUrl: string;\n    readonly text: string;\n    readonly links: readonly {\n        id: number;\n        url: string;\n        title: string;\n    }[];\n    readonly maximum: number;\n}',
-  },
-  {
     name: 'SearchPathsResultView',
     declaration: 'export interface SearchPathsResultView {\n    card: \'search\';\n    shape: \'paths\';\n    title?: string;\n    paths: string[];\n    truncated: boolean;\n    total: number;\n}',
   },

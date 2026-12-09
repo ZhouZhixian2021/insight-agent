@@ -56,3 +56,42 @@ export function parseDuckDuckGoResults(fetched: WebFetchResult, maximum: number)
   }
   return { sources: [...sources.values()].slice(0, maximum), truncated: sources.size > maximum }
 }
+
+/** Parse DuckDuckGo's small HTML layout used by the Windows technical-search transport. */
+export function parseDuckDuckGoLiteResults(fetched: WebFetchResult, maximum: number): WebSearchResult {
+  if (fetched.body.kind !== 'html' || fetched.truncated) {
+    throw new WebError(`免费搜索未返回完整结果（HTTP ${fetched.statusCode}）。`, 'WEB_PROVIDER_FAILED')
+  }
+  const html = fetched.body.content
+  if (/anomaly-modal|challenge-form|anomaly\.js/iu.test(html)) {
+    throw new WebError('免费搜索要求验证码，本轮未绕过验证；请稍后重试或更换搜索渠道。', 'WEB_PROVIDER_CHALLENGE')
+  }
+  const nodes = descendants(parse(html))
+  const sources = new Map<string, WebSearchSource>()
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i]!
+    if (!attribute(node, 'class').split(/\s/u).includes('result-link')) continue
+    let url: URL
+    try {
+      url = new URL(attribute(node, 'href'), 'https://lite.duckduckgo.com')
+      const target = url.searchParams.get('uddg')
+      if (target && /(^|\.)duckduckgo\.com$/u.test(url.hostname)) url = new URL(target)
+    } catch { continue }
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password
+      || /(^|\.)duckduckgo\.com$/u.test(url.hostname)) continue
+    let snippet: string | undefined
+    for (let j = i + 1; j < nodes.length; j++) {
+      const next = nodes[j]!
+      const classes = attribute(next, 'class').split(/\s/u)
+      if (classes.includes('result-link')) break
+      if (classes.includes('result-snippet')) { snippet = text(next).replace(/\s+/gu, ' ').trim(); break }
+    }
+    sources.set(url.href, { url: url.href, title: text(node).replace(/\s+/gu, ' ').trim(),
+      ...snippet ? { snippet } : {} })
+  }
+  if (!sources.size && !/no-results|No results found|No results\./iu.test(html)) {
+    if (fetched.statusCode === 429) throw new WebError('免费搜索暂时限流，请稍后重试。', 'WEB_RATE_LIMITED')
+    throw new WebError('免费搜索页面格式未识别，不能据此认定没有相关网页。', 'WEB_PROVIDER_LAYOUT_CHANGED')
+  }
+  return { sources: [...sources.values()].slice(0, maximum), truncated: sources.size > maximum }
+}

@@ -1,0 +1,53 @@
+{
+  "experiment": "E19",
+  "date": "2026-12-01",
+  "sessionId": "session-cb500678-f244-4c6e-950e-6d3af3f68632",
+  "runId": "81c02e25-ab1e-4d63-8ebc-ef1b38443af4",
+  "plan": {
+    "officialUrlPresent": false,
+    "questionCount": 4,
+    "sourceQueryGroups": 4,
+    "maximumCandidatePages": 30
+  },
+  "settlement": {
+    "status": "final",
+    "reasons": [],
+    "unansweredQuestionCount": 0,
+    "elapsedMs": 2282373,
+    "phasesMs": {
+      "startToPages": 419984,
+      "pagesToSynthesisRequest": 1540807,
+      "synthesisRequestToReport": 321573
+    }
+  },
+  "topicSourceRequests": {
+    "perQuestionAttemptRecords": 13,
+    "uniqueCachedFetchKeys": 9,
+    "note": "Repeated query results are cached within the run; returned counts in the funnel sum per-question observations, not unique network responses.",
+    "reviewResultEvents": 26
+  },
+  "sourceFunnel": [
+    { "source": "arxiv", "attempts": 5, "returned": 12, "parsed": 12, "accepted": 9, "pooled": 9, "selected": 2, "read": 2, "cited": 2, "reviewFailed": 0 },
+    { "source": "github", "attempts": 4, "returned": 16, "parsed": 2, "accepted": 2, "pooled": 2, "selected": 0, "read": 0, "cited": 0, "reviewFailed": 0 },
+    { "source": "hacker-news", "attempts": 4, "returned": 8, "parsed": 6, "accepted": 2, "pooled": 2, "selected": 1, "read": 1, "cited": 1, "reviewFailed": 0 },
+    { "source": "web", "attempts": 11, "returned": 214, "selected": 27, "read": 20, "cited": 17 }
+  ],
+  "selectedPages": 30,
+  "availablePages": 23,
+  "failedFetches": 7,
+  "pageSummaryResults": { "completed": 42, "failed": 13 },
+  "reviewFailures": {
+    "attempts": 13,
+    "affectedPages": 5,
+    "pagesWithPartialReview": 4,
+    "pagesRecoveredOnRetry": 1,
+    "reason": "Citation phrase could not be located in the selected passage"
+  },
+  "report": {
+    "characters": 23541,
+    "listedSourceUrls": 20,
+    "arxivPagesCited": 2,
+    "hackerNewsLeadPagesCited": 1,
+    "githubTopicPagesCited": 0
+  }
+}

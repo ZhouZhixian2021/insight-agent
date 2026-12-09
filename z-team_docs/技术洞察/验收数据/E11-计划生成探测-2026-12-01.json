@@ -1,0 +1,134 @@
+{
+  "model": "deepseek-v4-pro",
+  "systemSource": "packages/product-insight/bundle/presets/product.patch.yml planning.section",
+  "note": "Direct configured-model probe; no DSH tool call or UI execution",
+  "results": [
+    {
+      "id": "sodium-electrolyte",
+      "user": "调查 2025 年固态钠电池电解质材料的技术进展。我已确认只看电解质材料路线与性能。列出两个最精简子问题，最多读取 2 个候选页面。请输出待审计划，不执行调查。",
+      "status": "invalid-plan",
+      "text": "# 2025 年固态钠电池电解质材料技术进展调查计划\n\n**调查对象与范围**\n- 对象：2025 年公开的固态钠电池电解质材料技术进展。\n- 范围：仅限电解质材料路线与性能；不扩展到电极、电芯集成、量产、成本或商业化。\n\n**已确认方向**\n- 电解质材料路线与性能（用户已确认；包含“材料路线”和“性能指标”两个已命名部分，作为一个方向处理）\n\n**待答问题（最精简，2 个）**\n1. 2025 年公开研究中，固态钠电池电解质材料主要有哪些材料路线或体系被报告？\n2. 这些路线在关键性能指标（如离子电导率、电化学窗口、循环/界面稳定性）上有哪些已报告结果或比较？\n\n**来源与核查方法**\n- 无单一官方站点；将检索学术预印本、研究机构或会议资料、开源项目与从业者讨论中符合 2025 年电解质材料路线与性能的页面。\n- 读取实际页面，记录 URL 与发布/更新日期；对具体性能数值仅作为“已报告结果”呈现，不当作已核实结论；区分事实、声明和推断；对相互冲突、过时或缺失的 2025 年资料予以说明。\n\n**候选页面限制**\n- 最多读取 2 个候选页面；每个页面完整摘要后与同一文本复核，无法完整放入上下文的页面记为不可用于综合。\n\n**交付说明**\n- 本轮只执行一次，不回填自动补充；若交付检查通过，输出带引用的报告；若页面不足以回答全部问题，输出带有明确缺口的草稿，未答问题留待用户决定后续调查。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"2025 年固态钠电池电解质材料技术进展\",\n    \"developer\": \"相关学术与产业研究社区\"\n  },\n  \"scope\": \"仅调查 2025 年公开的固态钠电池电解质材料路线与性能；不扩展到电极、电芯集成、量产、成本或商业化。\",\n  \"focus\": {\n    \"categories\": [],\n    \"custom\": [\"电解质材料路线与性能\"]\n  },\n  \"questions\": [\n    \"2025 年公开研究中，固态钠电池电解质材料主要有哪些材料路线或体系被报告？\",\n    \"这些路线在关键性能指标（如离子电导率、电化学窗口、循环/界面稳定性）上有哪些已报告结果或比较？\"\n  ],\n  \"searchQueries\": [\n    [\n      \"2025 固态钠电池 电解质 材料路线 进展\",\n      \"2025 solid-state sodium battery electrolyte routes\",\n      \"固态钠电池 电解质 材料体系 分类\"\n    ],\n    [\n      \"固态钠电池 电解质 离子电导率 2025\",\n      \"solid-state sodium electrolyte ionic conductivity stability\",\n      \"固态钠电池 电解质 电化学窗口",
+      "parseError": "Plan must contain exactly one product-insight-plan-json block. Found 0 named, 0 plan-shaped of 0 fence(s) []. Put the opening fence alone on its line, then the JSON, then a closing fence alone on its line with nothing after it.",
+      "questionCount": null,
+      "sourceQueries": null,
+      "elapsedMs": 113513,
+      "error": null
+    },
+    {
+      "id": "reverse-engineering",
+      "user": "调查 2026 年二进制程序逆向工程中反编译方法的进展。我已确认只看反编译方法与实测效果。列出两个最精简子问题，最多读取 2 个候选页面。请输出待审计划，不执行调查。",
+      "status": "valid-source-queries",
+      "text": "# 待审计划：2026 年二进制程序逆向工程反编译方法进展\n\n## 调查对象与范围\n- 对象：2026 年二进制程序逆向工程中的反编译方法进展。\n- 已确认方向：反编译方法与实测效果（作为一项复合方向）。\n- 不扩展到：漏洞挖掘、混淆对抗、商业采购、具体工具教程等未确认方向。\n- 读者问题：2026 年反编译方法有哪些新方法或明显改进？它们的实测效果如何？本计划用两个精简子问题覆盖。\n\n## 拟解决问题\n1. 2026 年二进制反编译方法出现了哪些明确的新方法或明显改进，其核心思想是什么？\n2. 这些代表性方法在公开样本或基准上的实测效果如何，有哪些可用指标和主要限制？\n\n## 来源与检查方式\n- 该主题没有单一官方站点，因此会从学术、开源实现和社区讨论中筛选最相关的页面，最多读取 2 个候选页面。\n- 优先选择方法综述、基准评测、开源实现说明或实测讨论；若 2026 年资料不足，则使用最新可用资料并明确标注时间缺口。\n- 读取实际页面时记录 URL 和发布日期（如能获取），区分方法主张、实测数据与推断；冲突、过时或地区性信息会明确披露。\n\n## 交付\n- 如果来源能通过核对，交付带引用的结论性报告；否则交付含明确缺口与未答问题的草稿。\n- 本次只调查一次；未覆盖或需延伸的问题由你后续决定是否追加。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"2026 年二进制程序逆向工程反编译方法进展\",\n    \"developer\": \"相关研究社区与行业实践者\"\n  },\n  \"scope\": \"仅调查 2026 年二进制程序逆向工程中的反编译方法及其实测效果；不扩展到漏洞挖掘、混淆对抗、商业定价等未确认方向。\",\n  \"focus\": {\n    \"categories\": [],\n    \"custom\": [\"反编译方法与实测效果\"]\n  },\n  \"questions\": [\n    \"2026 年二进制反编译方法出现了哪些明确的新方法或明显改进，其核心思想是什么？\",\n    \"这些代表性方法在公开样本或基准上的实测效果如何，包括可用指标与主要限制？\"\n  ],\n  \"searchQueries\": [\n    [\"2026 binary decompiler new methods\", \"2026 decompilation techniques improvements\"],\n    [\"2026 decompiler benchmark results\", \"decompilation accuracy evaluation 2026\"]\n  ],\n  \"sourceQueries\": [\n    {\n      \"arxiv\": [\"binary decompilation methods\"],\n      \"github\": [\"decompiler 2026\"],\n      \"hackerNews\": [\"decompilation progress\"]\n    },\n    {\n      \"arxiv\": [\"decompiler benchmark accuracy\"],\n      \"github\": [\"decompiler benchmark\"],\n      \"hackerNews\": [\"decompiler accuracy\"]\n    }\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 2\n  }\n}\n```",
+      "parseError": null,
+      "questionCount": 2,
+      "sourceQueries": [
+        {
+          "arxiv": [
+            "binary decompilation methods"
+          ],
+          "github": [
+            "decompiler 2026"
+          ],
+          "hackerNews": [
+            "decompilation progress"
+          ]
+        },
+        {
+          "arxiv": [
+            "decompiler benchmark accuracy"
+          ],
+          "github": [
+            "decompiler benchmark"
+          ],
+          "hackerNews": [
+            "decompiler accuracy"
+          ]
+        }
+      ],
+      "elapsedMs": 57747,
+      "error": null
+    },
+    {
+      "id": "ai-agent",
+      "user": "调查 2026 年 AI Agent 的方法、开源实现与实践讨论。我已确认只看这三个方面。列出两个最精简子问题，最多读取 2 个候选页面。请输出待审计划，不执行调查。",
+      "status": "valid-source-queries",
+      "text": "# 2026 年 AI Agent 方法、开源实现与实践讨论调查计划\n\n## 对象与范围\n- 对象：2026 年 AI Agent（开源与研究社区）\n- 已确认方向：仅“方法”“开源实现”“实践讨论”三项；不扩展到价格、性能、对比、风险等未确认领域\n- 约束：两个最精简子问题；最多读取 2 个候选页面\n\n## 两个子问题\n1. 2026 年 AI Agent 在方法层面有哪些主流路线，相关开源实现有哪些？（对应方向：方法、开源实现）\n2. 在实践讨论中，开发者/研究者关注哪些落地条件、限制或可靠性问题？（对应方向：实践讨论）\n\n## 来源与核实方式\n- 没有单一官方站点，将按两个子问题检索学术论文、开源仓库和社区讨论，并读取实际页面\n- 记录 URL 和发表日期/更新时间（如有）；区分事实、声称与推断；对冲突、过时或缺失信息说明\n- 优先 2026 年及与问题直接相关的来源；若找不到可读取页面或信息明显缺失，将报告缺口\n\n## 限制\n- 最多读取 2 个候选页面\n- 只执行一次调查；未回答问题由用户决定是否发起后续\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"2026 AI Agent\",\n    \"developer\": \"开源与研究社区\"\n  },\n  \"scope\": \"调查 2026 年 AI Agent 的方法、开源实现与实践讨论；两个最精简子问题，最多读取 2 个候选页面。\",\n  \"focus\": {\n    \"categories\": [],\n    \"custom\": [\"方法\", \"开源实现\", \"实践讨论\"]\n  },\n  \"questions\": [\n    \"2026 年 AI Agent 在方法层面有哪些主流路线，相关开源实现有哪些？\",\n    \"在实践讨论中，开发者/研究者关注哪些落地条件、限制或可靠性问题？\"\n  ],\n  \"searchQueries\": [\n    [\"2026 AI Agent 方法 综述\", \"AI Agent 开源框架 2026\"],\n    [\"AI Agent 实践 讨论 2026\", \"AI Agent 落地 限制 2026\"]\n  ],\n  \"sourceQueries\": [\n    {\n      \"arxiv\": [\"AI agent methods 2026\"],\n      \"github\": [\"agent framework 2026\"],\n      \"hackerNews\": [\"AI agent frameworks 2026\"]\n    },\n    {\n      \"arxiv\": [\"agent deployment challenges\"],\n      \"github\": [\"production agent examples\"],\n      \"hackerNews\": [\"AI agent reliability 2026\"]\n    }\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 2\n  },\n  \"sourceCriteria\": {\n    \"minimumSourceDate\": \"2026-01-01\"\n  }\n}\n```",
+      "parseError": null,
+      "questionCount": 2,
+      "sourceQueries": [
+        {
+          "arxiv": [
+            "AI agent methods 2026"
+          ],
+          "github": [
+            "agent framework 2026"
+          ],
+          "hackerNews": [
+            "AI agent frameworks 2026"
+          ]
+        },
+        {
+          "arxiv": [
+            "agent deployment challenges"
+          ],
+          "github": [
+            "production agent examples"
+          ],
+          "hackerNews": [
+            "AI agent reliability 2026"
+          ]
+        }
+      ],
+      "elapsedMs": 74331,
+      "error": null
+    },
+    {
+      "id": "sodium-electrolyte",
+      "user": "调查 2025 年固态钠电池电解质材料的技术进展。我已确认只看电解质材料路线与性能。列出两个最精简子问题，最多读取 2 个候选页面。请输出待审计划，不执行调查。",
+      "status": "valid-source-queries",
+      "text": "# 2025 年固态钠电池电解质材料技术进展——调查计划\n\n## 调查对象与范围\n- 对象：2025 年固态钠电池电解质材料技术进展。\n- 已确认方向：电解质材料路线与性能。\n- 范围：只查 2025 年公开资料中的电解质材料路线和性能数据；不扩展到正极、负极、全电池制造、成本或商业化。\n\n## 待回答的两个子问题\n1. 2025 年固态钠电池电解质材料主要有哪些材料路线（如氧化物、硫化物、卤化物、复合/聚合物等），各自的研发进展如何？\n2. 这些路线在 2025 年报道的关键性能（如离子电导率、电化学窗口、界面稳定性）处于什么水平？主要瓶颈和差异是什么？\n\n## 来源与核查方式\n- 没有单一官方产品页；将以学术综述/论文、机构或独立技术评论为主，并通过学术论文、数据集/实现仓库、从业者讨论三个方向补充定位 2025 年来源。\n- 只筛选与上述两个问题直接相关的页面，优先 2025 年发表或更新的资料。\n- 对每个页面记录 URL、发布日期或版本；区分实验实测数据、作者宣称和推断；披露冲突、口径差异或缺失信息。\n\n## 候选页面限制\n- 最多读取 2 个候选页面；读取后进行全文摘要和核对。\n\n## 交付\n- 审核通过后进行一次性调查；若存在关键缺口，将在报告中列为未回答问题，由你决定是否发起后续调查。\n\n```product-insight-plan-json\n{\n  \"schemaVersion\": 2,\n  \"product\": {\n    \"name\": \"2025年固态钠电池电解质材料技术进展\",\n    \"developer\": \"学术与行业研究社区（公开文献）\"\n  },\n  \"scope\": \"仅调查2025年公开的固态钠电池电解质材料技术进展，聚焦电解质材料路线与性能；不扩展到正极、负极、全电池制造、成本或商业化。\",\n  \"focus\": {\n    \"categories\": [],\n    \"custom\": [\"电解质材料路线与性能\"]\n  },\n  \"questions\": [\n    \"2025年固态钠电池电解质材料主要有哪些材料路线（如氧化物、硫化物、卤化物、复合/聚合物等），各自的研发进展如何？\",\n    \"这些路线在2025年报道的关键性能（如离子电导率、电化学窗口、界面稳定性）处于什么水平？主要瓶颈和差异是什么？\"\n  ],\n  \"searchQueries\": [\n    [\n      \"2025 solid-state sodium battery electrolyte materials review\",\n      \"solid sodium electrolyte types sulfide oxide 2025\",\n      \"sodium solid electrolyte material routes 2025\"\n    ],\n    [\n      \"solid sodium electrolyte ionic conductivity 2025\",\n      \"sodium solid electrolyte electrochemical window stability\",\n      \"Na solid electrolyte interfacial stability 2025\"\n    ]\n  ],\n  \"sourceQueries\": [\n    {\n      \"arxiv\": [\"solid sodium electrolyte\", \"sodium solid electrolyte 2025\"],\n      \"github\": [\"sodium electrolyte materials\"],\n      \"hackerNews\": [\"solid state sodium battery\"]\n    },\n    {\n      \"arxiv\": [\"sodium electrolyte ionic conductivity\", \"sodium electrolyte electrochemical window\"],\n      \"github\": [\"sodium electrolyte dataset\"],\n      \"hackerNews\": [\"sodium battery performance\"]\n    }\n  ],\n  \"limits\": {\n    \"maximumCandidatePages\": 2\n  },\n  \"sourceCriteria\": {\n    \"minimumSourceDate\": \"2025-01-01\"\n  }\n}\n```",
+      "parseError": null,
+      "questionCount": 2,
+      "sourceQueries": [
+        {
+          "arxiv": [
+            "solid sodium electrolyte",
+            "sodium solid electrolyte 2025"
+          ],
+          "github": [
+            "sodium electrolyte materials"
+          ],
+          "hackerNews": [
+            "solid state sodium battery"
+          ]
+        },
+        {
+          "arxiv": [
+            "sodium electrolyte ionic conductivity",
+            "sodium electrolyte electrochemical window"
+          ],
+          "github": [
+            "sodium electrolyte dataset"
+          ],
+          "hackerNews": [
+            "sodium battery performance"
+          ]
+        }
+      ],
+      "finishReason": "stop",
+      "usage": {
+        "completion_tokens": 6029,
+        "prompt_tokens": 2317,
+        "total_tokens": 8346,
+        "prompt_tokens_details": {
+          "cached_tokens": 2048
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 5277
+        }
+      },
+      "elapsedMs": 82286,
+      "error": null
+    }
+  ]
+}

@@ -8,7 +8,34 @@ type Node = DefaultTreeAdapterTypes.Node
 export type SearchEngine = 'duckduckgo' | 'bing' | 'yahoo'
 /** Discovery link plus the anonymous engine that returned it, so an empty page stays diagnosable. */
 export interface AttributedSearchSource extends WebSearchSource { readonly engine: SearchEngine }
+/** Per-engine transport and title signals for diagnosing successful but off-topic search pages. */
+export interface SearchObservation {
+  readonly engine: SearchEngine
+  readonly requestedHost: string
+  readonly finalHost?: string
+  readonly redirected?: boolean
+  readonly statusCode?: number
+  readonly resultCount?: number
+  /** Titles containing at least two distinct non-year query terms, or one for a single-term query. */
+  readonly matchingTitleCount?: number
+  readonly queryTermCount?: number
+  /** Conservative title-only warning; false does not certify relevance. */
+  readonly suspectedOffTopic?: boolean
+  readonly errorCode?: string
+}
 const endpoints = { duckduckgo: 'https://html.duckduckgo.com/html/', bing: 'https://www.bing.com/search', yahoo: 'https://uk.search.yahoo.com/search' }
+const queryTerms = (query: string): string[] => [...new Set((query.match(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*|[\p{Script=Han}]{2,}/gu) ?? [])
+  .map(term => term.toLowerCase().replace(/[-_.]/gu, ''))
+  .filter(term => !/^(?:19|20)\d{2}$/u.test(term)))]
+const matchingTitles = (query: string, sources: readonly WebSearchSource[]): { count: number; terms: number } => {
+  const terms = queryTerms(query)
+  if (!terms.length) return { count: 0, terms: 0 }
+  const required = Math.min(2, terms.length)
+  return { count: sources.filter(source => {
+    const title = (source.title ?? '').toLowerCase().replace(/[-_.]/gu, '')
+    return terms.filter(term => title.includes(term)).length >= required
+  }).length, terms: terms.length }
+}
 const attr = (node: Node, name: string): string => 'attrs' in node ? node.attrs.find(item => item.name === name)?.value ?? '' : ''
 const children = (node: Node): Node[] => 'childNodes' in node ? node.childNodes : []
 const all = (node: Node): Node[] => [node, ...children(node).flatMap(all)]
@@ -163,22 +190,43 @@ export function parseSearchResults(engine: SearchEngine, fetched: WebFetchResult
  * @param signal - Shared cancellation signal.
  * @param recover - Optional browser or model recovery for an unrecognized layout.
  * @param health - Per-engine failure record; a cooling engine is skipped this round.
+ * @param observe - Optional per-engine diagnostic; callback errors never affect search.
  * @returns Interleaved, deduplicated results and source outcome diagnostics.
  */
 export async function searchMultiple(query: string, maximum: number, engines: SearchEngine[],
   fetchPage: (url: string, signal?: AbortSignal) => Promise<WebFetchResult>, signal?: AbortSignal,
   recover?: (engine: SearchEngine, page: WebFetchResult) => Promise<WebSearchResult>,
-  health?: SearchEngineHealth): Promise<WebSearchResult> {
+  health?: SearchEngineHealth, observe?: (entry: SearchObservation) => void): Promise<WebSearchResult> {
   signal?.throwIfAborted()
   const { active, skipped } = rotationOf(engines, health)
+  const observations = new Map<SearchEngine, SearchObservation>()
+  const report = (entry: SearchObservation): void => {
+    observations.set(entry.engine, entry)
+    try { observe?.(entry) } catch { /* diagnostics cannot fail discovery */ }
+  }
   const outcomes = await Promise.allSettled(active.map(async (engine) => {
     const url = new URL(endpoints[engine])
     url.searchParams.set(engine === 'yahoo' ? 'p' : 'q', query)
     if (engine === 'yahoo') url.searchParams.set('iscqry', '')
-    const page = await fetchPage(url.href, signal)
-    try { return parseSearchResults(engine, page, maximum) } catch (error) {
-      if (!(error instanceof WebError) || error.code !== 'WEB_PROVIDER_LAYOUT_CHANGED' || !recover) throw error
-      return recover(engine, page)
+    let page: WebFetchResult | undefined
+    try {
+      page = await fetchPage(url.href, signal)
+      let result: WebSearchResult
+      try { result = parseSearchResults(engine, page, maximum) } catch (error) {
+        if (!(error instanceof WebError) || error.code !== 'WEB_PROVIDER_LAYOUT_CHANGED' || !recover) throw error
+        result = await recover(engine, page)
+      }
+      const titles = matchingTitles(query, result.sources)
+      report({ engine, requestedHost: url.hostname, finalHost: new URL(page.url).hostname,
+        redirected: page.url !== url.href, statusCode: page.statusCode, resultCount: result.sources.length,
+        matchingTitleCount: titles.count, queryTermCount: titles.terms,
+        suspectedOffTopic: titles.terms >= 2 && result.sources.length >= 3 && titles.count === 0 })
+      return result
+    } catch (error) {
+      report({ engine, requestedHost: url.hostname, ...(page ? {
+        finalHost: new URL(page.url).hostname, redirected: page.url !== url.href, statusCode: page.statusCode,
+      } : {}), errorCode: error instanceof WebError ? error.code : 'WEB_PROVIDER_FAILED' })
+      throw error
     }
   }))
   signal?.throwIfAborted()
@@ -186,9 +234,19 @@ export async function searchMultiple(query: string, maximum: number, engines: Se
     const engine = active[index]
     if (engine !== undefined) health?.record(engine, outcome.status === 'fulfilled')
   })
-  const details = outcomes.map((outcome, i) => outcome.status === 'fulfilled'
-    ? `${active[i]}: ${outcome.value.sources.length} 条${outcome.value.truncated ? '（已截断）' : ''}`
-    : `${active[i]}: ${outcome.reason instanceof WebError ? outcome.reason.code : 'WEB_PROVIDER_FAILED'} (${outcome.reason instanceof Error ? outcome.reason.message.slice(0, 200) : 'Unknown failure'})`)
+  const details = outcomes.map((outcome, i) => {
+    const engine = active[i]!
+    const observation = observations.get(engine)
+    const hosts = observation === undefined ? ''
+      : `，站点 ${observation.requestedHost}${observation.finalHost && observation.redirected ? `→${observation.finalHost}` : ''}`
+    const status = observation?.statusCode === undefined ? '' : `，HTTP ${observation.statusCode}`
+    const titleMatch = observation?.matchingTitleCount === undefined ? ''
+      : `，标题词面命中 ${observation.matchingTitleCount}/${observation.resultCount}`
+    const warning = observation?.suspectedOffTopic ? '，疑似错题' : ''
+    return outcome.status === 'fulfilled'
+      ? `${engine}: ${outcome.value.sources.length} 条${outcome.value.truncated ? '（已截断）' : ''}${hosts}${status}${titleMatch}${warning}`
+      : `${engine}: ${outcome.reason instanceof WebError ? outcome.reason.code : 'WEB_PROVIDER_FAILED'}${hosts}${status} (${outcome.reason instanceof Error ? outcome.reason.message.slice(0, 160) : 'Unknown failure'})`
+  })
   if (skipped.length > 0) details.push(`冷却中跳过：${skipped.join('、')}`)
   const successes = outcomes.flatMap((outcome, index) => outcome.status === 'fulfilled' && active[index] !== undefined
     ? [{ engine: active[index], result: outcome.value }] : [])

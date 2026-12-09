@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { WebError, type WebFetchResult } from '@deepseek-ai/dsh-web'
-import { parseSearchResults, rotationOf, SearchEngineHealth, searchMultiple } from '../src/multi-search.ts'
+import { parseSearchResults, rotationOf, SearchEngineHealth, searchMultiple, type SearchObservation } from '../src/multi-search.ts'
 
 const response = (content: string, statusCode = 200): WebFetchResult => ({ url: 'https://example.com',
   statusCode, body: { kind: 'html', content }, truncated: false })
@@ -9,6 +9,33 @@ const yahoo = '<div class="algo-sr"><h3><a aria-label="Permissions" href="https:
 const ddg = '<div class="result"><a class="result__a" href="https://example.com/spec?utm_source=ddg">Product</a></div>'
 
 describe('direct multiple-engine product search', () => {
+  it('reports the final Bing host and separates returned results from title overlap without screening them', async () => {
+    const observations: SearchObservation[] = []
+    const query = 'RISC-V 形式化验证 2026 公开研究'
+    const result = await searchMultiple(query, 10, ['bing'], async () => ({
+      url: `https://cn.bing.com/search?q=${encodeURIComponent(query)}`, statusCode: 200, truncated: false,
+      body: { kind: 'html', content: [
+        '<li class="b_algo"><h2><a href="https://example.org/intro">RISC-V 入门</a></h2></li>',
+        '<li class="b_algo"><h2><a href="https://example.org/proof">RISC-V 形式化验证研究</a></h2></li>',
+      ].join('') },
+    }), undefined, undefined, undefined, entry => observations.push(entry))
+    expect(result.sources).toHaveLength(2)
+    expect(observations).toEqual([{ engine: 'bing', requestedHost: 'www.bing.com', finalHost: 'cn.bing.com',
+      redirected: true, statusCode: 200, resultCount: 2, matchingTitleCount: 1, queryTermCount: 3,
+      suspectedOffTopic: false }])
+    expect(result.content).toContain('bing: 2 条，站点 www.bing.com→cn.bing.com，HTTP 200，标题词面命中 1/2')
+  })
+  it('flags a full off-topic result page in diagnostics while retaining its original discovery behavior', async () => {
+    const observations: SearchObservation[] = []
+    const cards = ['Power Query shortcuts', 'Excel Query Editor', 'Spreadsheet formulas']
+      .map((title, index) => `<li class="b_algo"><h2><a href="https://example.org/${index}">${title}</a></h2></li>`).join('')
+    const result = await searchMultiple('RISC-V 形式化验证 2026 公开研究', 10, ['bing'],
+      async url => ({ ...response(cards), url }), undefined, undefined, undefined, entry => observations.push(entry))
+    expect(result.sources).toHaveLength(3)
+    expect(observations[0]).toMatchObject({ resultCount: 3, matchingTitleCount: 0, suspectedOffTopic: true,
+      finalHost: 'www.bing.com', redirected: false })
+    expect(result.content).toContain('标题词面命中 0/3，疑似错题')
+  })
   it('decodes engine redirects and strips tracking while keeping citations usable', () => {
     const encoded = 'a1' + Buffer.from('https://example.com/spec?utm_source=bing').toString('base64url')
     expect(parseSearchResults('bing', response(bing(`https://www.bing.com/ck/a?u=${encoded}`)), 10).sources[0]?.url).toBe('https://example.com/spec')
@@ -32,7 +59,8 @@ describe('direct multiple-engine product search', () => {
       .toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CHALLENGE' }))
   })
   it('merges sources by rank, deduplicates links and preserves the exact query', async () => {
-    const fetch = vi.fn(async (url: string) => response(url.includes('duckduckgo') ? ddg : url.includes('bing') ? bing('https://example.com/spec') + bing('https://example.net/other') : yahoo))
+    const fetch = vi.fn(async (url: string) => ({ ...response(url.includes('duckduckgo') ? ddg : url.includes('bing')
+      ? bing('https://example.com/spec') + bing('https://example.net/other') : yahoo), url }))
     const result = await searchMultiple('Notion team permissions', 2, ['duckduckgo', 'bing', 'yahoo'], fetch)
     expect(result.sources.map(source => source.url)).toEqual(['https://example.com/spec', 'https://example.org/permissions'])
     expect(result.sources.map(source => 'engine' in source ? source.engine : undefined)).toEqual(['duckduckgo', 'yahoo'])

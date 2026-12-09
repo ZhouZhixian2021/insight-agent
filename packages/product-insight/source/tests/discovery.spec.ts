@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Product, ProductId, ProductPlan, ProductPlanId, ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import { candidateKey, productCapturedMaterialKey, productMaterialAddress, productMaterialKey, ProductCandidatePool } from '../src/candidate-pool.ts'
 import { discoverCandidatePages, productSearchQuery, searchAppliesToProductQuestion } from '../src/index.ts'
+import { discoverOfficialLinks } from '../src/official-feed.ts'
+import * as windowsSearch from '../src/windows-search.ts'
 
 const productId = brandString<ProductId>('product')
 const planId = brandString<ProductPlanId>('plan')
@@ -106,7 +108,7 @@ describe('product page discovery', () => {
     expect(result.candidates.items.map(page => [page.url, page.discoveryChannel])).toEqual([
       ['https://github.com/NationalSecurityAgency/ghidra/releases', 'topic-feed:github'],
     ])
-    expect(result.topicSourceAttempts).toEqual([{ questionId: first, query: 'ghidra',
+    expect(result.topicSourceAttempts).toMatchObject([{ questionId: first, query: 'ghidra',
       source: 'github', status: 'success', returnedCount: 1, parsedCount: 1,
       acceptedCount: 1, pooledCount: 1, selectedCount: 1 }])
   })
@@ -167,7 +169,7 @@ describe('product page discovery', () => {
         { source: 'github', status: 'failed', returnedCount: 0, parsedCount: 0, error: 'rate limited' }] }),
     })
     expect(result.candidates.items[0]?.discoveryChannel).toBe('topic-feed:arxiv')
-    expect(result.topicSourceAttempts).toEqual([
+    expect(result.topicSourceAttempts).toMatchObject([
       { questionId: first, query: 'binary deobfuscation', source: 'arxiv', status: 'success',
         returnedCount: 1, parsedCount: 1, acceptedCount: 1, pooledCount: 1, selectedCount: 1 },
       { questionId: first, query: 'binary deobfuscation', source: 'github', status: 'failed',
@@ -197,6 +199,9 @@ describe('product page discovery', () => {
     expect(result.candidates.items.map(page => page.url)).toEqual(['https://arxiv.org/abs/2608.20628'])
     expect(result.topicSourceAttempts?.map(attempt => [attempt.source, attempt.acceptedCount]))
       .toEqual([['hacker-news', 0], ['arxiv', 1]])
+    expect(result.topicSourceAttempts?.[0]?.rejections).toEqual([
+      { url: 'https://example.test/simtower', reason: 'metadata' },
+    ])
   })
 
   it('reads two planned topic searches per question and reuses only the same time window', async () => {
@@ -220,6 +225,127 @@ describe('product page discovery', () => {
       .toEqual([[first, 'binary decompiler deobfuscation', 1], [first, 'LLM decompilation symbol recovery', 1],
         [second, 'binary decompiler deobfuscation', 1], [second, 'binary decompiler deobfuscation', 1]])
     expect(result.topicSourceLinks).toHaveLength(3)
+  })
+
+  it('uses each source query once and retries only a successful empty source', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const sourceQueries = { arxiv: ['binary decompilation', 'decompiler method'],
+      github: ['decompiler tooling', 'binary tooling'],
+      hackerNews: { skipReason: 'No practitioner discussion requested' } }
+    const topicPlan: ProductPlan = { ...plan, questions: [{ ...plan.questions[0]!,
+      searchQueries: ['中文网页查询'], sourceQueries }] }
+    const calls: { query: string; source?: string }[] = []
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async (query, _signal, source) => {
+        calls.push({ query, ...source === undefined ? {} : { source } })
+        return { links: [], scans: [{ source: source!, status: 'success',
+          returnedCount: source === 'github' ? 1 : 0, parsedCount: 0,
+          ...source === 'github' ? { githubParse: [{ index: 0, fullName: 'example/repo', stars: 0,
+            outcome: 'low_stars' as const }] } : {} }] }
+      } })
+    expect(calls).toEqual([
+      { query: 'binary decompilation', source: 'arxiv' },
+      { query: 'decompiler method', source: 'arxiv' },
+      { query: 'decompiler tooling', source: 'github' },
+    ])
+    expect(result.topicSourceSkips).toEqual([{ questionId: first, source: 'hacker-news',
+      reason: 'No practitioner discussion requested' }])
+    expect(result.topicSourceAttempts?.map(attempt => [attempt.source, attempt.plannedQuery, attempt.returnedCount]))
+      .toEqual([['arxiv', 'binary decompilation', 0], ['arxiv', 'decompiler method', 0],
+        ['github', 'decompiler tooling', 1]])
+    expect(result.topicSourceAttempts?.[2]?.githubParse).toEqual([
+      { index: 0, fullName: 'example/repo', stars: 0, outcome: 'low_stars' },
+    ])
+  })
+
+  it('counts an arXiv API failure and its successful fallback without admitting the failed scan', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const link = { url: 'https://arxiv.org/abs/2607.18727', source: 'arxiv' as const,
+      sourceId: '2607.18727', title: 'RISC-V formal verification',
+      snippet: 'RISC-V processor correctness formal verification result', publishedAt: '2026-07-21T00:00:00Z' }
+    const topicPlan: ProductPlan = { ...plan, questions: [{ ...plan.questions[0]!,
+      searchQueries: ['RISC-V formal verification 2026'], sourceQueries: {
+        arxiv: ['RISC-V formal verification 2026'], github: { skipReason: 'Fixed arXiv test' },
+        hackerNews: { skipReason: 'Fixed arXiv test' },
+      } }] }
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      topicFeed: async () => ({ links: [link], scans: [
+        { source: 'arxiv', status: 'failed', returnedCount: 0, parsedCount: 0,
+          error: 'arXiv source returned HTTP 403' },
+        { source: 'arxiv', status: 'success', returnedCount: 4, parsedCount: 1 },
+      ] }) })
+    expect(result.topicSourceAttempts?.map(attempt => [attempt.status, attempt.acceptedCount]))
+      .toEqual([['failed', 0], ['success', 1]])
+    expect(result.topicSourceLinks).toHaveLength(1)
+  })
+
+  it('reviews a detailed low-star GitHub record alone and admits it only when direct', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const high = { url: 'https://github.com/example/other', source: 'github' as const,
+      sourceId: 'example/other', title: 'Other repository' }
+    const low = { url: 'https://raw.githubusercontent.com/example/subject/main/docs/results/0031.md',
+      source: 'github' as const, sourceId: 'example/subject', title: 'RISC-V formal result',
+      snippet: '2026-11-11 RISC-V formal result: 89 of 89 checks at depth 20' }
+    const topicPlan: ProductPlan = { ...plan, scope: '2026 RISC-V formal verification',
+      focus: { categories: [], custom: ['RISC-V formal verification results'] },
+      questions: [{ ...plan.questions[0]!, text: '2026 RISC-V formal verification results?',
+        searchQueries: ['riscv formal verification 2026'], sourceQueries: {
+          arxiv: { skipReason: 'Fixed GitHub test' }, github: ['riscv formal verification 2026'],
+          hackerNews: { skipReason: 'Fixed GitHub test' },
+        } }], limits: { maximumCandidatePages: 1 } }
+    for (const judgment of ['direct', 'possible'] as const) {
+      const calls: string[][] = []
+      let reviewLowStarGithub: boolean | undefined
+      const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+        maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
+        topicFeed: async (_query, _signal, _source, enabled) => {
+          reviewLowStarGithub = enabled
+          return { links: [high, low], scans: [{ source: 'github', status: 'success',
+            returnedCount: 2, parsedCount: 2, githubParse: [
+              { index: 0, fullName: high.sourceId, stars: 20, outcome: 'accepted' },
+              { index: 1, fullName: low.sourceId, stars: 1, outcome: 'accepted' },
+            ] }] }
+        }, reviewTopicLinks: async (_question, _query, links) => {
+          calls.push(links.map(link => link.url))
+          return links.map(link => ({ url: link.url,
+            judgment: link.url === low.url ? judgment : 'unrelated' as const, reason: 'Fixed review' }))
+        } })
+      expect(reviewLowStarGithub).toBe(true)
+      expect(calls).toEqual([[high.url], [low.url]])
+      expect(result.topicSourceAttempts?.[0]?.acceptedCount).toBe(judgment === 'direct' ? 1 : 0)
+      expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+        .toEqual(judgment === 'direct' ? [low.url] : [])
+    }
+  })
+
+  it('tries the approved GitHub alternative after a complete review with no admitted repositories', async () => {
+    const { officialUrl: _site, ...subject } = product
+    const terms = ['binary decompiler', 'decompiler tooling']
+    const topicPlan = { ...plan, questions: [{ ...plan.questions[0]!, sourceQueries: {
+      github: terms, arxiv: { skipReason: 'Code question' }, hackerNews: { skipReason: 'Code question' },
+    } }] }
+    const link = { url: 'https://github.com/example/decompiler', title: 'Binary decompiler',
+      source: 'github' as const, sourceId: 'example/decompiler' }
+    for (const firstReview of ['unrelated', 'direct', 'incomplete', 'failed'] as const) {
+      const calls: string[] = []
+      const result = await discoverCandidatePages({ product: subject, plan: topicPlan, maxResultsPerQuery: 5 }, {
+        now, web: { search: async () => ({ sources: [], truncated: false }) },
+        topicFeed: async query => {
+          calls.push(query)
+          return { links: [link], scans: [{ source: 'github', status: 'success', returnedCount: 1, parsedCount: 1 }] }
+        },
+        reviewTopicLinks: async (_question, query) => {
+          if (query === terms[0] && firstReview === 'failed') throw new Error('Review unavailable')
+          if (query === terms[0] && firstReview === 'incomplete') return []
+          return [{ url: link.url, judgment: query === terms[0] && firstReview === 'unrelated' ? 'unrelated' : 'direct',
+            reason: 'Repository review' }]
+        },
+      })
+      expect(calls).toEqual(firstReview === 'unrelated' ? terms : [terms[0]])
+      if (firstReview === 'unrelated') expect(result.topicSourceAttempts?.map(attempt => attempt.acceptedCount)).toEqual([0, 1])
+    }
   })
 
   it('keeps uncertain metadata, rejects clear cross-topic matches, and records each judgment', async () => {
@@ -250,6 +376,9 @@ describe('product page discovery', () => {
     expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
       .toEqual([links[2]!.url, links[1]!.url])
     expect(result.topicRelevanceReviews?.map(review => review.judgment)).toEqual(['unrelated', 'possible', 'direct'])
+    expect(result.topicSourceAttempts?.[0]?.rejections).toEqual([
+      { url: links[0]!.url, reason: 'unrelated' },
+    ])
     expect(result.topicSourceAttempts?.map(attempt => attempt.acceptedCount)).toEqual([1, 1])
   })
 
@@ -261,11 +390,14 @@ describe('product page discovery', () => {
     const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
       maxResultsPerQuery: 5 }, { now, web: { search: async () => ({ sources: [], truncated: false }) },
       topicFeed: async () => ({ links: [{ url: 'https://arxiv.org/abs/battery', source: 'arxiv',
-        sourceId: 'battery', title: 'Lithium battery degradation' }], scans: [
-        { source: 'arxiv', status: 'success', returnedCount: 1, parsedCount: 1 },
+        sourceId: 'battery', title: 'Lithium battery degradation' },
+      { url: 'https://example.com/holiday', source: 'arxiv', sourceId: 'holiday', title: 'Holiday calendar' }], scans: [
+        { source: 'arxiv', status: 'success', returnedCount: 2, parsedCount: 2 },
       ] }), reviewTopicLinks: async () => { throw new Error('review unavailable') } })
     expect(result.candidates.items[0]?.screening.status).toBe('selected')
     expect(result.candidates.failures.some(failure => failure.message.includes('review unavailable'))).toBe(true)
+    expect(result.topicSourceAttempts?.[0]).toMatchObject({ reviewStatus: 'failed', acceptedCount: 1,
+      rejections: [{ url: 'https://example.com/holiday', reason: 'metadata' }] })
   })
 
   it('uses a direct topic judgment before a possible lead when reading capacity is scarce', async () => {
@@ -350,12 +482,186 @@ describe('product page discovery', () => {
     expect(result.topicRelevanceReviews?.map(review => review.judgment)).toEqual(['unrelated', 'direct'])
   })
 
+  it('reviews one two-word web near miss without admitting an unrelated page or a possible judgment', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const topicPlan: ProductPlan = { ...plan, scope: 'Graph methods for protein folding',
+      focus: { categories: [], custom: ['Graph methods for protein folding'] },
+      questions: [{ ...plan.questions[0]!, searchQueries: ['graph neural protein folding'] }],
+      limits: { maximumCandidatePages: 1 } }
+    const nearMiss = { url: 'https://example.test/method', title: 'Graph folding method',
+      snippet: 'Experimental results' }
+    const unrelated = { url: 'https://example.test/flowers', title: 'Flower care guide' }
+    for (const judgment of ['direct', 'possible'] as const) {
+      const reviewed: string[] = []
+      const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+        maxResultsPerQuery: 5 }, { now,
+        web: { search: async () => ({ sources: [nearMiss, unrelated], truncated: false }) },
+        reviewTopicLinks: async (_question, _query, links) => {
+          reviewed.push(...links.map(link => link.url))
+          return links.map(link => ({ url: link.url, judgment, reason: 'Reviewed against the full scope.' }))
+        } })
+      expect(reviewed).toEqual([nearMiss.url])
+      expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url))
+        .toEqual(judgment === 'direct' ? [nearMiss.url] : [])
+    }
+  })
+
+  it('caps optional fallback to two missed questions and five results per request', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const queries = ['graph neural protein folding', 'battery degradation lifetime study',
+      'chip verification model checking']
+    const topicPlan: ProductPlan = { ...plan, scope: 'Independent research topics',
+      focus: { categories: [], custom: ['Research topics'] },
+      questions: queries.map((query, index) => ({ questionId: brandString<ProductQuestionId>(`question-${index}`),
+        text: query, searchQueries: [query] })), limits: { maximumCandidatePages: 3 } }
+    const calls: { query: string; maxResults?: number }[] = []
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: topicPlan,
+      maxResultsPerQuery: 60 }, { now,
+      web: { search: async () => ({ sources: [{ url: 'https://example.test/flowers', title: 'Flower care guide' }],
+        truncated: false }) },
+      fallbackWeb: { search: async (request) => {
+        calls.push(request)
+        return { sources: [{ url: `https://example.test/research-${calls.length}`,
+          title: request.query }], truncated: false }
+      } } })
+    expect(calls).toEqual(queries.slice(0, 2).map(query => ({ query, maxResults: 5 })))
+    expect(result.searches.filter(search => search.reason === 'fallback_search').map(search =>
+      [search.status, search.sourceChannels?.[0]?.channel])).toEqual([
+      ['success', 'web:exa'], ['success', 'web:exa'],
+    ])
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected')).toHaveLength(2)
+  })
+
+  it('does not spend the optional fallback when free results match the planned topic', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const query = 'graph neural protein folding'
+    const fallbackWeb = { search: vi.fn(async () => ({ sources: [], truncated: false })) }
+    await discoverCandidatePages({ product: subjectWithoutSite, plan: { ...plan,
+      focus: { categories: [], custom: ['Protein folding'] },
+      questions: [{ ...plan.questions[0]!, searchQueries: [query] }] }, maxResultsPerQuery: 5 }, { now,
+      web: { search: async () => ({ sources: [{ url: 'https://example.test/study', title: query }],
+        truncated: false }) }, fallbackWeb })
+    expect(fallbackWeb.search).not.toHaveBeenCalled()
+  })
+
+  it('does not let a matching login page suppress fallback search', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const query = 'graph neural protein folding'
+    const fallbackWeb = { search: vi.fn(async () => ({ sources: [], truncated: false })) }
+    await discoverCandidatePages({ product: subjectWithoutSite, plan: { ...plan,
+      focus: { categories: [], custom: ['Protein folding'] },
+      questions: [{ ...plan.questions[0]!, searchQueries: [query] }] }, maxResultsPerQuery: 5 }, { now,
+      web: { search: async () => ({ sources: [{ url: 'https://example.test/login', title: query }],
+        truncated: false }) }, fallbackWeb })
+    expect(fallbackWeb.search).toHaveBeenCalledWith({ query, maxResults: 5 }, undefined)
+  })
+
+  it('gives a fallback near miss a review slot when earlier free near misses fill another question', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const firstQuery = 'graph neural protein folding'
+    const secondQuery = 'battery degradation lifetime study'
+    const recovered = 'https://example.test/battery-results'
+    const reviewed: string[] = []
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: { ...plan,
+      focus: { categories: [], custom: ['Independent experiments'] },
+      questions: [{ ...plan.questions[0]!, searchQueries: [firstQuery] },
+        { ...plan.questions[1]!, searchQueries: [secondQuery] }],
+      limits: { maximumCandidatePages: 4 } }, maxResultsPerQuery: 5 }, { now,
+      web: { search: async ({ query }) => ({ sources: query === firstQuery ? [
+        { url: 'https://example.test/graph-study', title: 'Graph folding study' },
+        { url: 'https://example.test/neural-results', title: 'Neural protein results' },
+      ] : [], truncated: false }) },
+      fallbackWeb: { search: async ({ query }) => ({ sources: query === secondQuery ? [
+        { url: recovered, title: 'Battery study results' },
+      ] : [], truncated: false }) },
+      reviewTopicLinks: async (_question, _query, links) => {
+        reviewed.push(...links.map(link => link.url))
+        return links.map(link => ({ url: link.url,
+          judgment: link.url === recovered ? 'direct' as const : 'possible' as const,
+          reason: 'Reviewed against the approved scope.' }))
+      } })
+    expect(reviewed).toContain(recovered)
+    expect(reviewed).toHaveLength(2)
+    expect(result.candidates.items.some(page => page.url === recovered && page.screening.status === 'selected'))
+      .toBe(true)
+  })
+
+  it('caps fallback candidates even when an adapter returns more than requested', async () => {
+    const { officialUrl: _site, ...subjectWithoutSite } = product
+    const query = 'graph neural protein folding'
+    const result = await discoverCandidatePages({ product: subjectWithoutSite, plan: { ...plan,
+      focus: { categories: [], custom: ['Protein folding'] },
+      questions: [{ ...plan.questions[0]!, searchQueries: [query] }],
+      limits: { maximumCandidatePages: 10 } }, maxResultsPerQuery: 60 }, { now,
+      web: { search: async () => ({ sources: [], truncated: false }) },
+      fallbackWeb: { search: async () => ({ sources: Array.from({ length: 8 }, (_, index) => ({
+        url: `https://example.test/study-${index}`, title: query })), truncated: false }) } })
+    expect(result.searches.find(search => search.reason === 'fallback_search'))
+      .toMatchObject({ returnedCount: 8, recordedCount: 5, truncated: true })
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected')).toHaveLength(5)
+  })
+
+  it('adds a directly relevant product page when free search returns generic host pages', async () => {
+    const copilot: Product = { ...product, name: 'GitHub Copilot', developer: 'GitHub',
+      officialUrl: 'https://github.com/features/copilot' }
+    const query = 'GitHub Copilot pricing plans individual'
+    const officialPage = 'https://docs.github.com/en/copilot/get-started/plans'
+    const fallbackWeb = { search: vi.fn(async () => ({ sources: [{ url: officialPage,
+      title: 'GitHub Copilot plans and pricing', snippet: 'Individual and business plans' }], truncated: false })) }
+    const result = await discoverCandidatePages({ product: copilot, plan: { ...plan,
+      scope: 'Copilot plans', questions: [{ ...plan.questions[0]!, text: 'What are the Copilot plans?',
+        searchQueries: ['GitHub Copilot 个人套餐 价格', query] }], limits: { maximumCandidatePages: 4 } },
+    maxResultsPerQuery: 60 }, { now,
+      web: { search: async () => ({ sources: [{ url: 'https://github.com/pricing',
+        title: 'GitHub pricing plans individual' }],
+        truncated: false }) }, fallbackWeb })
+    expect(fallbackWeb.search).toHaveBeenCalledWith({ query, maxResults: 5 }, undefined)
+    expect(result.candidates.items.some(page => page.url === officialPage && page.screening.status === 'selected'))
+      .toBe(true)
+  })
+
   it('does not apply no-site web review to a product with an official site', async () => {
     const reviewTopicLinks = vi.fn(async () => [])
     await discoverCandidatePages({ product, plan, maxResultsPerQuery: 5 }, { now,
       web: { search: async () => ({ sources: [{ url: 'https://example.com/product', title: 'Example product' }],
         truncated: false }) }, reviewTopicLinks })
     expect(reviewTopicLinks).not.toHaveBeenCalled()
+  })
+
+  it('keeps Bing results and recovers one original query per missed product question after primary discovery', async () => {
+    const chip = { ...product, name: 'Apple M6', developer: 'Apple', officialUrl: 'https://www.apple.com/' }
+    const score = 'Apple M6 Geekbench 跑分'
+    const heat = 'Apple M6 持续负载 散热 降频'
+    const approved = { ...plan, focus: { categories: [], custom: ['Performance'] }, questions: [
+      { questionId: first, text: 'Geekbench scores?', searchQueries: [score, 'Apple M6 CPU benchmark'] },
+      { questionId: second, text: 'Sustained load?', searchQueries: [heat, 'Apple M6 power sustained'] },
+    ] }
+    const homepage = { url: 'https://www.apple.com.cn/', title: 'Apple (中国大陆) - 官方网站', engine: 'bing' }
+    const benchmark = { url: 'https://browser.geekbench.com/processors/apple-m6', title: 'Apple M6 Benchmarks - Geekbench', engine: 'yahoo' }
+    const alternative = vi.spyOn(windowsSearch, 'searchProductAlternatives').mockResolvedValueOnce({
+      sources: [benchmark], truncated: false }).mockRejectedValueOnce(new Error('TIMEOUT'))
+    try {
+      const web = { search: vi.fn(async () => ({ sources: [homepage], truncated: false,
+        windowsSearchAlternatives: ['yahoo'] as const })) }
+      const discovered = await discoverCandidatePages({ product: chip, plan: approved, maxResultsPerQuery: 60 }, { now, web })
+      expect(web.search).toHaveBeenCalledTimes(4)
+      expect(alternative.mock.calls.map(([engines, query, limit]) => [engines, query, limit]))
+        .toEqual([[['yahoo'], score, 10], [['yahoo'], heat, 10]])
+      expect(discovered.searches.filter(row => row.reason === 'product_web_recovery').map(row =>
+        [row.status, row.sourceChannels?.[0]?.channel])).toEqual([['success', 'web:yahoo'], ['failed', undefined]])
+      expect(discovered.candidates.items.find(page => page.url === benchmark.url)).toMatchObject({
+        screening: { status: 'selected' }, discoveryChannel: 'web:yahoo' })
+      expect(discovered.searches.filter(row => row.sourceChannels?.[0]?.channel === 'web:bing')).toHaveLength(4)
+      alternative.mockClear()
+      const covered = { search: vi.fn().mockResolvedValueOnce({ sources: [homepage], truncated: false, windowsSearchAlternatives: ['yahoo'] })
+        .mockResolvedValue({ sources: [{ ...benchmark, title: 'Apple M6 CPU Benchmark Geekbench 跑分' }], truncated: false }) }
+      await discoverCandidatePages({ product: chip, plan: { ...approved, questions: approved.questions.slice(0, 1) },
+        maxResultsPerQuery: 60 }, { now, web: covered })
+      expect(alternative).not.toHaveBeenCalled()
+      const { officialUrl: _site, ...subject } = chip
+      await discoverCandidatePages({ product: subject, plan: approved, maxResultsPerQuery: 60 }, { now, web })
+      expect(alternative).not.toHaveBeenCalled()
+    } finally { alternative.mockRestore() }
   })
 
   it('attributes each search result to the engine that returned it', async () => {
@@ -375,7 +681,8 @@ describe('product page discovery', () => {
     }, {
       now,
       web: { search: async () => ({ sources: [], truncated: false }) },
-      officialFeed: async () => ({ notes: [], links: [
+      officialFeed: async () => ({ notes: ['feed inspected'], probes: [{ url: 'https://example.com/feed',
+        status: 'success', returnedCount: 2, acceptedCount: 1 }], links: [
         { url: 'https://example.com/newsroom/2026/11/example-introduces-m6/', title: 'Example introduces M6' },
         { url: 'https://example.com/newsroom/2026/11/formula-1-this-weekend/', title: 'Formula 1 streams this weekend' },
       ] }),
@@ -384,6 +691,30 @@ describe('product page discovery', () => {
       ['https://example.com/newsroom/2026/11/example-introduces-m6/', 'official-feed'],
       ['https://example.com/product', 'web'],
     ])
+    expect(result.feedAttempts).toEqual([{ source: 'official-feed', status: 'success',
+      requestUrl: 'https://example.com/product', probes: [{ url: 'https://example.com/feed',
+        status: 'success', returnedCount: 2, acceptedCount: 1 }], notes: ['feed inspected'],
+      returnedCount: 2, acceptedCount: 1, pooledCount: 1, selectedCount: 1, attributedCount: 1 }])
+  })
+
+  it('selects a product child page from the official page when feeds and web results have no usable lead', async () => {
+    const copilot: Product = { ...product, name: 'GitHub Copilot', developer: 'GitHub',
+      officialUrl: 'https://github.com/features/copilot' }
+    const result = await discoverCandidatePages({ product: copilot, plan: { ...plan,
+      questions: [{ ...plan.questions[0]!, text: 'GitHub Copilot individual plan pricing',
+        searchQueries: ['GitHub Copilot individual plan pricing'] }],
+      limits: { maximumCandidatePages: 2 } }, maxResultsPerQuery: 5 }, { now,
+      web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: (url, accept) => discoverOfficialLinks(url, { maximumLinks: 10, maximumProbes: 6,
+        accept, fetch: async (requestUrl) => ({ url: requestUrl,
+          statusCode: requestUrl === url ? 200 : 404,
+          body: { kind: 'html', content: requestUrl === url
+            ? '<a href="/features/copilot/plans">See plans & pricing</a><a href="/features/actions">GitHub Actions</a>'
+            : '' }, truncated: false }) }),
+    })
+    expect(result.candidates.items.some(page => page.url === 'https://github.com/features/copilot/plans'
+      && page.screening.status === 'selected' && page.discoveryChannel === 'official-feed')).toBe(true)
+    expect(result.feedAttempts?.[0]).toMatchObject({ source: 'official-feed', pooledCount: 1, selectedCount: 1 })
   })
 
   it('keeps searching when the official feed fails and reports the failure', async () => {
@@ -394,6 +725,8 @@ describe('product page discovery', () => {
     })
     expect(result.candidates.items.map(page => page.url)).toContain('https://review.test/specs')
     expect(result.candidates.failures.some(failure => failure.message.includes('feed blocked'))).toBe(true)
+    expect(result.feedAttempts?.[0]).toMatchObject({ source: 'official-feed', status: 'failed',
+      selectedCount: 0, pooledCount: 0 })
   })
 
   it('skips the official source entirely when the subject has no site', async () => {
@@ -430,15 +763,21 @@ describe('product page discovery', () => {
     }, {
       now,
       web: { search: async () => ({ sources: [], truncated: false }) },
-      newsFeed: async (_query, accept) => [
+      newsFeed: async (_query, accept, _signal, observe) => {
+        observe?.({ links: [], attempted: ['https://www.bing.com/news/search?q=Example+M6'],
+          returnedCount: 2, acceptedCount: 1 })
+        return [
         { url: 'https://review.test/example-m6-review', title: 'Example M6 review' },
         { url: 'https://news.test/currency', title: 'MYR to USD' },
-      ].filter(accept),
+        ].filter(accept)
+      },
     })
     expect(result.candidates.items.map(page => [page.url, page.discoveryChannel])).toEqual([
       ['https://review.test/example-m6-review', 'news-feed'],
       ['https://example.com/product', 'web'],
     ])
+    expect(result.feedAttempts?.[0]).toMatchObject({ source: 'news-feed', status: 'success',
+      returnedCount: 2, acceptedCount: 1, pooledCount: 1, selectedCount: 1, attributedCount: 1 })
   })
 
   it('keeps searching when the news feed fails and reports the failure', async () => {
@@ -577,8 +916,9 @@ describe('product page discovery', () => {
 
   it('merges repeated pages across questions without inventing a missing title', async () => {
     const result = await discoverCandidatePages({ product, plan, maxResultsPerQuery: 5 }, {
-      now, web: { search: async () => ({ sources: [{ url: 'https://example.com/features?utm_source=x' },
-        { url: 'https://example.com/features' }], truncated: false }) },
+      now, web: { search: async () => ({ sources: [{ url: 'https://example.com/features?utm_source=x', engine: 'bing' },
+        { url: 'https://example.com/features', engine: 'bing' }], truncated: false,
+        content: '搜索来源状态：duckduckgo failed；bing: 2 条，站点 www.bing.com→cn.bing.com，HTTP 200，标题词面命中 0/2' }) },
     })
     expect(result.candidates.status).toBe('success')
     expect(result.candidates.items).toHaveLength(1)
@@ -586,6 +926,13 @@ describe('product page discovery', () => {
       screening: { status: 'selected' } })
     expect(result.candidates.items[0]).not.toHaveProperty('title')
     expect(result.searches.map(item => item.recordedCount)).toEqual([1, 0])
+    expect(result.searches.map(item => item.newDistinctCount)).toEqual([1, 0])
+    expect(result.searches.map(item => item.sourceChannels)).toEqual([
+      [{ channel: 'web:bing', returnedCount: 2, newDistinctCount: 1 }],
+      [{ channel: 'web:bing', returnedCount: 2, newDistinctCount: 0 }],
+    ])
+    expect(result.searches[1]?.providerStatus).toContain('duckduckgo failed')
+    expect(result.searches[1]?.providerStatus).toContain('站点 www.bing.com→cn.bing.com，HTTP 200，标题词面命中 0/2')
   })
 
   it('keeps successful candidates when another query fails', async () => {

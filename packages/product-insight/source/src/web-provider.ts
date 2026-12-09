@@ -116,9 +116,14 @@ export function apply(ctx: Context, config: Config): void {
           const ids = await ctx.serial('product/search-recognize', observation, active)
           if (!ids) throw new WebError('当前会话没有可用的搜索识别模型。', 'WEB_PROVIDER_FAILED')
           return resolveSearchSelection(observation, ids)
-        } : undefined, health)
+        } : undefined, health, entry => ctx.logger.info(`[product-search-observation] ${JSON.stringify({
+          query: request.query.slice(0, 160), ...entry,
+        })}`))
       ctx.logger.info(result.content)
-      return result
+      const alternatives = engines.filter(engine => engine !== 'bing')
+      return process.platform === 'win32' && alternatives.length && result.sources.length
+        && result.sources.every(source => 'engine' in source && source.engine === 'bing')
+        ? { ...result, windowsSearchAlternatives: alternatives } : result
     },
   })
   /**
@@ -154,11 +159,14 @@ export function apply(ctx: Context, config: Config): void {
       // A blocked page often answers a browser-like agent; the retry keeps the same guarded transport.
       const result = BLOCKED_PAGE_STATUSES.has(first.statusCode)
         ? await retryBlockedPage(first, request, signal) : first
-      if (!config.browserEnabled || result.body.kind !== 'html' || result.truncated
+      if (result.body.kind !== 'html' || result.truncated
         || result.statusCode < 200 || result.statusCode >= 300) return result
-      if (/anomaly-modal|challenge-form|cf-chl-/iu.test(result.body.content)) {
+      const landing = new URL(result.url)
+      if (landing.hostname === 'openreview.net' && landing.pathname === '/challenge'
+        || /anomaly-modal|challenge-form|cf-chl-/iu.test(result.body.content)) {
         throw new WebError('网页要求人工验证，未将验证页面作为证据。', 'WEB_PROVIDER_CHALLENGE')
       }
+      if (!config.browserEnabled) return result
       let plain: string
       try { plain = prepareProductPage(result, config.maximumBodyCharacters).text } catch (error) {
         if (!(error instanceof ProductPageEmptyError)) throw error

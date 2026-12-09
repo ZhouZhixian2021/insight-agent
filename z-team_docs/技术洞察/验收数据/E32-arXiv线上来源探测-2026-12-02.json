@@ -1,0 +1,69 @@
+{
+  "asOf": "2026-12-02T02:59:23.347Z",
+  "query": "RISC-V formal verification 2026",
+  "reads": [
+    {
+      "url": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Aformal+AND+all%3Averification+AND+submittedDate%3A%5B202601010000+TO+202612020259%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "statusCode": 403,
+      "kind": "html",
+      "truncated": false
+    },
+    {
+      "url": "https://arxiv.org/search/?query=RISC-V+formal+verification&searchtype=all&abstracts=show&order=-announced_date_first&size=50",
+      "statusCode": 200,
+      "kind": "html",
+      "truncated": true
+    }
+  ],
+  "scans": [
+    {
+      "source": "arxiv",
+      "status": "failed",
+      "requestUrl": "https://export.arxiv.org/api/query?search_query=all%3ARISC-V+AND+all%3Aformal+AND+all%3Averification+AND+submittedDate%3A%5B202601010000+TO+202612020259%5D&sortBy=relevance&sortOrder=descending&max_results=4",
+      "returnedCount": 0,
+      "parsedCount": 0,
+      "error": "arXiv source returned HTTP 403"
+    },
+    {
+      "source": "arxiv",
+      "status": "success",
+      "requestUrl": "https://arxiv.org/search/?query=RISC-V+formal+verification&searchtype=all&abstracts=show&order=-announced_date_first&size=50",
+      "returnedCount": 19,
+      "parsedCount": 4
+    }
+  ],
+  "links": [
+    {
+      "url": "https://arxiv.org/abs/2611.38811",
+      "source": "arxiv",
+      "sourceId": "2611.38811",
+      "title": "VeriSegue: Local RL and Cloud LLM Collaborative Verification Across RISC-V Processors and AI Accelerators",
+      "snippet": "Pre-silicon verification of RISC-V processors and AI accelerators faces a trade-off between local throughput and deep-state reachability: local reinforcement-learning (RL) generators stall before multi-step preconditions, whereas one-way large language model (LLM) pipelines suffer from template ceilings, retry latency, hidden offsets, parameter collapse, and cold-reset restarting. We present VeriSegue, a closed-loop local-cloud framework pairing compact on-premise RL with execution-guided frozen-LLM reasoning. Grounded in our findings, this paradigm points to a promising direction across chip design and verification , keeping proprietary RTL and waveforms local for R&D privacy while uniting local speed with bounded cloud reasoning for stronger effectiveness. VeriSegue triggers handoff via control-flow velocity ($γ_{\\mathrm{cf}}$) and returns deep contexts to local rollouts at zero extra cloud cost; Stage 2 integrates backward-slice CF-UCB scheduling, constructor synthesis (SynLib), hybrid formal /trace inversion (TraceSMT), and boundary batching under a three-oracle gate. Across five open-source RTL designs (RocketChip, SonicBOOM, Gemmini, AxCore, and unseen CVA6), eight LLMs, and Verilator/VCS, Stage-1 GRPO outperforms masked GenHuzz PPO on all five VCS metrics in 1.96x less time. Under equal wall-clock horizons, VeriSegue wins 5/5 seeds ($p=0.0079$) over FLAME on every target, lifting real RTL coverage by +20.2%-41.4% (+9.17 pp VCS Score), reaching 100% zero-shot CVA6 functional closure, and cutting accelerator cost by 4.1x-4.5x (9.0/10 AxCore defects). Differential triage exposes 20 new root causes (11 RTL bugs and live 0-day GEM-D8), 53 silent Gemmini escapes, and a formally checked 45 nm AxCore patch eliminating a-47.8 pp ImageNet-1K ResNet-18 collapse and 100% quantized-LLM NaN failure. △ Less",
+      "publishedAt": "2026-11-28T00:00:00.000Z"
+    },
+    {
+      "url": "https://arxiv.org/abs/2611.36857",
+      "source": "arxiv",
+      "sourceId": "2611.36857",
+      "title": "QiMeng-TheoremV: Agentic Theorem Proving with Speculated IRs for Large-Scale RTL Formal Verification",
+      "snippet": "As LLMs speed up automated Register-Transfer Level (RTL) code generation, verifying that generated designs meet their specs has become a key bottleneck. We present TheoremV, an agentic framework that uses Lean 4 theorem proving to automatically build complete proofs of end-to-end functional equivalence between large-scale RTL designs and high-level reference models. TheoremV bridges two gaps: the abstraction gap between cycle-accurate RTL and high-level reference models, and the representation gap between RTL and proof languages. For the abstraction gap, TheoremV introduces Speculated IRs: an LLM agent proposes candidate intermediate models, quickly filters out bad ones via differential simulation, and revises them using proof feedback, breaking an end-to-end proof across abstraction levels into a chain of equivalence lemmas. For the representation gap, a Yosys-based RTL-to-Lean compiler keeps industrial frontend coverage while preserving word-level signals and module hierarchy, and port-level dependency analysis removes false combinational loops at module interfaces. On tasks where commercial high-level equivalence checkers time out and existing automated provers fail, TheoremV proves the functional equivalence of silicon-proven floating-point and matrix units (XiangShan Fudian and NVDLA CMAC) against high-level reference models, as well as the PicoRV32 core against the official RISC-V Sail spec, finding a real RISC-V spec bug (in the FENCE instruction) in PicoRV32. △ Less",
+      "publishedAt": "2026-11-26T00:00:00.000Z"
+    },
+    {
+      "url": "https://arxiv.org/abs/2607.18727",
+      "source": "arxiv",
+      "sourceId": "2607.18727",
+      "title": "Formal Verification of an Out-of-Order Multiprocessor against an In-Order Weak-Memory ISA",
+      "snippet": "Out-of-order multiprocessors are critical components of modern hardware, and their verification is desirable as they are difficult to correct once shipped. Existing literature simplifies and improves instruction set architectures (ISAs) for such processors, but they assume the processor correctly implements the ISA rather than proving it. We present the first formal verification of an out-of-order multiprocessor $\\text{Core}_{\\text{Impl}}$ against an in-order, weak-memory RISC-V ISA, RISC-V $_{\\text{prom}}$. Our central component is $\\text{Core}_{\\text{InO}}$, an in-order one-instruction at a time core specification, enabling us to confine out-of-order reasoning to a single core. We decompose the main proof into two refinements. The core refinement proves that $\\text{Core}_{\\text{InO}}$ is a correct specification for $\\text{Core}_{\\text{Impl}}$. The system refinement shows that RISC-V $_{\\text{prom}}$ is a correct specification for multiple $\\text{Core}_{\\text{InO}}$ connected with shared memory, leveraging the simplicity of $\\text{Core}_{\\text{InO}}$ in the proof. All of our proofs are mechanized in Rocq, with large language model agents heavily used to automate proof writing. We synthesized $\\text{Core}_{\\text{Impl}}$ into the Bluespec hardware description language, and validated it produces the intended weak behaviors and adheres to the official RISC-V test suite. △ Less",
+      "publishedAt": "2026-11-16T00:00:00.000Z"
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.04933",
+      "source": "arxiv",
+      "sourceId": "2605.04933",
+      "title": "Interaction Tree Semantics for RISC-V : Bridging Compiler and Hardware Verification",
+      "snippet": "The Instruction Set Architecture (ISA) is the contract between compilers and processors; proving this contract formally demands cross-level connection to existing mechanized compilers and hardware implementations. As an open, modular ISA gaining adoption across embedded, mobile, and cloud platforms, RISC-V makes a formally verified ISA specification particularly valuable. However, existing formal RISC-V specifications focus on hardware tooling rather than cross-level verification : they provide no machine-checked instruction-level properties and lack support for verifying this contract across levels. We address these limitations with a formal semantics of the RISC-V ISA in Rocq, built on Interaction Trees (ITrees). By leveraging ITree bisimulation and refinement, our semantics enables cross-level verification from compiler IR to hardware within a single framework. Our formalization covers a wide spectrum of RISC-V extensions. The correctness of individual instruction semantics is backed by machine-checked lemmas in Rocq. We further validate it by extracting an executable simulator that passes all standard RISC-V test suites. Three case studies demonstrate the effectiveness of our semantics for cross-level verification : first, we prove semantic equivalence via bisimulation between LLVM IR and RISC-V code on an array access pattern via Vellvm (LLVM ITree semantics); second, we apply translation validation to a specific instruction reordering for macro-operation fusion, distinguishing safe reorderings from those that break program-counter-relative addressing; third, we prove that a Kôika hardware ALU correctly implements all R-type integer operations (e.g., ADD, SUB, AND) against our ISA contract. △ Less",
+      "publishedAt": "2026-08-25T00:00:00.000Z"
+    }
+  ]
+}

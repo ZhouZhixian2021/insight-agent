@@ -26,6 +26,7 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "entities": "8.0.0",
     "mdast-util-from-markdown": "2.0.3",
     "parse5": "8.0.1",
     "pdfjs-dist": "6.3.289",
@@ -35,6 +36,7 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-product-insight-model": "workspace:*",
+    "@deepseek-ai/dsh-pwsh-local": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*",
     "@deepseek-ai/dsh-web-fetch-http": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
@@ -43,6 +45,7 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-product-insight-model": "workspace:*",
+    "@deepseek-ai/dsh-pwsh-local": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*",
     "@deepseek-ai/dsh-web-fetch-http": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"

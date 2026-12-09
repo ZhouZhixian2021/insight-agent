@@ -26,6 +26,7 @@ describe('news feed', () => {
         item('Wallpaper of the day', 'https://example.test/wallpaper')) })
     expect(result.links).toMatchObject([{ url: 'https://review.test/m6-pro', title: 'MacBook Pro M6 review',
       publishedAt: 'Tue, 18 Nov 2026 08:00:00 GMT' }])
+    expect(result).toMatchObject({ returnedCount: 2, acceptedCount: 1 })
   })
 
   it('filters before applying the link bound', async () => {

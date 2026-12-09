@@ -1,0 +1,31 @@
+{
+  "scope": "2026 年公开发表的 RISC-V 处理器微架构正确性与 ISA 合规形式化验证研究，以及这些工作公开报告的实测效果（发现的缺陷、覆盖率口径、证明规模与耗时、测试条件）。不覆盖安全属性、规范模型一致性与工具工程化评测等其他子领域。",
+  "question": "2026 年公开的 RISC-V 微架构正确性/ISA 合规形式化验证工作有哪些，分别由哪些团队或项目推动，覆盖了哪些核与 ISA 扩展（含 Vector、Crypto、特权态等方向）？",
+  "query": "RISC-V formal verification",
+  "candidateUrls": [
+    "https://arxiv.org/abs/2611.36857"
+  ],
+  "batches": [
+    {
+      "start": 0,
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/2611.36857",
+          "title": "QiMeng-TheoremV: Agentic Theorem Proving with Speculated IRs for Large-Scale RTL Formal Verification",
+          "snippet": "As LLMs speed up automated Register-Transfer Level (RTL) code generation, verifying that generated designs meet their specs has become a key bottleneck. We present TheoremV, an agentic framework that uses Lean 4 theorem proving to automatically build complete proofs of end-to-end functional equivalence between large-scale RTL designs and high-level reference models. TheoremV bridges two gaps: the abstraction gap between cycle-accurate RTL and high-level reference models, and the representation gap between RTL and proof languages. For the abstraction gap, TheoremV introduces Speculated IRs: an LLM agent proposes candidate intermediate models, quickly filters out bad ones via differential simulation, and revises them using proof feedback, breaking an end-to-end proof across abstraction levels into a chain of equivalence lemmas. For the representation gap, a Yosys-based RTL-to-Lean compiler keeps industrial frontend coverage while preserving word-level signals and module hierarchy, and port-level dependency analysis removes false combinational loops at module interfaces. On tasks where commercial high-level equivalence checkers time out and existing automated provers fail, TheoremV proves the functional equivalence of silicon-proven floating-point and matrix units (XiangShan Fudian and NVDLA CMAC) against high-level reference models, as well as the PicoRV32 core against the official RISC-V Sail spec, finding a real RISC-V spec bug (in the FENCE instruction) in PicoRV32. △ Less",
+          "publishedAt": "2026-11-26T00:00:00.000Z"
+        }
+      ],
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://arxiv.org/abs/2611.36857",
+          "judgment": "direct",
+          "reason": "该候选发表于 2026 年，明确报告了对 PicoRV32 核与官方 RISC-V Sail 规范进行形式化等价验证，属于 RISC-V ISA 合规/微架构正确性验证，并公开了发现的缺陷（FENCE 指令 bug），直接回答当前问题。"
+        }
+      ],
+      "elapsedMs": 12489,
+      "error": null
+    }
+  ]
+}

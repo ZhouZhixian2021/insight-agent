@@ -1,0 +1,14 @@
+{
+  "paper": "https://arxiv.org/abs/2610.06900v2",
+  "baseline": { "sessionId": "session-ef491af3-cb4c-4768-8c79-ed61b6a726cd", "format": "abstract", "characters": 4028,
+    "calls": [{ "phase": "reading", "elapsedMs": 38500 }, { "phase": "review", "elapsedMs": 88020 }], "totalCallMs": 126520 },
+  "probe": { "format": "HTML", "characters": 69198, "plannedWindows": 7, "model": "deepseek-v4-pro",
+    "calls": [{ "phase": "reading", "elapsedMs": 64895, "accepted": true },
+      { "phase": "review", "elapsedMs": 100747, "accepted": true },
+      { "phase": "reading", "elapsedMs": 69743, "accepted": true },
+      { "phase": "review", "elapsedMs": 85115, "accepted": true },
+      { "phase": "reading", "elapsedMs": 126445, "accepted": true }],
+    "nextCall": "review timed out at 150000 ms", "totalElapsedMs": 596996, "usablePaperSummary": false,
+    "limitation": "Direct configured-model probe, not a full DSH session; output limit was lower than the live session." },
+  "decision": "reject_full_window_review"
+}

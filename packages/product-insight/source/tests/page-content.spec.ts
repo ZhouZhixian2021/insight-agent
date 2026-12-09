@@ -18,6 +18,17 @@ const fetched = { url: candidate.url, statusCode: 200, truncated: false,
   body: { kind: 'html' as const, content: '<article><h1>Features</h1><p>Fast search &amp; export.</p><script>ignore</script></article>' } }
 
 describe('product page evidence', () => {
+  it('uses the printed destination of a signed conference homepage link only when both addresses agree', () => {
+    const wrapper = '/redirect/?url=http%3A//project.example%3A' + 'a'.repeat(43)
+    const unchanged = '/redirect/?url=https%3A//elsewhere.example%3A' + 'b'.repeat(43)
+    const page = { ...fetched, body: { kind: 'html' as const, content: '<article>'
+      + '<a href="' + wrapper + '">project.example</a><a href="' + unchanged + '">project.example</a>'
+      + '<a href="https://other.example' + wrapper + '">project.example</a></article>' } }
+    expect(prepareProductPage(page).materialLinks.map(link => link.url)).toEqual([
+      'http://project.example/', new URL(unchanged, page.url).href, 'https://other.example' + wrapper,
+    ])
+  })
+
   it('keeps identified article resources on the saved snapshot, independently of prose and navigation', async () => {
     const html = '<nav><a href="https://github.com/menu/noise">Code</a></nav><article>'
       + '<p>赛事资料：<a href="/competition#intro">大赛主页</a></p>'
@@ -193,6 +204,22 @@ describe('product page evidence', () => {
     expect(extraction.rejected).toEqual([{ draftIndex: 1, reason: 'excerpt_not_found' }])
     expect(() => extractProductPageEvidence(candidate, snapshot, 'changed', [], { name: 'review', version: '1' }))
       .toThrow(/saved snapshot/u)
+  })
+
+  it('decodes fallback HTML references once and can revalidate earlier encoded table rows', () => {
+    const html = '<body><table><tr><td>RTL</td><td>&#x9A8C;&#35777;</td></tr></table>'
+      + '<p>&lt;tag&gt; &amp;#x9A8C; &copy;</p></body>'
+    const response = { ...fetched, body: { kind: 'html' as const, content: html } }
+    const limit = Number.MAX_SAFE_INTEGER
+    const current = prepareProductPage(response, limit, {})
+    expect(current.text).toBe('RTL | 验证\n<tag> &#x9A8C; ©')
+    const previousRows = 'RTL | &#x9A8C;&#35777;\n<tag> &#x9A8C; &copy;'
+    const previousHash = 'sha256:' + createHash('sha256').update(previousRows).digest('hex')
+    expect(prepareProductPage(response, limit, { previousHash })).toMatchObject({ text: previousRows, contentHash: previousHash })
+    const changed = { ...response, body: { ...response.body, content: html.replace('RTL', 'ISA') } }
+    expect(prepareProductPage(changed, limit, { previousHash }).contentHash).not.toBe(previousHash)
+    expect(prepareProductPage({ ...fetched, body: { kind: 'text', content: '&#x9A8C;&#35777;' } }, limit, {}).text)
+      .toBe('&#x9A8C;&#35777;')
   })
 
   it('keeps table rows with their cells for review and recognizes the saved historical layout on revalidation', () => {

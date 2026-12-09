@@ -54,6 +54,17 @@ export interface ProductQuestion {
   readonly searchTerms?: readonly string[]
   /** Standalone approved queries, one per search intent. Older plans use searchTerms. */
   readonly searchQueries?: readonly string[]
+  /** Source-specific searches for a subject without an official site; absent on earlier plans. */
+  readonly sourceQueries?: ProductTopicQueries
+}
+
+/** Planned short searches or a recorded reason to skip a structured source. */
+export type ProductTopicQuery = readonly string[] | { readonly skipReason: string }
+/** Independent arXiv, GitHub, and Hacker News intents for one approved question. */
+export interface ProductTopicQueries {
+  readonly arxiv: ProductTopicQuery
+  readonly github: ProductTopicQuery
+  readonly hackerNews: ProductTopicQuery
 }
 
 /** Approval belongs to one immutable plan version. */

@@ -1,0 +1,27 @@
+{
+  "source": "First offline ranking output before date filtering and RISC-V hyphen normalization",
+  "query": "RISC-V formal verification",
+  "rankedTopFour": [
+    {
+      "originalRank": 2,
+      "url": "https://arxiv.org/abs/2611.36857",
+      "title": "QiMeng-TheoremV: Agentic Theorem Proving with Speculated IRs for Large-Scale RTL Formal Verification"
+    },
+    {
+      "originalRank": 8,
+      "url": "https://arxiv.org/abs/2607.18727",
+      "title": "Formal Verification of an Out-of-Order Multiprocessor against an In-Order Weak-Memory ISA"
+    },
+    {
+      "originalRank": 11,
+      "url": "https://arxiv.org/abs/2603.21149",
+      "title": "Emergent Formal Verification: How an Autonomous AI Ecosystem Independently Discovered SMT-Based Safety Across Six Domains"
+    },
+    {
+      "originalRank": 15,
+      "url": "https://arxiv.org/abs/2502.04738",
+      "title": "Comprehensive Formal Verification of Observational Correctness for the CHERIoT-Ibex Processor"
+    }
+  ],
+  "finding": "Keyword overlap alone elevated a cross-domain AI safety paper and a 2025 paper into the four-link budget. The later implementation applies the approved date window and normalized query text before review."
+}

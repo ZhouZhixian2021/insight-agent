@@ -9,6 +9,7 @@
     { "path": "../../../vendor/schemastery" },
     { "path": "../../document/office-to-pdf" },
     { "path": "../../util/brand" },
+    { "path": "../../credentials/credentials" },
     { "path": "../../jobs/jobs" },
     { "path": "../model" },
     { "path": "../source" },
@@ -17,6 +18,7 @@
     { "path": "../../llm/token-meter" },
     { "path": "../../session-query/session-query" },
     { "path": "../../core/tools" },
-    { "path": "../../web/web" }
+    { "path": "../../web/web" },
+    { "path": "../../web/web-search-exa" }
   ]
 }

@@ -36,6 +36,16 @@ export interface OfficialFeedOptions {
 export interface OfficialFeedResult {
   readonly links: readonly OfficialLink[]
   readonly notes: readonly string[]
+  /** Individual HTTP probes, including sources that yielded no usable product links. */
+  readonly probes?: readonly OfficialFeedProbe[]
+}
+
+export interface OfficialFeedProbe {
+  readonly url: string
+  readonly status: 'success' | 'failed'
+  readonly returnedCount?: number
+  readonly acceptedCount?: number
+  readonly reason?: string
 }
 
 /** Feed locations products commonly publish; probing stops at the first source with items. */
@@ -160,6 +170,30 @@ export function parseAdvertisedFeeds(content: string, base: string): string[] {
   return feeds
 }
 
+/**
+ * Find same-site child pages linked by a confirmed product page, merging locale-only URL variants.
+ * @param content - Decoded product page HTML.
+ * @param base - Confirmed official product page URL.
+ * @returns Distinct child page links under the product path.
+ */
+export function parseOfficialProductLinks(content: string, base: string): OfficialLink[] {
+  const site = new URL(base)
+  const prefix = site.pathname.endsWith('/') ? site.pathname : `${site.pathname}/`
+  const links: OfficialLink[] = []
+  for (const node of all(parse(content))) {
+    if (!tag(node, 'a')) continue
+    const href = publicLink(attr(node, 'href'), base)
+    if (!href) continue
+    const url = new URL(href)
+    if (url.origin !== site.origin || !url.pathname.startsWith(prefix) || url.pathname === site.pathname) continue
+    const title = text(node) || attr(node, 'aria-label')
+    if (!title) continue
+    if (url.searchParams.has('locale') && [...url.searchParams.keys()].every(key => key === 'locale')) url.search = ''
+    links.push({ url: url.href, title })
+  }
+  return settle(links, Number.MAX_SAFE_INTEGER)
+}
+
 /** Sort by publication time when known, deduplicate, and cap discovered links. */
 function settle(links: OfficialLink[], maximum: number): OfficialLink[] {
   const unique = new Map<string, OfficialLink>()
@@ -184,6 +218,7 @@ function settle(links: OfficialLink[], maximum: number): OfficialLink[] {
  */
 export async function discoverOfficialLinks(officialUrl: string, options: OfficialFeedOptions): Promise<OfficialFeedResult> {
   const notes: string[] = []
+  const probes: OfficialFeedProbe[] = []
   let site: URL
   try { site = new URL(officialUrl) } catch { return { links: [], notes: ['官方站点地址无效'] } }
   if (!['http:', 'https:'].includes(site.protocol)) return { links: [], notes: ['官方站点地址必须是 HTTP(S)'] }
@@ -195,17 +230,27 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
       const fetched = await options.fetch(url, options.signal)
       if (fetched.statusCode < 200 || fetched.statusCode >= 300) {
         notes.push(`${url}：HTTP ${fetched.statusCode}`)
+        probes.push({ url, status: 'failed', reason: `HTTP ${fetched.statusCode}` })
         return undefined
       }
-      return bodyText(fetched)
+      const content = bodyText(fetched)
+      probes.push(content === undefined ? { url, status: 'failed', reason: 'No complete text body' }
+        : { url, status: 'success' })
+      return content
     } catch (error: unknown) {
-      notes.push(`${url}：${error instanceof Error ? error.message.slice(0, 120) : '请求失败'}`)
+      const reason = error instanceof Error ? error.message.slice(0, 120) : '请求失败'
+      notes.push(`${url}：${reason}`)
+      probes.push({ url, status: 'failed', reason })
       return undefined
     }
   }
 
   const page = await read(site.href)
   const advertised = page ? parseAdvertisedFeeds(page, site.href) : []
+  const pageLinks = page ? parseOfficialProductLinks(page, site.href) : []
+  const acceptedPageLinks = pageLinks.filter(link => options.accept?.(link) ?? true)
+  if (page !== undefined) probes[0] = { url: site.href, status: 'success',
+    returnedCount: pageLinks.length, acceptedCount: acceptedPageLinks.length }
   const candidates = [...advertised]
   for (const path of OFFICIAL_FEED_PATHS) {
     const url = new URL(path, site.origin).href
@@ -216,18 +261,20 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
     const content = await read(candidate)
     if (!content) continue
     const items = parseFeedItems(content, candidate)
+    const accepted = items.filter(link => options.accept?.(link) ?? true)
+    probes[probes.length - 1] = { url: candidate, status: 'success', returnedCount: items.length,
+      acceptedCount: accepted.length }
     if (!items.length) {
       notes.push(`订阅源 ${candidate}：无法解析出条目`)
       continue
     }
-    const accepted = items.filter(link => options.accept?.(link) ?? true)
     if (!accepted.length) {
       notes.push(`订阅源 ${candidate}：${items.length} 条，0 条命中产品`)
       continue
     }
     const links = settle(accepted, options.maximumLinks)
     notes.push(`订阅源 ${candidate}：${items.length} 条，命中 ${links.length} 条`)
-    return { links, notes }
+    return { links, notes, probes }
   }
 
   for (const path of ['/sitemap.xml', '/sitemap_index.xml']) {
@@ -236,20 +283,30 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
     const content = await read(location)
     if (!content) continue
     const entries = parseSitemapLocations(content, location)
+    const probeIndex = probes.findIndex(probe => probe.url === location)
+    if (probeIndex >= 0) probes[probeIndex] = { url: location, status: 'success',
+      returnedCount: entries.length, acceptedCount: 0 }
     if (!entries.length) continue
     const isIndex = /<sitemapindex/iu.test(content)
     const pages = isIndex ? (await childSitemaps(entries, read)) : entries
     if (!pages.length) continue
     const accepted = pages.filter(url => options.accept?.({ url }) ?? true)
+    if (probeIndex >= 0) probes[probeIndex] = { url: location, status: 'success',
+      returnedCount: pages.length, acceptedCount: accepted.length }
     if (!accepted.length) {
       notes.push(`站点地图 ${location}：${pages.length} 条，0 条命中产品`)
       continue
     }
     notes.push(`站点地图 ${location}：${pages.length} 条，命中 ${accepted.length} 条`)
-    return { links: settle(accepted.map(url => ({ url })), options.maximumLinks), notes }
+    return { links: settle(accepted.map(url => ({ url })), options.maximumLinks), notes, probes }
   }
-  notes.push('官方站点未提供订阅源或站点地图')
-  return { links: [], notes }
+  if (acceptedPageLinks.length) {
+    const links = settle(acceptedPageLinks, options.maximumLinks)
+    notes.push(`官网产品页：${pageLinks.length} 个具体子页面，命中 ${links.length} 个`)
+    return { links, notes, probes }
+  }
+  notes.push('官方站点未提供订阅源或站点地图，也没有可用产品子页面')
+  return { links: [], notes, probes }
 }
 
 /** Read child sitemaps of an index within the remaining request budget. */

@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`technical page acquisition > retains the original result after a transient connection failure and a service failure 1`] = `
+[
+  {
+    "attempt": 1,
+    "codes": [
+      "WEB_PROVIDER_ERROR",
+      "ECONNRESET",
+    ],
+    "retrying": true,
+    "url": "https://github.com/team/project",
+  },
+  {
+    "attempt": 2,
+    "finalUrl": "https://github.com/team/project",
+    "retrying": true,
+    "status": 503,
+    "url": "https://github.com/team/project",
+  },
+  {
+    "attempt": 3,
+    "finalUrl": "https://github.com/team/project",
+    "retrying": false,
+    "status": 200,
+    "url": "https://github.com/team/project",
+  },
+]
+`;

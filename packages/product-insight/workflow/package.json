@@ -21,6 +21,7 @@
     "@deepseek-ai/dsh-api-academic-research-controller": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-brand": "workspace:*",
+    "@deepseek-ai/dsh-credentials": "workspace:*",
     "@deepseek-ai/dsh-jobs": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-office-to-pdf": "workspace:*",
@@ -31,6 +32,7 @@
     "@deepseek-ai/dsh-token-meter": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*",
+    "@deepseek-ai/dsh-web-search-exa": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   },
   "peerDependenciesMeta": { "@deepseek-ai/dsh-office-to-pdf": { "optional": true }, "@deepseek-ai/dsh-api-academic-research-controller": { "optional": true } },
@@ -38,6 +40,7 @@
     "@deepseek-ai/dsh-api-academic-research-controller": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-brand": "workspace:*",
+    "@deepseek-ai/dsh-credentials": "workspace:*",
     "@deepseek-ai/dsh-jobs": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-office-to-pdf": "workspace:*",
@@ -49,6 +52,7 @@
     "@deepseek-ai/dsh-token-meter": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*",
+    "@deepseek-ai/dsh-web-search-exa": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   }
 }

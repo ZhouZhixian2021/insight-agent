@@ -33,6 +33,8 @@ export interface NewsFeedOptions {
 export interface NewsFeedResult {
   readonly links: readonly OfficialLink[]
   readonly attempted: readonly string[]
+  readonly returnedCount?: number
+  readonly acceptedCount?: number
 }
 
 /**
@@ -57,13 +59,15 @@ export async function discoverNewsLinks(query: string, accept: (link: OfficialLi
   const url = newsFeedUrl(trimmed)
   const content = await options.read(url, signal)
   if (content === undefined) throw new Error('News feed returned no document.')
+  const items = parseFeedItems(content, url)
   const links: OfficialLink[] = []
   const seen = new Set<string>()
-  for (const link of parseFeedItems(content, url)) {
+  let acceptedCount = 0
+  for (const link of items) {
     if (seen.has(link.url) || !accept(link)) continue
     seen.add(link.url)
-    links.push(link)
-    if (links.length >= options.maximumLinks) break
+    acceptedCount += 1
+    if (links.length < options.maximumLinks) links.push(link)
   }
-  return { links, attempted: [url] }
+  return { links, attempted: [url], returnedCount: items.length, acceptedCount }
 }

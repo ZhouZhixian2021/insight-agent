@@ -5,6 +5,7 @@ import { addAbortListener } from 'node:events'
 import { createProductEvidenceId, type AvailableSourceSnapshot, type CandidatePage,
   type ProductEvidence, type ProductMaterialLink, type ProductQuestionId, type ProductSourceLocator } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebFetchResult } from '@deepseek-ai/dsh-web'
+import { decodeHTMLStrict } from 'entities'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { defaultTreeAdapter, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import { MaterialLinkCollector } from './material-links.ts'
@@ -192,10 +193,15 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
       if (reviewLayout || useArticle) {
         const root = useArticle ? findReadingRoot(doc) : undefined
         if (root || reviewLayout) {
-          let article = root ? readableArticleText(root, Boolean(reviewLayout)) || text : htmlText(fetched.body.content, true)
+          const readingText = root && readableArticleText(root, Boolean(reviewLayout))
+          let article = readingText || (reviewLayout ? htmlText(fetched.body.content, 'review') : text)
           if (reviewLayout?.previousHash && pageTextHash(article) !== reviewLayout.previousHash) {
             const priorLayout = root ? readableArticleText(root, false) || text : text
             if (pageTextHash(priorLayout) === reviewLayout.previousHash) article = priorLayout
+            else if (!root) {
+              const previousRows = htmlText(fetched.body.content, 'previousRows')
+              if (pageTextHash(previousRows) === reviewLayout.previousHash) article = previousRows
+            }
           }
           text = article
         }
@@ -356,22 +362,23 @@ function decodeMetadata(value: string): string {
 
 function assertNever(value: never): never { throw new TypeError(`Unsupported web body: ${String(value)}`) }
 
-function htmlText(html: string, tableRows = false): string {
+function htmlText(html: string, layout: 'plain' | 'previousRows' | 'review' = 'plain'): string {
   const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article\s*>/iu)?.[1] ?? html
   let visible = article
     .replace(/<(script|style|noscript|template|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>/giu, ' ')
     .replace(/<!--[\s\S]*?-->/gu, ' ')
   // Keep the established fallback's complete reading scope when the page has no article region.
-  if (tableRows) visible = visible.replace(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/giu, (_row, cells: string) =>
+  if (layout !== 'plain') visible = visible.replace(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/giu, (_row, cells: string) =>
     '\n' + cells.replace(/<(?:br|\/p|\/div|\/li)\b[^>]*>/giu, ' ')
       .replace(/<\/t[dh]\s*>\s*(?=<t[dh]\b)/giu, ' | ') + '\n')
-  return visible
+  const plain = visible
     .replace(/<(br|\/p|\/div|\/section|\/li|\/h[1-6])\b[^>]*>/giu, '\n')
     .replace(/<[^>]+>/gu, ' ')
-    .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/giu, entity => ({
-      '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'",
-    })[entity.toLowerCase()] ?? entity)
-    .replace(/[^\S\n]+/gu, ' ')
+  // Decode after removing markup so escaped examples remain literal text.
+  const decoded = layout === 'review' ? decodeHTMLStrict(plain) : plain.replace(/&(?:nbsp|amp|lt|gt|quot|#39);/giu, entity => ({
+    '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'",
+  })[entity.toLowerCase()] ?? entity)
+  return decoded.replace(/[^\S\n]+/gu, ' ')
     .replace(/ *\n+ */gu, '\n')
     .trim()
 }

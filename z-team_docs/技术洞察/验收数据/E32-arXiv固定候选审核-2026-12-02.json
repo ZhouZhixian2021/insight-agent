@@ -1,0 +1,77 @@
+{
+  "scope": "2026 年公开发表的 RISC-V 处理器微架构正确性与 ISA 合规形式化验证研究，以及这些工作公开报告的实测效果（发现的缺陷、覆盖率口径、证明规模与耗时、测试条件）。不覆盖安全属性、规范模型一致性与工具工程化评测等其他子领域。",
+  "question": "2026 年公开的 RISC-V 微架构正确性/ISA 合规形式化验证工作有哪些，分别由哪些团队或项目推动，覆盖了哪些核与 ISA 扩展（含 Vector、Crypto、特权态等方向）？",
+  "query": "RISC-V formal verification",
+  "candidateUrls": [
+    "https://arxiv.org/abs/2611.38811",
+    "https://arxiv.org/abs/2607.18727",
+    "https://arxiv.org/abs/2605.04933",
+    "https://arxiv.org/abs/2603.21149"
+  ],
+  "batches": [
+    {
+      "start": 0,
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/2611.38811",
+          "title": "VeriSegue: Local RL and Cloud LLM Collaborative Verification Across RISC-V Processors and AI Accelerators",
+          "snippet": "Pre-silicon verification of RISC - V processors and AI accelerators faces a trade-off between local throughput and deep-state reachability: local reinforcement-learning (RL) generators stall before multi-step preconditions, whereas one-way large language model (LLM) pipelines suffer from template ceilings, retry latency, hidden offsets, parameter collapse, and cold-reset restarting. We present VeriSegue, a closed-loop local-cloud framework pairing compact on-premise RL with execution-guided frozen-LLM reasoning. Grounded in our findings, this paradigm points to a promising direction across chip design and verification , keeping proprietary RTL and waveforms local for R&D privacy while uniting local speed with bounded cloud reasoning for stronger effectiveness. VeriSegue triggers handoff via control-flow velocity ($γ_{\\mathrm{cf}}$) and returns deep contexts to local rollouts at zero extra cloud cost; Stage 2 integrates backward-slice CF-UCB scheduling, constructor synthesis (SynLib), hybrid formal /trace inversion (TraceSMT), and boundary batching under a three-oracle gate. Across five open-source RTL designs (RocketChip, SonicBOOM, Gemmini, AxCore, and unseen CVA6), eight LLMs, an",
+          "publishedAt": "2026-11-27T16:00:00.000Z"
+        },
+        {
+          "url": "https://arxiv.org/abs/2607.18727",
+          "title": "Formal Verification of an Out-of-Order Multiprocessor against an In-Order Weak-Memory ISA",
+          "snippet": "Out-of-order multiprocessors are critical components of modern hardware, and their verification is desirable as they are difficult to correct once shipped. Existing literature simplifies and improves instruction set architectures (ISAs) for such processors, but they assume the processor correctly implements the ISA rather than proving it. We present the first formal verification of an out-of-order multiprocessor $\\text{Core}_{\\text{Impl}}$ against an in-order, weak-memory RISC - V ISA, RISC - V $_{\\text{prom}}$. Our central component is $\\text{Core}_{\\text{InO}}$, an in-order one-instruction at a time core specification, enabling us to confine out-of-order reasoning to a single core. We decompose the main proof into two refinements. The core refinement proves that $\\text{Core}_{\\text{InO}}$ is a correct specification for $\\text{Core}_{\\text{Impl}}$. The system refinement shows that RISC - V $_{\\text{prom}}$ is a correct specification for multiple $\\text{Core}_{\\text{InO}}$ connected with shared memory, leveraging the simplicity of $\\text{Core}_{\\text{InO}}$ in the proof. All of our proofs are mechanized in Rocq, with large language model agents heavily used to automate proof writin",
+          "publishedAt": "2026-11-15T16:00:00.000Z"
+        }
+      ],
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://arxiv.org/abs/2611.38811",
+          "judgment": "possible",
+          "reason": "涉及RISC-V处理器预硅验证并包含混合形式化/轨迹反演组件，但摘要未明确以微架构正确性或ISA合规形式化验证为目标，也未报告缺陷、覆盖率、证明规模与耗时等实测效果，证据不足。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2607.18727",
+          "judgment": "direct",
+          "reason": "明确研究2026年RISC-V乱序多处理器针对弱内存ISA的形式化验证，属于微架构正确性/ISA合规范畴，并说明证明分解与Rocq/LLM机械化，直接相关。"
+        }
+      ],
+      "elapsedMs": 43810,
+      "error": null
+    },
+    {
+      "start": 2,
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/2605.04933",
+          "title": "Interaction Tree Semantics for RISC-V : Bridging Compiler and Hardware Verification",
+          "snippet": "The Instruction Set Architecture (ISA) is the contract between compilers and processors; proving this contract formally demands cross-level connection to existing mechanized compilers and hardware implementations. As an open, modular ISA gaining adoption across embedded, mobile, and cloud platforms, RISC - V makes a formally verified ISA specification particularly valuable. However, existing formal RISC - V specifications focus on hardware tooling rather than cross-level verification : they provide no machine-checked instruction-level properties and lack support for verifying this contract across levels. We address these limitations with a formal semantics of the RISC - V ISA in Rocq, built on Interaction Trees (ITrees). By leveraging ITree bisimulation and refinement, our semantics enables cross-level verification from compiler IR to hardware within a single framework. Our formalization covers a wide spectrum of RISC - V extensions. The correctness of individual instruction semantics is backed by machine-checked lemmas in Rocq. We further validate it by extracting an executable simulator that passes all standard RISC - V test suites. Three case studies demonstrate the effectivenes",
+          "publishedAt": "2026-08-24T16:00:00.000Z"
+        },
+        {
+          "url": "https://arxiv.org/abs/2603.21149",
+          "title": "Emergent Formal Verification : How an Autonomous AI Ecosystem Independently Discovered SMT-Based Safety Across Six Domains",
+          "snippet": "An autonomous AI ecosystem (SUBSTRATE S3), generating product specifications without explicit instructions about formal methods, independently proposed the use of Z3 SMT solver across six distinct domains of AI safety: verification of LLM-generated code, tool API safety for AI agents, post-distillation reasoning correctness, CLI command validation, hardware assembly verification , and smart contract safety. These convergent discoveries, occurring across 8 products over 13 days with Jaccard similarity below 15% between variants, suggest that formal verification is not merely a useful technique for AI safety but an emergent property of any sufficiently complex system reasoning about its own safety. We propose a unified framework (substrate-guard) that applies Z3-based verification across all six output classes through a common API, and evaluate it on 181 test cases across five implemented domains, achieving 100% classification accuracy with zero false positives and zero false negatives. Our framework detected real bugs that empirical testing would miss, including an INT_MIN overflow in branchless RISC - V assembly and mathematically proved that unconstrained string parameters in tool",
+          "publishedAt": "2026-03-21T16:00:00.000Z"
+        }
+      ],
+      "status": "completed",
+      "reviews": [
+        {
+          "url": "https://arxiv.org/abs/2605.04933",
+          "judgment": "possible",
+          "reason": "该元数据显示2026年发表的RISC-V形式化验证工作，使用ITree/Rocq给出ISA语义并连接编译器与硬件验证，覆盖扩展并通过测试套件；但摘要未明确是否针对处理器微架构正确性或ISA合规验证，也未给出具体核、团队及完整实测指标，因此只能判为可能相关。"
+        },
+        {
+          "url": "https://arxiv.org/abs/2603.21149",
+          "judgment": "unrelated",
+          "reason": "属于AI安全/自主AI系统跨领域形式化方法研究，RISC-V汇编溢出仅为其中一个测试案例，未研究RISC-V处理器微架构正确性或ISA合规验证。"
+        }
+      ],
+      "elapsedMs": 42954,
+      "error": null
+    }
+  ]
+}

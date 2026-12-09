@@ -2,7 +2,7 @@
 
 exports[`direct multiple-engine product search > merges sources by rank, deduplicates links and preserves the exact query 1`] = `
 {
-  "content": "搜索来源状态（仅用于发现网页，不是正文证据）：duckduckgo: 1 条；bing: 2 条；yahoo: 1 条。合并去重 3 条，保留 2 条。",
+  "content": "搜索来源状态（仅用于发现网页，不是正文证据）：duckduckgo: 1 条，站点 html.duckduckgo.com，HTTP 200，标题词面命中 0/1；bing: 2 条，站点 www.bing.com，HTTP 200，标题词面命中 0/2；yahoo: 1 条，站点 uk.search.yahoo.com，HTTP 200，标题词面命中 0/1。合并去重 3 条，保留 2 条。",
   "sources": [
     {
       "engine": "duckduckgo",
