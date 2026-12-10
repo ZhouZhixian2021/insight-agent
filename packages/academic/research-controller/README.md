@@ -40,6 +40,8 @@ Native plan results and `tool/ptc-dispatch` settlements require explicit `approv
 
 The controller reads approved-plan identity, recovery facts, enhancement selections, and background-run state from the `academicResearch` Session projection. The projection restores from persisted projection checkpoints and advances from committed Session events; recovery retains only academic run facts and the search plan preceding each run.
 
+A paper result keeps its extraction status, evidence count and rejected drafts even when its evidence card is missing. A recorded list of reviewed paragraphs supplies the paragraph count, including zero for an empty list.
+
 `@deepseek-ai/dsh-api-academic-research-controller` owns `ctx.remote.academicResearch.run` and `runStream`. One call resolves an existing Session Agent, reconstructs the ResearchBrief approved through plan review, reuses the Session's selected model, executes the approved search directions, applies deterministic metadata filters, fetches full text, reviews natural-language scope rules with the model, extracts evidence, and returns an evaluated report whose final or draft mode is selected by delivery checks.
 
 Formal research defaults to `extractionDepth: summary`. After scope screening the selected model reads the paper, then a separate call checks its summary against the same version. Both calls use the route’s stream-idle timeout and the run’s cancellation signal. Each accepted paragraph carries exact source passages. A local review can correct supported wording or omit an unsupported paragraph. The writer receives the reviewed paper in order with its bibliography and original locations. The writer organizes the report around these materials.

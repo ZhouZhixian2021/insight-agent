@@ -230,17 +230,20 @@ export function displayBackgroundRun(view: AcademicBackgroundRunView,
 /**
  * Project a settled paper for both live checkpoints and final results.
  * @param paper The workflow's paper outcome.
- * @returns Its status, failure reason or quantities ready for display.
+ * @returns Its status, failure reason or evidence counts, with a paragraph count when a review list was recorded.
  */
 export function paperResultView(paper: AcademicResearchDraftResult['papers'][number]): AcademicPaperResultView {
   switch (paper.status) {
     case 'excluded': return { status: paper.status, workVersionId: paper.exclusion.workVersionId, reason: paper.exclusion.reason }
     case 'paused': return { status: paper.status, workVersionId: paper.pause.workVersionId, reason: paper.pause.reason }
-    default: return { status: paper.status, workVersionId: paper.version.workVersionId,
-      evidenceCount: paper.evidence.evidenceRecords.length,
-      ...paper.evidence.evidenceCard.reviewedParagraphs === undefined ? {} : {
-        reviewedParagraphCount: paper.evidence.evidenceCard.reviewedParagraphs.length },
-      rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
+    default: {
+      const evidence: Partial<typeof paper.evidence> = paper.evidence
+      const reviewedParagraphCount = evidence.evidenceCard?.reviewedParagraphs?.length
+      return { status: paper.status, workVersionId: paper.version.workVersionId,
+        evidenceCount: paper.evidence.evidenceRecords.length,
+        ...(reviewedParagraphCount === undefined ? {} : { reviewedParagraphCount }),
+        rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
+    }
   }
 }
 

@@ -6,13 +6,14 @@ import SessionStore from '@deepseek-ai/dsh-session'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import { ACADEMIC_CANDIDATE_RANKING_POLICY_V1, createResearchBriefId, createRetrievalRunId,
   createSearchQueryId, createWorkVersionId } from '@deepseek-ai/dsh-academic-model'
-import { reconstructAcademicResearchRecoveryState, type AcademicResearchRecoveryCheckpoint } from '@deepseek-ai/dsh-academic-workflow'
+import { reconstructAcademicResearchRecoveryState, runResearchDraft, type AcademicResearchRecoveryCheckpoint } from '@deepseek-ai/dsh-academic-workflow'
 import { draftFixture } from '../../workflow/tests/pipeline-fixture.ts'
 import type { AcademicBackgroundRunProgress, AcademicBackgroundRunQ6Update } from '../src/background-run.ts'
 import type { AcademicBackgroundRunView, AcademicResearchProgressView, AcademicResearchRunValue } from '../src/types.ts'
 import {
   academicResearchProjectionDefinition,
   displayBackgroundRun,
+  paperResultView,
   recoveryEventsOf,
   type AcademicResearchProjectionState,
 } from '../src/academic-research-projection.ts'
@@ -90,6 +91,22 @@ function completedResult(view: AcademicBackgroundRunView): AcademicResearchRunVa
 }
 
 describe('Academic Research Session projection', () => {
+  it('preserves zero accepted evidence and distinguishes an empty review from an absent paragraph list', async () => {
+    const { input, adapters } = draftFixture(1)
+    adapters.generator = async () => ({ scope: { status: 'included', reason: 'Within the approved scope.' }, evidence: [
+      { segmentIndex: 0, questionIndexes: [0], sourcedStatement: 'Unsupported finding.', verbatimExcerpt: 'Absent from the paper.', cardItems: [] },
+    ] })
+    const [paper] = (await runResearchDraft(input, adapters)).papers
+    if (paper?.status !== 'extraction_failed') throw new Error('Expected extraction to reject the unsupported excerpt')
+    expect(paper.evidence.evidenceCard).toMatchObject({ workVersionId: paper.version.workVersionId })
+    const view = paperResultView(paper)
+    expect(view).toStrictEqual({ status: 'extraction_failed', workVersionId: paper.version.workVersionId, evidenceCount: 0,
+      rejectedDrafts: [expect.objectContaining({ code: 'EVIDENCE_EXCERPT_NOT_FOUND' })] })
+    const evidenceCard = { ...paper.evidence.evidenceCard, reviewedParagraphs: [] }
+    expect(paperResultView({ ...paper, evidence: { ...paper.evidence, evidenceCard } }))
+      .toStrictEqual({ ...view, reviewedParagraphCount: 0 })
+  })
+
   it('registers with SessionProjections and advances as authoritative events commit', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
