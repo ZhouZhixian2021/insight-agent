@@ -855,19 +855,69 @@ describe('product page discovery', () => {
     expect(result.newsSearches?.[0]?.acceptedCount).toBe(1)
   })
 
-  it('stops sending question news queries when the approved time runs out', async () => {
+  it.each(['MacBook Pro (M6)', 'MacBook Pro（M6）', 'MacBook Pro M6'])(
+    'uses the same generation for per-question news and article screening with %s', async (name) => {
+      const question = { questionId: first, text: 'Power consumption under load?', newsSearchPhrase: 'power consumption' }
+      const legacy = { questionId: second, text: 'Power consumption?', searchQueries: ['MacBook Pro power consumption'] }
+      const older = { title: 'MacBook Pro M5 power consumption under load', url: 'https://lab.test/m5' }
+      const comparison = { title: 'M5 vs M6 power consumption under load', url: 'https://lab.test/comparison' }
+      const newsFeed = vi.fn(async () => [older, comparison])
+      const found = await discoverCandidatePages({ product: { ...product, name },
+        plan: { ...plan, questions: [question, legacy], focus: { categories: ['performance'] } }, maxResultsPerQuery: 3 },
+      { now, newsFeed, web: { search: async () => ({ sources: [older], truncated: false }) } })
+      expect(found.newsSearches?.map(row => row.query)).toEqual([name, 'MacBook Pro M6 power consumption'])
+      expect(found.newsSearches?.[1]?.questionIds).toEqual([first, second])
+      expect(found.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url)).toEqual([comparison.url])
+    })
+
+  it('keeps the approved official URL when a news headline for the same page omits the model', async () => {
+    const officialUrl = 'https://www.apple.com/macbook-pro/specs/'
+    const found = await discoverCandidatePages({ product: { ...product, name: 'Apple M6', officialUrl },
+      plan: { ...plan, focus: { categories: ['performance'] } }, maxResultsPerQuery: 2 }, {
+      now, newsFeed: async () => [{ title: 'MacBook Pro - Technical Specifications', url: officialUrl + '?utm_source=rss' }],
+      web: { search: async () => ({ sources: [], truncated: false }) },
+    })
+    expect(found.newsSearches?.every(query => query.acceptedCount === 0)).toBe(true)
+    expect(found.candidates.items).toMatchObject([{ url: officialUrl, screening: { status: 'selected' }, discoveryChannel: 'web' }])
+  })
+
+  it('keeps ordinary web results and leaves time to read them after repeated news timeouts', async () => {
     let time = Date.parse(now())
-    const newsFeed = vi.fn(async () => { time += 60_000; return [] })
-    const web = vi.fn(async () => ({ sources: [], truncated: false }))
+    const webFinished = Promise.withResolvers<undefined>()
+    const newsStarted = Promise.withResolvers<undefined>()
+    const url = 'https://independent.test/example-m6'
+    const newsFeed = vi.fn(async () => {
+      newsStarted.resolve(undefined)
+      await webFinished.promise
+      time += 25_000
+      throw new Error('RSS timeout')
+    })
+    const web = vi.fn(async () => {
+      await newsStarted.promise
+      if (web.mock.calls.length === 2) webFinished.resolve(undefined)
+      return { sources: [{ url, title: 'Example M6 power and price' }], truncated: false }
+    })
     const result = await discoverCandidatePages({ product, plan: { ...plan, focus: { categories: ['performance'] },
       limits: { maximumElapsedMinutes: 1 } }, maxResultsPerQuery: 2 },
     { now: () => new Date(time).toISOString(), newsFeed, web: { search: web } })
-    expect(newsFeed).toHaveBeenCalledTimes(1)
+    expect(result.searches.map(row => row.status)).toEqual(['success', 'success'])
+    expect(result.newsSearches?.map(row => row.status)).toEqual(['failed', 'failed', 'skipped'])
+    expect(result.newsSearches?.at(-1)?.reason).toBe('elapsed_limit')
+    expect(time - Date.parse(now())).toBe(50_000)
+    expect(result.candidates.items).toMatchObject([{ url, screening: { status: 'selected' } }])
+  })
+
+  it('records unstarted news requests after the deadline', async () => {
+    let time = Date.parse(now())
+    const result = await discoverCandidatePages({ product, plan: { ...plan, focus: { categories: ['performance'] },
+      limits: { maximumElapsedMinutes: 1 } }, maxResultsPerQuery: 2 }, {
+      now: () => new Date(time).toISOString(), newsFeed: async () => { time += 60_000; return [] },
+      web: { search: async () => ({ sources: [], truncated: false }) },
+    })
     expect(result.newsSearches?.slice(1)).toMatchObject([
       { questionIds: [first], status: 'skipped', reason: 'elapsed_limit' },
       { questionIds: [second], status: 'skipped', reason: 'elapsed_limit' },
     ])
-    expect(web).not.toHaveBeenCalled()
   })
 
   it('ignores planned links that only lead into site navigation', async () => {

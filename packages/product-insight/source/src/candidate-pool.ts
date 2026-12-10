@@ -2,7 +2,7 @@
 import { createCandidatePageId, type CandidatePage, type Product, type ProductPlan,
   type ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
-import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, newsModelMatcher, questionTermHits, relevanceSignals,
+import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, productModelMatcher, questionTermHits, relevanceSignals,
   scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
 
@@ -110,13 +110,12 @@ export class ProductCandidatePool {
   private readonly topics: readonly TopicRule[]
   private readonly official: URL | undefined
   private readonly identity: RelevanceSignals
-  private readonly newsModel: ReturnType<typeof newsModelMatcher>
-  private readonly missingNewsModel = new Set<string>()
+  private readonly matchModel: ReturnType<typeof productModelMatcher>
 
   constructor(private readonly product: Product, private readonly plan: ProductPlan, private readonly now: () => string) {
     this.official = product.officialUrl ? new URL(product.officialUrl) : undefined
     this.identity = relevanceSignals(product, '')
-    this.newsModel = this.official !== undefined || plan.questions.some(q => q.newsSearchPhrase) ? newsModelMatcher(product) : undefined
+    this.matchModel = this.official !== undefined || plan.questions.some(q => q.newsSearchPhrase) ? productModelMatcher(product) : undefined
     this.topics = plan.questions.map((q) => {
       const words = q.searchQueries ?? q.searchTerms ?? []
       const wording = [q.text, ...words, q.newsSearchPhrase ?? ''].join(' ')
@@ -146,16 +145,12 @@ export class ProductCandidatePool {
       || this.topics.some(({ signals }) => questionTermHits(candidate, signals).length >= MINIMUM_QUESTION_TERM_HITS)
   }
 
-  /** A second discovery channel can recover an unconfirmed news link by supplying the missing model identity. */
+  /** Check this news observation before pooling it with independently admitted leads. */
   matchesNews(source: WebSearchSource): boolean {
     const publisher = candidatePublisherUrl(source.url)
     if (!publisher) return false
     const candidate = { ...source, url: publisher.href }
-    if (this.newsModel && !this.newsModel(candidate)) {
-      this.missingNewsModel.add(candidateKey(source.url, publisher))
-      return false
-    }
-    return this.matchesFeed(candidate)
+    return (!this.matchModel || this.matchModel(candidate) === 'requested') && this.matchesFeed(candidate)
   }
 
   /**
@@ -231,16 +226,15 @@ export class ProductCandidatePool {
     // Older excerpt consumers require an approved reading context even for a general publisher lead.
     if (!focusDriven && !questionIds.length) questionIds.push(...this.plan.questions.map(q => q.questionId))
     const sparse = !source.snippet && (!source.title || /^(specifications?|technical specifications?|技术规格)$/iu.test(source.title))
-    const screened = screenLink(parsed, titles, best, focusDriven, trusted,
-      sparse || matches.some(m => m.terms.size > 0))
+    const plannedOfficial = this.official && this.official.pathname !== '/' && candidateKey(this.official.href, this.official) === key
+    const screened = !plannedOfficial && this.matchModel?.({ ...source, url: parsed?.href ?? source.url }) === 'other'
+      ? { status: 'excluded' as const, reason: 'Metadata identifies a different product generation.' }
+      : screenLink(parsed, titles, best, focusDriven, trusted, plannedOfficial || sparse || matches.some(m => m.terms.size > 0))
     const validPage = parsed && !isNavigationPage(parsed) && !titles.some(isNavigationTitle)
-    const reviewed: Decision = this.official === undefined && review === 'unrelated' && validPage
+    const decision: Decision = this.official === undefined && review === 'unrelated' && validPage
       ? { status: 'excluded', reason: 'Metadata review found this source unrelated to the approved topic.' }
       : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
         ? { status: 'selected', reason: 'Metadata review retained this source for page inspection.' } : screened
-    const decision: Decision = this.missingNewsModel.has(key) && this.newsModel
-      && !this.newsModel({ ...source, url: parsed?.href ?? source.url })
-      ? { status: 'excluded', reason: 'The available news and web metadata do not identify the requested product model.' } : reviewed
     const timestamp = this.now()
     const publisher = officialPage ? this.product.developer : site?.name
     const page: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(), planId: this.plan.planId,

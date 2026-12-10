@@ -138,6 +138,35 @@ it('links bracketed source labels to their originals and lists only cited pages,
   expect(invalid.issues[0]?.reason).toContain('P99')
 })
 
+it('repairs a disagreement between a material number and its external link using both source summaries', async () => {
+  const spec = material.pageSummaries![0]!
+  const benchmark = { source: { ...spec.source, sourceId: 'P2', title: '独立测量', url: 'https://lab.test/result' },
+    summary: 'Geekbench 单核实测为 4200 分。' }
+  const input = { ...material, pageSummaries: [spec, benchmark] }
+  const href = 'https://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(benchmark.source.url + '?utm_source=rss#scores')
+  const paragraph = (label: string) => '<p>单核为 4200 分。<a href="' + href + '"><sup>' + label + '</sup></a></p>'
+  const raw = doc('<p>测试环境记录。</p>' + paragraph('[P1]'))
+  const inspection = inspectProductHtml(raw, input)
+  expect(inspection.report).toBeUndefined()
+  expect(inspection.issues.map(unit => unit.original)).toEqual([paragraph('[P1]')])
+  expect(inspection.issues[0]?.reason).toMatch(/P1.*P2/u)
+  const unknown = inspectProductHtml(raw.replace(href, 'https://unlisted.test/page'), input)
+  expect(unknown.issues[0]?.reason).toContain('未收录网址')
+  expect(inspectProductHtml(doc(paragraph('[P2]').replace(href, benchmark.source.url + '?model=M5')), input).report).toBeUndefined()
+  const report = await writeProductHtml(input, '{}', async (request, attempt, _repair, validate) => {
+    if (attempt === 1) return { text: raw, error: 'invalid_output' }
+    const packet = JSON.parse(request) as { repair: { id: string }[]; sources: { material: { summary: string } }[] }
+    expect(packet.sources.map(row => row.material.summary)).toEqual(expect.arrayContaining([spec.summary, benchmark.summary]))
+    const edit = JSON.stringify([{ id: packet.repair[0]!.id, html: paragraph('[P2]') }])
+    expect(validate(edit)).toEqual([])
+    return { text: edit, error: null }
+  })
+  expect(report.html).toContain('<p>测试环境记录。</p>')
+  expect(report.html.split('href="' + benchmark.source.url + '"')).toHaveLength(3)
+  expect(report.markdown.split('](<' + benchmark.source.url + '>)')).toHaveLength(3)
+  expect(report.html).not.toContain('href="' + spec.source.url + '"')
+})
+
 it('checks bracketed IDs in fragment repairs against the sources supplied for that edit', async () => {
   const note = material.pageSummaries![0]!
   const unused = { source: { ...note.source, sourceId: 'P8', title: '其他材料', url: url + '/unused' }, summary: '附加材料。' }

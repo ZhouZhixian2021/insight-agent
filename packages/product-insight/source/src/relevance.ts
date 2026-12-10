@@ -7,6 +7,9 @@ import { TOPIC_QUERY_MODIFIERS } from './topic-sources.ts'
 export const MINIMUM_QUESTION_TERM_HITS = 2
 /** Shortest name token worth matching on its own; shorter tokens match inside unrelated words. */
 const MINIMUM_NAME_TOKEN = 3
+const modelEdition = /(?:pro|max|ultra|plus|mini)/iu
+const parentheticalCode = new RegExp('(?<![a-z0-9])(?:[a-z]+-?\\d+[a-z0-9]*(?:[.-][a-z0-9]+)*|\\d+[a-z][a-z0-9]*)'
+  + '(?:\\s+' + modelEdition.source + '\\b)*', 'giu')
 
 /**
  * What the investigation is looking for. Designators are the digit-bearing tokens
@@ -44,7 +47,7 @@ export interface RelevanceVerdict {
  */
 export function relevanceSignals(product: Product, question: string): RelevanceSignals {
   const names = [product.name, ...product.aliases ?? []]
-    .map(name => name.trim().toLocaleLowerCase()).filter(name => name.length > 0)
+    .map(name => productSearchName(name).toLocaleLowerCase()).filter(name => name.length > 0)
   const designators = names.flatMap(name => name.split(/[^\p{L}\p{N}]+/u))
     .filter(token => token.length >= 2 && /\d/u.test(token))
   const identity = [...names, product.developer.toLocaleLowerCase()]
@@ -86,11 +89,24 @@ function candidateText(candidate: RelevanceCandidate): string {
   return [candidate.title, candidate.snippet, candidatePath(candidate.url)].join(' ').toLocaleLowerCase()
 }
 
-/** Match a numbered product in news metadata, including model codes such as M6 in publisher URL slugs. */
-export function newsModelMatcher(product: Product): ((candidate: RelevanceCandidate) => boolean) | undefined {
-  const normalize = (text: string) => text.normalize('NFKC').replace(/[_\p{Pd}\s]+/gu, ' ').trim().toLowerCase()
+/** Keep generation identifiers in parentheses while omitting descriptive notes from search.
+ * @param name Product name or alias in the approved plan.
+ * @returns The product name used to build queries and match publisher metadata.
+ */
+export function productSearchName(name: string): string {
+  return name.normalize('NFKC').replace(/\(([^()]*)\)/gu, (_group, note: string) => {
+    const text = note.trim()
+    if (/^\d+(?:\.\d+)?$/u.test(text)) return ' ' + text + ' '
+    const codes = text.match(parentheticalCode)
+    return ' ' + (codes ?? []).join(' ') + ' '
+  }).replace(/\s+/gu, ' ').trim() || name.trim()
+}
+
+/** Identify the requested generation or an explicitly different one in a headline, snippet or publisher path. */
+export function productModelMatcher(product: Product): ((candidate: RelevanceCandidate) => 'requested' | 'other' | 'unspecified') | undefined {
+  const normalize = (text: string) => text.normalize('NFKC').replace(/[()_\p{Pd}\s]+/gu, ' ').trim().toLowerCase()
   const names = [product.name, ...product.aliases ?? []]
-    .map(name => normalize(name.replace(/\s*[（(][^）)]*[）)]/gu, ' '))).filter(name => /\d/u.test(name))
+    .map(name => normalize(productSearchName(name))).filter(name => /\d/u.test(name))
   if (!names.length) return undefined
   const patterns = new Set(names)
   const developer = normalize(product.developer)
@@ -103,9 +119,17 @@ export function newsModelMatcher(product: Product): ((candidate: RelevanceCandid
   const alternatives = [...patterns].filter(name => /\p{L}/u.test(name))
     .map(name => name.replace(/[\\^$.*+?()[\]{}|]/gu, '\\$&'))
   if (!alternatives.length) return undefined
-  const model = new RegExp('(?<![a-z0-9])(?:' + alternatives.join('|') + ')(?![a-z0-9]|\\.\\d)', 'u')
-  return candidate => [candidate.title, candidate.snippet, candidatePath(candidate.url)]
-    .some(part => part !== undefined && model.test(normalize(part)))
+  const bounded = (patterns: string[]) => new RegExp('(?<![a-z0-9])(?:' + patterns.join('|') + ')(?![a-z0-9]|\\.\\d)', 'u')
+  const model = bounded(alternatives)
+  // A family may use a named edition in place of its generation number, e.g. Nano Banana Pro.
+  const generation = '\\d+(?:\\.\\d+)*'
+  const family = bounded(alternatives.map(pattern => pattern.replace(/ ?\d+/gu, digits =>
+    digits.startsWith(' ') ? ' (?:' + generation + '|' + modelEdition.source + ')' : generation)))
+  return (candidate) => {
+    const parts = [candidate.title ?? '', candidate.snippet ?? '', candidatePath(candidate.url)].map(normalize)
+    if (parts.some(part => model.test(part))) return 'requested'
+    return parts.some(part => family.test(part)) ? 'other' : 'unspecified'
+  }
 }
 
 /**

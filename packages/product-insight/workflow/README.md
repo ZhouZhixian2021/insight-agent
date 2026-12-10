@@ -95,7 +95,7 @@ For each source the reader receives its title, URL, observed metadata, the compl
 
 #### Token effect
 
-Reading and each review attempt send the full page. Only the initial review includes every draft paragraph. A repair includes the outstanding paragraphs, their original numbers and the validation feedback. Summary length follows the material within the selected model’s capacity. A whole input that exceeds context is reported for that page. The [HTML report handler](src/html-report.ts) sends the summary pool once per writing request, keeps accepted sections during repairs and renders sentence-level source citations.
+Reading and each review attempt send the full page. Only the initial review includes every draft paragraph. A repair includes the outstanding paragraphs, their original numbers and the validation feedback. Summary length follows the material within the selected model’s capacity. A whole input that exceeds context is reported for that page. The [HTML report handler](src/html-report.ts) sends the summary pool once per writing request and keeps accepted sections during repairs. It checks linked material numbers against the captured page, recognizes Bing News redirects and tracking parameters, and renders the recorded source URL.
 
 #### KV Cache effect
 

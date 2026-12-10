@@ -5,7 +5,7 @@ import { createProductBatchResult, createProductFailureId,
 } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
 import { productQuestionTerms } from './page-content.ts'
-import { namesDistinctProductTerm, scoreTopicRelevance } from './relevance.ts'
+import { namesDistinctProductTerm, productSearchName, scoreTopicRelevance } from './relevance.ts'
 import { searchProductAlternatives } from './windows-search.ts'
 import { candidateKey, parseCandidateUrl, ProductCandidatePool, queryKey, screenNavigation, withinDomain } from './candidate-pool.ts'
 import type { OfficialFeedProbe, OfficialFeedResult, OfficialLink } from './official-feed.ts'
@@ -227,7 +227,7 @@ const PRODUCT_SEARCH_QUERY_TERMS = 4
 /**
  * Build the first-pass query of one approved question from the product name and its strongest question terms.
  * Plan scope stays out of the query: engines match its prose instead of the product and return unrelated pages.
- * @param product - Investigated product; a trailing parenthetical is annotation, not a search term.
+ * @param product - Investigated product, including its model or generation.
  * @param question - Approved question whose distinctive terms are ranked.
  * @param searchTerms - Words the planner chose for this question; they replace the derived ones when present.
  * @returns A keyword query of at most {@link PRODUCT_SEARCH_QUERY_CHARACTERS} characters.
@@ -239,7 +239,7 @@ export function productSearchQuery(product: Product, question: string,
   if (searchTerms !== undefined && searchTerms.length > 0) {
     return capSearchQuery(searchTerms.join(' '), PRODUCT_SEARCH_QUERY_CHARACTERS)
   }
-  const name = product.name.replace(/\s*[（(][^）)]*[）)]/gu, ' ').trim()
+  const name = productSearchName(product.name)
   const lowered = name.toLowerCase()
   const terms = [...productQuestionTerms(question)]
     .map((term, index) => ({ term, index, score: searchTermScore(term) }))
@@ -271,15 +271,18 @@ function productNewsQueries(product: Product, plan: ProductPlan): { query: strin
   const general = { query: product.name, questionIds: [] as ProductQuestionId[] }
   const queries = new Map([[queryKey(general.query), general]])
   if (!plan.focus) return [general]
-  const name = product.name.replace(/\s*[（(][^）)]*[）)]/gu, ' ').trim() || product.name
+  const name = productSearchName(product.name)
   const nameWords = queryKey(name).split(' ')
   for (const question of plan.questions) {
     if (!product.officialUrl && !question.newsSearchPhrase) continue
     const phrase = question.newsSearchPhrase ?? question.searchQueries?.[0]
       ?? productSearchQuery(product, question.text, question.searchTerms)
-    const words = phrase.trim().split(/\s+/u)
-    const prefixed = nameWords.every((word, index) => words[index]?.toLowerCase() === word)
-    let terms = prefixed ? words.slice(nameWords.length) : words
+    const trimmed = phrase.trim()
+    const words = (trimmed.toLowerCase().startsWith(product.name.toLowerCase() + ' ')
+      ? name + trimmed.slice(product.name.length) : trimmed).split(/\s+/u)
+    let prefix = 0
+    while (prefix < nameWords.length && words[prefix]?.toLowerCase() === nameWords[prefix]) prefix++
+    let terms = words.slice(prefix)
     if (question.newsSearchPhrase === undefined) {
       // Older detailed searches can use a platform-specific name such as "Mac mini M6 Geekbench scores".
       const modelIndex = terms.findIndex(word => /\d/u.test(word) && nameWords.includes(word.toLowerCase()))
@@ -419,16 +422,20 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         probes: [], pooledCount: 0, selectedCount: 0, attributedCount: 0, failureId: failure.failureId })
     }
   }
-  if (gap === undefined && adapters.newsFeed !== undefined) {
+  async function searchNews(): Promise<void> {
+    if (gap !== undefined || !adapters.newsFeed) return
     const acceptNews = (link: OfficialLink) => pool.matchesNews(link)
+    let lastFailureMs = 0
     for (const request of productNewsQueries(product, plan)) {
-      if (signal?.aborted || remainingTimeMs() <= 0) {
+      const remaining = remainingTimeMs()
+      if (signal?.aborted || remaining <= lastFailureMs) {
         newsSearches.push({ ...request, status: 'skipped', reason: signal?.aborted ? 'cancelled' : 'elapsed_limit' })
         continue
       }
       try {
         let observed: NewsFeedResult | undefined
         const result = await adapters.newsFeed(request.query, acceptNews, signal, (report) => { observed = report })
+        lastFailureMs = 0
         const links = 'links' in result ? result.links : result
         const accepted = links.filter(acceptNews)
         const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, 'news-feed')))
@@ -445,6 +452,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         if (signal?.aborted) {
           newsSearches.push({ ...request, status: 'cancelled', reason: 'cancelled' })
         } else {
+          if (Number.isFinite(remaining)) lastFailureMs = Math.max(0, remaining - remainingTimeMs())
           const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
           failures.push(failure)
           newsSearches.push({ ...request, status: 'failed', failureId: failure.failureId })
@@ -456,9 +464,9 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   }
   // A subject with no site has no host to crawl, so the record supplies what the
   // engines only rank: published papers, released code, and what practitioners said.
-  if (gap === undefined && !signal?.aborted && adapters.topicFeed !== undefined
-    && product.officialUrl === undefined) {
-    const topicFeed = adapters.topicFeed
+  const topicFeed = gap === undefined && !official ? adapters.topicFeed : undefined
+  if (topicFeed) await searchNews()
+  if (topicFeed && !signal?.aborted) {
     for (const question of plan.questions) {
       const runTopic = async (term: string, source?: TopicSource): Promise<boolean> => {
         const phrase = topicSourceTerms(term, source !== undefined)
@@ -602,9 +610,11 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   const queries = [...queryGroups.values()]
   const retriedQuestions = new Set<ProductQuestionId>()
   let alternativeSearchCount = 0
-  for (const { question, query: firstPassQuery, ids, alternatives } of queries) {
+  const webLeads: { source: ProductSearchSource; rank: number; ids: ReadonlySet<ProductQuestionId> }[] = []
+  const webFailures: ProductFailure[] = []
+  async function searchWeb({ question, query: firstPassQuery, ids, alternatives }: PlannedSearch): Promise<void> {
     if (alternatives && (alternativeSearchCount >= 4
-      || [...ids].every(id => webTopicHits.has(id) || retriedQuestions.has(id)))) continue
+      || [...ids].every(id => webTopicHits.has(id) || retriedQuestions.has(id)))) return
     const primaryId = input.corroborationFor?.get(question.questionId)
     const retained = [...candidates.values()]
     const primary = primaryId === undefined ? undefined : retained.find(page => page.candidatePageId === primaryId)
@@ -618,8 +628,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         : primary === undefined ? [] : productCorroborationDomains(product, plan, primary)
     const domain = gap === undefined ? undefined : gapSearchDomain(domains,
       retained.filter(page => !input.unavailablePages?.has(page.candidatePageId)), triedDomains)
-    if (gap !== undefined && domain === undefined && !focusDriven) continue
-    if (primaryId !== undefined && primary === undefined) continue
+    if (gap !== undefined && domain === undefined && !focusDriven) return
+    if (primaryId !== undefined && primary === undefined) return
     const reason = alternatives ? 'product_web_recovery' : primaryId === undefined ? 'evidence_gap' : 'corroboration_gap'
     const terms = domain === undefined ? [] : [...productQuestionTerms(question.text)]
     const query = domain === undefined ? firstPassQuery
@@ -630,7 +640,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     if (signal?.aborted || elapsed || gap !== undefined && !hasProductCandidateCapacity(retained, candidateLimit)) {
       searches.push({ questionId: question.questionId, query, status: 'skipped', truncated: true,
         reason: signal?.aborted ? 'cancelled' : elapsed ? 'elapsed_limit' : 'candidate_limit' })
-      continue
+      return
     }
     try {
       if (domain !== undefined) triedDomains.add(domain)
@@ -672,7 +682,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
             && (official === undefined || namesDistinctProductTerm(source, product))) {
             for (const id of ids) webTopicHits.add(id)
           }
-          const key = pool.observe(source, rank, searchChannel(source), ids)
+          webLeads.push({ source, rank, ids })
+          const key = candidateKey(source.url)
           if (!webReviewContexts.has(key)) webReviewContexts.set(key, { question, query, source })
           return key
         }))
@@ -693,15 +704,22 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       if (signal?.aborted) {
         searches.push({ questionId: question.questionId, query, status: 'cancelled', truncated: false,
           ...gap === undefined && !alternatives ? {} : { reason } })
-        continue
+        return
       }
       const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
-      failures.push(failure)
+      webFailures.push(failure)
       searches.push({ questionId: question.questionId, query, status: 'failed',
         truncated: false, failureId: failure.failureId,
         ...gap === undefined && !alternatives ? {} : { reason } })
     }
   }
+  async function searchWebQueue(): Promise<void> {
+    for (const query of queries) await searchWeb(query)
+  }
+  // Fetch one request per channel at a time. Pool in source order so arrival time never decides attribution or a reading slot.
+  await Promise.all([searchWebQueue(), topicFeed ? undefined : searchNews()])
+  for (const { source, rank, ids } of webLeads) pool.observe(source, rank, searchChannel(source), ids)
+  failures.push(...webFailures)
   if (gap === undefined && adapters.fallbackWeb && !signal?.aborted) {
     let fallbackCount = 0
     for (const question of plan.questions) {
