@@ -12497,7 +12497,7 @@ SHA-256: `a4d8ca18719a4713919d70d17933706cda88ca312610bac790b98cb1c049b114`
 
 SHA-256: `be9c08c6d349efbb653a3d5514730c23d4260bdae60a49957d07c6b1500fedc9`
 
-来源：[`packages/product-insight/workflow/src/index.ts:148`](../packages/product-insight/workflow/src/index.ts)
+来源：[`packages/product-insight/workflow/src/index.ts:137`](../packages/product-insight/workflow/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|

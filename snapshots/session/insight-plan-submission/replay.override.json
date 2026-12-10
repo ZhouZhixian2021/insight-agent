@@ -1,0 +1,10 @@
+[
+  { "kind": "chunks", "chunks": [
+    { "type": "block-end", "index": 0, "block": { "type": "text", "text": "## Nano Banana 3 调研计划" } },
+    { "type": "finish", "reason": { "kind": "stop" } }
+  ] },
+  { "kind": "chunks", "chunks": [
+    { "type": "block-end", "index": 0, "block": { "type": "text", "text": "```product-insight-plan-json\n{}\n```" } },
+    { "type": "finish", "reason": { "kind": "stop" } }
+  ] }
+]

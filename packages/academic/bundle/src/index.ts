@@ -7,6 +7,7 @@ import type {} from '@deepseek-ai/dsh-plan-mode'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { classifyInsightIntent, insightIntents, type InsightIntent } from './insight-intent.ts'
+import { registerPlanSubmission } from './plan-submission.ts'
 
 export const name = 'academic-plan-guide'
 export const inject = ['tools', 'planMode', 'llm', 'sessionQuery', 'systemPrompt']
@@ -39,6 +40,11 @@ function allowsTool(route: InsightIntent, name: string): boolean {
  */
 export function apply(ctx: Context): void {
   const decisions = new WeakMap<Agent, { route: RoutingState; trace: string }>()
+  const submission = registerPlanSubmission(ctx, (agent) => {
+    const decision = decisions.get(agent)
+    const mode = ctx.planMode.get(agent)
+    return (mode.pending ?? mode.active) && (!decision || decision.route === 'research')
+  })
   function setRoute(agent: Agent, route: RoutingState, origin: string): void {
     ctx.planMode.set(agent, route === 'research')
     decisions.set(agent, { route, trace: origin + instructions[route] })
@@ -47,11 +53,11 @@ export function apply(ctx: Context): void {
     const decision = decisions.get(agent)
     if (decision?.route === 'awaiting-main-model') return name === routeTool
     if (name === routeTool) return false
-    if (decision) return allowsTool(decision.route, name)
+    if (decision) return allowsTool(decision.route, name) && (decision.route !== 'research' || submission.allows(agent, name))
     // A restored plan can continue with a tool result, before any new human message is routed.
-    if (name !== 'web_search' && name !== 'web_fetch') return true
     const plan = ctx.planMode.get(agent)
-    return !(plan.pending ?? plan.active)
+    if (!(plan.pending ?? plan.active)) return true
+    return name !== 'web_search' && name !== 'web_fetch' && submission.allows(agent, name)
   }
   ctx.on('agent/prepare-step', async ({ agent, messages, turn, step, signal }) => {
     const userInput = messages.filter(message => message.source.kind === 'user')
@@ -74,7 +80,7 @@ export function apply(ctx: Context): void {
     name: '洞察意图判断',
     order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY'),
     required: true,
-    text: ({ agent }) => (agent && decisions.get(agent)?.trace) ?? '',
+    text: ({ agent }) => agent ? [decisions.get(agent)?.trace, submission.guidance(agent)].filter(Boolean).join('\n') : '',
   })
   ctx.on('system-prompt/assemble', async (_assembly, { agent }, next) => {
     const assembled = await next()

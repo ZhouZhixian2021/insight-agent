@@ -12495,7 +12495,7 @@ Sources: [`packages/product-insight/workflow/src/report.ts:42`](../packages/prod
 
 SHA-256: `be9c08c6d349efbb653a3d5514730c23d4260bdae60a49957d07c6b1500fedc9`
 
-Sources: [`packages/product-insight/workflow/src/index.ts:148`](../packages/product-insight/workflow/src/index.ts)
+Sources: [`packages/product-insight/workflow/src/index.ts:137`](../packages/product-insight/workflow/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|

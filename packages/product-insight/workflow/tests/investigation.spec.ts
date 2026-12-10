@@ -1587,6 +1587,15 @@ describe('product plan approval handoff', () => {
       limits: { ...focusPayload.limits, maximumGapReads: 1 } }))).toThrow(/unsupported/u)
   })
 
+  it('accepts two through ten product questions and rejects the eleventh', () => {
+    const questions = Array.from({ length: 11 }, (_, index) => `Question ${index + 1}?`)
+    for (const count of [2, 6, 10]) {
+      const value = { ...payload, questions: questions.slice(0, count) }
+      expect(parseProductPlanMarkdown(markdown(value)).questions).toEqual(value.questions)
+    }
+    expect(() => parseProductPlanMarkdown(markdown({ ...payload, questions }))).toThrow(/2 至 10/u)
+  })
+
   it('rejects missing, duplicate or malformed structured blocks', () => {
     expect(() => parseProductPlanMarkdown('# No executable plan')).toThrow(/exactly one/u)
     expect(() => parseProductPlanMarkdown(`${markdown(payload)}\n${markdown(payload)}`)).toThrow(/exactly one/u)
@@ -1596,7 +1605,7 @@ describe('product plan approval handoff', () => {
     expect(() => parseProductPlanMarkdown(markdown({ ...payload,
       questions: ['Same?', 'Same?'] }))).toThrow(/distinct/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...payload,
-      questions: ['Only one?'] }))).toThrow(/two to five/u)
+      questions: ['Only one?'] }))).toThrow(/2 至 10/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...payload, limits: undefined }))).toThrow(/limits/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...payload,
       limits: { maximumCandidatePages: 31, maximumElapsedMinutes: 10 } }))).toThrow(/at most 30/u)

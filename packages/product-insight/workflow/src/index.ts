@@ -10,7 +10,7 @@ import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-api-academic-research-controller'
 import { createEvidenceGapId, createProductFailureId, createProductReportId, createProductRunId,
-  insightPlanRoute, isExecutableProductPlan, type AvailableSourceSnapshot, type CandidatePage, type Product,
+  isExecutableProductPlan, type AvailableSourceSnapshot, type CandidatePage, type Product,
   type ProductClaim, type ProductEvidence, type ProductEvidenceGap, type ProductFailure, type ProductPlan,
   type ProductReportDelivery, type ProductRun, type ProductQuestionId, type SourceSnapshot,
 } from '@deepseek-ai/dsh-product-insight-model'
@@ -25,7 +25,7 @@ import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages, 
 } from '@deepseek-ai/dsh-product-insight-source'
 import type { WebSearchRequest, WebSearchResult } from '@deepseek-ai/dsh-web'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import { latestApprovedProductPlan, parseProductPlanMarkdown, productPlanFromApproval } from './approved-plan.ts'
+import { latestApprovedProductPlan, productPlanFromApproval, validateInsightPlanSubmission } from './approved-plan.ts'
 import { planningSearchSources } from './planning-sources.ts'
 import { claimsFromSemanticReview, type ProductSemanticReview } from './claim-review.ts'
 import { checkCrossSourceJudgments, comparisonEvidence, keyProductClaims,
@@ -41,7 +41,7 @@ import { readProductWritingReference } from './writing-reference.ts'
 export type {} from './session-tool.ts'
 export type {} from './background-run.ts'
 
-export { latestApprovedProductPlan, parseProductPlanMarkdown, productPlanFromApproval } from './approved-plan.ts'
+export { latestApprovedProductPlan, parseProductPlanMarkdown, productPlanFromApproval, validateInsightPlanSubmission } from './approved-plan.ts'
 export type { ApprovedProductPlan, ApprovedProductPlanInput } from './approved-plan.ts'
 export { claimsFromSemanticReview } from './claim-review.ts'
 export type { ProductSemanticReview } from './claim-review.ts'
@@ -102,24 +102,13 @@ export function apply(ctx: Context, config: Config = {}): void {
       }
       const args = exec.arguments as { readonly plan?: unknown } | null
       const markdown = typeof args?.plan === 'string' ? args.plan : ''
-      const route = insightPlanRoute(markdown)
-      if (route === 'ambiguous' || route === 'survey') {
-        throw new Error('每份计划只执行一种调查方式。请提交一个网页调查或论文精读执行块，再交给用户确认。')
-      }
       const academic = ctx.get('academicResearchController')
       if (exec.agent && academic?.hasActiveResearch(exec.agent.session.id)) {
         throw new Error('当前论文精读仍在运行，请等待完成或取消后再批准新的计划。')
       }
-      if (route === 'academic') {
+      if (validateInsightPlanSubmission(markdown) === 'academic') {
         if (!academic) throw new Error('当前环境未加载学术洞察服务，无法执行论文精读计划。')
         return next() // The Academic controller validates the complete Brief before review.
-      }
-      const proposal = parseProductPlanMarkdown(markdown)
-      if (proposal.focus && !proposal.searchQueries) {
-        throw new Error('请在 searchQueries 中为每个问题列出独立的简短查询，分别查证不同内容，再提交审批。')
-      }
-      if (proposal.focus && proposal.product.officialUrl === undefined && !proposal.sourceQueries) {
-        throw new Error('请在 sourceQueries 中为每个问题分别给 arxiv、github、hackerNews 提供短查询或明确的跳过理由。')
       }
     }
     return next()

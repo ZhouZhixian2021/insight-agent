@@ -27,7 +27,7 @@ Select **Insight** in DSH and describe the question. The planner proposes a web 
 <a id="use-this-package"></a>
 ## Use this package
 
-The web plan records reader priorities, retrieval questions and needed sources. The writer receives the original request and follow-up messages from that planning session and organizes the report around available material and any format or order the reader specified.
+The web plan records reader priorities, 2–10 research questions and the sources needed. After you choose the focus, the assistant submits the plan directly for review. If it sends prose or invalid plan data, the system requests one correction. A second failure appears in the conversation. Approval starts the investigation. The writer uses the original request, follow-up messages and any requested format or order.
 
 For a broad paper review, choose suggested search terms or enter your own before reviewing the plan. When you already supplied terms or delegated their choice, the plan goes directly to approval. Approved queries run against the academic databases in one round. The academic workflow deduplicates the candidates, selects up to 12 papers and writes from the full texts it could read and review. The academic task card provides progress, original figures and the saved report.
 

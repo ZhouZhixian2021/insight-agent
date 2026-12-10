@@ -43,7 +43,7 @@ On the stock profile, select Insight and request a paper review. A profile that 
 | [web.patch.yml](web.patch.yml) | Academic Remote registration and browser UI plugins. |
 | [presets/academic.patch.yml](presets/academic.patch.yml) | Academic preset, planning instructions and skill resolution from this installed bundle. |
 | [Academic skill](presets/academic/skills/academic-insight-report/SKILL.md) | Research instructions and linked plan/report templates. |
-| [src/index.ts](src/index.ts) | Empty distribution entry; the profile composer reads patches from the manifest. |
+| [src/index.ts](src/index.ts) | Routes the current Insight request and limits planning replies to calls that clarify the request, read planning material or submit a plan for approval. |
 
 Business algorithms remain in `packages/academic`, the Remote adapter in `packages/academic/research-controller`, and browser behavior in `packages/academic/ui-research`. Existing row IDs, Remote names and Session formats are preserved. The bundle owns assembly, not additional implementations of those modules.
 

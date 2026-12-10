@@ -197,7 +197,26 @@ export function parseProductPlanMarkdown(markdown: string): ReviewedProductPlan 
   throw new RangeError('Product plan schemaVersion must be 1 or 2')
 }
 
-
+/**
+ * Check the proposed investigation method and required web searches before opening review.
+ * @param markdown - Complete Markdown supplied to the approval tool.
+ * @returns The controller that owns the proposal. The academic controller validates its own brief.
+ */
+export function validateInsightPlanSubmission(markdown: string): 'web' | 'academic' {
+  const route = insightPlanRoute(markdown)
+  if (route === 'ambiguous' || route === 'survey') {
+    throw new Error('每份计划只执行一种调查方式。请提交一个网页调查或论文精读执行块，再交给用户确认。')
+  }
+  if (route === 'academic') return route
+  const proposal = parseProductPlanMarkdown(markdown)
+  if (proposal.focus && !proposal.searchQueries) {
+    throw new Error('请在 searchQueries 中为每个问题列出独立的简短查询，分别查证不同内容，再提交审批。')
+  }
+  if (proposal.focus && proposal.product.officialUrl === undefined && !proposal.sourceQueries) {
+    throw new Error('请在 sourceQueries 中为每个问题分别给 arxiv、github、hackerNews 提供短查询或明确的跳过理由。')
+  }
+  return 'web'
+}
 
 function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | 'developer' | 'officialUrl'> & { official?: URL } {
   if (!isRecord(value.product)) throw new RangeError('Product identity must be an object')
@@ -217,8 +236,8 @@ function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | '
 }
 
 function parseQuestions(value: Record<string, unknown>): string[] {
-  if (!Array.isArray(value.questions) || value.questions.length < 2 || value.questions.length > 5) {
-    throw new RangeError('Product plan requires two to five questions')
+  if (!Array.isArray(value.questions) || value.questions.length < 2 || value.questions.length > 10) {
+    throw new RangeError('产品洞察计划需要 2 至 10 个调查问题。')
   }
   const questions: string[] = []
   for (const question of value.questions) questions.push(nonEmpty(question, 'Product question'))

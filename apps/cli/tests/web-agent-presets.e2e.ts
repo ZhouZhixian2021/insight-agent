@@ -690,6 +690,88 @@ describe('the shipped Web composition', () => {
     }
   })
 
+  it.each(['plain then submit', 'invalid then submit', 'plain twice'])(
+    'submits the selected six-question plan through review: %s', async (scenario) => {
+      const provider = 'insight-plan-submission-test'
+      const questions = ['编辑精度如何？', '分层效果如何？', 'SVG 是否可编辑？', '有哪些集成？', '竞品表现如何？', '各版本有何区别？']
+      const plan = (items: string[]) => '## Nano Banana 3 调研计划\n\n调查编辑能力、集成、竞品和可用性。\n\n```product-insight-plan-json\n'
+        + JSON.stringify({ schemaVersion: 2, product: { name: 'Nano Banana 3', developer: 'Google', officialUrl: 'https://example.com/' },
+          scope: '产品能力与使用边界', focus: { categories: ['performance', 'ecosystem', 'comparison', 'availability'] },
+          questions: items, searchQueries: items.map(q => [`Nano Banana 3 ${q}`]) }) + '\n```'
+      const adapter = new class extends MinimalCompactionAdapter {
+        override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+          if (options.purpose || options.system) {
+            yield * insightText(options.purpose === 'insight-intent' ? 'research' : 'Ready.')
+            return
+          }
+          this.requests.push(options)
+          const step = this.requests.length
+          if ((step === 2 && scenario !== 'invalid then submit') || (step === 3 && scenario === 'plain twice')) {
+            yield * insightText(plan(questions))
+            return
+          }
+          const ask = step === 1
+          const args = ask ? { questions: [{ id: 'product-focus', question: '选哪些方向？', multi_select: true,
+            options: [{ label: '编辑能力' }, { label: '工作流' }] }] }
+            : { plan: plan(step === 2 ? [...questions, '七', '八', '九', '十', '十一'] : questions) }
+          // A provider may prepend prose to a real tool call.
+          yield { type: 'block-end', index: 0, block: { type: 'text', text: '模型草稿' } }
+          yield { type: 'block-end', index: 1, block: { type: 'tool-call', id: ToolCallId(`plan-step-${step}`),
+            name: ask ? 'ask_user_question' : 'exit_plan_mode', arguments: JSON.stringify(args) } }
+          yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        }
+      }()
+      onTestFinished(ctx.llm.registerAdapter([provider], adapter))
+      const handle = await ctx.agents.create({ sessionId: SessionId(randomUUID()), agentOptions: { provider, model: 'test' },
+        setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'product-insight').then(() => undefined) })
+      onTestFinished(() => handle.dispose())
+      const session = handle.agent.session
+      const jobs = ctx.get('jobs')!
+      const review = vi.spyOn(ctx.userQuestions, 'ask').mockImplementation(async (request) => {
+        const question = request.questions[0]!
+        expect(jobs.list(session.id)).toHaveLength(0)
+        if (question.id === 'product-focus') return { answers: [{ id: question.id, selected: ['编辑能力', '工作流'] }] }
+        expect(question.detail).toBe(plan(questions))
+        return { answers: [{ id: 'plan-review', selected: ['Approve'] }] }
+      })
+      onTestFinished(() => { review.mockRestore() })
+      const { HttpFetchProvider } = createRequire(import.meta.url)(join(REPO_ROOT, 'packages/web/web-fetch-http/lib/index.js')) as typeof import('@deepseek-ai/dsh-web-fetch-http')
+      const fetch = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockRejectedValue(new Error('Offline fixture'))
+      onTestFinished(() => { fetch.mockRestore() })
+      const visibleText: string[] = []
+      const stopWatching = ctx.on('agent/assistant-stream', ({ agent, frame }) => {
+        if (agent !== handle.agent || frame.type !== 'chunk') return
+        if (frame.chunk.type === 'text-delta') visibleText.push(frame.chunk.text)
+        if (frame.chunk.type === 'block-end' && frame.chunk.block.type === 'text') visibleText.push(frame.chunk.block.text)
+      })
+      onTestFinished(() => { stopWatching() })
+      handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: '帮我洞察一下新出的 Nano Banana 3' }], source: { kind: 'user' } }))
+      await handle.agent.whenIdle()
+      expect(adapter.requests).toHaveLength(3)
+      for (const request of adapter.requests.slice(1)) expect(request.tools?.map(t => t.name)).toEqual(['exit_plan_mode'])
+      const correction = adapter.requests[2]!.messages.flatMap(m => m.content).filter(b => b.type === 'text').map(b => b.text).join('\n')
+      expect(correction).toContain(scenario === 'invalid then submit' ? '2 至 10' : '关注方向已确认，请通过一次')
+      expect(visibleText).toEqual([])
+      const events = session.snapshotEvents()
+      expect(events.flatMap(e => e.type === 'assistant/message' ? e.data.message.content.filter(b => b.type === 'text') : [])).toEqual([])
+      const reviews = review.mock.calls.filter(([call]) => call.questions[0]?.id === 'plan-review')
+      if (scenario === 'plain twice') {
+        expect(reviews).toHaveLength(0)
+        expect(jobs.list(session.id)).toHaveLength(0)
+        const reason = events.findLast(e => e.type === 'turn/end')?.data.reason
+        expect(reason?.kind).toBe('error')
+        if (reason?.kind !== 'error') throw new Error('Expected a failed plan submission')
+        expect(reason.error.code).toBe('INSIGHT_PLAN_SUBMISSION_INVALID')
+        expect(reason.error.message).toContain('计划提交失败')
+      } else {
+        expect(reviews).toHaveLength(1)
+        await vi.waitFor(() => { expect(jobs.list(session.id)).toHaveLength(1) })
+        const job = jobs.list(session.id)[0]!
+        jobs.kill(job.id, session.id)
+        await jobs.wait(job.id, 10_000, session.id)
+      }
+    })
+
   it('mounts the product plan guard from the shipped preset', async () => {
     const handle = await ctx.agents.create({
       sessionId: SessionId(`preset-product-plan-${randomUUID()}`),

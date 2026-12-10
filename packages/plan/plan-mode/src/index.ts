@@ -400,7 +400,7 @@ export class PlanModeController extends Service {
         if (!this.loggedActive(agent.session)) {
           throw new Error(`${EXIT_PLAN_MODE} is only available in plan mode`)
         }
-        if (!/^#\s+\S/.test(args.plan.trim())) {
+        if (!/^#{1,6}[\t ]+\S/u.test(args.plan.trim())) {
           throw new Error(`${EXIT_PLAN_MODE} requires a non-empty markdown plan starting with a # heading`)
         }
         const interaction = ctx.get('userQuestions')
