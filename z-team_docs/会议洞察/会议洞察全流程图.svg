@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1916" viewBox="0 0 1360 1916" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+<title id="title">会议洞察在整个洞察中的完整流程</title>
+<desc id="desc">需求识别、四种调查方式、审批及修订、三条取材路线和交付结局。用户取消、无可核实来源、报告和草稿交付均有明确终点。已有报告追问直接答复，追加外部核实重新规划。</desc>
+<defs><marker id="a" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L9 4 L0 8 Z" fill="#547387"/></marker><marker id="ga" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L9 4 L0 8 Z" fill="#2A805E"/></marker></defs>
+<style>text{font-family:"Microsoft YaHei","DengXian","PingFang SC","Noto Sans CJK SC",sans-serif}a{text-decoration:none}</style>
+<rect x="0" y="0" width="1360" height="1916" rx="0" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="54" y="62" font-size="39" fill="#173248" font-weight="700" text-anchor="start">会议洞察在整个洞察中的完整流程</text>
+<text x="56" y="98" font-size="19" fill="#546D7E" font-weight="400" text-anchor="start">54513 试合版  /  从原对话发起，到交付、结束与后续追问</text>
+<rect x="1075" y="35" width="232" height="39" rx="19" fill="#E3F3EA" stroke="none" stroke-width="1.5"/>
+<text x="1191" y="61" font-size="17" fill="#126445" font-weight="700" text-anchor="middle">重点展开会议洞察</text>
+<text x="53" y="153" font-size="17" fill="#126445" font-weight="700" text-anchor="start">01</text>
+<text x="86" y="153" font-size="23" fill="#173248" font-weight="700" text-anchor="start">需求与审批</text>
+<text x="53" y="676" font-size="17" fill="#126445" font-weight="700" text-anchor="start">02</text>
+<text x="86" y="676" font-size="23" fill="#173248" font-weight="700" text-anchor="start">取材与判断</text>
+<rect x="60" y="734" width="516" height="484" rx="14" fill="#F2F9F5" stroke="#A5CDB8" stroke-width="1.5"/>
+<text x="80" y="768" font-size="24" fill="#126445" font-weight="700" text-anchor="start">会议洞察</text>
+<text x="80" y="796" font-size="16" fill="#355368" font-weight="400" text-anchor="start">从会议全貌，到值得深入研究的一个问题</text>
+<rect x="603" y="734" width="340" height="484" rx="14" fill="#F3F6F8" stroke="#CBD8E0" stroke-width="1.5"/>
+<text x="623" y="768" font-size="24" fill="#173248" font-weight="700" text-anchor="start">技术洞察 / 产品洞察</text>
+<text x="623" y="796" font-size="16" fill="#355368" font-weight="400" text-anchor="start">共用网页调查，按各自问题取材</text>
+<rect x="970" y="734" width="342" height="484" rx="14" fill="#F3F6F8" stroke="#CBD8E0" stroke-width="1.5"/>
+<text x="990" y="768" font-size="24" fill="#173248" font-weight="700" text-anchor="start">学术精读</text>
+<text x="990" y="796" font-size="16" fill="#355368" font-weight="400" text-anchor="start">以选定论文的全文为主要依据</text>
+<text x="53" y="1288" font-size="17" fill="#126445" font-weight="700" text-anchor="start">03</text>
+<text x="86" y="1288" font-size="23" fill="#173248" font-weight="700" text-anchor="start">交付与结束</text>
+<text x="53" y="1663" font-size="17" fill="#126445" font-weight="700" text-anchor="start">04</text>
+<text x="86" y="1663" font-size="23" fill="#173248" font-weight="700" text-anchor="start">交付后的对话</text>
+<path d="M680 169 V186" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M528 225 H354" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M832 225 H993" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1145 191 V146 H825" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M680 263 V288" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M205 288 H1155" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M205 288 V312" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ga)"/>
+<path d="M520 288 V312" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M840 288 V312" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1155 288 V312" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M205 394 V417" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M520 394 V417" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M840 394 V417" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1155 394 V417" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M205 417 H1155" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680 417 V445" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M680 513 V537" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M531 575 H350" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M205 542 V480 H472" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M829 575 H1010" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M680 612 V638" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M831 661 H1030" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M680 682 V705" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M318 705 H1141" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M318 705 V732" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ga)"/>
+<path d="M773 705 V732" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1141 705 V732" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M318 894 V918" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ga)"/>
+<path d="M318 992 V1016" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ga)"/>
+<path d="M318 1090 V1114" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ga)"/>
+<path d="M773 914 V957" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M773 1051 V1094" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1141 914 V957" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1141 1051 V1094" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M318 1188 V1242" fill="none" stroke="#2A805E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M773 1188 V1242" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1141 1188 V1242" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M318 1242 H1141" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680 1242 V1272" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M509 1317 H229 V1409" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M680 1360 V1409" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M851 1317 H1130 V1409" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M680 1498 V1541" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1131 1498 V1569 H914" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M680 1598 V1638" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M518 1680 H350 V1753" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M842 1680 H1030 V1753" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M350 1825 V1857" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M1030 1825 V1857" fill="none" stroke="#547387" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<g id="start">
+<rect x="537" y="124" width="286" height="45" rx="22.5" fill="#173248" stroke="none" stroke-width="1.5"/>
+<text x="680" y="153.15" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="middle">开始 · 用户在「洞察」提问</text>
+</g>
+<g id="intent"><path d="M680 187 L832 225 L680 263 L528 225 Z" fill="#FFFFFF" stroke="#547387" stroke-width="2"/>
+<text x="680" y="232" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">用户想做什么？</text>
+</g>
+<rect x="386" y="202" width="112" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="442" y="217" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">解释或查状态</text>
+<g id="chat-end">
+<rect x="62" y="191" width="290" height="67" rx="27" fill="#173248" stroke="none" stroke-width="1.5"/>
+<text x="207" y="220.15" font-size="19" fill="#FFFFFF" font-weight="700" text-anchor="middle">回答问题或处理已有任务</text>
+<text x="207" y="243.15" font-size="16" fill="#E6F0F3" font-weight="400" text-anchor="middle">结束 · 本轮答复完成</text>
+</g>
+<rect x="860.5" y="202" width="103" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="912" y="217" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">目标不明确</text>
+<g id="clarify">
+<rect x="995" y="191" width="300" height="67" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="1145" y="220.15" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">澄清想要的结果</text>
+<text x="1145" y="243.15" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">用户补充后重新判断</text>
+</g>
+<rect x="700.5" y="264" width="101" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="751" y="279" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">发起新调查</text>
+<g id="choose"><title>按研究对象选择调查方法</title><rect x="678" y="285" width="4" height="4" fill="none"/></g>
+<g id="meeting">
+<rect x="62" y="314" width="286" height="80" rx="10" fill="#E3F3EA" stroke="#8CC4A8" stroke-width="1.5"/>
+<text x="205" y="339.35" font-size="21" fill="#126445" font-weight="700" text-anchor="middle">会议洞察</text>
+<text x="205" y="362.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">一届大会或指定分会场</text>
+<text x="205" y="384.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">届次不明确时先询问</text>
+</g>
+<g id="tech">
+<rect x="377" y="314" width="286" height="80" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="520" y="339.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">技术洞察</text>
+<text x="520" y="362.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">技术原理、实现或部署</text>
+<text x="520" y="384.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">明确要核实的技术问题</text>
+</g>
+<g id="product">
+<rect x="697" y="314" width="286" height="80" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="840" y="339.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">产品洞察</text>
+<text x="840" y="362.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">产品表现、人群或使用条件</text>
+<text x="840" y="384.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">明确产品和关注方向</text>
+</g>
+<g id="academic">
+<rect x="1012" y="314" width="286" height="80" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="1155" y="339.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">学术精读</text>
+<text x="1155" y="362.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">论文方法、实验或文献综述</text>
+<text x="1155" y="384.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">明确论文或检索范围</text>
+</g>
+<g id="plan">
+<rect x="474" y="447" width="412" height="66" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="680" y="476.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">拟订一份可审批的调查计划</text>
+<text x="680" y="499.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">写明对象、范围、问题和拟查来源</text>
+</g>
+<g id="approve"><path d="M680 538 L829 575 L680 612 L531 575 Z" fill="#FFFFFF" stroke="#547387" stroke-width="2"/>
+<text x="680" y="582" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">用户如何审批？</text>
+</g>
+<rect x="394" y="552" width="92" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="440" y="567" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">要求修改</text>
+<g id="revise">
+<rect x="62" y="542" width="286" height="66" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="205" y="570.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">按反馈修改计划</text>
+<text x="205" y="593.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">重新提交同一份计划</text>
+</g>
+<rect x="876" y="552" width="92" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="922" y="567" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">取消计划</text>
+<g id="cancel">
+<rect x="1012" y="545" width="286" height="60" rx="27" fill="#173248" stroke="none" stroke-width="1.5"/>
+<text x="1155" y="582" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle">结束 · 本轮未启动</text>
+</g>
+<g id="run">
+<rect x="529" y="640" width="302" height="42" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="680" y="667.3" font-size="18" fill="#173248" font-weight="700" text-anchor="middle">批准 · 开始后台调查</text>
+</g>
+<rect x="867.5" y="638" width="125" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="930" y="653" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">运行中明确取消</text>
+<g id="cancel-running">
+<rect x="1032" y="635" width="266" height="53" rx="26.5" fill="#173248" stroke="none" stroke-width="1.5"/>
+<text x="1165" y="667.45" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="middle">结束 · 保留已保存的进度</text>
+</g>
+<g id="m-agenda">
+<rect x="80" y="822" width="476" height="72" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="318" y="854.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">定位本届官方议程</text>
+<text x="318" y="877.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">优先读取已知议程，缺少链接时按名称和届次查找。</text>
+</g>
+<g id="m-tracks">
+<rect x="80" y="920" width="476" height="72" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="318" y="952.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">梳理主线并选代表场次</text>
+<text x="318" y="975.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">覆盖不同分会场，保留只在议程中出现的场次。</text>
+</g>
+<g id="m-source">
+<rect x="80" y="1018" width="476" height="72" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="318" y="1050.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">读取并复核原始材料</text>
+<text x="318" y="1073.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">讲稿、字幕、幻灯片或演示可支持发言和展示。</text>
+</g>
+<g id="m-insight">
+<rect x="80" y="1116" width="476" height="72" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="318" y="1148.35" font-size="21" fill="#173248" font-weight="700" text-anchor="middle">提炼进展、分歧和未解问题</text>
+<text x="318" y="1171.35" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">有对照才判断变化，为深挖问题标出首读原文。</text>
+</g>
+<g id="w-search">
+<rect x="622" y="822" width="302" height="92" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="773" y="852.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">按获批问题检索网页</text>
+<text x="773" y="875.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">产品官网、项目文档、测试记录</text>
+<text x="773" y="897.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">以及与问题相关的公开资料</text>
+</g>
+<g id="w-read">
+<rect x="622" y="959" width="302" height="92" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="773" y="989.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">读取正文并复核证据</text>
+<text x="773" y="1012.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">保留版本、测试条件和出处</text>
+<text x="773" y="1034.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">区分官方宣称与独立实测</text>
+</g>
+<g id="w-write">
+<rect x="622" y="1096" width="302" height="92" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="773" y="1126.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">回答技术或产品问题</text>
+<text x="773" y="1149.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">技术侧重实现与落地条件</text>
+<text x="773" y="1171.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">产品侧重表现、人群与限制</text>
+</g>
+<g id="p-search">
+<rect x="989" y="822" width="302" height="92" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="1140" y="852.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">选择待精读论文</text>
+<text x="1140" y="875.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">用户指定时按清单读取</text>
+<text x="1140" y="897.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">综述按已批准的检索范围筛选</text>
+</g>
+<g id="p-read">
+<rect x="989" y="959" width="302" height="92" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="1140" y="989.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">读取并核对论文全文</text>
+<text x="1140" y="1012.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">核对方法、实验设置、结果</text>
+<text x="1140" y="1034.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">以及作者说明的局限</text>
+</g>
+<g id="p-write">
+<rect x="989" y="1096" width="302" height="92" rx="10" fill="#FFFFFF" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="1140" y="1126.65" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">比较研究结论</text>
+<text x="1140" y="1149.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">围绕研究问题组织全文证据</text>
+<text x="1140" y="1171.65" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">标明未获取或未能核实的材料</text>
+</g>
+<g id="quality"><path d="M680 1274 L851 1317 L680 1360 L509 1317 Z" fill="#FFFFFF" stroke="#547387" stroke-width="2"/>
+<text x="680" y="1324" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">证据支持怎样的交付？</text>
+</g>
+<rect x="316" y="1293" width="122" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="377" y="1308" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">无可核实材料</text>
+<rect x="711" y="1371" width="96" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="759" y="1386" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">证据充分</text>
+<rect x="924" y="1293" width="136" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="992" y="1308" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">只能回答一部分</text>
+<g id="blocked">
+<rect x="63" y="1411" width="332" height="87" rx="27" fill="#173248" stroke="none" stroke-width="1.5"/>
+<text x="229" y="1439.85" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">结束 · 未形成报告</text>
+<text x="229" y="1462.85" font-size="16" fill="#E6F0F3" font-weight="400" text-anchor="middle">说明缺少哪些材料</text>
+<text x="229" y="1484.85" font-size="16" fill="#E6F0F3" font-weight="400" text-anchor="middle">保留失败原因与可用线索</text>
+</g>
+<g id="formal">
+<rect x="457" y="1411" width="445" height="87" rx="10" fill="#E3F3EA" stroke="#8CC4A8" stroke-width="1.5"/>
+<text x="679.5" y="1440.2" font-size="22" fill="#126445" font-weight="700" text-anchor="middle">正式报告</text>
+<text x="679.5" y="1463.2" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">会议报告说明主线和代表性进展</text>
+<text x="679.5" y="1485.2" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">给出深挖问题、首读原文及可核对的位置</text>
+</g>
+<g id="draft">
+<rect x="965" y="1411" width="333" height="87" rx="10" fill="#FFF5DF" stroke="#D5B772" stroke-width="1.5"/>
+<text x="1131.5" y="1439.85" font-size="21" fill="#79551B" font-weight="700" text-anchor="middle">有据可查的草稿</text>
+<text x="1131.5" y="1462.85" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">保留已确认的内容</text>
+<text x="1131.5" y="1484.85" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">列出未读场次和未回答的问题</text>
+</g>
+<g id="done">
+<rect x="447" y="1543" width="466" height="55" rx="27" fill="#126445" stroke="none" stroke-width="1.5"/>
+<text x="680" y="1577.85" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle">报告或草稿已交付 · 本次调查结束</text>
+</g>
+<rect x="707" y="1608" width="118" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="766" y="1623" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">用户另行追问</text>
+<g id="after"><path d="M680 1640 L841.5 1680 L680 1720 L518.5 1680 Z" fill="#FFFFFF" stroke="#547387" stroke-width="2"/>
+<text x="680" y="1687" font-size="19" fill="#173248" font-weight="700" text-anchor="middle">下一条消息想做什么？</text>
+</g>
+<rect x="377" y="1655" width="116" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="435" y="1670" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">解释已有材料</text>
+<rect x="873" y="1655" width="120" height="20" rx="3" fill="#FAFCFD" stroke="none" stroke-width="1.5"/>
+<text x="933" y="1670" font-size="15" fill="#546D7E" font-weight="700" text-anchor="middle">要求继续调查</text>
+<g id="explain">
+<rect x="123" y="1755" width="455" height="70" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="350.5" y="1786" font-size="20" fill="#173248" font-weight="700" text-anchor="middle">依据已保存的报告与引用回答</text>
+<text x="350.5" y="1809" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">解释判断、证据出处或已知局限</text>
+</g>
+<g id="new">
+<rect x="802" y="1755" width="456" height="70" rx="10" fill="#F0F5F8" stroke="#C3D3DC" stroke-width="1.5"/>
+<text x="1030" y="1786" font-size="20" fill="#173248" font-weight="700" text-anchor="middle">形成一个新的调查问题</text>
+<text x="1030" y="1809" font-size="16" fill="#355368" font-weight="400" text-anchor="middle">例如从会上的工具演示转向实际迁移成本</text>
+</g>
+<g id="end-explain">
+<rect x="202" y="1859" width="296" height="42" rx="21" fill="#173248" stroke="none" stroke-width="1.5"/>
+<text x="350" y="1885.95" font-size="17" fill="#FFFFFF" font-weight="700" text-anchor="middle">结束 · 本轮答复完成</text>
+</g>
+<a href="#choose">
+<g id="return">
+<rect x="834" y="1859" width="392" height="42" rx="10" fill="#E3F3EA" stroke="#8CC4A8" stroke-width="1.5"/>
+<text x="1030" y="1885.95" font-size="17" fill="#126445" font-weight="700" text-anchor="middle">返回 01 · 选择研究对象并重新审批</text>
+</g>
+</a>
+</svg>
