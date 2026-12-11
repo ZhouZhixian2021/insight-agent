@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-session-query'
 
 /** How the visible conversation should handle the new human input. */
 export const insightIntents = ['chat', 'research', 'clarify', 'control'] as const
+/** The delivery requested for one turn in the Insight conversation. */
 export type InsightIntent = typeof insightIntents[number]
 
 const system = `INSIGHT_INTENT_ROUTER
@@ -97,6 +98,11 @@ async function routingInput(ctx: Context, agent: Agent, messages: readonly UserM
 /**
  * Make a separate, tool-free decision using the model selected for the upcoming request.
  * Errors are propagated so the caller can distinguish ambiguity, cancellation and an unavailable classifier.
+ * @param ctx - Services for reading session context and invoking the selected model.
+ * @param agent - The agent handling this conversation.
+ * @param messages - New user messages to interpret alongside the saved history.
+ * @param signal - Cancellation for the routing request.
+ * @returns The model's validated choice for the current turn.
  */
 export async function classifyInsightIntent(ctx: Context, agent: Agent, messages: readonly UserMessage[],
   signal: AbortSignal): Promise<InsightIntent> {

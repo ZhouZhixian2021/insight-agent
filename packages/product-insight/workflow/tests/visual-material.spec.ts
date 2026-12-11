@@ -6,7 +6,7 @@ import SessionStore from '@deepseek-ai/dsh-session'
 import { afterEach, expect, it, vi } from 'vitest'
 import { collectProductImages } from '../src/visual-material.ts'
 import { reviewCapturedPages } from '../src/page-pipeline.ts'
-import { PageImageInputError, productPageFigures } from '../src/page-images.ts'
+import { PageImageInputError, productPageFigures, type PageFigures } from '../src/page-images.ts'
 import { readReviewedProductPage, reviewSavedPageImages } from '../src/page-summary.ts'
 import { pageSummaryModel } from '../src/session-tool.ts'
 import { inspectProductHtml } from '../src/html-report.ts'
@@ -48,7 +48,7 @@ async function fixture(stream: (source: ProductPageImage, signal?: AbortSignal) 
 it('refills twelve page slots as each joint reading finishes and checkpoints in candidate order', async () => {
   const productId = createProductId(), date = '2026-11-24T00:00:00Z'
   const candidates: CandidatePage[] = Array.from({ length: 13 }, (_, i) => ({ schemaVersion: 1,
-    planId: plan.planId, productId, candidatePageId: createCandidatePageId(), url: 'https://example.test/page/' + i,
+    planId: plan.planId, productId, candidatePageId: createCandidatePageId(), url: `https://example.test/page/${i}`,
     sourceType: 'other', discoveredAt: date, questionIds: [], screening: { status: 'selected', reason: 'research', screenedAt: date },
   }))
   const gates = candidates.map(() => Promise.withResolvers<undefined>())
@@ -72,9 +72,9 @@ it('refills twelve page slots as each joint reading finishes and checkpoints in 
     onSettled: async (_next, outcome) => { if (outcome && 'summary' in outcome) committed.push(...outcome.summary.paragraphs) },
   })
   try {
-    await vi.waitFor(() => expect(started).toHaveLength(12))
+    await vi.waitFor(() => { expect(started).toHaveLength(12) })
     gates[started[11]!]!.resolve(undefined)
-    await vi.waitFor(() => expect(started).toHaveLength(13))
+    await vi.waitFor(() => { expect(started).toHaveLength(13) })
     expect(committed).toEqual([])
   } finally { for (const gate of gates) gate.resolve(undefined); await run }
   expect(peak).toBe(12)
@@ -110,20 +110,23 @@ it('sends native figures alongside their article, replays exact model inputs and
       let reply = '{"checked":[1],"edits":[]}'
       if (request.system?.includes('随附的本页原图')) {
         expect(blocks.map(b => b.type)).toEqual(['text','image','image'])
-        expect(blocks[0]).toMatchObject({ text: expect.stringContaining('"pageText":"Complete article."') })
+        expect(blocks[0]).toHaveProperty('text', expect.stringContaining('"pageText":"Complete article."'))
         expect(blocks.filter(b => b.type === 'image').map(b => b.attachment.attachmentId)).toEqual([sources[0]!.imageUrl, sources[2]!.imageUrl])
         reply = JSON.stringify({ paragraphs: ['文字提要'], images: [{ id: 3, summary: '装饰图', facts: [] },
           { id: 1, summary: '实测图', facts: ['纵轴单位为分钟', '图示总处理量'] }] })
       } else if (request.system?.includes('同次核对随附原图')) {
         expect(blocks.map(b => b.type)).toEqual(['text','image'])
         expect(blocks[1]).toMatchObject({ attachment: { attachmentId: sources[0]!.imageUrl } })
-        const input = JSON.parse(blocks[0]!.type === 'text' ? blocks[0]!.text : '')
+        const input = JSON.parse(blocks[0]!.type === 'text' ? blocks[0]!.text : '') as {
+          repairRound?: number
+          paragraphs: { id: number }[]
+        }
         if (input.repairRound) {
-          expect(input.paragraphs.map((p: { id: number }) => p.id)).toEqual([3])
+          expect(input.paragraphs.map(p => p.id)).toEqual([3])
           reply = JSON.stringify({ checked: [3], edits: [{ paragraph: 3, replacement: '纵轴单位为秒',
             reason: '纵轴为 s', anchors: [['I1', '纵轴单位 s']] }] })
         } else {
-          expect(input.paragraphs.map((p: { id: number }) => p.id)).toEqual([1, 2, 3, 4])
+          expect(input.paragraphs.map(p => p.id)).toEqual([1, 2, 3, 4])
           reply = JSON.stringify({ checked: [1, 2, 4], edits: [{ paragraph: 4, replacement: '',
             reason: '图中无总处理量', anchors: [] }] })
         }
@@ -171,18 +174,19 @@ it('sends native figures alongside their article, replays exact model inputs and
   expect(limited.paragraphs).toEqual(['文字提要'])
   expect(saved).toHaveBeenCalledTimes(2)
 
-  const savedReview = vi.fn()
+  const savedReview = vi.fn<PageFigures['save']>()
   const capacity = await readReviewedProductPage(page, snapshot, 'Complete article.', approved, async (phase, _system, input, accept, images = []) => {
     if (phase === 'reading') return accept(JSON.stringify({ paragraphs: ['已核实文字'], images: images.map(f => ({
       id: f.id, summary: '图像标题', facts: ['活动日期'] })) }))
     if (images.some(f => f.id === 1)) throw new PageImageInputError('原图无法放入审核请求')
-    return accept(JSON.stringify({ checked: JSON.parse(input).paragraphs.map((p: { id: number }) => p.id), edits: [] }))
+    const { paragraphs } = JSON.parse(input) as { paragraphs: { id: number }[] }
+    return accept(JSON.stringify({ checked: paragraphs.map(p => p.id), edits: [] }))
   }, signal, { ...prepared, save: savedReview })
   expect(capacity.paragraphs).toEqual(['已核实文字'])
-  expect(savedReview.mock.calls.map(([fig, result]) => [fig.id, result])).toEqual([
-    [1, { error: expect.stringContaining('原图无法放入审核请求') }],
-    [2, { summary: '图像标题', facts: ['活动日期'], reviewedAgainstOriginal: true }],
-  ])
+  const reviews = savedReview.mock.calls
+  expect(reviews.map(([figure]) => figure.id)).toEqual([1, 2])
+  expect(reviews[0]?.[1]).toHaveProperty('error', expect.stringContaining('原图无法放入审核请求'))
+  expect(reviews[1]?.[1]).toEqual({ summary: '图像标题', facts: ['活动日期'], reviewedAgainstOriginal: true })
 
   // An old checkpoint has the reading and original, but no independent review.
   const old = { source: sources[0]!, contentHash: snapshot.contentHash, ...model, planId: plan.planId,
@@ -195,10 +199,11 @@ it('sends native figures alongside their article, replays exact model inputs and
   await reviewSavedPageImages(page, snapshot, 'Complete article.', approved, async (phase, _system, input, accept, images) => {
     expect(phase).toBe('review')
     expect(images?.map(i => i.attachment.attachmentId)).toEqual([old.source.imageUrl])
-    expect(JSON.parse(input).paragraphs.map((p: { text: string }) => p.text)).toEqual([old.summary, ...old.facts])
+    const { paragraphs } = JSON.parse(input) as { paragraphs: { text: string }[] }
+    expect(paragraphs.map(p => p.text)).toEqual([old.summary, ...old.facts])
     return accept(JSON.stringify({ checked: [1, 2, 3], edits: [{ paragraph: 2, replacement: '8 月 9–13 日',
       reason: '会标原图日期', anchors: [['I1', '会标右上角日期']] }] }))
-  }, oldOriginal, historical.previousObservation, signal)
+  }, oldOriginal, source => historical.previousObservation(source), signal)
   expect(readers().needsReview(old.source)).toBe(false)
   expect(readers().cards(sources)).toMatchObject([{ summary: old.summary, facts: ['8 月 9–13 日', '两个标识共现'] }])
 
@@ -243,8 +248,8 @@ it('magnifies a located date from captured pixels and retries the original alone
     if (phase === 'reading') return accept(JSON.stringify({ paragraphs: ['活动在 8 月 12 日'], images: [
       { id: 1, summary: '会标', facts: ['8 月 2–8 日'], detailRegion: region },
     ] }))
-    const review = JSON.parse(input)
-    expect(review.figures.map((f: { id: number }) => f.id)).toEqual([1])
+    const review = JSON.parse(input) as { figures: { id: number }[]; detailViews?: unknown[] }
+    expect(review.figures.map(f => f.id)).toEqual([1])
     sizes.push(figures!.length)
     if (review.detailViews) {
       expect(review.detailViews).toEqual([{ originalId: 1, region }])

@@ -2,6 +2,9 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/academic/source-dblp/README.md
+/:
+  en: 907caa3d53e45664
+  zh: 32ae3920a1788e26
 /deepseek-ai-dsh-academic-source-dblp:
   en: 08ef918bffb18d8f
   zh: bf68a47204e64d3c
@@ -9,8 +12,8 @@
   en: f5b3d6b4876fac62
   zh: f4c7f2cc19687dd1
 /deepseek-ai-dsh-academic-source-dblp/table-of-contents:
-  en: 3460b3e585e0c020
-  zh: ed9485893732e7ea
+  en: 76368b6b1da79c80
+  zh: b4a2a0e132e8ddf8
 /deepseek-ai-dsh-academic-source-dblp/use-this-package:
   en: eaaf7426b6dab509
   zh: 4d5c05e637fb102f
@@ -24,14 +27,17 @@
   en: 48907d26e65cdfc2
   zh: b54ca9c7a5abfffa
 /deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery/what-the-model-sees:
-  en: f164e28bb14cce3c
-  zh: 03ff0d8bfe1d5bb5
+  en: cee6a3100934bc25
+  zh: f279bb0a2182957d
 /deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery/token-effect:
   en: 14461cb4d2cd5cb7
   zh: 6c710b553cabbefa
 /deepseek-ai-dsh-academic-source-dblp/model-experience/academic-discovery/kv-cache-effect:
-  en: e27e2e8b2d49e9dd
-  zh: aa7a38a9c343fb5d
+  en: c4c97bb0ef12b45f
+  zh: caa7a0301b167cee
 /deepseek-ai-dsh-academic-source-dblp/known-limitations-and-deferred-work:
-  en: 3b10dc2cf6c4c632
-  zh: 82f0acb35ab9e0e8
+  en: 8a915194c2b61645
+  zh: dc8899597629d148
+/deepseek-ai-dsh-academic-source-dblp/known-limitations-and-deferred-work/dev-note:
+  en: 371325bedfdfdd93
+  zh: 2cd7b94992bc7741

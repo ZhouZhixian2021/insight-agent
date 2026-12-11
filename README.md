@@ -40,6 +40,8 @@ pnpm dsh web
 
 `pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
 
+On Windows, `pnpm run insight:web` opens the insight UI at `http://localhost:3080`. This address supports DeepSeek account sign-in and reuses the local Web session cookie across restarts. It uses the checkout's `.dsh-runtime` directory. Pass `-RuntimeHome <directory>` to open existing conversations stored elsewhere or `-Port <number>` to choose another port. With `-Port 0`, the launcher prints the loopback address and port assigned by the OS.
+
 ## Community and support
 
 - Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).

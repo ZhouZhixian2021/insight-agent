@@ -1,3 +1,8 @@
+---
+description: "Find computing publications in DBLP and match their edition identifiers to publisher abstracts and full-text locations."
+kind: "package-reference"
+---
+
 # @deepseek-ai/dsh-academic-source-dblp
 
 English | [中文](README.zh.md)
@@ -12,6 +17,7 @@ DBLP contributes computing publications to the academic discovery pool for each 
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -32,7 +38,7 @@ DBLP provides titles, authors, publication years, venues and edition identifiers
 
 #### What the model sees
 
-The research workflow selects which bibliographic metadata and abstracts reach paper screening.
+The research workflow selects which records reach paper screening. A matched abstract is available in `metadata.abstract` alongside the bibliographic fields.
 
 #### Token effect
 
@@ -42,7 +48,14 @@ Provider requests and DOI lookups consume no model tokens.
 
 The workflow owns the prompts and their cache behavior.
 
-<a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
 
-Coverage depends on DBLP's index and the supplied terms. Edition links without a recognized full-text route remain bibliographic references. Registered locations can require publisher access; actual readability is checked during acquisition. Publication search can return edited volumes; the provider excludes those from the paper pool.
+<a id="known-limitations-and-deferred-work"></a>
+
+- DBLP coverage depends on the index and the search terms. The provider excludes edited volumes from the paper pool.
+- Some editions have only bibliographic links. Publisher access controls can limit reading even when a full-text location is registered. Acquisition checks whether it can read the document.
+
+<a id="dev-note"></a>
+### Dev Note
+
+The [provider tests](tests/provider.spec.ts) cover DOI and arXiv matching, missing abstracts, throttling and cancellation.

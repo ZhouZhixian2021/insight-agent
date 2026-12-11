@@ -1,3 +1,8 @@
+---
+description: "在 DBLP 检索计算机领域的出版物，并按版本标识匹配出版方摘要与全文入口。"
+kind: "package-reference"
+---
+
 # @deepseek-ai/dsh-academic-source-dblp
 
 [English](README.md) | 中文
@@ -12,6 +17,7 @@
 - [理解实现](#understand-the-implementation)
 - [模型体验](#model-experience)
 - [已知限制与延后工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
@@ -32,7 +38,7 @@ DBLP 提供题名、作者、出版年份、刊会和版本标识。[来源适�
 
 #### 模型看到什么
 
-研究工作流决定哪些书目信息和摘要进入论文初筛。
+研究工作流决定哪些记录进入论文初筛。匹配到的摘要存放在 `metadata.abstract` 中，与书目信息一同提供。
 
 #### Token 影响
 
@@ -42,7 +48,14 @@ DBLP 提供题名、作者、出版年份、刊会和版本标识。[来源适�
 
 工作流负责构造提示词以及相应的缓存行为。
 
-<a id="known-limitations-and-deferred-work"></a>
 ## 已知限制与延后工作
 
-覆盖范围取决于 DBLP 已收录的出版物和查询词。未识别出全文入口的版本链接仅供书目查询，已登记的全文位置可能受出版方访问权限限制，实际可读性在获取时检查。检索返回的整本文集会从论文候选中排除。
+<a id="known-limitations-and-deferred-work"></a>
+
+- 覆盖范围取决于 DBLP 的索引和查询词。提供方会从论文候选中排除整本文集。
+- 一些版本只有书目链接。即使已登记全文入口，出版方也可能限制访问。获取文档时会检查全文是否可读。
+
+<a id="dev-note"></a>
+### 开发备注
+
+[提供方测试](tests/provider.spec.ts)覆盖 DOI 和 arXiv 编号匹配、摘要缺失、限流及取消请求。

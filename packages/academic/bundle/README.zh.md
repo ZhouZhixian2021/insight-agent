@@ -45,7 +45,7 @@ kind: "package-bundle"
 | [web.patch.yml](web.patch.yml) | 学术 Remote 注册与浏览器页面插件。 |
 | [presets/academic.patch.yml](presets/academic.patch.yml) | 学术预设、计划指令，以及从当前安装包解析技能。 |
 | [学术技能](presets/academic/skills/academic-insight-report/SKILL.md) | 研究指令及计划、报告模板。 |
-| [src/index.ts](src/index.ts) | 空的发行入口；配置组合器通过清单加载补丁。 |
+| [src/index.ts](src/index.ts) | 为当前洞察请求选择处理方式，规划期间通过工具澄清需求、读取计划资料或提交计划审批。 |
 
 业务算法继续位于 `packages/academic`，Remote 适配位于 `packages/academic/research-controller`，页面功能位于 `packages/academic/ui-research`。原有配置行标识、Remote 名称和 Session 格式保持不变。此包负责装配，不重复实现这些模块。
 

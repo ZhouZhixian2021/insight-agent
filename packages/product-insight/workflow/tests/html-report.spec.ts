@@ -46,7 +46,10 @@ it('keeps observed paper and website links accessible without treating them as e
     context: '获奖团队论文', mentionedBy: ['P1'], status: 'unread' as const }
   const official = { ...paper, kind: 'official' as const, id: 'L2', label: '大赛主页', url: 'https://algo.qq.com/#intro' }
   const input = { ...material, userRequest: '尤其想了解冠军技术', readingLinks: [paper, official] }
-  const request = JSON.parse(htmlWritingRequest(input, await readProductWritingReference()))
+  const request = JSON.parse(htmlWritingRequest(input, await readProductWritingReference())) as {
+    userRequest: string
+    readingLinks: unknown[]
+  }
   expect(request.userRequest).toBe(input.userRequest)
   expect(request.readingLinks).toEqual([paper, official])
   const { html, markdown } = inspectProductHtml(doc('<p>验证集结果。[[cite:P1]] <a data-reading="L1"></a></p>'), input).report!
@@ -110,6 +113,79 @@ it('binds numbered bibliography links to captured webpages and preserves chapter
   expect(rejected.issues.map(i => i.original)).toEqual([expect.stringContaining('结论')])
 })
 
+it('links bracketed source labels to their originals and lists only cited pages, including figure sources', () => {
+  const first = material.pageSummaries![0]!.source
+  const second = { ...first, sourceId: 'P2', title: '第二篇原文', url: url + '/second' }
+  const unused = { ...first, sourceId: 'P3', title: '未引用的网页', url: url + '/unused' }
+  const input = { ...material, sources: [second, unused] }
+  const raw = doc('<nav><a href="#chapter">[P3]</a></nav><section id="chapter">'
+    + '<p>跑分<a href="#sources" class="ref">[P2]</a>。<code>[P3]</code></p>'
+    + '<table><tr><td>对照<sup><a href="#sources">[P1，P2]</a></sup></td></tr></table>'
+    + '<figure><img data-image="I2"><figcaption>热像[I2]。</figcaption></figure></section>')
+  const { html, markdown } = inspectProductHtml(raw, input).report!
+  const citations = [...html.matchAll(/<sup class="dsh-cite"><a href="([^"]+)"[^>]*>\[(\d+)\]/gu)]
+  expect(citations.map(([, href, number]) => [href, number])).toEqual([
+    [second.url, '1'], [second.url, '1'], [url, '2'], [url, '2'], [url, '2'],
+  ])
+  expect([...html.matchAll(/<li><a href="([^"]+)"/gu)].map(([, href]) => href)).toEqual([second.url, url])
+  expect(html).toContain('<nav><a href="#chapter">[P3]</a></nav>')
+  expect(html).toContain('<code>[P3]</code>')
+  expect(html).not.toContain('href="#sources"')
+  expect(markdown).toContain('[\\[1\\]](<' + second.url + '>)')
+  const invalid = inspectProductHtml(raw.replace('[P2]</a>', '[P99]</a>'), input)
+  expect(invalid.report).toBeUndefined()
+  expect(invalid.issues).toHaveLength(1)
+  expect(invalid.issues[0]?.reason).toContain('P99')
+})
+
+it('repairs a disagreement between a material number and its external link using both source summaries', async () => {
+  const spec = material.pageSummaries![0]!
+  const benchmark = { source: { ...spec.source, sourceId: 'P2', title: '独立测量', url: 'https://lab.test/result' },
+    summary: 'Geekbench 单核实测为 4200 分。' }
+  const input = { ...material, pageSummaries: [spec, benchmark] }
+  const href = 'https://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(benchmark.source.url + '?utm_source=rss#scores')
+  const paragraph = (label: string) => '<p>单核为 4200 分。<a href="' + href + '"><sup>' + label + '</sup></a></p>'
+  const raw = doc('<p>测试环境记录。</p>' + paragraph('[P1]'))
+  const inspection = inspectProductHtml(raw, input)
+  expect(inspection.report).toBeUndefined()
+  expect(inspection.issues.map(unit => unit.original)).toEqual([paragraph('[P1]')])
+  expect(inspection.issues[0]?.reason).toMatch(/P1.*P2/u)
+  const unknown = inspectProductHtml(raw.replace(href, 'https://unlisted.test/page'), input)
+  expect(unknown.issues[0]?.reason).toContain('未收录网址')
+  expect(inspectProductHtml(doc(paragraph('[P2]').replace(href, benchmark.source.url + '?model=M5')), input).report).toBeUndefined()
+  const report = await writeProductHtml(input, '{}', async (request, attempt, _repair, validate) => {
+    if (attempt === 1) return { text: raw, error: 'invalid_output' }
+    const packet = JSON.parse(request) as { repair: { id: string }[]; sources: { material: { summary: string } }[] }
+    expect(packet.sources.map(row => row.material.summary)).toEqual(expect.arrayContaining([spec.summary, benchmark.summary]))
+    const edit = JSON.stringify([{ id: packet.repair[0]!.id, html: paragraph('[P2]') }])
+    expect(validate(edit)).toEqual([])
+    return { text: edit, error: null }
+  })
+  expect(report.html).toContain('<p>测试环境记录。</p>')
+  expect(report.html.split('href="' + benchmark.source.url + '"')).toHaveLength(3)
+  expect(report.markdown.split('](<' + benchmark.source.url + '>)')).toHaveLength(3)
+  expect(report.html).not.toContain('href="' + spec.source.url + '"')
+})
+
+it('checks bracketed IDs in fragment repairs against the sources supplied for that edit', async () => {
+  const note = material.pageSummaries![0]!
+  const unused = { source: { ...note.source, sourceId: 'P8', title: '其他材料', url: url + '/unused' }, summary: '附加材料。' }
+  const input = { ...material, pageSummaries: [note, unused] }
+  const raw = doc('<p>测得 42 秒。<a href="#sources">[P1]</a><a href="#sources">[P99]</a></p>')
+  const result = await writeProductHtml(input, '{}', async (request, attempt, _repair, validate) => {
+    if (attempt === 1) return { text: raw, error: validate(raw).length ? 'invalid_output' : null }
+    const packet = JSON.parse(request) as { repair: { id: string }[]; sources: { ids: string[] }[] }
+    expect(packet.sources.flatMap(s => s.ids)).not.toContain('P8')
+    const replacement = (label: string) => JSON.stringify([{ id: packet.repair[0]!.id, html: '<p>用时 42 秒。<a href="#sources">' + label + '</a></p>' }])
+    expect(validate(replacement('&#91;P8&#93;'))).not.toEqual([])
+    const corrected = replacement('[P1]')
+    expect(validate(corrected)).toEqual([])
+    return { text: corrected, error: null }
+  })
+  expect(result.html).toContain('href="' + url + '"')
+  expect(result.html).not.toContain(unused.source.url)
+})
+
 it('accepts one complete document inside prose and fences while rejecting ambiguous or incomplete replies', async () => {
   const complete = doc('<p>首稿。[[cite:P1]]</p><img data-image="I2"><!-- </html> -->')
   const wrapped = ['这是报告。', '```html', complete, '```', '生成完成。'].join('\n')
@@ -129,11 +205,14 @@ it('changes only the rejected HTML unit inside a wrapped draft and keeps previou
   const report = await writeProductHtml(material,'{}',async (request, attempt, repair, validate) => {
     if (attempt === 1) return { text:authored,error:validate(authored).length ? 'invalid_output' : null }
     expect(repair).toBe(true)
-    const packet = JSON.parse(request)
+    const packet = JSON.parse(request) as {
+      repair: [{ id: string; original: string; context: string[] }]
+      sources: { ids: string[] }[]
+    }
     expect(packet).not.toHaveProperty('styleReference')
     expect(packet.repair[0].context.join(' ')).toContain('第一段')
-    expect(packet.sources.some((s: { ids: string[] }) => s.ids.includes('P1'))).toBe(true)
-    const { repair: unit } = packet as { repair: [{ id: string; original: string }] }
+    expect(packet.sources.some(s => s.ids.includes('P1'))).toBe(true)
+    const { repair: unit } = packet
     expect(unit).toHaveLength(1)
     expect(unit[0].original).toContain('第二段')
     const text = JSON.stringify([{ id:unit[0].id,html:'<p>修订段。[[cite:P1]]</p>' }])

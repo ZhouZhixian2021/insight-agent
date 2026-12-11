@@ -37,7 +37,7 @@ export async function openPaperFigurePdf(bytes: Uint8Array): Promise<PaperFigure
           canvas: surface.canvas, viewport: page.getViewport({ scale }),
           transform: [1, 0, 0, 1, -area.x * scale, -area.y * scale], recordOperations: record,
         })
-        const cancel = () => task.cancel()
+        const cancel = () => { task.cancel() }
         signal?.addEventListener('abort', cancel, { once: true })
         try { await task.promise; signal?.throwIfAborted() }
         finally { signal?.removeEventListener('abort', cancel) }
@@ -52,7 +52,7 @@ export async function openPaperFigurePdf(bytes: Uint8Array): Promise<PaperFigure
       const unit = page.getViewport({ scale: 1 })
       const layout = pdfFigureLayout((await page.getTextContent()).items, unit)
       await paint(page, 1, whole(page), signal, true)
-      const bounds: Bounds | null = page.recordedBBoxes
+      const bounds = page.recordedBBoxes as Bounds | null
       const ops = await page.getOperatorList()
       const forms: PdfBox[] = [], paths: PdfBox[] = []
       const objects: Set<number> = new Set([

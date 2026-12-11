@@ -17,6 +17,7 @@ Adds USENIX conference publications to Academic Insight paper discovery. Every a
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 <a id="use-this-package"></a>
 ## Use this package
@@ -63,3 +64,8 @@ The provider does not construct prompts or change cache keys.
 
 - USENIX covers its own computing publications. Searches inspect the first results page. A partial metadata failure marks surviving results as truncated.
 - Papers without confirmed bibliographic metadata or proceedings indicators are omitted. Missing or evicted PDF locations require rediscovery.
+
+<a id="dev-note"></a>
+### Dev Note
+
+The [provider tests](tests/provider.spec.ts) cover directory queries, reuse of publisher PDF locations, partial metadata failures and cancellation.

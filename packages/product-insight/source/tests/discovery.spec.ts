@@ -285,7 +285,7 @@ describe('product page discovery', () => {
     const { officialUrl: _site, ...subjectWithoutSite } = product
     const high = { url: 'https://github.com/example/other', source: 'github' as const,
       sourceId: 'example/other', title: 'Other repository' }
-    const low = { url: 'https://raw.githubusercontent.com/example/subject/main/docs/results/0031.md',
+    const low = { url: 'https://raw.githubusercontent.com/example/subject/main/research/results/0031.md',
       source: 'github' as const, sourceId: 'example/subject', title: 'RISC-V formal result',
       snippet: '2026-11-11 RISC-V formal result: 89 of 89 checks at depth 20' }
     const topicPlan: ProductPlan = { ...plan, scope: '2026 RISC-V formal verification',
@@ -332,7 +332,7 @@ describe('product page discovery', () => {
       const calls: string[] = []
       const result = await discoverCandidatePages({ product: subject, plan: topicPlan, maxResultsPerQuery: 5 }, {
         now, web: { search: async () => ({ sources: [], truncated: false }) },
-        topicFeed: async query => {
+        topicFeed: async (query) => {
           calls.push(query)
           return { links: [link], scans: [{ source: 'github', status: 'success', returnedCount: 1, parsedCount: 1 }] }
         },
@@ -614,7 +614,7 @@ describe('product page discovery', () => {
     maxResultsPerQuery: 60 }, { now,
       web: { search: async () => ({ sources: [{ url: 'https://github.com/pricing',
         title: 'GitHub pricing plans individual' }],
-        truncated: false }) }, fallbackWeb })
+      truncated: false }) }, fallbackWeb })
     expect(fallbackWeb.search).toHaveBeenCalledWith({ query, maxResults: 5 }, undefined)
     expect(result.candidates.items.some(page => page.url === officialPage && page.screening.status === 'selected'))
       .toBe(true)
@@ -706,7 +706,7 @@ describe('product page discovery', () => {
       limits: { maximumCandidatePages: 2 } }, maxResultsPerQuery: 5 }, { now,
       web: { search: async () => ({ sources: [], truncated: false }) },
       officialFeed: (url, accept) => discoverOfficialLinks(url, { maximumLinks: 10, maximumProbes: 6,
-        accept, fetch: async (requestUrl) => ({ url: requestUrl,
+        accept, fetch: async requestUrl => ({ url: requestUrl,
           statusCode: requestUrl === url ? 200 : 404,
           body: { kind: 'html', content: requestUrl === url
             ? '<a href="/features/copilot/plans">See plans & pricing</a><a href="/features/actions">GitHub Actions</a>'
@@ -767,8 +767,8 @@ describe('product page discovery', () => {
         observe?.({ links: [], attempted: ['https://www.bing.com/news/search?q=Example+M6'],
           returnedCount: 2, acceptedCount: 1 })
         return [
-        { url: 'https://review.test/example-m6-review', title: 'Example M6 review' },
-        { url: 'https://news.test/currency', title: 'MYR to USD' },
+          { url: 'https://review.test/example-m6-review', title: 'Example M6 review' },
+          { url: 'https://news.test/currency', title: 'MYR to USD' },
         ].filter(accept)
       },
     })
@@ -778,6 +778,7 @@ describe('product page discovery', () => {
     ])
     expect(result.feedAttempts?.[0]).toMatchObject({ source: 'news-feed', status: 'success',
       returnedCount: 2, acceptedCount: 1, pooledCount: 1, selectedCount: 1, attributedCount: 1 })
+    expect(result.newsSearches?.[0]).toMatchObject({ query: 'Example M6', questionIds: [], returnedCount: 2, acceptedCount: 1 })
   })
 
   it('keeps searching when the news feed fails and reports the failure', async () => {
@@ -788,6 +789,135 @@ describe('product page discovery', () => {
     })
     expect(result.candidates.items.map(page => page.url)).toContain('https://review.test/specs')
     expect(result.candidates.failures.some(failure => failure.message.includes('news feed blocked'))).toBe(true)
+  })
+
+  it('runs a product-wide news search and one headline query per question, screening the numbered model before pooling', async () => {
+    const name = 'Nano Banana 3'
+    const questions = [
+      { questionId: first, text: 'SVG 导出效果如何？', newsSearchPhrase: 'SVG export',
+        searchQueries: [name + ' SVG 可编辑输出 文字 效果', name + ' 多轮编辑 一致性 失败案例'] },
+      { questionId: second, text: '插件如何接入？', newsSearchPhrase: 'Figma integration',
+        searchQueries: [name + ' Adobe Figma Comfy 集成 实测'] },
+    ]
+    const model = { ...product, name, developer: 'Google' }
+    const article = 'https://review.test/nano-banana-3-svg-export'
+    const review = { url: 'https://editor.test/review', title: 'Nano Banana 3 vs Nano Banana 2' }
+    const old = { url: 'https://news.test/legacy', title: 'Google launches Nano Banana Pro powered by Gemini 3' }
+    const sparse = { url: 'https://editor.test/export', title: 'SVG export guide' }
+    const scoped = [
+      { url: 'https://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(article), title: 'SVG export review' },
+      { url: 'https://news.test/successor', title: 'Nano Banana 30 gets SVG export' },
+      { url: 'https://news.test/minor', title: 'SVG export in Nano Banana 3.1' }, old, review, sparse,
+    ]
+    const web = vi.fn(async () => ({ sources: [{ url: article + '?utm_source=web#svg' }, old,
+      { ...sparse, snippet: 'How to export editable layers in Nano Banana 3.' }], truncated: false }))
+    const newsFeed = vi.fn<NonNullable<Parameters<typeof discoverCandidatePages>[1]['newsFeed']>>(async (query, accept) => {
+      if (query.endsWith('Figma integration')) throw new Error('RSS unavailable')
+      const items = query === name ? [review] : scoped
+      return { links: items.filter(accept), returnedCount: items.length }
+    })
+    const result = await discoverCandidatePages({ product: model,
+      plan: { ...plan, questions, focus: { categories: ['ecosystem'] }, limits: { maximumCandidatePages: 6 } },
+      maxResultsPerQuery: 4 }, { now, newsFeed, web: { search: web } })
+    expect(newsFeed.mock.calls.map(([query]) => query)).toEqual([name, name + ' SVG export', name + ' Figma integration'])
+    expect(web.mock.calls).toHaveLength(3)
+    expect(result.searches.map(attempt => attempt.query)).toEqual(questions.flatMap(q => q.searchQueries))
+    expect(result.newsSearches).toEqual([
+      { query: name, questionIds: [], status: 'success', returnedCount: 1, acceptedCount: 1 },
+      { query: name + ' SVG export', questionIds: [first], status: 'success', returnedCount: 6, acceptedCount: 2 },
+      { query: name + ' Figma integration', questionIds: [second], status: 'failed',
+        failureId: result.candidates.failures[0]?.failureId },
+    ])
+    expect(result.feedAttempts?.map(attempt => [new URL(attempt.requestUrl).searchParams.get('q'),
+      attempt.status, attempt.returnedCount, attempt.pooledCount])).toEqual([
+      [name, 'success', 1, 1], [name + ' SVG export', 'success', 6, 2], [name + ' Figma integration', 'failed', undefined, 0],
+    ])
+    expect(result.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url).sort())
+      .toEqual([review.url, article, sparse.url].sort())
+    expect(result.candidates.items.find(page => page.url === old.url)?.screening.status).toBe('excluded')
+    expect(result.candidates.items.find(page => page.url === review.url)?.questionIds).not.toContain(second)
+  })
+
+  it('reads one observed MSN article address across news sections and keeps a different locale separate', async () => {
+    const base = 'https://www.msn.com/en-us/'
+    const story = 'nano-banana-3-layer-splitting/ar-AA2jamBR'
+    const firstUrl = base + 'news/other/' + story
+    const secondUrl = base + 'technology/tech-companies/' + story
+    const otherLocale = secondUrl.replace('/en-us/', '/en-in/')
+    const result = await discoverCandidatePages({ product: { ...product, name: 'Nano Banana 3' },
+      plan: { ...plan, focus: { categories: ['performance'] } }, maxResultsPerQuery: 4 }, {
+      now, newsFeed: async () => [{ url: 'https://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(firstUrl) }],
+      web: { search: async () => ({ sources: [{ url: secondUrl }, { url: otherLocale }], truncated: false }) },
+    })
+    expect(candidateKey(firstUrl)).toBe(candidateKey(secondUrl))
+    expect(candidateKey(firstUrl + '?edition=2')).not.toBe(candidateKey(firstUrl))
+    expect(result.candidates.items.map(page => page.url).sort()).toEqual([firstUrl, otherLocale].sort())
+    expect(result.newsSearches?.[0]?.acceptedCount).toBe(1)
+  })
+
+  it.each(['MacBook Pro (M6)', 'MacBook Pro（M6）', 'MacBook Pro M6'])(
+    'uses the same generation for per-question news and article screening with %s', async (name) => {
+      const question = { questionId: first, text: 'Power consumption under load?', newsSearchPhrase: 'power consumption' }
+      const legacy = { questionId: second, text: 'Power consumption?', searchQueries: ['MacBook Pro power consumption'] }
+      const older = { title: 'MacBook Pro M5 power consumption under load', url: 'https://lab.test/m5' }
+      const comparison = { title: 'M5 vs M6 power consumption under load', url: 'https://lab.test/comparison' }
+      const newsFeed = vi.fn(async () => [older, comparison])
+      const found = await discoverCandidatePages({ product: { ...product, name },
+        plan: { ...plan, questions: [question, legacy], focus: { categories: ['performance'] } }, maxResultsPerQuery: 3 },
+      { now, newsFeed, web: { search: async () => ({ sources: [older], truncated: false }) } })
+      expect(found.newsSearches?.map(row => row.query)).toEqual([name, 'MacBook Pro M6 power consumption'])
+      expect(found.newsSearches?.[1]?.questionIds).toEqual([first, second])
+      expect(found.candidates.items.filter(page => page.screening.status === 'selected').map(page => page.url)).toEqual([comparison.url])
+    })
+
+  it('keeps the approved official URL when a news headline for the same page omits the model', async () => {
+    const officialUrl = 'https://www.apple.com/macbook-pro/specs/'
+    const found = await discoverCandidatePages({ product: { ...product, name: 'Apple M6', officialUrl },
+      plan: { ...plan, focus: { categories: ['performance'] } }, maxResultsPerQuery: 2 }, {
+      now, newsFeed: async () => [{ title: 'MacBook Pro - Technical Specifications', url: officialUrl + '?utm_source=rss' }],
+      web: { search: async () => ({ sources: [], truncated: false }) },
+    })
+    expect(found.newsSearches?.every(query => query.acceptedCount === 0)).toBe(true)
+    expect(found.candidates.items).toMatchObject([{ url: officialUrl, screening: { status: 'selected' }, discoveryChannel: 'web' }])
+  })
+
+  it('keeps ordinary web results and leaves time to read them after repeated news timeouts', async () => {
+    let time = Date.parse(now())
+    const webFinished = Promise.withResolvers<undefined>()
+    const newsStarted = Promise.withResolvers<undefined>()
+    const url = 'https://independent.test/example-m6'
+    const newsFeed = vi.fn(async () => {
+      newsStarted.resolve(undefined)
+      await webFinished.promise
+      time += 25_000
+      throw new Error('RSS timeout')
+    })
+    const web = vi.fn(async () => {
+      await newsStarted.promise
+      if (web.mock.calls.length === 2) webFinished.resolve(undefined)
+      return { sources: [{ url, title: 'Example M6 power and price' }], truncated: false }
+    })
+    const result = await discoverCandidatePages({ product, plan: { ...plan, focus: { categories: ['performance'] },
+      limits: { maximumElapsedMinutes: 1 } }, maxResultsPerQuery: 2 },
+    { now: () => new Date(time).toISOString(), newsFeed, web: { search: web } })
+    expect(result.searches.map(row => row.status)).toEqual(['success', 'success'])
+    expect(result.newsSearches?.map(row => row.status)).toEqual(['failed', 'failed', 'skipped'])
+    expect(result.newsSearches?.at(-1)?.reason).toBe('elapsed_limit')
+    expect(time - Date.parse(now())).toBe(50_000)
+    expect(result.candidates.items).toMatchObject([{ url, screening: { status: 'selected' } }])
+  })
+
+  it('records unstarted news requests after the deadline', async () => {
+    let time = Date.parse(now())
+    const result = await discoverCandidatePages({ product, plan: { ...plan, focus: { categories: ['performance'] },
+      limits: { maximumElapsedMinutes: 1 } }, maxResultsPerQuery: 2 }, {
+      now: () => new Date(time).toISOString(), newsFeed: async () => { time += 60_000; return [] },
+      web: { search: async () => ({ sources: [], truncated: false }) },
+    })
+    expect(result.newsSearches?.slice(1)).toMatchObject([
+      { questionIds: [first], status: 'skipped', reason: 'elapsed_limit' },
+      { questionIds: [second], status: 'skipped', reason: 'elapsed_limit' },
+    ])
   })
 
   it('ignores planned links that only lead into site navigation', async () => {
@@ -837,14 +967,18 @@ describe('product page discovery', () => {
         { questionId: second, text: 'What is the UK price?', searchQueries: ['apple m6 geekbench', 'Apple M6 UK price'] },
       ] }
     const queries: string[] = []
+    const newsQueries: string[] = []
     const found = await discoverCandidatePages({ product: { ...product, name: 'Apple M6', officialUrl: 'https://apple.com/' },
       plan: approved, maxResultsPerQuery: 60,
       initialSources: [{ url: 'https://asw.apple.com/home', title: 'Sign In - Apple' },
         { url: 'https://canvas.test/posts/42', title: 'Canvas course forum' },
         { url: 'https://database.test/download', title: 'Download the medical device database' }],
     }, { now, officialFeed: async () => ({ notes: [], links: [{ url: 'https://apple.com/m6', title: 'M6 announcement' }] }),
-      newsFeed: async () => [{ url: 'https://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(review),
-        title: 'Apple M6 independent Geekbench benchmark' }],
+      newsFeed: async (query) => {
+        newsQueries.push(query)
+        return [{ url: 'https://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(review),
+          title: 'Apple M6 independent Geekbench benchmark' }]
+      },
       web: { search: async ({ query }) => {
         queries.push(query)
         if (query.includes('sustained')) throw new Error('Search unavailable')
@@ -854,6 +988,8 @@ describe('product page discovery', () => {
           : [{ url: price, title: 'M6 UK price' }], truncated: false }
       } } })
     expect(queries).toEqual(['Apple M6 Geekbench', 'Apple M6 sustained load', 'Apple M6 UK price'])
+    expect(newsQueries).toEqual(['Apple M6', 'Apple M6 Geekbench'])
+    expect(found.newsSearches?.[1]?.questionIds).toEqual([first, second])
     expect(found.candidates.items.map(page => [page.url, page.questionIds])).toEqual([[review, [first, second]], [price, [second]]])
     expect(found.searches.map(attempt => attempt.status)).toEqual(['success', 'failed', 'success'])
     expect(searchAppliesToProductQuestion(found.searches[0]!, approved.questions[1]!)).toBe(true)
@@ -918,7 +1054,7 @@ describe('product page discovery', () => {
     const result = await discoverCandidatePages({ product, plan, maxResultsPerQuery: 5 }, {
       now, web: { search: async () => ({ sources: [{ url: 'https://example.com/features?utm_source=x', engine: 'bing' },
         { url: 'https://example.com/features', engine: 'bing' }], truncated: false,
-        content: '搜索来源状态：duckduckgo failed；bing: 2 条，站点 www.bing.com→cn.bing.com，HTTP 200，标题词面命中 0/2' }) },
+      content: '搜索来源状态：duckduckgo failed；bing: 2 条，站点 www.bing.com→cn.bing.com，HTTP 200，标题词面命中 0/2' }) },
     })
     expect(result.candidates.status).toBe('success')
     expect(result.candidates.items).toHaveLength(1)

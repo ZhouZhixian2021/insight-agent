@@ -1,5 +1,6 @@
 import { escapeReportText as esc, httpUrl, inspectAuthoredHtml, writeAuthoredHtml,
   type ReportMaterials, type ReportSource as Source, type HtmlCall, type HtmlInspection as Inspection } from '@deepseek-ai/dsh-authored-report'
+import { productCapturedMaterialKey } from '@deepseek-ai/dsh-product-insight-source'
 import type { ProductSynthesisInput } from './report.ts'
 import { synthesisAliases } from './synthesis-output.ts'
 
@@ -74,7 +75,7 @@ function materials(input: ProductSynthesisInput): ReportMaterials {
     const links = [...readingLinks.values()].map(link => ({ ids: [link.id], source: link.label, material: link }))
     return [...pages, ...claims, ...images, ...links]
   }, questions: input.questions.map(q => q.questionId), ...(sourceNote && { sourceNote }),
-  ...(input.images && { images: input.images }), normalizeUrl: publicationUrl }
+  ...(input.images && { images: input.images }), normalizeUrl: href => productCapturedMaterialKey(publicationUrl(href)) }
 }
 export type { HtmlRepairUnit } from '@deepseek-ai/dsh-authored-report'
 export type HtmlInspection = Omit<Inspection, 'report'> & { report?: AuthoredProductReport }

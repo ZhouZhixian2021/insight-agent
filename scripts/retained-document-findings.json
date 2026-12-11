@@ -3249,6 +3249,205 @@
           "count": 1
         }
       ]
+    },
+    {
+      "gate": "concrete-term",
+      "file": "z-team_docs/技术洞察/验收数据/E01-固定样本.json",
+      "reason": "frozen-sample",
+      "fileSha256": "f3e0d6d61676ba89a0432c928f427041b05437d25d530a81ca2265d86a536ef4",
+      "matches": [
+        {
+          "kind": "concrete-term",
+          "contextSha256": "1257dadd8dc44a110bfad1f1d52f7231d138a97cd516d7d7a3e66ebb01acba87",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "concrete-term",
+      "file": "z-team_docs/技术洞察/验收数据/E01-完整目标审核改动后结果.json",
+      "reason": "frozen-sample",
+      "fileSha256": "dc95687c3d2a61f3bea1fa3f7a739c5967d0b0423aa63056209c9a0f58db2df0",
+      "matches": [
+        {
+          "kind": "concrete-term",
+          "contextSha256": "f1f090e5f475dd505fbbd021d2e76fd619b256d3799010d35fd1109d30980f2c",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "concrete-term",
+      "file": "z-team_docs/技术洞察/验收数据/E01-当前审核改动前结果.json",
+      "reason": "frozen-sample",
+      "fileSha256": "1913242da9362eb4eb05ba7e4168dc1e78404ca4c1ef05727e61b1a6bd2b4df0",
+      "matches": [
+        {
+          "kind": "concrete-term",
+          "contextSha256": "ff125abaf7b7b173ec476e4b5a301bd77555aa32d3728f8fbf09a5d99cc5544c",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "concrete-term",
+      "file": "z-team_docs/技术洞察/验收数据/E02-来源探测对比.json",
+      "reason": "frozen-sample",
+      "fileSha256": "eeee584890b2dd71d6c143209c3f98143914d203fa9823976fa60c3c812d66b4",
+      "matches": [
+        {
+          "kind": "concrete-term",
+          "contextSha256": "c9220dd3f494b2454877cb2d8189d559b1a8908f343977ef288047095e04db23",
+          "count": 1
+        },
+        {
+          "kind": "concrete-term",
+          "contextSha256": "12709d77221a21ff72bb4ca29936001990c798ecd1a5cc8e2c846ba3cf5d5270",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "concrete-term",
+      "file": "z-team_docs/技术洞察/验收数据/E05-direct误判配对结果.json",
+      "reason": "frozen-sample",
+      "fileSha256": "042b50ec071b4cffc44a273e473bb1a1f82c8409fdcaa524b56a82a4f7b3b2ff",
+      "matches": [
+        {
+          "kind": "concrete-term",
+          "contextSha256": "15bdff019923c00a1d734998afac9d47c3faa0691e859aa7aaa26783a542b528",
+          "count": 1
+        },
+        {
+          "kind": "concrete-term",
+          "contextSha256": "a02cd7e8bf1941ade5399dcfd2411e0dcdc6cf9ab4b36abe9576323a008fd450",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "repository-reference",
+      "file": "z-team_docs/整合洞察/开发记录/00-整合改动前后对比台账.md",
+      "reason": "historical-identity",
+      "fileSha256": "8f1918989b00744cb777b9882094e25bd8b3324953387b74f24a8fe64800df71",
+      "matches": [
+        {
+          "kind": "commit-hash",
+          "contextSha256": "cf554652422032699c1186767cd2a6b1c14a245f438a0eadc8c307d33ee96e91",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "bf97ba193376081f09e0a2f933e1c3b1445589f1bee34a156438b67f46966667",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "8186ce026683ec50f67bac876837e424d109457f83378bfe71419ed836a51e11",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "98af89551f1b4a292228addd1d8caa6251c5eaab96644b68f8102c42fa504dbf",
+          "count": 1,
+          "commitTokenIndexes": [
+            2
+          ]
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "492654d67ffd6fc5b7ee3d9dd0bfc11dcb88e8377212d2d60847de3d90fc210f",
+          "count": 1,
+          "commitTokenIndexes": [
+            0
+          ]
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "913dbd19f4547729593fca70fdd6623dff94ca50875cc8e2e845ce586ab4a45c",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "40fa8177486bb8f7eea07090f92f660687209f88cb639908d14cc68c42640520",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "c4aa4e9b6305298635d1477dd5a171758110110ed10c06f75b278013e309918f",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "repository-reference",
+      "file": "z-team_docs/整合洞察/开发记录/2026-12-07-PR165本地试合.md",
+      "reason": "historical-identity",
+      "fileSha256": "82155b9998fcfd785736796fd6477f4322a7328a07fe1693661750cc4e72b062",
+      "matches": [
+        {
+          "kind": "commit-hash",
+          "contextSha256": "03d83d23db7cf249eb661120fe3f19196c3ab27a7411105804b89683874deb33",
+          "count": 1,
+          "commitTokenIndexes": [
+            1
+          ]
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "be1c7169def466340a46bdcb339d1b8a80da7a94202be76056011f69bd56a1c3",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "90270908e3ce79b4ed372e7dbff7e5607d508e21f766b195c1f6b35bd32feef6",
+          "count": 1
+        },
+        {
+          "kind": "commit-hash",
+          "contextSha256": "166889d2a571d8d48247a5c9588713614d70bd6e10bb16796d2966e73f47838c",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "repository-reference",
+      "file": "z-team_docs/整合洞察/开发记录/2026-12-07-技术网页读取恢复修复.md",
+      "reason": "historical-identity",
+      "fileSha256": "59260d654e7b6956494a8f7b879469cd60dabc025b521adb236d4041548ac2c8",
+      "matches": [
+        {
+          "kind": "commit-hash",
+          "contextSha256": "f215848fe6e3a4cd30734efbfd1004b379195705b6f29d78d3d6c3096a673dbc",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "repository-reference",
+      "file": "z-team_docs/整合洞察/开发记录/2026-12-08-试合165产品与技术实测结果.md",
+      "reason": "historical-identity",
+      "fileSha256": "92aa9c41e9cab9ee6a08a983c9e473f88347454ead82382ac38355fbe747f2af",
+      "matches": [
+        {
+          "kind": "commit-hash",
+          "contextSha256": "b87a21dd0ec6b0137cbcadb607087edabf33ec6681eb0aef277f276eb1d764c9",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "gate": "repository-reference",
+      "file": "z-team_docs/整合洞察/技术方案/00-统一入口与分路线来源整合方案.md",
+      "reason": "historical-identity",
+      "fileSha256": "3d62c292127528b10c90bb43196bffda64743ea8a3f6063045b5e99fea4e930a",
+      "matches": [
+        {
+          "kind": "commit-hash",
+          "contextSha256": "698debbe7bad2564b95d5caf2b071d0217d27eb5f87a24db414772ac9965b7c4",
+          "count": 1
+        }
+      ]
     }
   ]
 }

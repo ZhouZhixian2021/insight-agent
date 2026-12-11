@@ -1,0 +1,10 @@
+version: 1
+scenario: insight-plan-submission
+profile: headless
+composition: default
+recording: authored
+header:
+  class: insight-plan-submission
+  pin: true
+replay:
+  override: true

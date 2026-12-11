@@ -107,9 +107,11 @@ export function createModelFragmentEvidenceGenerator(
     if (policy.reviewedSummary) {
       const evidence = await generateReviewedPaper(ctx, session, config, policy, extractionInput, signal,
         onProgress, traceObserver, supplemental?.budget, supplemental !== undefined, materials)
-        .finally(() => reportPaperEvidenceProgress(onProgress, { operation: 'paper_summary_review', textFinished: true,
-          batchIndex: null, batchCount: null, attempt: null, maximumAttempts: null, lastFailure: null,
-          validatedEvidenceRecords: 0, rejectedEvidenceDrafts: 0 }))
+        .finally(() => {
+          reportPaperEvidenceProgress(onProgress, { operation: 'paper_summary_review', textFinished: true,
+            batchIndex: null, batchCount: null, attempt: null, maximumAttempts: null, lastFailure: null,
+            validatedEvidenceRecords: 0, rejectedEvidenceDrafts: 0 })
+        })
       return { scope: decision, evidence, incompleteFragmentCount: 0 }
     }
     const result = await extractEvidenceInFragments(extractionInput,

@@ -57,19 +57,25 @@ function readPublicSearchPage(engine: 'yahoo' | 'duckduckgo', query: string, sig
     })
     child.stderr.on('data', (part: Buffer) => { errorText = (errorText + part.toString('utf8')).slice(-500) })
     child.on('error', reject)
-    child.on('close', code => {
+    child.on('close', (code) => {
       if (tooLarge) reject(new Error('Technical search page exceeded the response limit'))
       else if (code !== 0) {
         const failure = errorText.match(/TECH_SEARCH ([A-Za-z0-9_]+)/u)?.[1] ?? 'TRANSPORT'
         reject(Object.assign(new Error(`Technical search transport failed: ${failure}`), { code: failure }))
       } else resolve(Buffer.concat(parts).toString('utf8'))
     })
-    child.stdin.on('error', error => { if ((error as NodeJS.ErrnoException).code !== 'EPIPE') reject(error) })
+    child.stdin.on('error', (error) => { if ((error as NodeJS.ErrnoException).code !== 'EPIPE') reject(error) })
     child.stdin.end(`${engine}\n${query}`, 'utf8')
   })
 }
 
-/** Search one approved technical query; callers retain the ordinary provider on failure. */
+/**
+ * Search the public DuckDuckGo Lite page for an approved technical query on Windows.
+ * @param query - Search terms from the approved plan.
+ * @param maximum - Maximum number of results to return.
+ * @param signal - Optional cancellation signal for the request.
+ * @returns Parsed results with DuckDuckGo source attribution.
+ */
 export async function searchTechnicalDuckDuckGo(query: string, maximum: number,
   signal?: AbortSignal): Promise<WebSearchResult> {
   if (process.platform !== 'win32') throw new Error('Windows search transport is unavailable on this platform')
@@ -83,7 +89,13 @@ export async function searchTechnicalDuckDuckGo(query: string, maximum: number,
     content: `DuckDuckGo public lite HTML returned ${parsed.sources.length} technical search results.` }
 }
 
-/** Yahoo's public result layout is a separate keyless technical-web entry point. */
+/**
+ * Search Yahoo's public results for an approved technical query on Windows.
+ * @param query - Search terms from the approved plan.
+ * @param maximum - Maximum number of results to return.
+ * @param signal - Optional cancellation signal for the request.
+ * @returns Parsed results with Yahoo source attribution.
+ */
 export async function searchTechnicalYahoo(query: string, maximum: number,
   signal?: AbortSignal): Promise<WebSearchResult> {
   if (process.platform !== 'win32') throw new Error('Windows search transport is unavailable on this platform')

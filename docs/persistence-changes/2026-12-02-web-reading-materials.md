@@ -43,7 +43,7 @@ changes:
 <a id="compatibility"></a>
 ## Compatibility
 
-The link catalog, reading choices, referrers and image-review marker are optional. Historical captures may recover visible links from saved text. An absent reading choice supplies no authorization to follow a link. Older page and checkpoint readers can process followed pages as ordinary candidates and ignore the added provenance. Earlier image observations still need review against the originals on resume. Saved report files remain readable.
+The link catalog, reading choices, referrers and image-review marker are optional. Historical captures may recover visible links from saved text. An absent reading choice supplies no authorization to follow a link. Older page and checkpoint readers can process followed pages as ordinary candidates and ignore the new links to referring pages. Earlier image observations still need review against the originals on resume. Saved report files remain readable.
 
 <a id="verification"></a>
 ## Verification

@@ -198,8 +198,8 @@ export function displayBackgroundRun(view: AcademicBackgroundRunView,
   const fulltextFinishedAt = saved?.retrievalRunId === view.retrievalRunId ? saved.fulltextFinishedAt : undefined
   const events = state.recoveryRuns[view.retrievalRunId]?.events
   const latest = events && displayCheckpoint(events, cache)
-  const checkpoint = latest?.plan.researchBriefId === view.researchBriefId &&
-    (!view.q6 || latest?.plan.researchBriefVersion === view.q6.researchBriefVersion) ? latest : undefined
+  const checkpoint = latest && latest.plan.researchBriefId === view.researchBriefId &&
+    (!view.q6 || latest.plan.researchBriefVersion === view.q6.researchBriefVersion) ? latest : undefined
   const results = state.sourceQueries[view.retrievalRunId] ?? {}
   const providers = new Set([...Object.keys(results), ...checkpoint?.search?.providers ?? []])
   const works = new Map<string, Set<string>>(), selected = new Map<string, Set<string>>()
@@ -230,17 +230,20 @@ export function displayBackgroundRun(view: AcademicBackgroundRunView,
 /**
  * Project a settled paper for both live checkpoints and final results.
  * @param paper The workflow's paper outcome.
- * @returns Its status, failure reason or quantities ready for display.
+ * @returns Its status, failure reason or evidence counts, with a paragraph count when a review list was recorded.
  */
 export function paperResultView(paper: AcademicResearchDraftResult['papers'][number]): AcademicPaperResultView {
   switch (paper.status) {
     case 'excluded': return { status: paper.status, workVersionId: paper.exclusion.workVersionId, reason: paper.exclusion.reason }
     case 'paused': return { status: paper.status, workVersionId: paper.pause.workVersionId, reason: paper.pause.reason }
-    default: return { status: paper.status, workVersionId: paper.version.workVersionId,
-      evidenceCount: paper.evidence.evidenceRecords.length,
-      ...paper.evidence.evidenceCard.reviewedParagraphs === undefined ? {} : {
-        reviewedParagraphCount: paper.evidence.evidenceCard.reviewedParagraphs.length },
-      rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
+    default: {
+      const evidence: Partial<typeof paper.evidence> = paper.evidence
+      const reviewedParagraphCount = evidence.evidenceCard?.reviewedParagraphs?.length
+      return { status: paper.status, workVersionId: paper.version.workVersionId,
+        evidenceCount: paper.evidence.evidenceRecords.length,
+        ...(reviewedParagraphCount === undefined ? {} : { reviewedParagraphCount }),
+        rejectedDrafts: paper.evidence.rejectedDrafts.map(rejection => ({ ...rejection })) }
+    }
   }
 }
 
@@ -249,7 +252,7 @@ function observeQueries(state: AcademicResearchProjectionState, view: AcademicBa
   if (!id || !progress || progress.retrievalRunId !== id || view.sessionId !== state.sessionId) return state.sourceQueries
   let providers = state.sourceQueries[id]
   for (const a of progress.activities) {
-    if (a.kind !== 'provider' || a.operation !== 'academic_search' || a.queryIndex == null ||
+    if (a.kind !== 'provider' || a.operation !== 'academic_search' || !Number.isSafeInteger(a.queryIndex) ||
       (a.status !== 'running' && a.status !== 'success' && a.status !== 'failed')) continue
     const queries = providers?.[a.providerId] ?? {}, prior = queries[a.queryIndex]
     if (prior === a.status || (prior !== undefined && a.status === 'running')) continue
@@ -263,9 +266,11 @@ function observeAcquisitionEnd(previous: AcademicBackgroundRunDisplay | undefine
   view: AcademicBackgroundRunView): AcademicBackgroundRunDisplay {
   const progress = view.progress, stage = progress?.stages.fulltext
   if (!view.q6?.fixedReadingList || !progress || !stage?.totalItems || stage.completedItems < stage.totalItems) return view
-  const target = view.q6.plan.inclusionTargets?.target
+  // Older saved plan views may contain only the plan identity.
+  const plan: Partial<typeof view.q6.plan> = view.q6.plan
+  const target = plan.inclusionTargets?.target
   if (target !== undefined && progress.counts.availableFulltextPapers < target && stage.status === 'running') return view
-  const prior = previous?.retrievalRunId === view.retrievalRunId ? previous?.fulltextFinishedAt : undefined
+  const prior = previous?.retrievalRunId === view.retrievalRunId ? previous.fulltextFinishedAt : undefined
   return { ...view, fulltextFinishedAt: prior ?? stage.completedAt ?? progress.updatedAt }
 }
 

@@ -116,9 +116,9 @@ export function apply(ctx: Context, config: Config): void {
           const ids = await ctx.serial('product/search-recognize', observation, active)
           if (!ids) throw new WebError('当前会话没有可用的搜索识别模型。', 'WEB_PROVIDER_FAILED')
           return resolveSearchSelection(observation, ids)
-        } : undefined, health, entry => ctx.logger.info(`[product-search-observation] ${JSON.stringify({
-          query: request.query.slice(0, 160), ...entry,
-        })}`))
+        } : undefined, health, (entry) => {
+          ctx.logger.info(`[product-search-observation] ${JSON.stringify({ query: request.query.slice(0, 160), ...entry })}`)
+        })
       ctx.logger.info(result.content)
       const alternatives = engines.filter(engine => engine !== 'bing')
       return process.platform === 'win32' && alternatives.length && result.sources.length

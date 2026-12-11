@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { documentFindingDigest, documentTextDigest, reviewRetainedDocumentFindings,
   type RetainedDocumentEntry } from './retained-document-findings.ts'
-import { findRepositoryReferences, scanRepositoryReferences, uniquePrefixMatch } from './verify-repository-references.ts'
+import { findRepositoryReferences, retainedCommitCandidates, scanRepositoryReferences,
+  uniquePrefixMatch } from './verify-repository-references.ts'
 
 const organizationUrl = `https://${['github.com', ['deepseek', 'harness'].join('-')].join('/')}`
 
@@ -106,6 +107,17 @@ describe('maintained repository reference policy', () => {
     expect(scanRepositoryReferences(fixture.root)).toEqual([
       { file: 'unreachable.md', line: 1, kind: 'commit-hash' },
     ])
+  })
+
+  it('recovers only the reviewed commit when a historical line also identifies a session and a date', () => {
+    const file = 'trial.md'
+    const source = 'Session abcdef12 at revision cdef345678 on 20261207'
+    const finding = { file, line: 1, kind: 'commit-hash' } as const
+    const entry: RetainedDocumentEntry = {
+      gate: 'repository-reference', file, reason: 'historical-identity', fileSha256: documentTextDigest(source),
+      matches: [{ kind: finding.kind, contextSha256: documentFindingDigest(finding, source), count: 1, commitTokenIndexes: [1] }],
+    }
+    expect([...retainedCommitCandidates(new Map([[file, source]]), [entry])]).toEqual(['cdef345678'])
   })
 
   it('keeps an exact reviewed commit reference stable across different object inventories', (test) => {

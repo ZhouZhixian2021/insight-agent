@@ -40,6 +40,7 @@ export interface OfficialFeedResult {
   readonly probes?: readonly OfficialFeedProbe[]
 }
 
+/** Outcome of reading a single feed or sitemap URL, with item counts when available. */
 export interface OfficialFeedProbe {
   readonly url: string
   readonly status: 'success' | 'failed'

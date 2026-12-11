@@ -162,7 +162,7 @@ type FigureDraft = { figure: PageFigure; observation: FigureObservation; detailR
 
 function detailRegion(value: unknown): FigureDetailRegion | undefined {
   if (!Array.isArray(value) || value.length !== 4 || !value.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1)) return
-  const [x1, y1, x2, y2] = value
+  const [x1, y1, x2, y2] = value as [number, number, number, number]
   if (x2 <= x1 || y2 <= y1 || x2 - x1 === 1 && y2 - y1 === 1) return
   return [x1, y1, x2, y2]
 }
@@ -201,11 +201,12 @@ async function readPageDraft(material: object, call: PageSummaryCall, pictures?:
   let draft: string[] = []
   let followUpLinks: { url: string; reason: string }[] = []
   let textRead = false
+  const needsText = () => !imagesOnly && !textRead
   const observed = new Map(links.map((link, i) => ['L' + String(i + 1), link]))
   const linkedMaterials = [...observed].map(([id, link]) => ({ id, ...link }))
   const observations: FigureDraft[] = []
   async function readGroup(figures: readonly PageFigure[], save: PageFigures['save']): Promise<void> {
-    const needText = !imagesOnly && !textRead
+    const needText = needsText()
     const chooseLinks = needText && linkedMaterials.length > 0
     const user = JSON.stringify({ ...material, ...(chooseLinks && { linkedMaterials }),
       figures: figures.map(({ id, source }) => ({ id, ...source })) })
@@ -251,10 +252,10 @@ async function readPageDraft(material: object, call: PageSummaryCall, pictures?:
     }
   }
   if (pictures?.items.length) {
-    await readGroup(pictures.items, pictures.save)
+    await readGroup(pictures.items, (figure, result) => { pictures.save(figure, result) })
     await pictures.flush()
   }
-  if (!imagesOnly && !textRead) {
+  if (needsText()) {
     const system = linkedMaterials.length
       ? readingInstruction + '只输出 JSON 对象，paragraphs 为提要段落数组。' + followUpInstruction : PAGE_SUMMARY_INSTRUCTION
     const user = JSON.stringify(linkedMaterials.length ? { ...material, linkedMaterials } : material)
@@ -346,8 +347,8 @@ async function reviewPageDraft(page: CandidatePage, snapshot: AvailableSourceSna
       ids.push(id)
     }
     statementIds.set(figure, ids)
-    grounds.set('C' + figure.id, figure.source.caption)
-    grounds.set('X' + figure.id, figure.source.context)
+    grounds.set(`C${figure.id}`, figure.source.caption)
+    grounds.set(`X${figure.id}`, figure.source.context)
   }
   const details = new Map<number, { originalId: number; region: FigureDetailRegion; view: PageFigure }>()
   if (pictures) {
@@ -371,7 +372,7 @@ async function reviewPageDraft(page: CandidatePage, snapshot: AvailableSourceSna
         ...(views.length ? { detailViews: views.map(({ originalId, region }) => ({ originalId, region })) } : {}),
         ...(round ? { repairRound: round } : {}),
         ...(figures.length ? { figures: figures.map(({ id, source }) => ({ id, imageUrl: source.imageUrl,
-          caption: source.caption, captionAnchor: 'C' + id, context: source.context, contextAnchor: 'X' + id })) } : {}) }
+          caption: source.caption, captionAnchor: `C${id}`, context: source.context, contextAnchor: `X${id}` })) } : {}) }
       try {
         const decisions = await call('review', PAGE_REVIEW_INSTRUCTION + (figures.length ? visualReview : ''), JSON.stringify(input),
           raw => reviewParagraphs(raw, pending, rows.length, grounds), [...figures, ...views.map(item => item.view)])
@@ -411,7 +412,7 @@ async function reviewPageDraft(page: CandidatePage, snapshot: AvailableSourceSna
   for (const [figure, ids] of statementIds) {
     const facts = ids.slice(1).map(id => accepted.get(id) ?? '').filter(Boolean)
     const error = ids.find(id => failures.has(id))
-    if (error !== undefined && !facts.length) pictures?.save(figure, { error: '图像陈述未完成原图审核：' + failures.get(error) })
+    if (error !== undefined && !facts.length) pictures?.save(figure, { error: `图像陈述未完成原图审核：${failures.get(error)}` })
     else {
       const summary = ids[0] === undefined ? undefined : accepted.get(ids[0])
       pictures?.save(figure, { summary: summary || facts[0] || '未确认可用于报告的图像事实', facts, reviewedAgainstOriginal: true })
@@ -421,7 +422,7 @@ async function reviewPageDraft(page: CandidatePage, snapshot: AvailableSourceSna
   const paragraphs = draft.map((_, i) => accepted.get(i + 1) ?? '').filter(Boolean)
   const unresolved = [...failures.keys()].filter(id => id <= draft.length)
   if (unresolved[0] !== undefined && !paragraphs.length) {
-    throw new ProductPageReviewError('网页提要未完成全文审核：' + failures.get(unresolved[0]))
+    throw new ProductPageReviewError(`网页提要未完成全文审核：${failures.get(unresolved[0])}`)
   }
   return { candidatePageId: page.candidatePageId, sourceSnapshotId: snapshot.sourceSnapshotId,
     contentHash: snapshot.contentHash, paragraphs,

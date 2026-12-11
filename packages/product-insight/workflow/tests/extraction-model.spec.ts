@@ -114,14 +114,14 @@ it('selects observed primary materials in the page reading and never follows a s
   const plan: ProductPlan = { schemaVersion: 1, version: 1, productId: f.page.productId, planId: f.page.planId,
     scope: 'Compare the experiment designs', questions: f.questions, approval: { status: 'approved', approvedPlanVersion: 1,
       reviewedBy: 'user', reviewedAt: f.page.discoveredAt, comment: null } }
-  const links = Array.from({ length: 5 }, (_, index) => ({ url: 'https://team.example/experiment/' + index,
-    kind: 'document' as const, label: 'Setup ' + index, context: 'Team experiment report' }))
+  const links = Array.from({ length: 5 }, (_, index) => ({ url: `https://team.example/experiment/${index}`,
+    kind: 'document' as const, label: `Setup ${index}`, context: 'Team experiment report' }))
   const snapshot = { schemaVersion: 1, status: 'available', observedAt: f.page.discoveredAt, candidatePageId: f.page.candidatePageId,
     sourceSnapshotId: createSourceSnapshotId(), contentHash: 'hash', contentRef: 'stored', materialLinks: links } as const
-  const selected = links.map((link, index) => ({ id: 'L' + (index + 1), reason: 'Check ' + link.label }))
+  const selected = links.map((link, index) => ({ id: `L${index + 1}`, reason: 'Check ' + link.label }))
   const run = (candidate: CandidatePage) => readReviewedProductPage(
     candidate, snapshot, text, plan, async (phase, _system, user, accept) => {
-      const input = JSON.parse(user)
+      const input = JSON.parse(user) as { linkedMaterials?: unknown }
       if (phase === 'review') {
         expect(input).not.toHaveProperty('linkedMaterials')
         return accept(JSON.stringify({ checked: [1], edits: [] }))

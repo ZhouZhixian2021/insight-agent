@@ -45,6 +45,7 @@ export function sameProductPageFacts(saved: SourceSnapshot | undefined, fetched:
     && saved.sourceRegionLabel === fetched.sourceRegionLabel && saved.declaredPublisher === fetched.declaredPublisher
 }
 
+/** Maximum number of candidate pages fetched at the same time. */
 export const PRODUCT_PAGE_FETCH_CONCURRENCY = 8
 
 /**

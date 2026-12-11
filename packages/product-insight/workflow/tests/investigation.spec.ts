@@ -178,7 +178,7 @@ describe('approved product investigation', () => {
     }, saveCheckpoint: async (cp) => { checkpoints.push(cp) },
     writeHtmlReport: async (input) => { writing = input; return { html: '', markdown: 'report', unanswered: [] } } }
     const task = runProductInvestigation(request, setup)
-    try { await vi.waitFor(() => expect(checkpoints.some(cp => cp.stage === 'evidence' && cp.nextIndex === 2)).toBe(true)) }
+    try { await vi.waitFor(() => { expect(checkpoints.some(cp => cp.stage === 'evidence' && cp.nextIndex === 2)).toBe(true) }) }
     finally { gate.resolve(undefined) }
     const result = await task
     expect(fetched.toSorted()).toEqual([first, second, target, missing].toSorted())
@@ -191,11 +191,12 @@ describe('approved product investigation', () => {
       expect.objectContaining({ url: target, status: 'reviewed', reviewedSourceId: cited }),
       expect.objectContaining({ url: missing, status: 'fetch_failed' }),
     ]))
-    expect(result.discovery.candidates.items.find(page => page.url === target)).toMatchObject({
-      discoveryChannel: 'material-link', followedFrom: expect.arrayContaining([
-        { candidatePageId: result.discovery.candidates.items.find(p => p.url === first)!.candidatePageId, url: target, reason: '实验条件' },
-        { candidatePageId: result.discovery.candidates.items.find(p => p.url === second)!.candidatePageId, url: target, reason: '实验条件' },
-      ]) })
+    const followed = result.discovery.candidates.items.find(page => page.url === target)
+    expect(followed?.discoveryChannel).toBe('material-link')
+    expect(followed?.followedFrom).toEqual(expect.arrayContaining([
+      { candidatePageId: result.discovery.candidates.items.find(p => p.url === first)!.candidatePageId, url: target, reason: '实验条件' },
+      { candidatePageId: result.discovery.candidates.items.find(p => p.url === second)!.candidatePageId, url: target, reason: '实验条件' },
+    ]))
     expect(result.pages.snapshots.failures).toHaveLength(1)
     const pending = checkpoints.find(cp => cp.stage === 'evidence' && cp.nextIndex === 2
       && !cp.pages.snapshots.items.some(s =>
@@ -1502,9 +1503,16 @@ describe('product plan approval handoff', () => {
 
   it('hands separate search intents to their approved questions and validates the alignment', () => {
     const searchQueries = [['Example CPU benchmark', 'Example sustained load'], ['Example UK price']]
+    const newsSearchPhrases = ['Geekbench', 'UK price']
     const approved = productPlanFromApproval({ sessionId: 'session', identity: 'approval',
-      markdown: markdown({ ...focusPayload, searchQueries }), reviewedAt: '2026-11-25T00:00:00Z' })
+      markdown: markdown({ ...focusPayload, searchQueries, newsSearchPhrases }), reviewedAt: '2026-11-25T00:00:00Z' })
     expect(approved.plan.questions.map(q => q.searchQueries)).toEqual(searchQueries)
+    expect(approved.plan.questions.map(q => q.newsSearchPhrase)).toEqual(newsSearchPhrases)
+    expect(parseProductPlanMarkdown(markdown({ ...focusPayload, searchQueries })).newsSearchPhrases).toBeUndefined()
+    expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, newsSearchPhrases: ['Geekbench'] })))
+      .toThrow(/per question/u)
+    expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, newsSearchPhrases: ['a'.repeat(41), 'price'] })))
+      .toThrow(/40 characters/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, searchQueries: searchQueries.slice(1) })))
       .toThrow(/per question/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...focusPayload, searchQueries: [[], ['Example price']] })))
@@ -1579,6 +1587,15 @@ describe('product plan approval handoff', () => {
       limits: { ...focusPayload.limits, maximumGapReads: 1 } }))).toThrow(/unsupported/u)
   })
 
+  it('accepts two through ten product questions and rejects the eleventh', () => {
+    const questions = Array.from({ length: 11 }, (_, index) => `Question ${index + 1}?`)
+    for (const count of [2, 6, 10]) {
+      const value = { ...payload, questions: questions.slice(0, count) }
+      expect(parseProductPlanMarkdown(markdown(value)).questions).toEqual(value.questions)
+    }
+    expect(() => parseProductPlanMarkdown(markdown({ ...payload, questions }))).toThrow(/2 至 10/u)
+  })
+
   it('rejects missing, duplicate or malformed structured blocks', () => {
     expect(() => parseProductPlanMarkdown('# No executable plan')).toThrow(/exactly one/u)
     expect(() => parseProductPlanMarkdown(`${markdown(payload)}\n${markdown(payload)}`)).toThrow(/exactly one/u)
@@ -1588,7 +1605,7 @@ describe('product plan approval handoff', () => {
     expect(() => parseProductPlanMarkdown(markdown({ ...payload,
       questions: ['Same?', 'Same?'] }))).toThrow(/distinct/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...payload,
-      questions: ['Only one?'] }))).toThrow(/two to five/u)
+      questions: ['Only one?'] }))).toThrow(/2 至 10/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...payload, limits: undefined }))).toThrow(/limits/u)
     expect(() => parseProductPlanMarkdown(markdown({ ...payload,
       limits: { maximumCandidatePages: 31, maximumElapsedMinutes: 10 } }))).toThrow(/at most 30/u)

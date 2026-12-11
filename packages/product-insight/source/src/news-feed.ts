@@ -33,6 +33,7 @@ export interface NewsFeedOptions {
 export interface NewsFeedResult {
   readonly links: readonly OfficialLink[]
   readonly attempted: readonly string[]
+  /** Parsed feed items before product screening and the retained-link limit. */
   readonly returnedCount?: number
   readonly acceptedCount?: number
 }
@@ -51,7 +52,7 @@ export interface NewsFeedResult {
 export async function discoverNewsLinks(query: string, accept: (link: OfficialLink) => boolean,
   options: NewsFeedOptions, signal?: AbortSignal): Promise<NewsFeedResult> {
   const trimmed = query.trim()
-  if (trimmed === '') return { links: [], attempted: [] }
+  if (trimmed === '') return { links: [], attempted: [], returnedCount: 0 }
   if (!Number.isSafeInteger(options.maximumLinks) || options.maximumLinks < 1) {
     throw new RangeError('maximumLinks must be a positive integer')
   }

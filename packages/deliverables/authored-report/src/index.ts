@@ -1,6 +1,6 @@
 import { parse, parseFragment, Parser, type DefaultTreeAdapterTypes as Tree, type Token } from 'parse5'
 
-import { fragmentIds, repairPacket, type RepairNote } from './repair-material.ts'
+import { fragmentIds, normalizeWebCitationLabels, repairPacket, type RepairNote } from './repair-material.ts'
 export type { RepairNote } from './repair-material.ts'
 
 /** A captured source or paper version; IDs in a report resolve only in this catalog. */
@@ -25,6 +25,7 @@ export interface ReportMaterials {
   repairNotes?: () => readonly RepairNote[]
   images?: readonly ReportImage[]
   questions: readonly string[]
+  /** Compare captured URLs by source identity while rendering the recorded original address. */
   normalizeUrl?: (url: string) => string
   /** Caller-supplied acquisition note, rendered separately from cited evidence. */
   sourceNote?: { heading: string; description: string; items: readonly string[] }
@@ -72,6 +73,17 @@ export function httpUrl(value: string): boolean {
 const esc = escapeReportText
 const cleanCss = (v: string) => /[<\\]|@import\b|url\s*\(|image-set\s*\(|expression\s*\(/iu.test(v) ? '' : v
 const marker = /\[\[\s*cite\s*:\s*([^\]]+?)\s*\]\]/giu
+const markerIds = (text: string) => [...text.matchAll(marker)]
+  .flatMap(m => (m[1] ?? '').trim().toUpperCase().split(/[\s,，、;；]+/u))
+
+function sourceLinks(input: ReportMaterials): (href: string) => string | undefined {
+  const ids = new Map<string, string>()
+  for (const [id, source] of input.catalog) {
+    const key = input.normalizeUrl?.(source.url) ?? source.url
+    if (!ids.has(key)) ids.set(key, id)
+  }
+  return href => httpUrl(href) ? ids.get(input.normalizeUrl?.(href) ?? href) : undefined
+}
 const citationLabel = /^(?:\[\s*\d+(?:\s*[,，、–-]\s*\d+)*\s*\]\s*)+$/u
 const contentPolicy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
 const mechanics = '.dsh-cited-end{white-space:nowrap}sup.dsh-cite{font-size:.72em;line-height:0;vertical-align:super;white-space:nowrap}sup.dsh-cite a{color:inherit;text-decoration:none;border:0}img{max-width:100%;height:auto}.dsh-table-scroll{max-width:100%;overflow-x:auto}'
@@ -132,6 +144,7 @@ class ReportEnvelope extends Parser<Tree.DefaultTreeAdapterMap> {
 }
 
 /** Bind captured sources and images to the authored static layout.
+ * Web report material IDs in brackets and their enclosing external links must identify the same source.
  * @param raw Writer response containing the report HTML.
  * @param input Source and image identities from this investigation.
  * @returns A validated report or the precise issues that need a correction.
@@ -151,15 +164,12 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
   const title = matches(head, 'title').map(textOf).find(t => t.trim())
   if (!title || !matches(body, 'h1').some(h => textOf(h).trim())
     || !textOf(body).trim()) return { issues: [], problem: '需要完整的 HTML 文档、文档标题和有内容的正文标题。' }
+  if (!input.bindEvidence) normalizeWebCitationLabels(body)
   const catalog = input.catalog
   const readingLinks = new Map([...input.readingLinks ?? []].filter(([, link]) => httpUrl(link.url)))
   const readingAnchor = (link: ReportReadingLink) => '<a class="dsh-reading-link" href="' + esc(link.url)
     + '" target="_blank" rel="noopener noreferrer">' + esc(link.label) + '（' + esc(link.statusLabel) + '）</a>'
-  const sourceIdForUrl = (href: string) => {
-    if (!httpUrl(href)) return undefined
-    const url = input.normalizeUrl?.(href) ?? href
-    return [...catalog].find(([, source]) => source.url === url)?.[0]
-  }
+  const linkedId = sourceLinks(input)
   const images = new Map((input.images ?? []).map(image => [image.id, image]))
   const originalCaptions = new Map<Element, string>()
   const captionedImages = new Set<Element>()
@@ -203,14 +213,14 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     for (const id of ids) {
       const source = catalog.get(id)
       if (!source) continue
-      const key = source.key ?? source.url
+      const key = source.key ?? input.normalizeUrl?.(source.url) ?? source.url
       let ref = used.get(key)
       if (!ref) {
         ref = { number: used.size + 1, source, imageIds: new Set() }
         used.set(key, ref)
       }
       if (images.has(id)) ref.imageIds.add(id)
-      group.set(ref.number, source.url)
+      group.set(ref.number, input.bindEvidence ? source.url : ref.source.url)
     }
     return [...group].sort(([a], [b]) => a - b).map(([number, url]) =>
       '<sup class="dsh-cite"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">[' + String(number) + ']</a></sup>').join('')
@@ -233,7 +243,7 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     let result = '', last = 0
     for (const group of value.matchAll(groups)) {
       result += esc(value.slice(last,group.index))
-      const ids = [...(group[3] ?? '').matchAll(marker)].flatMap(m => (m[1] ?? '').trim().toUpperCase().split(/[\s,，、;；]+/u))
+      const ids = markerIds(group[3] ?? '')
       const unknown = ids.filter(id => !catalog.has(id))
       if (unknown.length) issue(owner, '核对引用 ' + unknown.join('、') + '，只使用实际支持此句的本轮编号；缺乏依据时改写该句。')
       record(owner, ids)
@@ -297,8 +307,17 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     }
     if (tag === 'a') {
       const href = attr(n, 'href') ?? ''
-      // An author can wrap a material marker in a link copied from the style example.
-      if (children.includes('<sup class="dsh-cite">')) return children
+      if (children.includes('<sup class="dsh-cite">')) {
+        if (!input.bindEvidence && href && !href.startsWith('#')) {
+          const ids = markerIds(textOf(n))
+          const target = linkedId(href)
+          if (ids.length && (!target || ids.some(id => linkedId(catalog.get(id)?.url ?? '') !== target))) {
+            issue(n, '引用编号 ' + ids.join('、') + ' 与链接' + (target ? '指向的 ' + target : '所指的未收录网址')
+              + ' 不一致。请核对原句和材料，引用实际支持这句话的来源。')
+          }
+        }
+        return children
+      }
       const label = textOf(n).trim()
       const numbered = !navigation && (citationLabel.test(label)
         || /^\d+$/u.test(label) && (owner.tagName === 'sup' || matches(n, 'sup').length > 0 || attr(n, 'role') === 'doc-noteref'))
@@ -310,14 +329,14 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
         const entries = href.length > 1 ? matches(body, 'li').filter(li => attr(li, 'id') === href.slice(1)) : []
         const entry = entries.length === 1 ? entries[0] : undefined
         const links = entry ? matches(entry, 'a').map(a => attr(a, 'href') ?? '').filter(u => !u.startsWith('#')) : []
-        const ids = links.map(sourceIdForUrl)
+        const ids = links.map(linkedId)
         if (ids.length && ids.every((id): id is string => Boolean(id))) return citationsFor(ids)
         issue(n, '这个数字角标缺少可确认的来源网址。请在原句使用本轮材料编号 [[cite:P…]]、[[cite:I…]] 或 [[cite:E…]]。')
         return ''
       }
       if (/^#[^\s"'<>]+$/u.test(href)) attrs += ' href="' + esc(href) + '"'
       else if (href) {
-        const id = sourceIdForUrl(href)
+        const id = linkedId(href)
         const reading = !id && !numbered && [...readingLinks.values()].find(link => link.url === href)
         if (reading) return readingAnchor(reading)
         if (!id) { issue(n, '链接不在本轮来源中，请改为有依据的句末引用或去掉未经提供的链接。'); return children }
@@ -434,8 +453,9 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
   if (first.error === null && inspected.report) return inspected.report
   if (inspected.issues.length && (first.error === null || first.error === 'invalid_output')) {
     const units = inspected.issues
+    const webSourceId = input.bindEvidence ? undefined : sourceLinks(input)
     const scope = repairPacket(units, input.repairNotes?.() ?? [...input.catalog].map(([id, source]) =>
-      ({ source: source.title, ids: [id], material: { url: source.url } })), (input.images ?? []).map(i => i.id))
+      ({ source: source.title, ids: [id], material: { url: source.url } })), (input.images ?? []).map(i => i.id), webSourceId)
     const merge = (text: string): string => {
       let edits: { id: string; html: string }[] = []
       try {
@@ -449,7 +469,7 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
         const candidates = edits.filter(e => e.id === unit.id)
         if (candidates.length !== 1 || typeof candidates[0]?.html !== 'string') continue
         const replacement = candidates[0].html.trim()
-        if (fragmentIds(replacement).some(id => !scope.allowed.get(unit.id)?.has(id))) continue
+        if (fragmentIds(replacement, webSourceId).some(id => !scope.allowed.get(unit.id)?.has(id))) continue
         const nodes = parseFragment(replacement).childNodes.filter(n => element(n) || 'value' in n && n.value.trim())
         const tag = unit.original.match(/^<([a-z0-9]+)/iu)?.[1]?.toLowerCase()
         const replacementNode = nodes[0]

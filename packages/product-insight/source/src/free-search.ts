@@ -68,8 +68,7 @@ export function parseDuckDuckGoLiteResults(fetched: WebFetchResult, maximum: num
   }
   const nodes = descendants(parse(html))
   const sources = new Map<string, WebSearchSource>()
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i]!
+  for (const [i, node] of nodes.entries()) {
     if (!attribute(node, 'class').split(/\s/u).includes('result-link')) continue
     let url: URL
     try {
@@ -81,7 +80,8 @@ export function parseDuckDuckGoLiteResults(fetched: WebFetchResult, maximum: num
       || /(^|\.)duckduckgo\.com$/u.test(url.hostname)) continue
     let snippet: string | undefined
     for (let j = i + 1; j < nodes.length; j++) {
-      const next = nodes[j]!
+      const next = nodes[j]
+      if (next === undefined) break
       const classes = attribute(next, 'class').split(/\s/u)
       if (classes.includes('result-link')) break
       if (classes.includes('result-snippet')) { snippet = text(next).replace(/\s+/gu, ' ').trim(); break }

@@ -21,7 +21,8 @@ describe('academic full-paper summaries', () => {
     const locate = paperQuoteIndex([{ id: 4, text, locator: { kind: 'page_section', pdfPage: 7 } }])
     expect(locate(4, '8 ms')).toContain('"pdfPage":7')
     const verified = locate(4, '8 ms', text.lastIndexOf('8 ms'))
-    expect(verified).toMatchObject({ id: 4, quote: expect.stringContaining('measured run') })
+    expect(verified).toHaveProperty('id', 4)
+    expect(verified).toHaveProperty('quote', expect.stringContaining('measured run'))
     expect(typeof locate(4, '9 ms', text.lastIndexOf('8 ms'))).toBe('string')
   })
 
@@ -57,7 +58,7 @@ describe('academic full-paper summaries', () => {
         const pending = parse(prompt).paragraphs!
         submitted.push(pending.map(p => p.id))
         if (submitted.length > 1) {
-          expect(pending[0]).toMatchObject({ diagnostic: expect.stringContaining('引文 3') })
+          expect(pending[0]?.diagnostic).toContain('引文 3')
           for (const candidate of ['"pdfPage":2', '"pdfPage":3', 'control used 8 GPUs']) {
             expect(pending[0]!.diagnostic).toContain(candidate)
           }

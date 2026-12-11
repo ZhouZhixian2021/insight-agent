@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-09-product-news-searches.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-09-product-news-searches.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-09-product-news-searches:
+  en: f7b3758dd29d1c50
+  zh: 3ad9e90e952f739f
+/2026-12-09-product-news-searches/summary:
+  en: feb8cf9088ad7896
+  zh: 9f6fcbb04f32702c
+/2026-12-09-product-news-searches/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-09-product-news-searches/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-09-product-news-searches/compatibility:
+  en: cd318de314c8de18
+  zh: 959dec9f6aad0cae
+/2026-12-09-product-news-searches/verification:
+  en: eab6503bf26bfde5
+  zh: 4712620325bf1973
+/2026-12-09-product-news-searches/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

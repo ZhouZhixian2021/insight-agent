@@ -24,14 +24,15 @@ export interface SearchObservation {
   readonly errorCode?: string
 }
 const endpoints = { duckduckgo: 'https://html.duckduckgo.com/html/', bing: 'https://www.bing.com/search', yahoo: 'https://uk.search.yahoo.com/search' }
-const queryTerms = (query: string): string[] => [...new Set((query.match(/[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*|[\p{Script=Han}]{2,}/gu) ?? [])
+const queryWord = /[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*|[\p{Script=Han}]{2,}/gu
+const queryTerms = (query: string): string[] => [...new Set((query.match(queryWord) ?? [])
   .map(term => term.toLowerCase().replace(/[-_.]/gu, ''))
   .filter(term => !/^(?:19|20)\d{2}$/u.test(term)))]
 const matchingTitles = (query: string, sources: readonly WebSearchSource[]): { count: number; terms: number } => {
   const terms = queryTerms(query)
   if (!terms.length) return { count: 0, terms: 0 }
   const required = Math.min(2, terms.length)
-  return { count: sources.filter(source => {
+  return { count: sources.filter((source) => {
     const title = (source.title ?? '').toLowerCase().replace(/[-_.]/gu, '')
     return terms.filter(term => title.includes(term)).length >= required
   }).length, terms: terms.length }
@@ -230,12 +231,10 @@ export async function searchMultiple(query: string, maximum: number, engines: Se
     }
   }))
   signal?.throwIfAborted()
-  outcomes.forEach((outcome, index) => {
-    const engine = active[index]
-    if (engine !== undefined) health?.record(engine, outcome.status === 'fulfilled')
-  })
-  const details = outcomes.map((outcome, i) => {
-    const engine = active[i]!
+  const details = active.flatMap((engine, index) => {
+    const outcome = outcomes[index]
+    if (outcome === undefined) return []
+    health?.record(engine, outcome.status === 'fulfilled')
     const observation = observations.get(engine)
     const hosts = observation === undefined ? ''
       : `，站点 ${observation.requestedHost}${observation.finalHost && observation.redirected ? `→${observation.finalHost}` : ''}`

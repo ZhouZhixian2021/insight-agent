@@ -1,12 +1,43 @@
+import { parseFragment, serialize, type DefaultTreeAdapterTypes as Tree } from 'parse5'
+
 /** Reviewed source material eligible for citation in one local HTML edit. */
 export interface RepairNote { readonly source: string; readonly ids: readonly string[]; readonly material: unknown }
 
 interface Fragment { id: string; original: string; reason: string; context?: readonly string[] }
 
+const webCitationLabel = /(?<!\[)\[\s*([PEI]\d+(?:[\s,，、;；]+[PEI]\d+)*)\s*\](?!\])/giu
+
+/** Expand bracketed material IDs in web report prose, preserving navigation and literal examples.
+ * @param parent Parsed report body or repair fragment.
+ * @param visitLink Collect source URLs referenced in a repair fragment.
+ */
+export function normalizeWebCitationLabels(parent: Tree.ParentNode, visitLink?: (href: string) => void): void {
+  for (const node of parent.childNodes) {
+    if ('value' in node) node.value = node.value.replace(webCitationLabel, '[[cite:$1]]')
+    else if ('tagName' in node && !['nav', 'code', 'pre', 'kbd', 'samp', 'style', 'script', 'template'].includes(node.tagName)
+      && !node.attrs.some(a => a.name === 'data-reading' || a.name === 'data-report-sources' || a.name === 'role' && a.value === 'navigation')) {
+      if (visitLink && node.tagName === 'a') {
+        const href = node.attrs.find(a => a.name === 'href')?.value
+        if (href) visitLink(href)
+      }
+      normalizeWebCitationLabels(node, visitLink)
+    }
+  }
+}
+
 /** Material aliases actually referenced by a fragment, including figure placements. */
-export function fragmentIds(html: string): string[] {
+export function fragmentIds(html: string, webSourceId?: (href: string) => string | undefined): string[] {
+  const linked: string[] = []
+  if (webSourceId) {
+    const fragment = parseFragment(html)
+    normalizeWebCitationLabels(fragment, (href) => {
+      const id = webSourceId(href)
+      if (id) linked.push(id)
+    })
+    html = serialize(fragment)
+  }
   return [...html.matchAll(/\[\[\s*cite\s*:\s*([^\]]+)\]\]|\bdata-(?:image|reading)\s*=\s*["']([^"']+)["']/giu)]
-    .flatMap(m => (m[1] ?? m[2] ?? '').toUpperCase().split(/[\s,，、;；]+/u)).filter(Boolean)
+    .flatMap(m => (m[1] ?? m[2] ?? '').toUpperCase().split(/[\s,，、;；]+/u)).filter(Boolean).concat(linked)
 }
 
 function terms(value: string): Set<string> {
@@ -19,14 +50,15 @@ function terms(value: string): Set<string> {
 }
 
 /** Assemble per-fragment sources with direct aliases first, then nearby citations and textual matches. */
-export function repairPacket(units: readonly Fragment[], notes: readonly RepairNote[], images: readonly string[]) {
+export function repairPacket(units: readonly Fragment[], notes: readonly RepairNote[], images: readonly string[],
+  webSourceId?: (href: string) => string | undefined) {
   const known = new Set(notes.flatMap(n => n.ids))
   const indexed = notes.map(note => ({ note, words: terms(note.source + ' ' + JSON.stringify(note.material)), title: terms(note.source) }))
   const frequency = new Map<string, number>()
   for (const { words } of indexed) for (const word of words) frequency.set(word, (frequency.get(word) ?? 0) + 1)
   const used = new Set<number>(), allowed = new Map<string, Set<string>>()
   const repair = units.map(({ id, original, reason, context = [] }) => {
-    const direct = new Set(fragmentIds(original)), nearby = new Set(context.flatMap(fragmentIds))
+    const direct = new Set(fragmentIds(original, webSourceId)), nearby = new Set(context.flatMap(text => fragmentIds(text, webSourceId)))
     const text = terms(original), chosen = new Set<number>(), owners = new Set<string>()
     // A mistaken E/I prefix is a lookup hint; the model must still verify the actual source text.
     for (const bad of [...direct]) if (!known.has(bad) && /^[EI]\d+$/u.test(bad)) direct.add((bad[0] === 'E' ? 'I' : 'E') + bad.slice(1))

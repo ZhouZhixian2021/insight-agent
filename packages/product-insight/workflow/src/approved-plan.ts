@@ -35,6 +35,8 @@ export interface ReviewedProductPlan {
   readonly searchTerms?: readonly (readonly string[])[]
   /** Standalone post-approval search queries, grouped by approved question. */
   readonly searchQueries?: readonly (readonly string[])[]
+  /** One headline phrase per question in a named product investigation. */
+  readonly newsSearchPhrases?: readonly string[]
   /** Source-specific queries for a topic without an official site. */
   readonly sourceQueries?: readonly ProductTopicQueries[]
   readonly limits: ProductPlanLimits
@@ -69,11 +71,11 @@ Omit<ApprovedProductPlanInput, 'sessionId'> | undefined {
       if (!mode) clearRequest()
     } else if (event.type === 'turn/start' && !planning) clearRequest()
     else if (event.type === 'user/message') {
-      const source = event.data.source
+      const source: { readonly kind: string; readonly callId?: string } = event.data.source
       if (source.kind === 'user') {
         const text = event.data.content.filter(block => block.type === 'text').map(block => block.text).join('\n')
         if (text.trim()) readerMessages.push(text)
-      } else if (String(source.kind) === 'user-question-reply' && 'callId' in source && clarificationCalls.has(String(source.callId))) {
+      } else if (source.kind === 'user-question-reply' && source.callId !== undefined && clarificationCalls.has(source.callId)) {
         readerMessages.push(...selectedAnswers(event.data.content))
       }
     } else if (event.type === 'tool/call' && event.data.name === 'ask_user_question') {
@@ -120,10 +122,10 @@ function selectedAnswers(content: SessionEvent<'user/message'>['data']['content'
   let value: unknown
   try { value = JSON.parse(text) } catch { return [] }
   if (!isRecord(value) || !Array.isArray(value.answers)) return []
-  return value.answers.filter(isRecord).flatMap(answer => [
-    ...Array.isArray(answer.selected) ? answer.selected : [],
-    answer.custom,
-  ].filter((item): item is string => typeof item === 'string' && !!item.trim()))
+  return value.answers.filter(isRecord).flatMap((answer) => {
+    const selected: readonly unknown[] = Array.isArray(answer.selected) ? answer.selected : []
+    return [...selected, answer.custom].filter((item): item is string => typeof item === 'string' && !!item.trim())
+  })
 }
 
 /** Optional plan-mode records span clarification turns; older logs may only contain the approval calls. */
@@ -160,6 +162,7 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
         questionId: brandString<ProductQuestionId>(`${planId}:question:${index + 1}`), text,
         ...payload.searchTerms?.[index]?.length ? { searchTerms: payload.searchTerms[index] } : {},
         ...payload.searchQueries?.[index] ? { searchQueries: payload.searchQueries[index] } : {},
+        ...payload.newsSearchPhrases?.[index] ? { newsSearchPhrase: payload.newsSearchPhrases[index] } : {},
         ...payload.sourceQueries?.[index] ? { sourceQueries: payload.sourceQueries[index] } : {},
       })),
       limits: payload.limits,
@@ -194,7 +197,26 @@ export function parseProductPlanMarkdown(markdown: string): ReviewedProductPlan 
   throw new RangeError('Product plan schemaVersion must be 1 or 2')
 }
 
-
+/**
+ * Check the proposed investigation method and required web searches before opening review.
+ * @param markdown - Complete Markdown supplied to the approval tool.
+ * @returns The controller that owns the proposal. The academic controller validates its own brief.
+ */
+export function validateInsightPlanSubmission(markdown: string): 'web' | 'academic' {
+  const route = insightPlanRoute(markdown)
+  if (route === 'ambiguous' || route === 'survey') {
+    throw new Error('每份计划只执行一种调查方式。请提交一个网页调查或论文精读执行块，再交给用户确认。')
+  }
+  if (route === 'academic') return route
+  const proposal = parseProductPlanMarkdown(markdown)
+  if (proposal.focus && !proposal.searchQueries) {
+    throw new Error('请在 searchQueries 中为每个问题列出独立的简短查询，分别查证不同内容，再提交审批。')
+  }
+  if (proposal.focus && proposal.product.officialUrl === undefined && !proposal.sourceQueries) {
+    throw new Error('请在 sourceQueries 中为每个问题分别给 arxiv、github、hackerNews 提供短查询或明确的跳过理由。')
+  }
+  return 'web'
+}
 
 function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | 'developer' | 'officialUrl'> & { official?: URL } {
   if (!isRecord(value.product)) throw new RangeError('Product identity must be an object')
@@ -214,8 +236,8 @@ function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | '
 }
 
 function parseQuestions(value: Record<string, unknown>): string[] {
-  if (!Array.isArray(value.questions) || value.questions.length < 2 || value.questions.length > 5) {
-    throw new RangeError('Product plan requires two to five questions')
+  if (!Array.isArray(value.questions) || value.questions.length < 2 || value.questions.length > 10) {
+    throw new RangeError('产品洞察计划需要 2 至 10 个调查问题。')
   }
   const questions: string[] = []
   for (const question of value.questions) questions.push(nonEmpty(question, 'Product question'))
@@ -351,7 +373,7 @@ function parseLegacyPlan(value: Record<string, unknown>): ReviewedProductPlan {
 
 function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
   exactKeys(value, ['schemaVersion', 'product', 'scope', 'focus', 'questions', 'limits',
-    'additionalSites', 'sourceCriteria', 'searchTerms', 'searchQueries', 'sourceQueries'], 'Product plan')
+    'additionalSites', 'sourceCriteria', 'searchTerms', 'searchQueries', 'newsSearchPhrases', 'sourceQueries'], 'Product plan')
   const { official, ...product } = parseIdentity(value)
   const scope = nonEmpty(value.scope, 'Product scope')
   const focus = parseFocus(value.focus)
@@ -365,8 +387,20 @@ function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
   const sourceCriteria = parseSourceCriteria(value)
   const searchTerms = parseSearchTerms(value, questions.length)
   const searchQueries = parseSearchQueries(value, questions.length)
+  let newsSearchPhrases: string[] | undefined
+  if (value.newsSearchPhrases !== undefined) {
+    if (!Array.isArray(value.newsSearchPhrases) || value.newsSearchPhrases.length !== questions.length) {
+      throw new RangeError('Product plan newsSearchPhrases must list one phrase per question')
+    }
+    newsSearchPhrases = value.newsSearchPhrases.map((item: unknown) => {
+      const phrase = nonEmpty(item, 'News search phrase').replace(/\s+/gu, ' ')
+      if (phrase.length > 40) throw new RangeError('News search phrase exceeds 40 characters')
+      return phrase
+    })
+  }
   const sourceQueries = parseSourceQueries(value, questions.length)
   return { product, scope, questions, limits, focus,
+    ...newsSearchPhrases === undefined ? {} : { newsSearchPhrases },
     ...searchQueries === undefined ? {} : { searchQueries },
     ...sourceQueries === undefined ? {} : { sourceQueries },
     ...searchTerms === undefined ? {} : { searchTerms },

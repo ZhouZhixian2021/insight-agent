@@ -96,7 +96,7 @@ export class HttpFetchProvider implements WebFetchProvider {
       }
       const body = await this.readCapped(response, d.signal)
       if (body.truncatedByBytes) throw new WebError('Image was truncated', 'WEB_FETCH_TOO_LARGE')
-      if (vector && renderSvg) {
+      if (vector) {
         const data = await renderSvg(body.bytes)
         d.signal.throwIfAborted()
         if (data.length > this.limits.maxResponseBytes) throw new WebError('Rendered figure exceeds image budget', 'WEB_FETCH_TOO_LARGE')

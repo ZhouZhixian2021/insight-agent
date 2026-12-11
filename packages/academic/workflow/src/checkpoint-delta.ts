@@ -121,6 +121,10 @@ function restoreRows<T>(base: readonly T[], change: RowChanges<T> | undefined, k
   return upserted.size ? null : result
 }
 
+function isVersionOne(record: { readonly schemaVersion: number }): boolean {
+  return record.schemaVersion === 1
+}
+
 /**
  * Join a persisted update with its full baseline. Missing or mismatched references prevent continuation.
  * @param anchor Preceding full checkpoint of the requested run.
@@ -129,7 +133,7 @@ function restoreRows<T>(base: readonly T[], change: RowChanges<T> | undefined, k
  */
 export function restoreAcademicCheckpointDelta(anchor: Baseline | undefined, delta: AcademicRecoveryCheckpointDelta): Checkpoint | null {
   if (!anchor || anchor.seq !== delta.baseCheckpointSeq || anchor.data.retrievalRunId !== delta.retrievalRunId
-    || anchor.data.schemaVersion !== 1 || delta.schemaVersion !== 1) return null
+    || !isVersionOne(anchor.data) || !isVersionOne(delta)) return null
   const base = anchor.data
   const works = restoreRows(base.works, delta.works, workKey), versions = restoreRows(base.versions, delta.versions, versionKey)
   const candidates = restoreRows(base.candidates, delta.candidates, versionKey)

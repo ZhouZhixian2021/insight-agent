@@ -165,7 +165,8 @@ export function arxivSearchUrl(term: string): string {
 
 /** Parse bounded search HTML and rank by query coverage before the four-link review limit. */
 export function parseArxivSearchItems(body: string, term: string, asOf: Date): {
-  readonly links: TopicSourceLink[]; readonly returnedCount: number
+  readonly links: TopicSourceLink[]
+  readonly returnedCount: number
 } {
   const terms = topicSourceTerms(term, true).toLowerCase().split(' ')
     .filter(word => word !== '' && !/^20\d{2}$/u.test(word))
@@ -290,8 +291,11 @@ export function parseGithubItems(body: string): TopicSourceLink[] {
   return inspectGithubItems(body).links
 }
 
-function inspectGithubItems(body: string): { links: TopicSourceLink[]; decisions: GithubParseDecision[];
-  lowStar?: { link: TopicSourceLink; branch: string; index: number } } {
+function inspectGithubItems(body: string): {
+  links: TopicSourceLink[]
+  decisions: GithubParseDecision[]
+  lowStar?: { link: TopicSourceLink; branch: string; index: number }
+} {
   const links: TopicSourceLink[] = []
   const decisions: GithubParseDecision[] = []
   let lowStar: { link: TopicSourceLink; branch: string; index: number } | undefined
@@ -439,9 +443,10 @@ export async function discoverTopicLinks(term: string, options: TopicSourceOptio
       const links = github?.links ?? parse(body)
       if (options.reviewLowStarGithub && github?.lowStar && links.length < TOPIC_SOURCE_LINKS) {
         const detail = await githubLowStarEvidence(github.lowStar, term, options.read, signal)
-        if (detail !== undefined) {
+        const decision = github.decisions[github.lowStar.index]
+        if (detail !== undefined && decision !== undefined) {
           links.push(detail)
-          github.decisions[github.lowStar.index] = { ...github.decisions[github.lowStar.index]!, outcome: 'accepted' }
+          github.decisions[github.lowStar.index] = { ...decision, outcome: 'accepted' }
         }
       }
       return { links, scans: [{ source, status: 'success', requestUrl: url,

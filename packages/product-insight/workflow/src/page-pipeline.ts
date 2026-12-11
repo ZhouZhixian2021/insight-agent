@@ -63,7 +63,7 @@ export async function reviewCapturedPages(options: {
   const serialize = (write: () => Promise<void>) => {
     writes = writes.then(write)
     // Producers may finish before the ordered checkpoint consumer reaches them.
-    void writes.catch(() => lifetime.abort())
+    void writes.catch(() => { lifetime.abort() })
     return writes
   }
   function currentPages(): ProductPageFetchResult {
@@ -88,7 +88,7 @@ export async function reviewCapturedPages(options: {
     withCaptureSlot: async (work) => {
       try { await fetchSlots.run('text', work) } catch (error) { if (!active.aborted) throw error }
     },
-    onPageSaved: (page, snapshot, text, images) => enqueue(page, snapshot, () => text, images),
+    onPageSaved: (page, snapshot, text, images) => { enqueue(page, snapshot, () => text, images) },
   }, active, maximumCharacters)
   function schedule(page: CandidatePage) {
     const captured = capture([page]).then((batch) => {
@@ -97,7 +97,7 @@ export async function reviewCapturedPages(options: {
       publishChange()
     })
     captures.push(captured)
-    void captured.catch(() => lifetime.abort())
+    void captured.catch(() => { lifetime.abort() })
   }
   const enqueue = (page: CandidatePage, snapshot: AvailableSourceSnapshot, load: () => string | Promise<string>,
     images: readonly ProductPageImage[]) => {

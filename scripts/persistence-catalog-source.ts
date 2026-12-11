@@ -83,7 +83,7 @@ function declarationText(text: string, sf: ts.SourceFile, node: ts.Node): string
   const lineStart = sf.getPositionOfLineAndCharacter(line, 0)
   const indent = text.slice(lineStart, start)
   return text.slice(lineStart, node.end)
-    .split('\n')
+    .split(/\r?\n/u)
     .map(lineText => lineText.startsWith(indent) ? lineText.slice(indent.length) : lineText)
     .join('\n')
     .trimEnd()

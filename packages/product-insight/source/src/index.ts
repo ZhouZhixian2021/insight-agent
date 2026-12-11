@@ -5,7 +5,7 @@ import { createProductBatchResult, createProductFailureId,
 } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
 import { productQuestionTerms } from './page-content.ts'
-import { namesDistinctProductTerm, scoreTopicRelevance } from './relevance.ts'
+import { namesDistinctProductTerm, productSearchName, scoreTopicRelevance } from './relevance.ts'
 import { searchProductAlternatives } from './windows-search.ts'
 import { candidateKey, parseCandidateUrl, ProductCandidatePool, queryKey, screenNavigation, withinDomain } from './candidate-pool.ts'
 import type { OfficialFeedProbe, OfficialFeedResult, OfficialLink } from './official-feed.ts'
@@ -53,8 +53,11 @@ export interface ProductSearchAttempt {
   /** Distinct returned URLs first seen in this discovery pass, before candidate screening. */
   readonly newDistinctCount?: number
   /** Per-channel counts after the search provider's combined result cap. */
-  readonly sourceChannels?: readonly { readonly channel: string; readonly returnedCount: number;
-    readonly newDistinctCount: number }[]
+  readonly sourceChannels?: readonly {
+    readonly channel: string
+    readonly returnedCount: number
+    readonly newDistinctCount: number
+  }[]
   /** Bounded provider outcome text, including failed or cooled search engines when supplied. */
   readonly providerStatus?: string
   readonly truncated: boolean
@@ -66,13 +69,18 @@ export interface ProductSearchAttempt {
 export interface ProductDiscoveryResult {
   readonly candidates: ProductBatchResult<CandidatePage>
   readonly searches: readonly ProductSearchAttempt[]
+  /** One entry per distinct news query, including the product-wide query with no question IDs. */
+  readonly newsSearches?: readonly ProductNewsSearchAttempt[]
   /** Product-site and news-feed outcomes before the common candidate allocation. */
   readonly feedAttempts?: readonly ProductFeedAttempt[]
   /** Per-question structured-source results retained in durable investigation checkpoints. */
   readonly topicSourceAttempts?: readonly ProductTopicSourceAttempt[]
   /** Explicitly unsuitable sources on a source-specific approved plan. */
-  readonly topicSourceSkips?: readonly { readonly questionId: ProductQuestionId;
-    readonly source: TopicSource; readonly reason: string }[]
+  readonly topicSourceSkips?: readonly {
+    readonly questionId: ProductQuestionId
+    readonly source: TopicSource
+    readonly reason: string
+  }[]
   /** Accepted source metadata retained alongside screened candidates for diagnosis. */
   readonly topicSourceLinks?: readonly { readonly questionId: ProductQuestionId; readonly link: TopicSourceLink }[]
   /** Metadata-only judgments, including rejected links, for audit and recovery. */
@@ -80,6 +88,18 @@ export interface ProductDiscoveryResult {
   readonly cancelled: boolean
 }
 
+/** News discovery counts destinations after screening separately from the number of parsed feed items. */
+export interface ProductNewsSearchAttempt {
+  readonly query: string
+  readonly questionIds: readonly ProductQuestionId[]
+  readonly status: ProductSearchAttempt['status']
+  readonly returnedCount?: number
+  readonly acceptedCount?: number
+  readonly failureId?: ProductFailureId
+  readonly reason?: 'elapsed_limit' | 'cancelled'
+}
+
+/** The feed request and its contribution to the investigation reading list. */
 export interface ProductFeedAttempt {
   readonly source: 'official-feed' | 'news-feed'
   readonly status: 'success' | 'failed'
@@ -175,9 +195,9 @@ export interface ProductDiscoveryAdapters {
   /** Reads links the official site publishes; omission keeps discovery limited to search. */
   readonly officialFeed?: (url: string, accept: (link: OfficialLink) => boolean,
     signal?: AbortSignal) => Promise<OfficialFeedResult>
-  /** Reads one keyless news feed for the product name; omission leaves only search and the official source. */
+  /** Reads a news query. Adapters that return raw item counts make empty and fully screened feeds distinguishable. */
   readonly newsFeed?: (query: string, accept: (link: OfficialLink) => boolean,
-    signal?: AbortSignal, observe?: (result: NewsFeedResult) => void) => Promise<readonly OfficialLink[]>
+    signal?: AbortSignal, observe?: (result: NewsFeedResult) => void) => Promise<readonly OfficialLink[] | Pick<NewsFeedResult, 'links' | 'returnedCount'>>
   /** Reads the structured record (papers, repositories, discussions) for a subject without a site. */
   readonly topicFeed?: (query: string, signal?: AbortSignal, source?: TopicSource,
     reviewLowStarGithub?: boolean) => Promise<TopicSourceResult>
@@ -207,7 +227,7 @@ const PRODUCT_SEARCH_QUERY_TERMS = 4
 /**
  * Build the first-pass query of one approved question from the product name and its strongest question terms.
  * Plan scope stays out of the query: engines match its prose instead of the product and return unrelated pages.
- * @param product - Investigated product; a trailing parenthetical is annotation, not a search term.
+ * @param product - Investigated product, including its model or generation.
  * @param question - Approved question whose distinctive terms are ranked.
  * @param searchTerms - Words the planner chose for this question; they replace the derived ones when present.
  * @returns A keyword query of at most {@link PRODUCT_SEARCH_QUERY_CHARACTERS} characters.
@@ -219,7 +239,7 @@ export function productSearchQuery(product: Product, question: string,
   if (searchTerms !== undefined && searchTerms.length > 0) {
     return capSearchQuery(searchTerms.join(' '), PRODUCT_SEARCH_QUERY_CHARACTERS)
   }
-  const name = product.name.replace(/\s*[（(][^）)]*[）)]/gu, ' ').trim()
+  const name = productSearchName(product.name)
   const lowered = name.toLowerCase()
   const terms = [...productQuestionTerms(question)]
     .map((term, index) => ({ term, index, score: searchTermScore(term) }))
@@ -244,6 +264,40 @@ function capSearchQuery(query: string, maximum: number): string {
   if (text.length <= maximum) return text
   const boundary = text.lastIndexOf(' ', maximum)
   return (boundary > 0 ? text.slice(0, boundary) : text.slice(0, maximum)).trim()
+}
+
+/** Keep one product-wide feed and at most one distinct headline query per approved product question. */
+function productNewsQueries(product: Product, plan: ProductPlan): { query: string; questionIds: ProductQuestionId[] }[] {
+  const general = { query: product.name, questionIds: [] as ProductQuestionId[] }
+  const queries = new Map([[queryKey(general.query), general]])
+  if (!plan.focus) return [general]
+  const name = productSearchName(product.name)
+  const nameWords = queryKey(name).split(' ')
+  for (const question of plan.questions) {
+    if (!product.officialUrl && !question.newsSearchPhrase) continue
+    const phrase = question.newsSearchPhrase ?? question.searchQueries?.[0]
+      ?? productSearchQuery(product, question.text, question.searchTerms)
+    const trimmed = phrase.trim()
+    const words = (trimmed.toLowerCase().startsWith(product.name.toLowerCase() + ' ')
+      ? name + trimmed.slice(product.name.length) : trimmed).split(/\s+/u)
+    let prefix = 0
+    while (prefix < nameWords.length && words[prefix]?.toLowerCase() === nameWords[prefix]) prefix++
+    let terms = words.slice(prefix)
+    if (question.newsSearchPhrase === undefined) {
+      // Older detailed searches can use a platform-specific name such as "Mac mini M6 Geekbench scores".
+      const modelIndex = terms.findIndex(word => /\d/u.test(word) && nameWords.includes(word.toLowerCase()))
+      if (modelIndex >= 0) terms = [...terms.slice(modelIndex + 1), ...terms.slice(0, modelIndex)]
+      terms = terms.slice(0, 2)
+    }
+    if (!terms.length) continue
+    const query = capSearchQuery([name, ...terms].join(' '), PRODUCT_SEARCH_QUERY_CHARACTERS)
+    const key = queryKey(query)
+    if (key === queryKey(general.query)) continue
+    const group = queries.get(key) ?? { query, questionIds: [] }
+    group.questionIds.push(question.questionId)
+    queries.set(key, group)
+  }
+  return [...queries.values()]
 }
 
 /**
@@ -281,6 +335,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   let candidates = new Map(input.existing?.candidates.items.map(page => [candidateKey(page.url), page]))
   const failures: ProductFailure[] = [...input.existing?.candidates.failures ?? []]
   const searches: ProductSearchAttempt[] = [...input.existing?.searches ?? []]
+  const newsSearches: ProductNewsSearchAttempt[] = [...input.existing?.newsSearches ?? []]
   const feedAttempts: ProductFeedAttempt[] = [...input.existing?.feedAttempts ?? []]
   const feedAttemptKeys = new Map<number, Set<string>>()
   const topicSourceAttempts: ProductTopicSourceAttempt[] = [...input.existing?.topicSourceAttempts ?? []]
@@ -306,6 +361,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   if (maximumElapsedMinutes !== undefined && (!Number.isFinite(maximumElapsedMinutes) || maximumElapsedMinutes <= 0)) {
     throw new RangeError('maximumElapsedMinutes must be positive')
   }
+  const remainingTimeMs = () => maximumElapsedMinutes === undefined ? Infinity
+    : maximumElapsedMinutes * 60_000 - (Date.parse(adapters.now()) - startedAt)
   if (official !== undefined && official.protocol !== 'https:' && official.protocol !== 'http:') {
     throw new RangeError('Product officialUrl must be HTTP(S)')
   }
@@ -365,33 +422,51 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         probes: [], pooledCount: 0, selectedCount: 0, attributedCount: 0, failureId: failure.failureId })
     }
   }
-  // A news feed ranks general stories above the product, so the pipe filters before it truncates.
-  if (gap === undefined && !signal?.aborted && adapters.newsFeed !== undefined) {
-    let observed: NewsFeedResult | undefined
-    try {
-      const links = await adapters.newsFeed(product.name, acceptFeedLink, signal, result => { observed = result })
-      const accepted = links.filter(acceptFeedLink)
-      const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, 'news-feed')))
-      feedAttemptKeys.set(feedAttempts.length, keys)
-      feedAttempts.push({ source: 'news-feed', status: 'success', requestUrl: observed?.attempted[0] ?? newsFeedUrl(product.name),
-        probes: observed?.attempted.map(url => ({ url, status: 'success' as const,
-          ...(observed?.returnedCount !== undefined ? { returnedCount: observed.returnedCount } : {}),
-          ...(observed?.acceptedCount !== undefined ? { acceptedCount: observed.acceptedCount } : {}) })) ?? [],
-        ...(observed?.returnedCount !== undefined ? { returnedCount: observed.returnedCount } : {}),
-        acceptedCount: observed?.acceptedCount ?? accepted.length,
-        pooledCount: keys.size, selectedCount: 0, attributedCount: 0 })
-    } catch (error: unknown) {
-      const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
-      failures.push(failure)
-      feedAttempts.push({ source: 'news-feed', status: 'failed', requestUrl: newsFeedUrl(product.name),
-        probes: [], pooledCount: 0, selectedCount: 0, attributedCount: 0, failureId: failure.failureId })
+  async function searchNews(): Promise<void> {
+    if (gap !== undefined || !adapters.newsFeed) return
+    const acceptNews = (link: OfficialLink) => pool.matchesNews(link)
+    let lastFailureMs = 0
+    for (const request of productNewsQueries(product, plan)) {
+      const remaining = remainingTimeMs()
+      if (signal?.aborted || remaining <= lastFailureMs) {
+        newsSearches.push({ ...request, status: 'skipped', reason: signal?.aborted ? 'cancelled' : 'elapsed_limit' })
+        continue
+      }
+      try {
+        let observed: NewsFeedResult | undefined
+        const result = await adapters.newsFeed(request.query, acceptNews, signal, (report) => { observed = report })
+        lastFailureMs = 0
+        const links = 'links' in result ? result.links : result
+        const accepted = links.filter(acceptNews)
+        const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, 'news-feed')))
+        const returnedCount = observed?.returnedCount ?? ('returnedCount' in result ? result.returnedCount : undefined)
+        const counts = returnedCount === undefined ? {} : { returnedCount }
+        const acceptedCount = observed?.acceptedCount ?? accepted.length
+        newsSearches.push({ ...request, status: 'success', acceptedCount: keys.size, ...counts })
+        feedAttemptKeys.set(feedAttempts.length, keys)
+        feedAttempts.push({ source: 'news-feed', status: 'success', requestUrl: observed?.attempted[0] ?? newsFeedUrl(request.query),
+          probes: observed?.attempted.map(url => ({ url, status: 'success' as const, ...counts,
+            ...(observed?.acceptedCount !== undefined ? { acceptedCount: observed.acceptedCount } : {}) })) ?? [],
+          ...counts, acceptedCount, pooledCount: keys.size, selectedCount: 0, attributedCount: 0 })
+      } catch (error: unknown) {
+        if (signal?.aborted) {
+          newsSearches.push({ ...request, status: 'cancelled', reason: 'cancelled' })
+        } else {
+          if (Number.isFinite(remaining)) lastFailureMs = Math.max(0, remaining - remainingTimeMs())
+          const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
+          failures.push(failure)
+          newsSearches.push({ ...request, status: 'failed', failureId: failure.failureId })
+          feedAttempts.push({ source: 'news-feed', status: 'failed', requestUrl: newsFeedUrl(request.query),
+            probes: [], pooledCount: 0, selectedCount: 0, attributedCount: 0, failureId: failure.failureId })
+        }
+      }
     }
   }
   // A subject with no site has no host to crawl, so the record supplies what the
   // engines only rank: published papers, released code, and what practitioners said.
-  if (gap === undefined && !signal?.aborted && adapters.topicFeed !== undefined
-    && product.officialUrl === undefined) {
-    const topicFeed = adapters.topicFeed
+  const topicFeed = gap === undefined && !official ? adapters.topicFeed : undefined
+  if (topicFeed) await searchNews()
+  if (topicFeed && !signal?.aborted) {
     for (const question of plan.questions) {
       const runTopic = async (term: string, source?: TopicSource): Promise<boolean> => {
         const phrase = topicSourceTerms(term, source !== undefined)
@@ -493,9 +568,11 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
             topicSourceSkips.push({ questionId: question.questionId, source, reason: spec.skipReason })
             continue
           }
-          const trySecondQuery = await runTopic(spec[0]!, source)
-          if (trySecondQuery && spec[1] !== undefined && spec[1] !== spec[0] && !signal?.aborted) {
-            await runTopic(spec[1], source)
+          const [firstQuery, secondQuery] = spec
+          if (firstQuery === undefined) continue
+          const trySecondQuery = await runTopic(firstQuery, source)
+          if (trySecondQuery && secondQuery !== undefined && secondQuery !== firstQuery && !signal?.aborted) {
+            await runTopic(secondQuery, source)
           }
         }
       } else {
@@ -513,8 +590,12 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       }
     }
   }
-  type PlannedSearch = { query: string; question: ProductPlan['questions'][number]; ids: Set<ProductQuestionId>
-    alternatives?: readonly ('duckduckgo' | 'yahoo')[] }
+  type PlannedSearch = {
+    query: string
+    question: ProductPlan['questions'][number]
+    ids: Set<ProductQuestionId>
+    alternatives?: readonly ('duckduckgo' | 'yahoo')[]
+  }
   const queryGroups = new Map<string, PlannedSearch>()
   for (const question of plan.questions.filter(item => gap === undefined || gap.includes(item.questionId))) {
     const fallback = productSearchQuery(product, question.text, question.searchTerms)
@@ -529,9 +610,11 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   const queries = [...queryGroups.values()]
   const retriedQuestions = new Set<ProductQuestionId>()
   let alternativeSearchCount = 0
-  for (const { question, query: firstPassQuery, ids, alternatives } of queries) {
+  const webLeads: { source: ProductSearchSource; rank: number; ids: ReadonlySet<ProductQuestionId> }[] = []
+  const webFailures: ProductFailure[] = []
+  async function searchWeb({ question, query: firstPassQuery, ids, alternatives }: PlannedSearch): Promise<void> {
     if (alternatives && (alternativeSearchCount >= 4
-      || [...ids].every(id => webTopicHits.has(id) || retriedQuestions.has(id)))) continue
+      || [...ids].every(id => webTopicHits.has(id) || retriedQuestions.has(id)))) return
     const primaryId = input.corroborationFor?.get(question.questionId)
     const retained = [...candidates.values()]
     const primary = primaryId === undefined ? undefined : retained.find(page => page.candidatePageId === primaryId)
@@ -545,20 +628,19 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         : primary === undefined ? [] : productCorroborationDomains(product, plan, primary)
     const domain = gap === undefined ? undefined : gapSearchDomain(domains,
       retained.filter(page => !input.unavailablePages?.has(page.candidatePageId)), triedDomains)
-    if (gap !== undefined && domain === undefined && !focusDriven) continue
-    if (primaryId !== undefined && primary === undefined) continue
+    if (gap !== undefined && domain === undefined && !focusDriven) return
+    if (primaryId !== undefined && primary === undefined) return
     const reason = alternatives ? 'product_web_recovery' : primaryId === undefined ? 'evidence_gap' : 'corroboration_gap'
     const terms = domain === undefined ? [] : [...productQuestionTerms(question.text)]
     const query = domain === undefined ? firstPassQuery
       : [product.name, terms.join(' ') || question.text, plan.sourceCriteria?.productVersion,
         plan.sourceCriteria?.region, `site:${domain}`].filter(Boolean).join(' ').trim()
-    const remainingMs = maximumElapsedMinutes === undefined ? Infinity
-      : maximumElapsedMinutes * 60_000 - (Date.parse(adapters.now()) - startedAt)
+    const remainingMs = remainingTimeMs()
     const elapsed = remainingMs <= 0
     if (signal?.aborted || elapsed || gap !== undefined && !hasProductCandidateCapacity(retained, candidateLimit)) {
       searches.push({ questionId: question.questionId, query, status: 'skipped', truncated: true,
         reason: signal?.aborted ? 'cancelled' : elapsed ? 'elapsed_limit' : 'candidate_limit' })
-      continue
+      return
     }
     try {
       if (domain !== undefined) triedDomains.add(domain)
@@ -600,7 +682,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
             && (official === undefined || namesDistinctProductTerm(source, product))) {
             for (const id of ids) webTopicHits.add(id)
           }
-          const key = pool.observe(source, rank, searchChannel(source), ids)
+          webLeads.push({ source, rank, ids })
+          const key = candidateKey(source.url)
           if (!webReviewContexts.has(key)) webReviewContexts.set(key, { question, query, source })
           return key
         }))
@@ -621,15 +704,22 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       if (signal?.aborted) {
         searches.push({ questionId: question.questionId, query, status: 'cancelled', truncated: false,
           ...gap === undefined && !alternatives ? {} : { reason } })
-        continue
+        return
       }
       const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
-      failures.push(failure)
+      webFailures.push(failure)
       searches.push({ questionId: question.questionId, query, status: 'failed',
         truncated: false, failureId: failure.failureId,
         ...gap === undefined && !alternatives ? {} : { reason } })
     }
   }
+  async function searchWebQueue(): Promise<void> {
+    for (const query of queries) await searchWeb(query)
+  }
+  // Fetch one request per channel at a time. Pool in source order so arrival time never decides attribution or a reading slot.
+  await Promise.all([searchWebQueue(), topicFeed ? undefined : searchNews()])
+  for (const { source, rank, ids } of webLeads) pool.observe(source, rank, searchChannel(source), ids)
+  failures.push(...webFailures)
   if (gap === undefined && adapters.fallbackWeb && !signal?.aborted) {
     let fallbackCount = 0
     for (const question of plan.questions) {
@@ -760,6 +850,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   }
   const pages = [...candidates.values()]
   return { candidates: createProductBatchResult(gap === undefined ? pages : pages.map(screenNavigation(pages)), failures), searches,
+    ...(newsSearches.length ? { newsSearches } : {}),
     ...(feedAttempts.length ? { feedAttempts } : {}),
     ...(topicSourceAttempts.length ? { topicSourceAttempts, topicSourceLinks } : {}),
     ...(topicSourceSkips.length ? { topicSourceSkips } : {}),

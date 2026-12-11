@@ -139,15 +139,18 @@ export function retainedCommitCandidates(
     if (entry.gate !== 'repository-reference' || entry.fileSha256 === undefined) continue
     const source = sources.get(entry.file)
     if (source === undefined || documentTextDigest(source) !== entry.fileSha256) continue
-    const contexts = new Set(entry.matches.filter(match => match.kind === 'commit-hash')
-      .map(match => match.contextSha256))
+    const contexts = new Map(entry.matches.filter(match => match.kind === 'commit-hash')
+      .map(match => [match.contextSha256, match]))
     if (contexts.size === 0) continue
     for (const [index, line] of source.split('\n').entries()) {
       const matches = [...line.matchAll(commitCandidate)]
       if (matches.length === 0) continue
       const finding: RepositoryReference = { file: entry.file, line: index + 1, kind: 'commit-hash' }
-      if (!contexts.has(documentFindingDigest(finding, source))) continue
-      for (const match of matches) candidates.add(match[0].toLowerCase())
+      const reviewed = contexts.get(documentFindingDigest(finding, source))
+      if (reviewed === undefined) continue
+      for (const [position, match] of matches.entries()) {
+        if (!reviewed.commitTokenIndexes || reviewed.commitTokenIndexes.includes(position)) candidates.add(match[0].toLowerCase())
+      }
     }
   }
   return candidates
