@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 This library turns an approved product plan into screened candidate pages, reads complete text, and verifies excerpts. It searches after approval and retains successful sources when another search or fetch fails. The preset supplies search and page providers; callers own persistence and model use. Search snippets are discovery leads, never evidence. Images retain the candidate ID and final URL so resumed reads can pair them with redirected pages.
 
+For a conference retrospective, discovery reserves the approved agenda or searches for the named edition’s programme, preferring the organiser’s known host. Searches for the approved questions prioritize the current edition and any explicitly requested track. Programme captures retain labelled track menus and keep section headings with session links. Linked conference materials retain the full main region, including a transcript published beside other articles.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

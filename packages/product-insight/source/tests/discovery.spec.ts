@@ -2,7 +2,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { describe, expect, it, vi } from 'vitest'
 import type { Product, ProductId, ProductPlan, ProductPlanId, ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import { candidateKey, productCapturedMaterialKey, productMaterialAddress, productMaterialKey, ProductCandidatePool } from '../src/candidate-pool.ts'
-import { discoverCandidatePages, productSearchQuery, searchAppliesToProductQuestion } from '../src/index.ts'
+import { discoverCandidatePages, fetchProductPages, productSearchQuery, searchAppliesToProductQuestion } from '../src/index.ts'
 import { discoverOfficialLinks } from '../src/official-feed.ts'
 import * as windowsSearch from '../src/windows-search.ts'
 
@@ -90,6 +90,113 @@ describe('product search query', () => {
   it('strips a trailing name annotation and terms the name already contains', () => {
     expect(productSearchQuery({ ...product, name: 'Example (2026 edition)' }, 'Example features?'))
       .toBe('Example features')
+  })
+})
+
+describe('conference agenda discovery', () => {
+  const conference = { ...product, name: 'Systems Forum', officialUrl: 'https://forum.example/' }
+  const questions = [{ questionId: first, text: 'Which tracks have supporting talks?', searchQueries: ['Systems Forum 2025 talks'] }]
+  const singleSlot = { ...plan, questions, limits: { maximumCandidatePages: 1 } }
+  const session = { url: 'https://forum.example/talks/42', title: 'Systems Forum 2025 talks about scheduling' }
+
+  it('reads the approved agenda even when it is a site root competing with a deeper official page', async () => {
+    const agendaUrl = conference.officialUrl
+    const result = await discoverCandidatePages({ product: conference, maxResultsPerQuery: 3,
+      plan: { ...singleSlot, conference: { edition: '2025', agendaUrl } } }, {
+      now, web: { search: async () => ({ sources: [session, { url: agendaUrl }], truncated: false }) },
+    })
+    expect(result.candidates.items).toMatchObject([{ url: agendaUrl, discoveryChannel: 'conference-agenda',
+      questionIds: [first], screening: { status: 'selected' } }])
+    const saveText = vi.fn(async () => 'saved-agenda')
+    const fetched = await fetchProductPages(result.candidates.items, { now, saveText,
+      web: { fetch: async ({ url }) => ({ url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main><h1>Systems Forum 2025</h1><article>Distributed systems track: '
+          + '<a href="/talks/42">Resource scheduling</a></article><article>Languages track: '
+          + '<a href="/talks/57">Concurrency checks</a></article></main>' } }) } })
+    expect(saveText).toHaveBeenCalledWith(expect.anything(),
+      expect.stringMatching(/Resource scheduling[\s\S]*Concurrency checks/u), expect.anything())
+    expect(fetched.snapshots.items).toMatchObject([{ status: 'available', materialLinks: [
+      { url: session.url, label: 'Resource scheduling' }, { url: 'https://forum.example/talks/57', label: 'Concurrency checks' },
+    ] }])
+  })
+
+  it('searches for the edition and reserves its schedule over another edition or a popular talk', async () => {
+    const { officialUrl: _host, ...withoutSite } = conference
+    const agenda = { url: 'https://events.example/2025/schedule', title: 'Systems Forum 2025 schedule' }
+    const talk = { url: 'https://events.example/2025/sessions/1', title: 'Systems Forum 2025 keynote' }
+    const search = vi.fn(async ({ query }: { query: string }) => ({
+      sources: query.includes('official conference schedule') ? [talk, session,
+        { url: 'https://events.example/2024/schedule', title: 'Systems Forum 2024 schedule' }, agenda] : [session],
+      truncated: false,
+    }))
+    const topicFeed = vi.fn(), newsFeed = vi.fn()
+    const result = await discoverCandidatePages({ product: withoutSite, maxResultsPerQuery: 5,
+      plan: { ...singleSlot, conference: { edition: '2025' } } }, { now, web: { search }, topicFeed, newsFeed })
+    expect(search.mock.calls[0]?.[0].query).toBe('Systems Forum 2025 official conference schedule')
+    expect(result.candidates.items).toMatchObject([{ url: agenda.url, sourceType: 'other', discoveryChannel: 'web:conference-agenda',
+      screening: { status: 'selected' } }])
+    expect(topicFeed).not.toHaveBeenCalled()
+    expect(newsFeed).not.toHaveBeenCalled()
+  })
+
+  it('recognizes the organiser’s shortened edition in a session index', () => {
+    const pool = new ProductCandidatePool({ ...conference, name: 'WWDC', officialUrl: 'https://developer.apple.com/' },
+      { ...singleSlot, conference: { edition: '2024' } }, now)
+    const url = 'https://developer.apple.com/videos/wwdc24/sessions/'
+    pool.observe({ url, title: 'WWDC24' }, 1, 'web')
+    pool.observe({ url: 'https://developer.apple.com/videos/play/wwdc24/1', title: 'WWDC24 keynote' }, 0, 'web')
+    expect([...pool.allocate(1).values()]).toMatchObject([{ url, screening: { status: 'selected' } }])
+  })
+
+  it('reserves the requested track in a hash-routed Chinese programme and ranks this edition’s talk first', async () => {
+    const site = 'https://forum.example/'
+    const agenda = site + '#/系统论坛/2025/语言/议程'
+    const talk = site + 'talks/compiler'
+    const sources = [
+      { url: site + '#/系统论坛/2025/系统/议程', title: '系统' }, { url: agenda, title: '语言' },
+      { url: site + 'talks/2024/compiler', title: '系统论坛 2024 · 语言：编译器' },
+      { url: site + 'talks/2025/kernel', title: '系统论坛 2025 · 系统：内核' },
+      { url: talk, title: '系统论坛 2025 · 语言：编译器' },
+    ]
+    const result = await discoverCandidatePages({ product: { ...conference, name: '系统论坛' },
+      plan: { ...singleSlot, limits: { maximumCandidatePages: 2 }, conference: { edition: '2025', track: '语言' } },
+      maxResultsPerQuery: sources.length }, { now, web: { search: async () => ({ sources, truncated: false }) } })
+    expect(result.candidates.items.map(page => page.url)).toEqual([new URL(agenda).href, talk])
+  })
+
+  it('matches Chinese and English ordinals without treating a digit in the year as an edition', async () => {
+    const sources = [
+      { url: 'https://forum.example/2024/schedule', title: 'Systems Forum 2024 Schedule' },
+      { url: 'https://forum.example/3/schedule', title: 'Systems Forum • 3rd edition • Schedule' },
+      { url: 'https://forum.example/two/schedule', title: '系统论坛 第二届 议程' },
+    ]
+    for (const edition of ['2', '2nd edition', '第2届']) {
+      const result = await discoverCandidatePages({ product: { ...conference, aliases: ['系统论坛'] }, maxResultsPerQuery: 4,
+        plan: { ...singleSlot, conference: { edition } } }, { now, web: { search: async () => ({ sources, truncated: false }) } })
+      expect(result.candidates.items[0]?.url).toBe(sources[2]!.url)
+    }
+  })
+
+  it('retains current sessions on the agenda host even when a technical keyword is absent', async () => {
+    const { officialUrl: _site, ...withoutSite } = conference
+    const agendaUrl = 'https://developer.apple.com/news/?id=0ofaehl4'
+    const talk = { url: 'https://developer.apple.com/videos/play/wwdc2024/10136/', title: 'What’s new in Swift — WWDC24' }
+    const older = { url: 'https://developer.apple.com/videos/play/wwdc2022/1/', title: 'Previous session — WWDC22' }
+    const result = await discoverCandidatePages({ product: { ...withoutSite, name: '苹果全球开发者大会', aliases: ['WWDC'] }, maxResultsPerQuery: 3,
+      plan: { ...singleSlot, conference: { edition: '2024', agendaUrl }, limits: { maximumCandidatePages: 2 },
+        questions: [{ questionId: first, text: 'What changed?', searchQueries: ['WWDC24 Swift guide'] }] } },
+    { now, web: { search: async () => ({ sources: [older, talk], truncated: false }) } })
+    expect(result.candidates.items.map(page => page.url)).toEqual([agendaUrl, talk.url])
+  })
+
+  it('inspects a generic programme on the organiser host produced by the edition-specific agenda search', async () => {
+    const session = { url: 'https://forum.example/talks/42', title: 'Systems Forum 2025 talks' }
+    const agenda = { url: 'https://forum.example/programme', title: 'Programme' }
+    const result = await discoverCandidatePages({ product: conference, maxResultsPerQuery: 2,
+      plan: { ...singleSlot, conference: { edition: '2025' } } },
+    { now, web: { search: async ({ query }) => ({ sources: query.includes('official conference schedule') ? [agenda] : [
+      session, { url: 'https://unrelated.example/2025/schedule', title: 'Systems Forum 2025 schedule' }], truncated: false }) } })
+    expect(result.candidates.items[0]?.url).toBe(agenda.url)
   })
 })
 

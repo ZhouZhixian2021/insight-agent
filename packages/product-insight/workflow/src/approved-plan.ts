@@ -5,7 +5,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { insightPlanRoute, isProductFocusCategoryId } from '@deepseek-ai/dsh-product-insight-model'
 import { readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import type { Product, ProductFocusCategoryId, ProductId, ProductPlan, ProductPlanFocus, ProductPlanId,
+import type { ConferenceEdition, Product, ProductFocusCategoryId, ProductId, ProductPlan, ProductPlanFocus, ProductPlanId,
   ProductPlanLimits, ProductQuestionId, ProductSourceCriteria, ProductSourcePublisher,
   ProductTopicQueries, ProductTopicQuery } from '@deepseek-ai/dsh-product-insight-model'
 
@@ -28,8 +28,9 @@ export interface ApprovedProductPlan {
 
 /** Reviewed plan content that has not been approved yet. */
 export interface ReviewedProductPlan {
-  readonly product: Pick<Product, 'name' | 'developer' | 'officialUrl'>
+  readonly product: Pick<Product, 'name' | 'developer' | 'officialUrl' | 'aliases'>
   readonly scope: string
+  readonly conference?: ConferenceEdition
   readonly questions: readonly string[]
   /** Per-question search words, aligned with `questions`; absent when the plan gave none. */
   readonly searchTerms?: readonly (readonly string[])[]
@@ -150,13 +151,16 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
   const payload = parseProductPlanMarkdown(input.markdown)
   if (!input.sessionId.trim() || !input.identity.trim()) throw new RangeError('Approved plan identity is required')
   if (!Number.isFinite(Date.parse(input.reviewedAt))) throw new RangeError('Approved plan review time is invalid')
-  const productKey = [payload.product.name, payload.product.developer, payload.product.officialUrl ?? ''].join('\n')
+  const identityFields = [payload.product.name, payload.product.developer, payload.product.officialUrl ?? '']
+  if (payload.conference) identityFields.push('conference', payload.conference.edition)
+  const productKey = identityFields.join('\n')
   const productId = brandString<ProductId>(`product:${createHash('sha256').update(productKey).digest('hex')}`)
   const planId = brandString<ProductPlanId>(`${input.sessionId}:approved-product-plan:${input.identity}`)
   return {
     product: { schemaVersion: 1, productId, ...payload.product },
     plan: { schemaVersion: 1, planId, productId, version: 1,
       scope: payload.scope,
+      ...(payload.conference && { conference: payload.conference }),
       ...(input.userRequest && { userRequest: input.userRequest }),
       questions: payload.questions.map((text, index) => ({
         questionId: brandString<ProductQuestionId>(`${planId}:question:${index + 1}`), text,
@@ -179,7 +183,7 @@ export function productPlanFromApproval(input: ApprovedProductPlanInput): Approv
 /**
  * Validate one structured block before review without granting approval.
  * Schema version 1 keeps the reviewed publisher allowlist and its overlap rules.
- * Schema version 2 requires confirmed focus categories and treats omitted or empty custom directions alike.
+ * Schema version 2 requires a confirmed focus or a specific conference edition.
  * It rejects the legacy allowlist and accepts additional named sites.
  * @param markdown - Proposed plan text containing one structured JSON block.
  * @returns Validated product, questions, scope, limits, focus, named sites, and source criteria.
@@ -212,27 +216,65 @@ export function validateInsightPlanSubmission(markdown: string): 'web' | 'academ
   if (proposal.focus && !proposal.searchQueries) {
     throw new Error('请在 searchQueries 中为每个问题列出独立的简短查询，分别查证不同内容，再提交审批。')
   }
-  if (proposal.focus && proposal.product.officialUrl === undefined && !proposal.sourceQueries) {
+  if (proposal.focus && !proposal.conference && proposal.product.officialUrl === undefined && !proposal.sourceQueries) {
     throw new Error('请在 sourceQueries 中为每个问题分别给 arxiv、github、hackerNews 提供短查询或明确的跳过理由。')
   }
   return 'web'
 }
 
-function parseIdentity(value: Record<string, unknown>): Pick<Product, 'name' | 'developer' | 'officialUrl'> & { official?: URL } {
+function parseIdentity(value: Record<string, unknown>, conference?: ConferenceEdition): ReviewedProductPlan['product'] & { official?: URL } {
   if (!isRecord(value.product)) throw new RangeError('Product identity must be an object')
-  exactKeys(value.product, ['name', 'developer', 'officialUrl'], 'Product identity')
+  exactKeys(value.product, ['name', 'developer', 'officialUrl', ...(conference ? ['aliases'] : [])], 'Product identity')
   const name = nonEmpty(value.product.name, 'Product name')
   const developer = nonEmpty(value.product.developer, 'Product developer')
+  const aliases = value.product.aliases === undefined ? [] : conferenceAliases(value.product.aliases, name)
+  const product = { name, developer, ...(aliases.length > 0 && { aliases }) }
   // A trend or a topic has no site of its own; discovery then runs on search and news alone.
-  if (value.product.officialUrl === undefined) return { name, developer }
-  const officialUrl = nonEmpty(value.product.officialUrl, 'Product officialUrl')
-  let official: URL
-  try { official = new URL(officialUrl) }
-  catch { throw new RangeError('Product officialUrl must be an HTTP(S) URL') }
-  if (!['http:', 'https:'].includes(official.protocol) || official.username || official.password) {
-    throw new RangeError('Product officialUrl must be an HTTP(S) URL without credentials')
+  if (value.product.officialUrl === undefined) return product
+  const official = parseHttpUrl(value.product.officialUrl, 'Product officialUrl')
+  return { ...product, officialUrl: official.href, official }
+}
+
+function conferenceAliases(value: unknown, name: string): string[] {
+  if (!Array.isArray(value)) throw new RangeError('Conference aliases must be an array of names')
+  const normalize = (text: string) => text.normalize('NFKC').replace(/\s+/gu, ' ').trim()
+  const known = new Set([normalize(name).toLowerCase()])
+  const aliases: string[] = []
+  for (const entry of value) {
+    const alias = normalize(nonEmpty(entry, 'Conference alias'))
+    const key = alias.toLowerCase()
+    if (known.has(key)) continue
+    known.add(key)
+    aliases.push(alias)
   }
-  return { name, developer, officialUrl: official.href, official }
+  return aliases
+}
+
+function parseHttpUrl(value: unknown, label: string): URL {
+  const text = nonEmpty(value, label)
+  let url: URL
+  try { url = new URL(text) }
+  catch { throw new RangeError(`${label} must be an HTTP(S) URL`) }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new RangeError(`${label} must be an HTTP(S) URL without credentials`)
+  }
+  return url
+}
+
+function parseConference(value: unknown): ConferenceEdition {
+  if (!isRecord(value)) throw new RangeError('Conference must name a specific edition')
+  exactKeys(value, ['edition', 'track', 'agendaUrl'], 'Conference')
+  const edition = nonEmpty(value.edition, 'Conference edition')
+  const calendarYears = edition.match(/(?<!\d)[1-9]\d{3}(?!\d)/gu) ?? []
+  const numbered = /^(?:[1-9]\d*(?:st|nd|rd|th)?(?:\s+edition)?|edition\s+[1-9]\d*)$/iu.test(edition)
+    || /^第(?:[1-9]\d*|[一二三四五六七八九十百千零〇两]+)届$/u.test(edition)
+    || /^[\p{L}][\p{L}-]*\d{2}$/u.test(edition)
+  if (new Set(calendarYears).size !== 1 && !numbered) {
+    throw new RangeError('Conference edition must identify a specific year or numbered edition (for example Spring 2024, WWDC24, or 第三届)')
+  }
+  return { edition,
+    ...(value.track !== undefined && { track: nonEmpty(value.track, 'Conference track') }),
+    ...(value.agendaUrl !== undefined && { agendaUrl: parseHttpUrl(value.agendaUrl, 'Conference agendaUrl').href }) }
 }
 
 function parseQuestions(value: Record<string, unknown>): string[] {
@@ -372,11 +414,12 @@ function parseLegacyPlan(value: Record<string, unknown>): ReviewedProductPlan {
 }
 
 function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
-  exactKeys(value, ['schemaVersion', 'product', 'scope', 'focus', 'questions', 'limits',
+  exactKeys(value, ['schemaVersion', 'product', 'scope', 'focus', 'conference', 'questions', 'limits',
     'additionalSites', 'sourceCriteria', 'searchTerms', 'searchQueries', 'newsSearchPhrases', 'sourceQueries'], 'Product plan')
-  const { official, ...product } = parseIdentity(value)
+  const conference = value.conference === undefined ? undefined : parseConference(value.conference)
+  const { official, ...product } = parseIdentity(value, conference)
   const scope = nonEmpty(value.scope, 'Product scope')
-  const focus = parseFocus(value.focus)
+  const focus = conference && value.focus === undefined ? undefined : parseFocus(value.focus)
   const questions = parseQuestions(value)
   const limits = parseLimits(value, questions.length, false)
   let additionalSites: ProductSourcePublisher[] | undefined
@@ -398,8 +441,10 @@ function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
       return phrase
     })
   }
+  if (conference && !searchQueries) throw new RangeError('Conference plan requires searchQueries for each question')
+  if (conference && value.sourceQueries !== undefined) throw new RangeError('Use searchQueries for conference materials and omit sourceQueries')
   const sourceQueries = parseSourceQueries(value, questions.length)
-  return { product, scope, questions, limits, focus,
+  return { product, scope, questions, limits, ...(focus && { focus }), ...(conference && { conference }),
     ...newsSearchPhrases === undefined ? {} : { newsSearchPhrases },
     ...searchQueries === undefined ? {} : { searchQueries },
     ...sourceQueries === undefined ? {} : { sourceQueries },

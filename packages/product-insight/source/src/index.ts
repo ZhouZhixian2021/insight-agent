@@ -368,7 +368,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   }
   const candidateLimit = maximum ?? Number.POSITIVE_INFINITY
   /** Plans that carry confirmed focus directions search every site, not a reviewed host list. */
-  const focusDriven = plan.focus !== undefined
+  const focusDriven = plan.focus !== undefined || plan.conference !== undefined
   function recordGap(page: CandidatePage, questionId: ProductQuestionId): 'recorded' | 'ignored' | 'limit' {
     const key = candidateKey(page.url)
     const prior = candidates.get(key)
@@ -389,6 +389,9 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     return prior ? 'ignored' : 'recorded'
   }
   if (gap === undefined && !signal?.aborted) {
+    if (plan.conference?.agendaUrl) {
+      pool.observe({ url: plan.conference.agendaUrl }, 0, 'conference-agenda', plan.questions.map(q => q.questionId))
+    }
     // A concrete official page is an explicit reading lead, not only a host identity.
     const seeds = [
       ...official !== undefined && official.pathname !== '/' && product.officialUrl !== undefined
@@ -404,7 +407,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   }
   // Skip unrelated entries when a provider reads a bounded feed. Retained links still compete in the common pool.
   const acceptFeedLink = (link: OfficialLink): boolean => pool.matchesFeed(link)
-  if (gap === undefined && !signal?.aborted && adapters.officialFeed !== undefined
+  if (gap === undefined && !signal?.aborted && !plan.conference && adapters.officialFeed !== undefined
     && product.officialUrl !== undefined) {
     try {
       const feed = await adapters.officialFeed(product.officialUrl, acceptFeedLink, signal)
@@ -423,7 +426,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     }
   }
   async function searchNews(): Promise<void> {
-    if (gap !== undefined || !adapters.newsFeed) return
+    if (gap !== undefined || plan.conference || !adapters.newsFeed) return
     const acceptNews = (link: OfficialLink) => pool.matchesNews(link)
     let lastFailureMs = 0
     for (const request of productNewsQueries(product, plan)) {
@@ -464,7 +467,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   }
   // A subject with no site has no host to crawl, so the record supplies what the
   // engines only rank: published papers, released code, and what practitioners said.
-  const topicFeed = gap === undefined && !official ? adapters.topicFeed : undefined
+  const topicFeed = gap === undefined && !official && !plan.conference ? adapters.topicFeed : undefined
   if (topicFeed) await searchNews()
   if (topicFeed && !signal?.aborted) {
     for (const question of plan.questions) {
@@ -597,6 +600,17 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     alternatives?: readonly ('duckduckgo' | 'yahoo')[]
   }
   const queryGroups = new Map<string, PlannedSearch>()
+  const agendaSearchKeys = new Set<string>()
+  const firstQuestion = plan.questions[0]
+  let agendaQuery: string | undefined
+  if (gap === undefined && plan.conference && !plan.conference.agendaUrl && firstQuestion) {
+    const { edition } = plan.conference
+    const name = queryKey(product.name).endsWith(' ' + queryKey(edition)) ? product.name : `${product.name} ${edition}`
+    const schedule = /\p{Script=Han}/u.test(name) ? '官方议程' : 'official conference schedule'
+    agendaQuery = [name, schedule, ...(official ? [`site:${official.hostname}`] : [])].join(' ')
+    queryGroups.set(`query:${queryKey(agendaQuery)}`, { query: agendaQuery, question: firstQuestion,
+      ids: new Set(plan.questions.map(q => q.questionId)) })
+  }
   for (const question of plan.questions.filter(item => gap === undefined || gap.includes(item.questionId))) {
     const fallback = productSearchQuery(product, question.text, question.searchTerms)
     for (const query of gap === undefined && question.searchQueries?.length ? question.searchQueries : [fallback]) {
@@ -684,6 +698,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
           }
           webLeads.push({ source, rank, ids })
           const key = candidateKey(source.url)
+          if (query === agendaQuery) agendaSearchKeys.add(key)
           if (!webReviewContexts.has(key)) webReviewContexts.set(key, { question, query, source })
           return key
         }))
@@ -728,7 +743,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       if (maximumElapsedMinutes !== undefined
         && Date.parse(adapters.now()) - startedAt >= maximumElapsedMinutes * 60_000) break
       const planned = question.searchQueries ?? []
-      const query = planned.find(item => /[a-z]/iu.test(item) && !/\p{Script=Han}/u.test(item))
+      const query = (question === firstQuestion ? agendaQuery : undefined)
+        ?? planned.find(item => /[a-z]/iu.test(item) && !/\p{Script=Han}/u.test(item))
         ?? planned[0] ?? productSearchQuery(product, question.text, question.searchTerms)
       if (!query) continue
       fallbackCount++
@@ -740,6 +756,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
           const engine = 'engine' in source && typeof source.engine === 'string' ? source.engine : 'exa'
           const attributed = { ...source, engine }
           const key = pool.observe(attributed, rank, searchChannel(attributed), ids)
+          if (query === agendaQuery) agendaSearchKeys.add(key)
           fallbackKeys.add(key)
           webReviewContexts.set(key, { question, query, source: attributed })
           return key
@@ -794,7 +811,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       }
       const nearMissKeys = new Set(nearMisses.map(({ key }) => key))
       while (reviewedWeb.size < reviewLimit) {
-        const provisional = pool.allocate(candidateLimit)
+        const provisional = pool.allocate(candidateLimit, agendaSearchKeys)
         const pending = [...nearMisses.map(({ page }) => page),
           ...[...provisional.values()].filter(page => page.screening.status === 'selected')].filter(page =>
           webReviewContexts.has(candidateKey(page.url)) && !reviewedWeb.has(candidateKey(page.url)))
@@ -830,7 +847,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         }
       }
     }
-    candidates = pool.allocate(candidateLimit)
+    candidates = pool.allocate(candidateLimit, agendaSearchKeys)
     for (const [index, keys] of feedAttemptKeys) {
       const attempt = feedAttempts[index]
       if (attempt) feedAttempts[index] = { ...attempt,

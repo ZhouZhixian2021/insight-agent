@@ -3,6 +3,7 @@ import { MaterialWorkQueue } from '@deepseek-ai/dsh-llm'
 import type { AvailableSourceSnapshot, CandidatePage } from '@deepseek-ai/dsh-product-insight-model'
 import { fetchProductPages, PRODUCT_PAGE_FETCH_CONCURRENCY, productTextMaterialLinks, type ProductPageFetchAdapters, type ProductPageFetchResult, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
 import { MaterialFollowUps } from './material-follow-ups.ts'
+import { isConferenceAgendaParagraph } from './conference-evidence.ts'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint } from './index.ts'
 import type { ReviewedProductPage } from './page-summary.ts'
 import type { ProductImageCard } from './report.ts'
@@ -40,6 +41,7 @@ export async function reviewCapturedPages(options: {
   maximumCharacters: number
   /** Historical plans that authorized only named publishers retain their host boundary. */
   allowedHosts?: readonly string[]
+  conference?: boolean
   maximumFollowUpPages?: number
   modelConcurrency?: number
   checkpoint?: ProductInvestigationCheckpoint
@@ -84,7 +86,8 @@ export async function reviewCapturedPages(options: {
       await options.onCaptured(currentPages(), pool.list(), true)
     })
   }
-  const capture = (pages: readonly CandidatePage[]) => fetchProductPages(pages, { ...adapters, reviewLayout: {},
+  const capture = (pages: readonly CandidatePage[]) => fetchProductPages(pages, { ...adapters,
+    reviewLayout: { conferenceMaterials: options.conference === true },
     withCaptureSlot: async (work) => {
       try { await fetchSlots.run('text', work) } catch (error) { if (!active.aborted) throw error }
     },
@@ -101,16 +104,18 @@ export async function reviewCapturedPages(options: {
   }
   const enqueue = (page: CandidatePage, snapshot: AvailableSourceSnapshot, load: () => string | Promise<string>,
     images: readonly ProductPageImage[]) => {
-    const select = (links: ReviewedProductPage['followUpLinks']) => {
-      if (!active.aborted && pool.select(page, snapshot, links, schedule)) publishChange()
+    const select = (links: ReviewedProductPage['followUpLinks'], paragraphs?: readonly string[]) => {
+      const reviewedAgenda = options.conference && paragraphs?.some(isConferenceAgendaParagraph)
+      if (!active.aborted && pool.select(page, snapshot, links, schedule, reviewedAgenda)) publishChange()
     }
     const task = slots.run('text', async () => {
       const text = await load()
       active.throwIfAborted()
       if (!text.length || text.length > maximumCharacters) throw new RangeError('Saved product page has no readable text within the approved limit')
-      return options.summarize(page, snapshot, text, active, images, select)
+      const terminal = page.discoveryChannel === 'material-link' && !(options.conference && pool.isFirstFollowUp(page))
+      return options.summarize(page, terminal ? { ...snapshot, materialLinks: [] } : snapshot, text, active, images, select)
     }).then((summary) => {
-      select(summary.followUpLinks)
+      select(summary.followUpLinks, summary.paragraphs)
       return { summary }
     }, (error: unknown) => ({ page, error }))
     tasks.set(snapshot.candidatePageId, task)
@@ -135,7 +140,9 @@ export async function reviewCapturedPages(options: {
         const page = byId.get(snapshot.candidatePageId)
         if (!page) throw new RangeError('Saved page has no discovered candidate')
         if (index < start) {
-          if (pool.select(page, snapshot, savedSummaries.get(page.candidatePageId)?.followUpLinks, schedule)) publishChange()
+          const saved = savedSummaries.get(page.candidatePageId)
+          const reviewedAgenda = options.conference && saved?.paragraphs.some(isConferenceAgendaParagraph)
+          if (pool.select(page, snapshot, saved?.followUpLinks, schedule, reviewedAgenda)) publishChange()
           continue
         }
         const figures = base.images?.filter(image => image.candidatePageId === undefined
@@ -152,14 +159,19 @@ export async function reviewCapturedPages(options: {
       if (active.aborted) break
       await settle(snapshot, start + offset + 1)
     }
-    // Every first-round decision has now settled. Linked documents cannot enqueue another layer.
-    await Promise.all(captures)
-    await writes
-    const pages = currentPages()
-    for (const [offset, snapshot] of pages.snapshots.items.slice(snapshots.length).entries()) {
-      if (active.aborted) break
-      await settle(snapshot, snapshots.length + offset + 1)
+    // A reviewed conference index can schedule a final batch while its own summary settles.
+    let settled = snapshots.length
+    for (let nextCapture = 0; nextCapture < captures.length && !active.aborted;) {
+      const batch = captures.slice(nextCapture)
+      nextCapture += batch.length
+      await Promise.all(batch)
+      await writes
+      for (const snapshot of currentPages().snapshots.items.slice(settled)) {
+        if (active.aborted) break
+        await settle(snapshot, ++settled)
+      }
     }
+    const pages = currentPages()
     const images = active.aborted ? [] : await adapters.savedImageCards?.(pages.images ?? [], active) ?? []
     return { pages, images }
   } finally {

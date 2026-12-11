@@ -13,6 +13,8 @@ Missing or mismatched page publisher declarations are disclosed per question, wi
 
 ## Summary
 
+Conference reviews distinguish agenda listings from reviewed original material. For a whole meeting, a reviewed track index can lead to another level of session materials within the shared follow-up budget. Final delivery requires an agenda covering the approved scope, original material from the selected edition, and coverage of the approved questions. Partial coverage yields a cited draft naming the gaps. Without a verified agenda or original material from that edition the investigation ends without a report. The report links further questions to their starting material. Change claims require a comparison source.
+
 After plan approval, the product workflow captures pages, writes one connected summary per page, reviews each summary against its complete source, and delivers a cited report. Session checkpoints retain completed page reviews for recovery.
 
 When a Windows technical search falls back to a different engine, discovery saves the failed engine and its error code alongside the next result or failure.

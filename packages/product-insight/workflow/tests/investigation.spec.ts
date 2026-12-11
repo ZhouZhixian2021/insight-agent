@@ -1493,6 +1493,69 @@ describe('product plan approval handoff', () => {
   const focusPayload = { ...payload, schemaVersion: 2,
     focus: { categories: ['performance', 'commercial'], custom: ['弱网下的稳定性'] } }
 
+  const conferencePayload = { schemaVersion: 2, product: { name: 'WWDC', developer: 'Apple' },
+    scope: '了解本届大会的技术主线并选出值得继续研究的问题', conference: { edition: '2024',
+      agendaUrl: 'https://developer.apple.com/videos/wwdc2024/' },
+    questions: ['本届大会有哪些主线和代表场次？', '哪些问题值得进一步研究？'],
+    searchQueries: [['WWDC 2024 sessions'], ['WWDC 2024 session transcript demo']] }
+
+  it('rebuilds the confirmed conference edition without requiring a track selection', () => {
+    const approved = (value: object) => productPlanFromApproval({ sessionId: 'session', identity: 'edition',
+      markdown: markdown(value), reviewedAt: '2026-12-09T00:00:00Z' })
+    const replay = approved(conferencePayload)
+    expect(replay.plan.conference).toEqual(conferencePayload.conference)
+    expect(replay.plan.focus).toBeUndefined()
+    expect(replay.plan.questions.map(q => q.searchQueries)).toEqual(conferencePayload.searchQueries)
+    const earlier = approved({ ...conferencePayload, conference: { edition: '2023' } })
+    expect(earlier.plan.conference).toEqual({ edition: '2023' })
+    expect(earlier.product.productId).not.toBe(replay.product.productId)
+    expect(approved(focusPayload).plan.conference).toBeUndefined()
+    for (const edition of ['2024年', '2024 春季', 'Spring 2024', 'WWDC24', '32nd edition', '第32届']) {
+      expect(parseProductPlanMarkdown(markdown({ ...conferencePayload, conference: { edition } })).conference?.edition).toBe(edition)
+    }
+  })
+
+  it('keeps a reader interest distinct from a track restriction when rebuilding an approved conference plan', () => {
+    const rebuild = (conference: object) => productPlanFromApproval({ sessionId: 'conference', identity: 'approved',
+      reviewedAt: '2024-06-20T00:00:00Z', markdown: markdown({ ...conferencePayload, conference,
+        focus: { categories: [], custom: ['Swift'] } }) }).plan
+    const whole = rebuild({ edition: '2024' })
+    expect(whole.conference).toEqual({ edition: '2024' })
+    expect(whole.focus?.custom).toEqual(['Swift'])
+    expect(rebuild({ edition: '2024', track: '  Swift  ' }).conference).toEqual({ edition: '2024', track: 'Swift' })
+    for (const track of ['', '   ', null, 17]) {
+      expect(() => rebuild({ edition: '2024', track })).toThrow(/Conference track/u)
+    }
+  })
+
+  it('rejects unresolved conference editions, unusable agenda links and missing conference searches', () => {
+    for (const conference of [null, {}, { edition: ' ' }, { edition: '最新一届' }, { edition: 'WWDC' }, { edition: '2023 或 2024' }]) {
+      expect(() => parseProductPlanMarkdown(markdown({ ...conferencePayload, conference }))).toThrow(/edition/u)
+    }
+    for (const agendaUrl of ['schedule.pdf', 'file:///agenda', 'https://user:pass@example.com/agenda']) {
+      expect(() => parseProductPlanMarkdown(markdown({ ...conferencePayload,
+        conference: { edition: '第三届', agendaUrl } }))).toThrow(/agendaUrl/u)
+    }
+    expect(() => parseProductPlanMarkdown(markdown({ ...conferencePayload, searchQueries: undefined }))).toThrow(/searchQueries/u)
+    expect(() => parseProductPlanMarkdown(markdown({ ...conferencePayload, sourceQueries: [] }))).toThrow(/omit sourceQueries/u)
+    expect(() => parseProductPlanMarkdown(markdown({ ...payload, conference: { edition: '2024' } }))).toThrow(/unsupported/u)
+  })
+
+  it('retains conference aliases for source discovery across approval replay', () => {
+    const product = { name: '苹果全球开发者大会', developer: 'Apple', aliases: [' ＷＷＤＣ ', 'wwdc', '苹果全球开发者大会', 'Worldwide   Developers Conference'] }
+    const input = { sessionId: 'session', identity: 'approved-edition', markdown: markdown({ ...conferencePayload, product }),
+      reviewedAt: '2026-12-09T00:00:00Z' }
+    const approved = productPlanFromApproval(input)
+    expect(approved.product.aliases).toEqual(['WWDC', 'Worldwide Developers Conference'])
+    expect(productPlanFromApproval(input).product).toEqual(approved.product)
+    for (const aliases of ['WWDC', ['']]) {
+      expect(() => parseProductPlanMarkdown(markdown({ ...conferencePayload, product: { ...product, aliases } }))).toThrow(/alias/u)
+    }
+    for (const previous of [payload, focusPayload]) {
+      expect(() => parseProductPlanMarkdown(markdown({ ...previous, product }))).toThrow(/unsupported field\(s\): aliases/u)
+    }
+  })
+
   it('sets thirty candidate slots when a focus plan omits its reading budget and preserves an approved smaller budget', () => {
     for (const limits of [undefined, {}]) {
       expect(parseProductPlanMarkdown(markdown({ ...focusPayload, limits })).limits.maximumCandidatePages).toBe(30)
@@ -1653,11 +1716,14 @@ describe('product plan approval handoff', () => {
       expect(review).not.toHaveBeenCalled()
       expect((await call(markdown({ ...focusPayload, searchQueries: [['Example features'], ['Example price']] }))).isError).not.toBe(true)
       expect(review).toHaveBeenCalledTimes(1)
+      expect((await call(markdown({ ...conferencePayload, conference: { edition: '2024' },
+        focus: { categories: [], custom: ['Swift'] } }))).isError).not.toBe(true)
+      expect(review).toHaveBeenCalledTimes(2)
       await validation.dispose()
       expect(ctx.tools.get('run_product_investigation')).toBeUndefined()
       expect(ctx.tools.get('get_product_investigation')).toBeUndefined()
       expect((await call(markdown({ ...payload, limits: {} }))).isError).not.toBe(true)
-      expect(review).toHaveBeenCalledTimes(2)
+      expect(review).toHaveBeenCalledTimes(3)
     } finally {
       await ctx.fiber.dispose()
     }

@@ -3,6 +3,7 @@ import { markdownFromHtml } from '@deepseek-ai/dsh-authored-report'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-session-query'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { productSettlementWasCancelled } from './background-run.ts'
 
 function readableReport(report?: { markdown: string; html?: string }): string {
   const text = report?.markdown.trim() || (report?.html && markdownFromHtml(report.html).trim())
@@ -20,6 +21,7 @@ export function latestInsightReport(events: readonly SessionEvent[], firstOwnEve
       if (report) return readableReport(report)
     }
     if (event?.type === 'product/run-settlement-v1' && event.data.status !== 'blocked' && event.data.reportRef) {
+      if (productSettlementWasCancelled(events, event)) continue
       const { reportRef, planId } = event.data
       const saved = events.findLast((item, at) => at >= firstOwnEvent && at < index &&
         item.type === 'product/report-v1' && item.data.planId === planId && item.data.contentRef === reportRef)

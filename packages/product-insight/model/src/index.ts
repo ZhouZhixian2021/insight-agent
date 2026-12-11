@@ -1,6 +1,6 @@
 /** Public records and pure rules shared by product-insight packages. */
 export type {
-  AvailableSourceSnapshot, CandidatePage, CandidatePageId, EvidenceGapId, ExecutableProductPlan,
+  AvailableSourceSnapshot, CandidatePage, CandidatePageId, ConferenceEdition, EvidenceGapId, ExecutableProductPlan,
   Product, ProductBatchResult, ProductBatchStatus, ProductClaim, ProductClaimEvidenceLink,
   ProductClaimEvidenceSnapshot, ProductClaimEvidenceSnapshotItem, ProductClaimId, ProductEvidence,
   ProductEvidenceGap, ProductEvidenceId, ProductEvidenceRelation, ProductReadingContext, ProductFailure, ProductFailureId,

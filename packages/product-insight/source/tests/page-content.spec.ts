@@ -18,6 +18,57 @@ const fetched = { url: candidate.url, statusCode: 200, truncated: false,
   body: { kind: 'html' as const, content: '<article><h1>Features</h1><p>Fast search &amp; export.</p><script>ignore</script></article>' } }
 
 describe('product page evidence', () => {
+  it('keeps the programme track beside each talk and follows links from a labelled track menu', async () => {
+    const page = { ...fetched, body: { kind: 'html' as const, content: '<main><h1>本届议程</h1>'
+      + '<header><nav aria-label="分会场"><a href="/tracks/languages">语言分会场</a></nav></header>'
+      + '<nav><a href="/about">关于主办方</a></nav><nav aria-label="会议议程" hidden><a href="/old">旧菜单</a></nav>'
+      + '<section><h2>系统分会场</h2><article><h3>内核</h3><a href="/a">演讲材料</a></article></section>'
+      + '<section><h2>语言分会场</h2><article><h3>编译器</h3><a href="/b">演讲材料</a></article></section></main>' } }
+    const old = prepareProductPage(page, Number.MAX_SAFE_INTEGER, {})
+    const read = async (previousHash?: string) => {
+      const saveText = vi.fn(async () => 'stored')
+      const previousSnapshots: AvailableSourceSnapshot[] = previousHash ? [{ schemaVersion: 1, status: 'available',
+        sourceSnapshotId: brandString<SourceSnapshotId>('old'), candidatePageId, observedAt: candidate.discoveredAt,
+        contentRef: 'old-text', contentHash: previousHash }] : []
+      const capture = await fetchProductPages([{ ...candidate, discoveryChannel: 'material-link' }], {
+        now: () => candidate.discoveredAt, web: { fetch: async () => page }, saveText,
+        reviewLayout: { conferenceMaterials: true, previousSnapshots },
+      }, undefined, Number.MAX_SAFE_INTEGER)
+      return { capture, saveText }
+    }
+    const { capture, saveText } = await read()
+    expect(capture.snapshots.items).toMatchObject([{ status: 'available', materialLinks: [
+      { label: '语言分会场', url: 'https://example.com/tracks/languages' },
+      { label: '演讲材料', context: '本届议程 / 系统分会场 / 内核 — 演讲材料', url: 'https://example.com/a' },
+      { label: '演讲材料', context: '本届议程 / 语言分会场 / 编译器 — 演讲材料', url: 'https://example.com/b' },
+    ] }])
+    expect(saveText).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('编译器'), expect.anything())
+    expect(old.text).not.toContain('编译器')
+    expect((await read(old.contentHash)).saveText).toHaveBeenCalledWith(expect.anything(), old.text, old.contentHash)
+    const oldProgramme = prepareProductPage({ ...page, body: { ...page.body,
+      content: page.body.content.replace('aria-label="分会场"', 'aria-label="站点导航"') } },
+    Number.MAX_SAFE_INTEGER, { conferenceAgenda: true })
+    expect(oldProgramme.text).toContain('编译器')
+    expect((await read(oldProgramme.contentHash)).saveText)
+      .toHaveBeenCalledWith(expect.anything(), oldProgramme.text, oldProgramme.contentHash)
+  })
+
+  it('retains a linked session transcript preceding related articles and leaves ordinary captures on their own layout', async () => {
+    const page = { ...fetched, body: { kind: 'html' as const, content: '<main><p>分会场讲稿：编译器会检查共享状态。</p>'
+      + '<article class="related-articles">推荐入口</article></main>' } }
+    const linked = { ...candidate, discoveryChannel: 'material-link' }
+    const searched = { ...candidate, candidatePageId: brandString<CandidatePageId>('search-result'), discoveryChannel: 'web' }
+    const saveText = vi.fn(async () => 'saved')
+    const adapters = { now: () => candidate.discoveredAt, web: { fetch: async () => page }, saveText }
+    await fetchProductPages([linked, searched], { ...adapters, reviewLayout: { conferenceMaterials: true } },
+      undefined, Number.MAX_SAFE_INTEGER)
+    expect(saveText).toHaveBeenCalledWith(linked, expect.stringContaining('分会场讲稿'), expect.anything())
+    expect(saveText).toHaveBeenCalledWith(searched, '推荐入口', expect.anything())
+    saveText.mockClear()
+    await fetchProductPages([linked], { ...adapters, reviewLayout: {} }, undefined, Number.MAX_SAFE_INTEGER)
+    expect(saveText).toHaveBeenCalledWith(linked, '推荐入口', expect.anything())
+  })
+
   it('uses the printed destination of a signed conference homepage link only when both addresses agree', () => {
     const wrapper = '/redirect/?url=http%3A//project.example%3A' + 'a'.repeat(43)
     const unchanged = '/redirect/?url=https%3A//elsewhere.example%3A' + 'b'.repeat(43)

@@ -307,7 +307,7 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
       ...adapters.officialFeed === undefined ? {} : { officialFeed: adapters.officialFeed },
       ...adapters.newsFeed === undefined ? {} : { newsFeed: adapters.newsFeed },
       ...adapters.topicFeed === undefined ? {} : { topicFeed: adapters.topicFeed },
-      ...input.topicReviewEnabled !== true || adapters.reviewTopicLinks === undefined
+      ...input.plan.conference !== undefined || input.topicReviewEnabled !== true || adapters.reviewTopicLinks === undefined
         ? {} : { reviewTopicLinks: adapters.reviewTopicLinks } }, operationSignal)
   if (summarizePage && !input.checkpoint) {
     discovery = { ...discovery, candidates: { ...discovery.candidates, items: discovery.candidates.items.map((page) => {
@@ -417,8 +417,9 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
   let images: ProductImageCard[] = []
   if (summarizePage && pageSummaries) {
     const reviewed = await reviewCapturedPages({ candidates: discovery.candidates.items, adapters,
-      ...input.product.officialUrl === undefined && { maximumFollowUpPages: 20 },
-      ...input.plan.focus === undefined && { allowedHosts: [
+      conference: input.plan.conference !== undefined,
+      ...(input.plan.conference !== undefined || input.product.officialUrl === undefined) && { maximumFollowUpPages: 20 },
+      ...input.plan.conference === undefined && input.plan.focus === undefined && { allowedHosts: [
         ...input.product.officialUrl ? [new URL(input.product.officialUrl).hostname] : [],
         ...input.plan.sourcePublishers?.map(publisher => publisher.domain) ?? [],
       ] },
@@ -656,19 +657,23 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
   const initialAssessment = evaluateProductReport(reportInput)
   let authored: AuthoredProductReport | undefined
   let synthesizedMarkdown: string | undefined
-  if (adapters.writeHtmlReport && initialAssessment.status !== 'blocked' && !operationSignal?.aborted) {
+  if ((adapters.writeHtmlReport || input.plan.conference) && initialAssessment.status !== 'blocked' && !operationSignal?.aborted) {
     try {
       const material = productSynthesisInput(reportInput)
-      if (material.images?.length || material.pageSummaries?.length || material.questions.some(q => q.evidence.length)) {
+      const hasReviewedMaterial = material.images?.length || material.pageSummaries?.length
+        || material.questions.some(q => q.evidence.length)
+      if (adapters.writeHtmlReport && hasReviewedMaterial) {
         authored = await adapters.writeHtmlReport(material, operationSignal)
       } else {
         authored = productHtmlDraft(input.product.name, material)
+        if (!adapters.writeHtmlReport) authored = { ...authored, repairNote: '会议报告未完成综合写作与引用检查，已保留可核对的资料。' }
       }
       operationSignal?.throwIfAborted()
       const unanswered = authored.unanswered
       for (const q of input.plan.questions.filter(q => unanswered.includes(q.questionId))) {
         if (!gaps.some(g => g.questionId === q.questionId)) gaps.push({ schemaVersion: 1, gapId: createEvidenceGapId(),
-          planId: input.plan.planId, questionId: q.questionId, missingContent: q.text, reason: '本轮材料未能回答该问题。', status: 'open' })
+          planId: input.plan.planId, questionId: q.questionId, missingContent: q.text,
+          reason: input.plan.conference ? '本届材料未能完整回答该问题。' : '本轮材料未能回答该问题。', status: 'open' })
       }
       if (authored.repairNote) failures.push({ schemaVersion: 1, failureId: createProductFailureId(), stage: 'report',
         category: 'unknown', message: authored.repairNote, retryable: true, occurredAt: adapters.now() })
@@ -716,7 +721,9 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
       retryable: false, occurredAt: adapters.now() })
   }
   const completedAt = adapters.now()
-  const assessment = evaluateProductReport({ ...reportInput, cancelled: operationSignal?.aborted ?? false })
+  const assessment: ProductReportAssessment = input.plan.conference && signal?.aborted
+    ? { status: 'blocked', reasons: ['用户已取消会议调查，已保存的阅读进度可供查看。'] }
+    : evaluateProductReport({ ...reportInput, cancelled: operationSignal?.aborted ?? false })
   let delivery: ProductReportDelivery
   if (assessment.status === 'blocked') {
     delivery = { status: 'blocked', reasons: assessment.reasons, report: null }
@@ -734,7 +741,8 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
           claimIds: keyProductClaims(input.plan, claims, evidence, discovery.candidates.items)
             .map(item => item.claim.claimId), evidenceIds: evidence.map(item => item.evidenceId),
           limitations: [...(assessment.status === 'draft' ? assessment.reasons : []),
-            'Cross-site judgments do not prove publisher independence or product behavior.'], contentRef } }
+            input.plan.conference ? '议程仅能说明场次安排，发言和演示的适用条件须回到对应原始材料核对。'
+              : 'Cross-site judgments do not prove publisher independence or product behavior.'], contentRef } }
     } catch (error) {
       failures.push({ schemaVersion: 1, failureId: createProductFailureId(), stage: 'report',
         category: 'unknown', message: error instanceof Error ? error.message : String(error),
@@ -743,7 +751,9 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
     }
   }
   const cancelled = signal?.aborted ?? false
-  const hasMaterial = evidence.length > 0 || images.length > 0 || pageSummaries?.some(page => page.paragraphs.length > 0)
+  const hasMaterial = input.plan.conference ? initialAssessment.status !== 'blocked'
+    : evidence.length > 0 || images.length > 0 || pageSummaries?.some(page => page.paragraphs.length > 0)
+  const partial = failures.length || gaps.length || (input.plan.conference && assessment.status === 'draft')
   const run: ProductRun = cancelled
     ? { schemaVersion: 1, runId, planId: input.plan.planId, planVersion: input.plan.version,
       startedAt, completedAt, state: 'cancelled', outcome: hasMaterial ? 'partial_success' : 'failed',
@@ -753,7 +763,7 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
         startedAt, completedAt, state: 'failed', outcome: 'failed', failures,
         reportId: null }
       : { schemaVersion: 1, runId, planId: input.plan.planId, planVersion: input.plan.version,
-        startedAt, completedAt, state: 'completed', outcome: failures.length || gaps.length ? 'partial_success' : 'success',
+        startedAt, completedAt, state: 'completed', outcome: partial ? 'partial_success' : 'success',
         failures, reportId: delivery.report?.reportId ?? null }
   return { run, discovery, pages, evidence, reviews, claims, verifications, gaps, assessment, delivery,
     ...(pageSummaries === undefined ? {} : { pageSummaries }) }

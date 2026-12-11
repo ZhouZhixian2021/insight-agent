@@ -9,6 +9,8 @@ import { httpUrl } from '@deepseek-ai/dsh-authored-report'
 import { insightEvidence, type ProductInsight } from './insight-output.ts'
 import { sectionBlocks } from './section-layout.ts'
 import { pageSource, type ReviewedProductPage } from './page-summary.ts'
+import { assessConferenceCoverage, conferenceSources } from './conference-report.ts'
+import { productHtmlDraft } from './html-report.ts'
 import { assessProductSource, checkCrossSourceJudgments, comparisonEvidence,
   keyProductClaims, type ProductQuestionVerification } from './claim-verification.ts'
 
@@ -52,6 +54,8 @@ export interface ProductImageCard {
 
 /** Approved questions with reviewed source evidence and disclosed limitations. */
 export interface ProductSynthesisInput {
+  /** Edition and optional agenda explicitly approved for a conference retrospective. */
+  readonly conference?: ProductPlan['conference']
   readonly userRequest?: string
   readonly focus?: ProductPlan['focus']
   /** Resources named by reviewed pages, separate from evidence that the writer may cite. */
@@ -105,7 +109,7 @@ function pageReadingLinks(materials: ReturnType<typeof reviewedPageMaterials>, i
   const captured = new Set(captures.map(({ page }) => productCapturedMaterialKey(page.url)))
   const links = new Map<string, WritingReadingLink>()
   for (const { snapshot, page } of captures) {
-    if (page.discoveryChannel === 'material-link') continue
+    if (page.discoveryChannel === 'material-link' && !(input.plan.conference && selected.get(page.candidatePageId)?.size)) continue
     const sourceId = materials.find(m => m.snapshot.sourceSnapshotId === snapshot.sourceSnapshotId)?.sourceId
     // Historical readers persisted all observed links without selecting any for follow-up.
     const selectedUrls = selected.get(page.candidatePageId)
@@ -191,6 +195,7 @@ function reviewedPageMaterials(input: ProductReportInput) {
 export function productSynthesisInput(input: ProductReportInput): ProductSynthesisInput {
   const coverage = productSourceCoverage(input)
   const intent = { ...(input.plan.userRequest && { userRequest: input.plan.userRequest }),
+    ...(input.plan.conference && { conference: input.plan.conference }),
     ...(input.plan.focus && { focus: input.plan.focus }) }
   if (input.pageSummaries !== undefined) {
     const materials = reviewedPageMaterials(input)
@@ -402,10 +407,17 @@ function escapeParagraphs(value: string): string {
  * @returns Ready, cited draft, or blocked status with explicit reasons.
  */
 export function evaluateProductReport(input: ProductReportInput): ProductReportAssessment {
-  if (input.evidence.length === 0 && !input.images?.length && !reviewedPageMaterials(input).length) {
+  const reviewed = reviewedPageMaterials(input)
+  const reasons: string[] = []
+  if (input.plan.conference) {
+    const pages = reviewed.map(({ sourceId, note }) => ({ sourceId, paragraphs: note.paragraphs }))
+    const coverage = assessConferenceCoverage(conferenceSources(pages), input.gaps.filter(gap => gap.status === 'open')
+      .map(gap => gap.missingContent))
+    if (coverage.status === 'blocked') return coverage
+    reasons.push(...coverage.reasons)
+  } else if (input.evidence.length === 0 && !input.images?.length && !reviewed.length) {
     return { status: 'blocked', reasons: [input.pageSummaries ? '没有取得可用于报告的已审核网页提要或图片材料。' : 'No verified product evidence was found.'] }
   }
-  const reasons: string[] = []
   if (input.product.productId !== input.plan.productId
     || input.discovery.candidates.items.some(page =>
       page.planId !== input.plan.planId || page.productId !== input.product.productId)) {
@@ -497,7 +509,9 @@ export function prepareProductReport(input: ProductReportInput): {
   readonly assessment: ProductReportAssessment
   readonly markdown: string | null
 } {
-  const assessment = evaluateProductReport(input)
+  const checked = evaluateProductReport(input)
+  const assessment = input.plan.conference && checked.status === 'ready'
+    ? { status: 'draft' as const, reasons: ['会议复盘正文尚未生成，以下仅列出已核对的资料。'] } : checked
   return { assessment, markdown: assessment.status === 'blocked' ? null : renderProductReport(input, assessment) }
 }
 
@@ -505,6 +519,7 @@ export function prepareProductReport(input: ProductReportInput): {
 export function renderProductReport(input: ProductReportInput, assessment: ProductReportAssessment,
   synthesis?: string): string {
   if (assessment.status === 'blocked') throw new RangeError('A blocked product report has no renderable evidence')
+  if (input.plan.conference) return productHtmlDraft(input.product.name, productSynthesisInput(input)).markdown
   const pageById = new Map(input.discovery.candidates.items.map(page => [page.candidatePageId, page]))
   const reviewById = new Map(input.reviews.map(review => [review.evidenceId, review]))
   const title = assessment.status === 'ready' ? '产品洞察报告' : '产品洞察报告（草稿）'

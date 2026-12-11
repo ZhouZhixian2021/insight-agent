@@ -39,6 +39,7 @@ export interface ProductChatRun {
   readonly callId: string
   readonly planId?: string
   readonly title: string
+  readonly conference?: true
   readonly approved: boolean
   readonly runState: RunState
   readonly stage: number
@@ -90,8 +91,9 @@ function submittedPlan(event: Parameters<ConversationNodeDefinition['match']>[0]
   if (!record(args) || typeof args.plan !== 'string' || insightPlanRoute(args.plan) !== 'web') return null
   const approved = event.type === 'tool/ptc-dispatch' && !event.data.isError
     && record(event.data.meta) && event.data.meta.approved === true
-  return initial(String(event.type === 'tool/call' ? event.data.callId : event.data.subCallId),
+  const run = initial(String(event.type === 'tool/call' ? event.data.callId : event.data.subCallId),
     /^#\s+([^\r\n]+)/mu.exec(args.plan)?.[1] ?? '', approved)
+  return reviewedWebPlan(args.plan)?.conference ? { ...run, conference: true } : run
 }
 
 function initial(callId: string, title = '', approved = true): ProductChatRun {
@@ -268,7 +270,8 @@ export const productChatDefinition: ConversationNodeDefinition<ProductChatRun> =
   update: (context, match) => {
     const plan = submittedPlan(match.event)
     return plan === null ? applyEvent(context.state, match.event)
-      : { ...context.state, title: plan.title || context.state.title, approved: context.state.approved || plan.approved }
+      : { ...context.state, ...(plan.conference && { conference: plan.conference }), title: plan.title || context.state.title,
+        approved: context.state.approved || plan.approved }
   },
   buildViewNode: (context) => {
     const start = context.start ?? context.matches[0]
@@ -283,6 +286,8 @@ export const productChatDefinition: ConversationNodeDefinition<ProductChatRun> =
 
 const zh = {
   webMethod: '调查方式 · 网页调查', officialStartingSite: '官网起点', openWebStart: '未指定官网，使用公开搜索', paperMethod: '调查方式 · 论文精读',
+  conferenceTitle: '会议洞察', conferenceMethod: '调查方式 · 会议洞察', conferenceEdition: '届次',
+  conferenceScope: '调查范围', conferenceTrack: '限定分会场', conferenceAgenda: '议程', findConferenceAgenda: '调查时查找本届议程',
   title: '洞察调查', waiting: '计划已批准，等待调查启动', running: '调查进行中', completed: '调查已完成',
   failed: '调查失败', cancelled: '调查已取消', final: '正式报告', draft: '调查草稿', blocked: '报告受阻',
   pages: '来源发现与网页抓取', evidence: '证据提取', review: '语义审核', verification: '独立佐证', report: '报告生成',
@@ -303,6 +308,8 @@ const zh = {
 type ProductRunKey = keyof typeof zh
 const en: Record<ProductRunKey, string> = {
   webMethod: 'Method · Web investigation', officialStartingSite: 'Official starting site', openWebStart: 'Public search (no official site specified)', paperMethod: 'Method · Paper review',
+  conferenceTitle: 'Conference insight', conferenceMethod: 'Method · Conference insight', conferenceEdition: 'Edition',
+  conferenceScope: 'Scope', conferenceTrack: 'Selected track', conferenceAgenda: 'Agenda', findConferenceAgenda: 'Look for this edition’s agenda during the investigation',
   title: 'Insight investigation', waiting: 'Plan approved; waiting to start', running: 'Investigation running', completed: 'Investigation completed',
   failed: 'Investigation failed', cancelled: 'Investigation cancelled', final: 'Final report', draft: 'Investigation draft', blocked: 'Report blocked',
   pages: 'Source discovery and page capture', evidence: 'Evidence extraction', review: 'Semantic review', verification: 'Independent corroboration', report: 'Report synthesis',
@@ -375,7 +382,7 @@ function ProductFollowUpQuestions({ run, t, useInput, inputActions }: Pick<ChatN
       <button type="button" onClick={() => {
         if (input.draft.length > 0 || input.attachmentIds.length > 0) { setNotice(t('draftOccupied')); return }
         const prompt = t('followUpPrompt').replace(/\{(title|question)\}/gu,
-          (_match, key: string) => key === 'title' ? run.title || t('title') : question.text)
+          (_match, key: string) => key === 'title' ? run.title || t(run.conference ? 'conferenceTitle' : 'title') : question.text)
         inputActions.setDraft(prompt)
         inputActions.persistDraft()
         setNotice(t('followUpReady'))
@@ -386,18 +393,15 @@ function ProductFollowUpQuestions({ run, t, useInput, inputActions }: Pick<ChatN
 }
 
 function downloadProductTrace(run: ProductChatRun): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ schemaVersion: 1, planId: run.planId,
+  downloadFile(new Blob([JSON.stringify({ schemaVersion: 1, planId: run.planId,
     state: run.runState, deliveryStatus: run.deliveryStatus, events: run.trace ?? [] }, null, 2)],
-  { type: 'application/json;charset=utf-8' }))
-  const anchor = document.createElement('a')
-  anchor.href = url; anchor.download = 'product-insight-trace.json'; anchor.click()
-  setTimeout(() => { URL.revokeObjectURL(url) }, 1000)
+  { type: 'application/json;charset=utf-8' }), run.conference ? 'conference-insight-trace.json' : 'product-insight-trace.json')
 }
 
-function downloadMarkdown(markdown: string): void {
-  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
+function downloadFile(file: Blob, filename: string): void {
+  const url = URL.createObjectURL(file)
   const anchor = document.createElement('a')
-  anchor.href = url; anchor.download = 'product-insight-report.md'; anchor.click()
+  anchor.href = url; anchor.download = filename; anchor.click()
   setTimeout(() => { URL.revokeObjectURL(url) }, 1000)
 }
 
@@ -528,7 +532,7 @@ export function exportProductHtml(run: ProductChatRun, t: PropsLocale<'productRu
   }
   const reportTitle = template.content.querySelector('h1')
   const body = [...template.content.childNodes].map(serialize).join('')
-  const title = reportTitle?.textContent || run.title || t('title')
+  const title = reportTitle?.textContent || run.title || t(run.conference ? 'conferenceTitle' : 'title')
   const contents = headings.filter(heading => heading.level <= 2)
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
@@ -537,12 +541,13 @@ export function exportProductHtml(run: ProductChatRun, t: PropsLocale<'productRu
       `<li><a href="#${heading.id}">${escapeHtml(heading.text)}</a></li>`).join('')}</ul></nav><article class="paper">${body}</article></div></body></html>`
 }
 
-/** Download one inert, self-contained HTML report. */
-export function downloadProductHtml(html: string): void {
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
-  const anchor = document.createElement('a')
-  anchor.href = url; anchor.download = 'product-insight-report.html'; anchor.click()
-  setTimeout(() => { URL.revokeObjectURL(url) }, 1000)
+/**
+ * Download one inert, self-contained HTML report.
+ * @param html - Prepared offline report document.
+ * @param filename - Download name for the selected investigation method.
+ */
+export function downloadProductHtml(html: string, filename = 'product-insight-report.html'): void {
+  downloadFile(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
 }
 
 function stageState(run: ProductChatRun, index: number): 'pending' | 'active' | 'done' {
@@ -554,6 +559,8 @@ function stageState(run: ProductChatRun, index: number): 'pending' | 'active' | 
 export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNodeViewProps<'product-insight-run'>,
   'node' | 'useInput' | 'inputActions'> & PropsLocale<'productRun'>) {
   const run = node.data
+  const investigationLabel = t(run.conference ? 'conferenceTitle' : 'title')
+  const reportFilename = run.conference ? 'conference-insight-report' : 'product-insight-report'
   const markdown = run.report
   const authored = useMemo(() => savedOfflineReport(run.reportHtml, markdown), [run.reportHtml, markdown])
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -561,15 +568,20 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
   const stages: readonly (readonly [ProductRunKey, number])[] = run.summaryMode
     ? [['pages', 1], ['summaryStage', 2], ['report', 5]]
     : [['pages', 1], ['evidence', 2], ['review', 3], ...(run.verifications > 0 ? [['verification', 4] as const] : []), ['report', 5]]
-  const status = run.deliveryStatus ?? run.runState
+  const status = run.runState === 'completed' ? run.deliveryStatus ?? 'completed' : run.runState
   const blockers = deliveryBlockers(run)
   const capturingDuringReview = run.summaryMode && run.runState === 'running' && run.stage === 2
     && !run.trace?.some(event => event.type === 'product/pages-v1' || event.type === 'product/checkpoint-v1')
   const readingPages = capturingDuringReview ? new Set(run.trace?.flatMap(event =>
     event.type === 'product/page-summary-request-v1' && event.page ? [event.page] : [])).size : 0
-  return <section className={css.card} data-product-insight-run={node.id} aria-label={t('title')}>
-    <header className={css.header}><div><h3>{run.title || t('title')}</h3><p>{t(status)}</p></div>
-      {run.runState === 'running' && <span className={css.pulse} aria-hidden="true" />}</header>
+  return <section className={css.card} data-product-insight-run={node.id} aria-label={investigationLabel}>
+    <header className={css.header}>
+      <div>
+        <h3>{run.title || investigationLabel}</h3>
+        <p>{run.title && run.conference && <>{investigationLabel} · </>}{t(status)}</p>
+      </div>
+      {run.runState === 'running' && <span className={css.pulse} aria-hidden="true" />}
+    </header>
     <ol className={css.stages}>{stages.map(([label, index]) => {
       const state = index === 1 && capturingDuringReview ? 'active' : stageState(run, index)
       return <li key={label} data-state={state}><span aria-hidden="true">{state === 'done' ? '✓' : state === 'active' ? '●' : '○'}</span>
@@ -606,8 +618,13 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
     {markdown !== undefined ? <section className={css.report}>
       <div className={css.reportHeader}><strong>{t(run.deliveryStatus ?? 'draft')}</strong>
         <div className={css.reportActions}>
-          <button type="button" onClick={() => { downloadMarkdown(authored?.markdown ?? productReportMarkdown(markdown)) }}>{t('download')}</button>
-          <button type="button" onClick={() => { downloadProductHtml(exportProductHtml(run, t)) }}>{t('downloadHtml')}</button>
+          <button type="button" onClick={() => {
+            const file = new Blob([authored?.markdown ?? productReportMarkdown(markdown)], { type: 'text/markdown;charset=utf-8' })
+            downloadFile(file, reportFilename + '.md')
+          }}>{t('download')}</button>
+          <button type="button" onClick={() => {
+            downloadProductHtml(exportProductHtml(run, t), reportFilename + '.html')
+          }}>{t('downloadHtml')}</button>
         </div></div>
       <details onToggle={(e) => { setPreviewOpen(e.currentTarget.open) }}><summary>{t('reportContent')}</summary>
         {authored ? previewOpen && <iframe className={css.reportFrame} sandbox="allow-popups allow-popups-to-escape-sandbox"
@@ -621,29 +638,45 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
 /** Existing Conversation projection and Chat slot own updates and placement. */
 export const inject = ['slots', 'locale', 'uiConversation']
 
-/** A missing site on a product identity selects public search. Unreadable plans keep the method label alone. */
-function reviewedOfficialSite(markdown: string): string | null | undefined {
+function reviewedUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
   try {
-    const value: unknown = JSON.parse(readProductPlanBlock(markdown))
-    if (!value || typeof value !== 'object' || !('product' in value)) return undefined
-    const product = value.product
-    if (!product || typeof product !== 'object' || !('name' in product) || typeof product.name !== 'string'
-      || !('developer' in product) || typeof product.developer !== 'string') return undefined
-    if (!('officialUrl' in product)) return null
-    if (typeof product.officialUrl !== 'string') return undefined
-    const site = new URL(product.officialUrl)
+    const site = new URL(value)
     return ['https:', 'http:'].includes(site.protocol) && !site.username && !site.password ? site.href : undefined
   } catch { return undefined }
 }
 
-/** Show the method and the web plan's official starting site alongside the approval controls. */
+/** Recover the method and source links from the execution block shown for approval. */
+function reviewedWebPlan(markdown: string) {
+  let value: unknown
+  try { value = JSON.parse(readProductPlanBlock(markdown)) }
+  catch { return undefined }
+  if (!record(value) || !record(value.product) || typeof value.product.name !== 'string'
+    || typeof value.product.developer !== 'string') return undefined
+  const officialSite = 'officialUrl' in value.product ? reviewedUrl(value.product.officialUrl) : null
+  const conference = value.conference
+  if (value.schemaVersion !== 2 || !record(conference) || typeof conference.edition !== 'string'
+    || !conference.edition.trim()) return { officialSite }
+  return { officialSite, conference: { edition: conference.edition.trim(), agenda: reviewedUrl(conference.agendaUrl),
+    scope: typeof value.scope === 'string' ? value.scope.trim() : undefined,
+    track: typeof conference.track === 'string' ? conference.track.trim() : undefined } }
+}
+
+/** Show the investigation method, source links and conference edition alongside the approval controls. */
 export function InsightPlanMethod({ review, t }: Pick<PropsRuntime<'conversation.plan-review.actions'>, 'review'> & PropsLocale<'productRun'>) {
   const route = insightPlanRoute(review.plan)
   if (route === 'academic') return <span>{t('paperMethod')}</span>
   if (route !== 'web') return null
-  const site = reviewedOfficialSite(review.plan)
-  return <span>{t('webMethod')}{site === null ? <> · {t('openWebStart')}</>
-    : site ? <> · {t('officialStartingSite')} <bdi>{site}</bdi></> : null}</span>
+  const plan = reviewedWebPlan(review.plan)
+  const conference = plan?.conference
+  return <span>{t(conference ? 'conferenceMethod' : 'webMethod')}
+    {conference && <> · {t('conferenceEdition')} <bdi>{conference.edition}</bdi></>}
+    {conference?.scope && <> · {t('conferenceScope')} <bdi>{conference.scope}</bdi></>}
+    {conference?.track && <> · {t('conferenceTrack')} <bdi>{conference.track}</bdi></>}
+    {plan?.officialSite === null && !conference ? <> · {t('openWebStart')}</>
+      : plan?.officialSite && <> · {t('officialStartingSite')} <bdi>{plan.officialSite}</bdi></>}
+    {conference && <> · {conference.agenda ? <>{t('conferenceAgenda')} <bdi>{conference.agenda}</bdi></>
+      : t('findConferenceAgenda')}</>}</span>
 }
 
 /** Install the product investigation card in the standard Chat transcript. */

@@ -9,6 +9,8 @@ kind: "package-library"
 
 ## 概述
 
+网页计划通过可选的 `conference` 字段记录获批的会议届次。用户审批的计划提供议程网址时，该字段也保存这个起点。
+
 产品洞察各模块通过本包交换带版本的计划、候选网页、资料快照、证据和结论。本包创建独立 ID，并检查计划当前版本是否获批、批次是否部分成功及引用资料是否变化。本包不执行搜索、网页获取、模型调用、持久化或报告渲染。
 
 ## 目录
@@ -24,6 +26,8 @@ kind: "package-library"
 
 <a id="use-this-package"></a>
 ## 使用本包
+
+整届复盘省略 `conference.track`，读者特别关注的方向可以记入 `focus.custom`。读者明确要求只看一个分会场时，在 `conference.track` 写明分会场。已有计划保留原有的调查范围文字。`product.aliases` 可以列出已知的会议简称和其他语言的名称，供检索来源时使用。
 
 来源、工作流、报告、控制器和浏览器包在后续实现时将通过[公开入口](src/index.ts)使用这些类型。浏览器审批卡与工作流通过可在浏览器加载的 `./plan` 入口读取同一个执行块。`isExecutableProductPlan()` 只接受当前版本获批的计划。`createProductBatchResult()` 同时保留成功记录和失败记录；有效搜索没有结果仍为成功。`checkProductClaimFreshness()` 比较结论所用计划、证据和网页内容；返回 `current` 仅表示资料未发现变化，不代表结论语义正确或报告可以交付。
 

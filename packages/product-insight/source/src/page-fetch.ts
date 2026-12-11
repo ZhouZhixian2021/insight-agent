@@ -19,8 +19,8 @@ export interface ProductPageFetchAdapters {
   readonly onPageSaved?: (page: CandidatePage, snapshot: AvailableSourceSnapshot, text: string, images: readonly ProductPageImage[]) => void
   /** Optional shared capture slots covering acquisition, PDF parsing and durable text storage. */
   readonly withCaptureSlot?: (work: () => Promise<void>) => Promise<void>
-  /** Preserve HTML row boundaries for summary review, recognizing the previous representation on resume. */
-  readonly reviewLayout?: { previousSnapshots?: readonly SourceSnapshot[] }
+  /** Preserve HTML rows and the full reading region of linked conference materials, recognizing prior saved text on resume. */
+  readonly reviewLayout?: { previousSnapshots?: readonly SourceSnapshot[]; conferenceMaterials?: boolean }
   readonly now: () => string
 }
 
@@ -75,9 +75,12 @@ export async function fetchProductPages(candidates: readonly CandidatePage[], ad
         throw new RangeError('Product official page redirected to a different host; review the publisher before using it')
       }
       const previousHash = previousHashes.get(candidate.candidatePageId)
+      const conferencePage = candidate.discoveryChannel?.split(':').at(-1) === 'conference-agenda'
+        || adapters.reviewLayout?.conferenceMaterials === true && candidate.discoveryChannel === 'material-link'
       const prepared = fetched.body.kind === 'pdf' ? await prepareProductPdf(fetched, maximumCharacters, signal)
-        : prepareProductPage(fetched, maximumCharacters, adapters.reviewLayout && (previousHash ? { previousHash } : {}))
-      const images = fetched.body.kind === 'html' ? productPageImages(fetched.body.content, fetched.url)
+        : prepareProductPage(fetched, maximumCharacters, conferencePage ? { conferenceAgenda: true, ...(previousHash && { previousHash }) }
+          : adapters.reviewLayout && (previousHash ? { previousHash } : {}))
+      const images = fetched.body.kind === 'html' ? productPageImages(fetched.body.content, fetched.url, conferencePage)
         .map(image => ({ ...image, candidatePageId: candidate.candidatePageId })) : []
       return { ...prepared, images }
     }

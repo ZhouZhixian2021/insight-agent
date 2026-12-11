@@ -22,6 +22,17 @@ it('reads the newest delivered report across routes, preserving text and citatio
   expect(latestInsightReport([webSettled, webReport], 0)).toContain('未保存可读取的正文')
 })
 
+it('keeps the previous delivered report available when a later conference task is cancelled during delivery', () => {
+  const ended = (state: 'completed' | 'cancelled'): SessionEvent<'product/background-run-v1'> => ({
+    type: 'product/background-run-v1', seq: SessionSeq(2), time: 2,
+    data: { planId: 'web', jobId: 'job', state, startedAt: '', updatedAt: '', reportRef: 'web-1', deliveryStatus: 'draft', error: null },
+  })
+  const reports = [paperReport, webReport, webSettled]
+  expect(latestInsightReport([...reports, ended('cancelled')], 0)).toContain('论文报告')
+  expect(latestInsightReport([...reports, ended('cancelled')], 1)).toContain('暂无已交付')
+  expect(latestInsightReport([...reports, ended('completed')], 0)).toContain('网页报告')
+})
+
 it('continues the conversation after the read-only tool returns the report for this session', async () => {
   const ctx = new Context()
   try {

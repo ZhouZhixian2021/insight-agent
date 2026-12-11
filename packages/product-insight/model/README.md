@@ -9,6 +9,8 @@ English | [中文](README.zh.md)
 
 ## Summary
 
+An approved web plan can identify a conference edition with the optional `conference` field. It records the edition and, when supplied, the agenda URL that the user reviewed.
+
 Product-insight packages can exchange one versioned plan, screened page, captured source, evidence record, and cited conclusion through this library. It creates opaque IDs and checks exact-version approval, batch outcomes, and whether cited page content has changed. It performs no search, fetch, model call, persistence, or report rendering.
 
 ## Table of Contents
@@ -24,6 +26,8 @@ Product-insight packages can exchange one versioned plan, screened page, capture
 
 <a id="use-this-package"></a>
 ## Use this package
+
+For an edition-wide overview, omit `conference.track`. Record an optional interest in `focus.custom`, and set `conference.track` only when the reader explicitly limits the review to that track. Earlier plans retain their approved scope text. A conference's known acronyms and names in other languages can be included in `product.aliases` for source discovery.
 
 Source, workflow, report, controller, and browser packages will consume its public [entry](src/index.ts) as they are built. The browser approval card and the workflow read the same execution block through the browser-safe `./plan` entry. `isExecutableProductPlan()` accepts only approval for the plan's current version. `createProductBatchResult()` retains successful records alongside failures, including an empty successful search. `checkProductClaimFreshness()` compares a conclusion's plan and content hashes with current evidence and page snapshots; `current` does not certify the conclusion's meaning or permit report delivery.
 

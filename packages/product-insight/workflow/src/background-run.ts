@@ -31,3 +31,14 @@ export function latestProductBackgroundRun(events: readonly SessionEvent[], plan
   return state.state === 'running' && !isActive(state.jobId)
     ? { ...state, state: 'interrupted' } : state
 }
+
+/**
+ * @param events - Session events in log order.
+ * @param settlement - Delivery record saved while this task was finishing.
+ * @returns Whether cancellation won the race with committing the task's completion.
+ */
+export function productSettlementWasCancelled(events: readonly SessionEvent[], settlement: SessionEvent<'product/run-settlement-v1'>): boolean {
+  const next = events.find(event => event.seq > settlement.seq && event.type === 'product/background-run-v1'
+    && event.data.planId === settlement.data.planId)
+  return next?.type === 'product/background-run-v1' && next.data.state === 'cancelled'
+}

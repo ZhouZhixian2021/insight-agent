@@ -31,6 +31,8 @@ export interface ReportMaterials {
   sourceNote?: { heading: string; description: string; items: readonly string[] }
   /** Require evidence-specific citation markers and keep their connection to the authored text. */
   bindEvidence?: boolean
+  /** Check bound passages against the caller's evidence requirements; a reason requests a revised document. */
+  validatePassages?: (passages: readonly CitedPassage[]) => string | undefined
 }
 /** Passage with the evidence identities actually cited in its authored HTML. */
 export interface CitedPassage { text: string; ids: string[]; finding?: string; questions: number[] }
@@ -263,6 +265,7 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     }
     if (!element(n) || discard.has(n.tagName)) return ''
     const tag = n.tagName
+    if (input.validatePassages && attr(n, 'data-finding') !== undefined && !bindings.has(n)) bindings.set(n, new Set())
     const readingId = attr(n, 'data-reading')
     if (tag === 'a' && readingId !== undefined) {
       const link = readingLinks.get(readingId.trim().toUpperCase())
@@ -382,6 +385,8 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     return { text: textOf(block).replace(marker,'').trim() || [...ids].map(id => images.get(id)?.caption || catalog.get(id)?.title).filter(Boolean).join('、'),
       ids: [...ids], questions, ...(finding && { finding }) }
   })
+  const problem = input.validatePassages?.(passages)
+  if (problem) return { issues: [], problem }
   return { issues: [], report: { html, title, passages, markdown: markdownFromHtml(html),
     unanswered: markedQuestions('dsh-unanswered'), answered: markedQuestions('dsh-answered') } }
 }

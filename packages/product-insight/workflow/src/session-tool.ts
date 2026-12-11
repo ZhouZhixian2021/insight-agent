@@ -26,7 +26,7 @@ import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
 
 import { extractionQuestions, extractionReuseKey, inspectExtraction, readEvidenceContext, type DraftInspection, type DraftIssue } from './extraction-output.ts'
 import { latestApprovedProductPlan, productPlanFromApproval } from './approved-plan.ts'
-import { latestProductBackgroundRun, type ProductBackgroundRunState } from './background-run.ts'
+import { latestProductBackgroundRun, productSettlementWasCancelled, type ProductBackgroundRunState } from './background-run.ts'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint, ProductInvestigationResult,
   runApprovedProductInvestigation } from './index.ts'
 import type { ProductSemanticReview } from './claim-review.ts'
@@ -235,6 +235,7 @@ const CROSS_CHECK_SYSTEM = 'Compare the key product statement with each other ad
   + 'Keep each rationale under 180 characters. Do not invent sources or facts.'
 const MAX_EVIDENCE_OUTPUT_TOKENS = 8_192
 const HTML_SYSTEM = productHtmlInstruction()
+const CONFERENCE_HTML_SYSTEM = productHtmlInstruction('conference')
 
 class ProductTransientModelError extends Error {
   constructor(readonly code: 'TRANSPORT' | 'TIMEOUT', options?: ErrorOptions) {
@@ -278,6 +279,7 @@ export function registerProductInvestigationTool(ctx: Context,
       const approved = latestApprovedProductPlan(events)
       if (approved === undefined) throw new Error('Approve a product investigation plan before running it')
       const { plan } = productPlanFromApproval({ sessionId: key, ...approved })
+      const investigation = plan.conference ? '会议洞察' : '产品调查'
       if (expectedPlanId !== undefined && plan.planId !== expectedPlanId) return '已由后续计划替代。'
       const previous = completedProductRun(events, plan.planId)
       if (previous?.type === 'product/run-settlement-v1') {
@@ -290,10 +292,10 @@ export function registerProductInvestigationTool(ctx: Context,
       if (!jobs) throw new Error('Product background investigation requires the jobs service')
       const another = jobs.list(session.id).find(job => job.kind === 'product-insight'
         && (job.status === 'running' || job.status === 'stopping'))
-      if (another !== undefined) return `产品调查正在后台运行，任务 ID：${another.id}。进度和报告将显示在对话中的产品调查卡。`
+      if (another !== undefined) return `${another.label}正在后台运行，任务 ID：${another.id}。进度和报告将显示在对话中的调查卡。`
       const current = latestProductBackgroundRun(events, plan.planId, jobId => jobIsActive(jobs, session.id, jobId))
       if (current?.state === 'running') {
-        return `产品调查正在后台运行，任务 ID：${current.jobId}。进度和报告将显示在对话中的产品调查卡。`
+        return `${investigation}正在后台运行，任务 ID：${current.jobId}。进度和报告将显示在对话中的调查卡。`
       }
       const resuming = events.some(event => event.type === 'product/checkpoint-v1'
         && event.data.planId === plan.planId)
@@ -306,7 +308,7 @@ export function registerProductInvestigationTool(ctx: Context,
       const release = Promise.withResolvers<void>()
       const controller = new AbortController()
       const startedAt = new Date().toISOString()
-      const jobId = jobs.start({ kind: 'product-insight', label: '产品资料调查', owner: session.id,
+      const jobId = jobs.start({ kind: 'product-insight', label: plan.conference ? investigation : '产品资料调查', owner: session.id,
         outputLimitBytes: 4096,
         run: job => ({ cancel: () => { controller.abort() },
           done: (async (): Promise<JobOutcome> => {
@@ -324,7 +326,7 @@ export function registerProductInvestigationTool(ctx: Context,
                 reportRef: result.delivery.report?.contentRef ?? null,
                 deliveryStatus: result.delivery.status, error: null })
               return { status: cancelled ? 'killed' : 'completed', result:
-                `产品调查${cancelled ? '已取消' : '已完成'}（${result.delivery.status}）。调用 get_product_investigation 查看已保存内容。` }
+                `${investigation}${cancelled ? '已取消' : '已完成'}（${result.delivery.status}）。调用 get_product_investigation 查看已保存内容。` }
             } catch (error) {
               const message = error instanceof Error ? error.message : String(error)
               try {
@@ -350,7 +352,7 @@ export function registerProductInvestigationTool(ctx: Context,
         throw error
       }
       release.resolve()
-      return `产品调查已在后台${resuming ? '续跑' : '启动'}，任务 ID：${jobId}。进度和已保存报告将直接显示在产品调查卡中，无需再次生成回答。`
+      return `${investigation}已在后台${resuming ? '续跑' : '启动'}，任务 ID：${jobId}。进度和已保存报告将直接显示在${investigation}卡中，无需再次生成回答。`
     } finally {
       active.delete(key)
     }
@@ -419,7 +421,7 @@ export function registerProductInvestigationTool(ctx: Context,
   }
   ctx.tools.register(defineTool({
     name: 'run_product_investigation',
-    description: 'Explicitly resume a saved product investigation when the user asks. New approved plans start automatically. The transcript displays the saved result; do not rewrite it.',
+    description: 'Resume a saved web investigation, including a conference retrospective, when the user explicitly requests it. New approved plans start automatically. The transcript displays the saved result.',
     parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute(_args, exec) {
@@ -428,11 +430,11 @@ export function registerProductInvestigationTool(ctx: Context,
       exec.concludeTurn()
       return result
     },
-    presentCall: () => ({ card: 'generic', title: '产品资料调查' }),
+    presentCall: () => ({ card: 'generic', title: '继续网页调查' }),
   }))
   ctx.tools.register(defineTool({
     name: 'cancel_product_investigation',
-    description: 'Cancel this session’s active product investigation only when the user requests cancellation. Saved evidence and reports remain available.',
+    description: 'Cancel this session’s active web investigation, including a conference retrospective, only when the user requests cancellation. Saved evidence and reports remain available.',
     parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     execute(_args, exec) {
@@ -441,15 +443,15 @@ export function registerProductInvestigationTool(ctx: Context,
       if (!jobs) throw new Error('Product jobs service is unavailable')
       const job = jobs.list(exec.agent.session.id).find(item => item.kind === 'product-insight'
         && (item.status === 'running' || item.status === 'stopping'))
-      if (job) jobs.kill(job.id, exec.agent.session.id, 'User cancelled product investigation')
+      if (job) jobs.kill(job.id, exec.agent.session.id, 'User cancelled web investigation')
       exec.concludeTurn()
-      return Promise.resolve(job ? '已请求取消产品调查，已保存内容仍可查看。' : '当前没有正在运行的产品调查。')
+      return Promise.resolve(job ? `已请求取消${job.label}，已保存内容仍可查看。` : '当前没有正在运行的网页调查。')
     },
-    presentCall: () => ({ card: 'generic', title: '取消产品调查' }),
+    presentCall: () => ({ card: 'generic', title: '取消网页调查' }),
   }))
   ctx.tools.register(defineTool({
     name: 'get_product_investigation',
-    description: 'Read the latest approved product investigation from this session. Return its saved report, live task status, or interrupted task summary without restarting work.',
+    description: 'Read the latest approved web investigation from this session, including a conference retrospective. Return its saved report, live task status, or interrupted task summary without restarting work.',
     parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute(_args, exec) {
@@ -469,6 +471,7 @@ export function registerProductInvestigationTool(ctx: Context,
       const approved = latestApprovedProductPlan(events)
       if (approved === undefined) throw new Error('No approved product investigation plan was found')
       const { plan } = productPlanFromApproval({ sessionId: String(session.id), ...approved })
+      const investigation = plan.conference ? '会议洞察' : '产品调查'
       const settled = completedProductRun(events, plan.planId)
       if (settled?.type === 'product/run-settlement-v1') {
         const report = events.findLast(event => event.type === 'product/report-v1'
@@ -479,9 +482,9 @@ export function registerProductInvestigationTool(ctx: Context,
       const jobs = ctx.get('jobs')
       const background = latestProductBackgroundRun(events, plan.planId,
         jobId => jobs !== undefined && jobIsActive(jobs, session.id, jobId))
-      if (background === undefined) return '获批的产品调查尚未启动。'
+      if (background === undefined) return `获批的${investigation}尚未启动。`
       if (background.state === 'running') {
-        return `产品调查正在后台运行，任务 ID：${background.jobId}。进度和报告将显示在对话中的产品调查卡。`
+        return `${investigation}正在后台运行，任务 ID：${background.jobId}。进度和报告将显示在对话中的${investigation}卡。`
       }
       const evidence = events.findLast(event => event.type === 'product/evidence-v1'
         && event.data.planId === plan.planId)
@@ -494,9 +497,9 @@ export function registerProductInvestigationTool(ctx: Context,
       const savedReport = events.findLast(event => event.type === 'product/report-v1'
         && event.data.planId === plan.planId)
       return background.state === 'interrupted'
-        ? `产品调查已中断（服务重启或会话结束）。${retained}可重新调用 run_product_investigation；有完整检查点时从该处续跑，否则重新开始。${savedReport?.type === 'product/report-v1'
+        ? `${investigation}已中断（服务重启或会话结束）。${retained}可重新调用 run_product_investigation；有完整检查点时从该处续跑，否则重新开始。${savedReport?.type === 'product/report-v1'
           ? `以下保存内容尚未确认交付：\n\n${savedReport.data.markdown}` : ''}`
-        : `产品调查${background.state === 'completed' ? '已完成但结果未确认'
+        : `${investigation}${background.state === 'completed' ? '已完成但结果未确认'
           : background.state === 'failed' ? '失败' : '已取消'}：${background.error ?? '未生成报告'}。${retained}${background.state === 'failed'
           ? background.error?.startsWith('Approved product investigation time is exhausted')
             ? '获批耗时已用尽，请提交新计划。'
@@ -504,16 +507,14 @@ export function registerProductInvestigationTool(ctx: Context,
           : background.state === 'cancelled' ? `可重新调用 run_product_investigation 续跑。${savedReport?.type === 'product/report-v1'
             ? `以下是取消前保存的内容：\n\n${savedReport.data.markdown}` : ''}` : ''}`
     },
-    presentCall: () => ({ card: 'generic', title: '产品调查结果' }),
+    presentCall: () => ({ card: 'generic', title: '查看网页调查结果' }),
   }))
 }
 
 function completedProductRun(events: readonly SessionEvent[], planId: ProductPlan['planId']) {
   const settled = events.findLast(event => event.type === 'product/run-settlement-v1' && event.data.planId === planId)
   if (settled?.type !== 'product/run-settlement-v1') return undefined
-  const background = events.find(event => event.seq > settled.seq && event.type === 'product/background-run-v1'
-    && event.data.planId === planId)
-  return background?.type === 'product/background-run-v1' && background.data.state === 'cancelled' ? undefined : settled
+  return productSettlementWasCancelled(events, settled) ? undefined : settled
 }
 
 function jobIsActive(jobs: JobRegistry, sessionId: Session['id'], jobId: string): boolean {
@@ -540,7 +541,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
   const web = ctx.get('web')
   if (!sessions || !web) throw new Error('Product investigation requires Session storage and Web')
   const approved = latestApprovedProductPlan(events)
-  const topicWithoutSite = approved !== undefined
+  const topicWithoutSite = plan.conference === undefined && approved !== undefined
     && productPlanFromApproval({ sessionId: key, ...approved }).product.officialUrl === undefined
   const priorReport = events.findLast(event => event.type === 'product/report-v1'
     && event.data.planId === plan.planId)
@@ -702,11 +703,12 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     const deadline = remaining === undefined ? signal : AbortSignal.any([
       signal, AbortSignal.timeout(Math.min(Math.ceil(remaining), 2_147_483_647)),
     ])
-    onProgress('正在重新核对已保存的产品来源')
+    onProgress(plan.conference ? '正在重新核对已保存的会议来源' : '正在重新核对已保存的产品来源')
     const observed = new Set(recovered.pages.snapshots.items.filter(s => s.status === 'available').map(s => s.candidatePageId))
     const fresh = await fetchProductPages(recovered.discovery.candidates.items.filter(p => observed.has(p.candidatePageId)), {
       web: productWeb, now, saveText,
-      ...(recovered.schemaVersion === 4 && { reviewLayout: { previousSnapshots: recovered.pages.snapshots.items } }),
+      ...(recovered.schemaVersion === 4 && { reviewLayout: { previousSnapshots: recovered.pages.snapshots.items,
+        conferenceMaterials: plan.conference !== undefined } }),
     }, deadline, maximumPageCharacters)
     await savePages(recovered.discovery.candidates.items, [
       ...recovered.pages.snapshots.items.filter(s => s.status === 'failed'), ...fresh.snapshots.items,
@@ -722,7 +724,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     sourceRevalidation = fresh
     if (!decision.unchanged) onProgress('部分来源变化或无法复核，将依据已保存快照继续并披露限制')
   }
-  if (recovered === undefined) onProgress('正在搜索和读取产品资料')
+  if (recovered === undefined) onProgress(plan.conference ? '正在查找本届议程和公开场次材料' : '正在搜索和读取产品资料')
   else if (sourceRevalidation !== undefined) onProgress(
     `正在依据保存快照从${recovered.schemaVersion === 4 ? '逐篇提要与全文审核' : ({ pages: '网页读取', evidence: '证据提取', claims: '结论审核', verification: '跨站核对' })[recovered.stage]}检查点续跑`)
   const extractionCache = new Map<string, { pageId: string; drafts: readonly ProductEvidenceDraft[] }>()
@@ -797,9 +799,9 @@ async function performProductInvestigation(ctx: Context, session: Session, model
       onProgress('已完成一项调查问题的跨站来源核对')
     },
     writeHtmlReport: async (input, requestSignal) => {
-      onProgress('正在综合已核对的产品资料')
-      const styleReference = await readWritingReference(requestSignal ?? signal)
-      return synthesizeProductReport(ctx, session, model, plan, { ...input, styleReference }, persist, events, requestSignal)
+      onProgress(plan.conference ? '正在整理本届会议主线、研究问题和原始材料' : '正在综合已核对的产品资料')
+      const material = input.conference ? input : { ...input, styleReference: await readWritingReference(requestSignal ?? signal) }
+      return synthesizeProductReport(ctx, session, model, plan, material, persist, events, requestSignal)
     },
     saveReport: async (markdown, html) => {
       const contentRef = `${plan.planId}:report`
@@ -840,14 +842,16 @@ async function performProductInvestigation(ctx: Context, session: Session, model
 }
 
 async function synthesizeProductReport(ctx: Context, session: Session, config: LlmCallConfig, plan: ProductPlan,
-  input: ProductSynthesisInput & { styleReference: ProductWritingReference }, persist: () => Promise<void>, events: readonly SessionEvent[],
+  input: ProductSynthesisInput & { styleReference?: ProductWritingReference },
+  persist: () => Promise<void>, events: readonly SessionEvent[],
   signal?: AbortSignal): Promise<AuthoredProductReport> {
   const llm = ctx.get('llm')
   if (!llm) throw new Error('Product synthesis model service is unavailable')
   const material = htmlWritingRequest(input, input.styleReference)
+  const instruction = input.conference ? CONFERENCE_HTML_SYSTEM : HTML_SYSTEM
   return writeProductHtml(input, material, async (user, ordinal, correction, validate): Promise<SynthesisResponse> => {
     signal?.throwIfAborted()
-    const system = correction ? HTML_SYSTEM + '\n\n本次专门修订 repair 中的局部。只返回 JSON 数组，每项含 id 和 html。每项保留原 HTML 单元的标签和位置，修订后使用本轮来源，只返回指定单元。' : HTML_SYSTEM
+    const system = correction ? instruction + '\n\n本次专门修订 repair 中的局部。只返回 JSON 数组，每项含 id 和 html。每项保留原 HTML 单元的标签和位置，修订后使用本轮来源，只返回指定单元。' : instruction
     const prepared = await fitPageCall(llm, await llm.prepareCall(config, signal), system, user, signal)
     const { provider, model, reasoningEffort } = prepared.config
     const maxTokens = prepared.config.maxTokens

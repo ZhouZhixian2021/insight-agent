@@ -2,6 +2,7 @@
 import { createCandidatePageId, type CandidatePage, type Product, type ProductPlan,
   type ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
+import { rankConferenceSource } from './conference-sources.ts'
 import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, productModelMatcher, questionTermHits, relevanceSignals,
   scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
@@ -42,6 +43,8 @@ interface RankedPage {
   readonly possible: boolean
   readonly direct: boolean
   readonly winnerMaterial: boolean
+  readonly agendaPriority: number
+  readonly conferencePriority: number
   readonly publishedAt?: string
 }
 
@@ -200,11 +203,11 @@ export class ProductCandidatePool {
   /** Apply the same navigation, product and topic rules to every channel, including historical handoffs. */
   screen(source: WebSearchSource, originIds: ReadonlySet<ProductQuestionId>, channel: string, rank = 0,
     titles: readonly string[] = source.title ? [source.title] : [], review?: TopicJudgment,
-    publishedAt?: string): RankedPage {
+    publishedAt?: string, fromAgendaQuery = false): RankedPage {
     const parsed = candidatePublisherUrl(source.url)
     const key = candidateKey(source.url, parsed)
     const officialPage = this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
-    const focusDriven = this.plan.focus !== undefined
+    const focusDriven = this.plan.focus !== undefined || this.plan.conference !== undefined
     const namedSites = focusDriven ? this.plan.additionalSites : this.plan.sourcePublishers
     const site = namedSites?.find(item => withinDomain(parsed?.hostname, item.domain))
     // A subject without an official site has no identity in its metadata, so the
@@ -231,10 +234,16 @@ export class ProductCandidatePool {
       ? { status: 'excluded' as const, reason: 'Metadata identifies a different product generation.' }
       : screenLink(parsed, titles, best, focusDriven, trusted, plannedOfficial || sparse || matches.some(m => m.terms.size > 0))
     const validPage = parsed && !isNavigationPage(parsed) && !titles.some(isNavigationTitle)
-    const decision: Decision = this.official === undefined && review === 'unrelated' && validPage
-      ? { status: 'excluded', reason: 'Metadata review found this source unrelated to the approved topic.' }
-      : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
-        ? { status: 'selected', reason: 'Metadata review retained this source for page inspection.' } : screened
+    const organiserHost = this.plan.conference?.agendaUrl && parseCandidateUrl(this.plan.conference.agendaUrl)?.hostname
+    const organiser = officialPage || Boolean(organiserHost && withinDomain(parsed?.hostname, organiserHost))
+    const conference = validPage && this.plan.conference ? rankConferenceSource(this.product, this.plan.conference,
+      source.title ?? '', parsed, organiser, fromAgendaQuery) : undefined
+    const decision: Decision = conference?.organiserEdition && review !== 'unrelated'
+      ? { status: 'selected', reason: 'Organiser material from the requested conference edition; inspect the session content.' }
+      : this.official === undefined && review === 'unrelated' && validPage
+        ? { status: 'excluded', reason: 'Metadata review found this source unrelated to the approved topic.' }
+        : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
+          ? { status: 'selected', reason: 'Metadata review retained this source for page inspection.' } : screened
     const timestamp = this.now()
     const publisher = officialPage ? this.product.developer : site?.name
     const page: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(), planId: this.plan.planId,
@@ -249,30 +258,51 @@ export class ProductCandidatePool {
       }
     }
     return { key, page, rank, hits: new Map(matches.map(m => [m.id, m.terms.size])), score: best.score,
-      namesProduct: identity.relevant, materialQueries, entry,
+      namesProduct: identity.relevant, materialQueries, entry, agendaPriority: conference?.agendaPriority ?? 0,
+      conferencePriority: conference?.materialPriority ?? 0,
       winnerMaterial: parsed !== null && isWinnerMaterial(parsed, source.title ?? '', source.snippet ?? ''),
       possible: this.official === undefined && review === 'possible',
       direct: this.official === undefined && review === 'direct',
       ...(publishedAt && { publishedAt }) }
   }
 
+  /** Reserve the approved agenda, or the best edition-specific programme to inspect for coverage. */
+  private agendaLead(rows: readonly RankedPage[]): RankedPage | undefined {
+    const conference = this.plan.conference
+    if (!conference) return
+    if (conference.agendaUrl) {
+      const key = candidateKey(conference.agendaUrl)
+      return rows.find(row => row.key === key)
+    }
+    return rows.filter(row => row.agendaPriority > 0)
+      .sort((a, b) => b.agendaPriority - a.agendaPriority || a.rank - b.rank)[0]
+  }
+
   /** Rotate across questions and prefer relevant pages on material missing from the current reading list. */
-  allocate(maximum: number): Map<string, CandidatePage> {
+  allocate(maximum: number, agendaSearchKeys?: ReadonlySet<string>): Map<string, CandidatePage> {
     const rows = [...this.leads.values()].map((lead) => {
       const titles = [...lead.titles]
       const title = titles[0]
       const snippet = [...lead.snippets, ...titles.slice(1)].join(' ')
       return this.screen({ url: lead.url, ...(title && { title }), ...(snippet && { snippet }) },
-        lead.questionIds, lead.channel, lead.rank, titles, lead.review, lead.publishedAt)
+        lead.questionIds, lead.channel, lead.rank, titles, lead.review, lead.publishedAt, agendaSearchKeys?.has(candidateKey(lead.url)))
     })
     const screenPage = screenNavigation(rows.map(row => row.page))
-    const ranked = rows.map(row => ({ ...row, page: screenPage(row.page) }))
+    const agenda = this.agendaLead(rows)
+    const ranked = rows.filter(row => row !== agenda).map(row => ({ ...row, page: screenPage(row.page) }))
     const eligible = withoutArxivAliases(ranked.filter(row => row.page.screening.status === 'selected'))
     const byRelevance = (a: RankedPage, b: RankedPage) => Number(a.entry) - Number(b.entry)
       || Number(b.direct) - Number(a.direct) || b.score - a.score || a.rank - b.rank
     const productAndTopic = (row: RankedPage, id: ProductQuestionId) => row.namesProduct && (row.hits.get(id) ?? 0) > 0
     const represented = new Set<string>()
     const retained = new Map<string, CandidatePage>()
+    if (agenda && maximum > 0) {
+      retained.set(agenda.key, { ...agenda.page, questionIds: this.plan.questions.map(q => q.questionId),
+        discoveryChannel: this.plan.conference?.agendaUrl ? 'conference-agenda' : `${agenda.page.discoveryChannel ?? 'web'}:conference-agenda`,
+        screening: { status: 'selected', screenedAt: agenda.page.screening.screenedAt,
+          reason: this.plan.conference?.agendaUrl ? 'Read the agenda specified in the approved conference plan.'
+            : 'Inspect this programme to verify its edition, organiser and scheduled sessions.' } })
+    }
     for (const possible of [false, true]) {
       const queues = this.topics.map(({ id, intents, years, seeksWinningSolution }) => {
         const sourceFit = (row: RankedPage): number => {
@@ -288,7 +318,7 @@ export class ProductCandidatePool {
         }
         const pages = eligible.filter(row => row.possible === possible
           && (!row.page.questionIds.length || row.page.questionIds.includes(id)))
-          .sort((a, b) => Number(a.entry) - Number(b.entry) || sourceFit(b) - sourceFit(a)
+          .sort((a, b) => Number(a.entry) - Number(b.entry) || b.conferencePriority - a.conferencePriority || sourceFit(b) - sourceFit(a)
             || Number(productAndTopic(b, id)) - Number(productAndTopic(a, id))
             || (b.hits.get(id) ?? 0) - (a.hits.get(id) ?? 0) || byRelevance(a, b))
         const materialPages = pages.flatMap((row) => {

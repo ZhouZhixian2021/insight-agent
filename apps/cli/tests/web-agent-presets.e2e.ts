@@ -671,7 +671,7 @@ describe('the shipped Web composition', () => {
       const fallback = replies[1]
       const history = fallback?.messages.flatMap(message => message.content.flatMap(block => block.type === 'text' ? [block.text] : []))
       expect(history).toEqual(expect.arrayContaining([first, recommendation, investigate]))
-      expect(history).toEqual(expect.arrayContaining([expect.stringContaining('用户选定产品或论文主题并明确委托洞察时，直接选 research')]))
+      expect(history).toEqual(expect.arrayContaining([expect.stringContaining('用户明确委托产品调查、会议复盘或论文精读时，直接选 research')]))
       expect(fallback?.tools?.map(tool => tool.name)).toEqual(['select_insight_route'])
       expect(replies[2]?.tools?.map(tool => tool.name)).toContain('exit_plan_mode')
       expect(replies[2]?.tools?.map(tool => tool.name)).not.toContain('select_insight_route')
@@ -772,6 +772,66 @@ describe('the shipped Web composition', () => {
       }
     })
 
+  it('runs one approved whole-conference review from the Insight conversation and settles unavailable materials', async () => {
+    const request = '请复盘 WWDC 2024 整届大会，有哪些方向值得跟踪？'
+    const plan = ['# WWDC 2024 会议洞察计划', '覆盖整届大会，查找并核对本届官方议程和代表场次的原始材料。',
+      '```product-insight-plan-json', JSON.stringify({
+        schemaVersion: 2, product: { name: 'WWDC', developer: 'Apple' }, conference: { edition: '2024' },
+        scope: 'WWDC 2024 整届大会', questions: ['大会的主要议题有哪些？', '哪些场次的原始材料值得深入阅读？'],
+        searchQueries: [['WWDC 2024 official program'], ['WWDC 2024 session transcripts']],
+      }), '```'].join('\n')
+    const adapter = new class extends MinimalCompactionAdapter {
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        if (options.system?.startsWith('INSIGHT_INTENT_ROUTER')) {
+          yield * insightText('research')
+          return
+        }
+        if (options.purpose !== undefined) { yield * super.stream(options); return }
+        expect(this.requests.filter(item => item.purpose === undefined)).toHaveLength(0)
+        this.requests.push(options)
+        expect(options.tools?.map(item => item.name)).toContain('exit_plan_mode')
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: ToolCallId('conference-plan'),
+          name: 'exit_plan_mode', arguments: JSON.stringify({ plan }) } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+      }
+    }()
+    const provider = 'conference-plan-test'
+    onTestFinished(ctx.llm.registerAdapter([provider], adapter))
+    const sessionId = SessionId(`preset-conference-${randomUUID()}`)
+    const handle = await ctx.agents.create({ sessionId, agentOptions: { provider, model: provider },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'product-insight').then(() => undefined) })
+    const web = ctx.agentPresets.serviceFor(handle.agent, 'web')!
+    const search = vi.spyOn(web, 'search').mockResolvedValue({ sources: [], truncated: false })
+    const fetch = vi.spyOn(web, 'fetch').mockRejectedValue(new Error('No conference material in this fixture'))
+    const review = vi.spyOn(ctx.userQuestions, 'ask').mockImplementation(async ({ questions }) => {
+      expect(questions[0]?.detail).toContain('查找并核对本届官方议程')
+      expect(search).not.toHaveBeenCalled()
+      expect(fetch).not.toHaveBeenCalled()
+      expect(ctx.jobs.list(sessionId)).toHaveLength(0)
+      return { answers: [{ id: 'plan-review', selected: ['Approve'] }] }
+    })
+    try {
+      handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: request }], source: { kind: 'user' } }))
+      await handle.agent.whenIdle()
+      expect(review).toHaveBeenCalledTimes(1)
+      await vi.waitFor(() => { expect(ctx.jobs.list(sessionId)).toHaveLength(1) })
+      const [job] = ctx.jobs.list(sessionId)
+      expect(job).toMatchObject({ kind: 'product-insight', label: '会议洞察' })
+      await ctx.jobs.wait(job!.id, 10_000, sessionId)
+      expect(search).toHaveBeenCalled()
+      const events = handle.agent.session.snapshotEvents()
+      expect(events.filter(event => event.type === 'product/background-run-v1').at(-1)?.data)
+        .toMatchObject({ state: 'completed', deliveryStatus: 'blocked', reportRef: null })
+      expect(events.some(event => event.type === 'product/report-v1')).toBe(false)
+    } finally {
+      review.mockRestore()
+      search.mockRestore()
+      fetch.mockRestore()
+      await handle.dispose()
+    }
+  })
+
   it('mounts the product plan guard from the shipped preset', async () => {
     const handle = await ctx.agents.create({
       sessionId: SessionId(`preset-product-plan-${randomUUID()}`),
@@ -783,10 +843,11 @@ describe('the shipped Web composition', () => {
       const prompt = await ctx.systemPrompt.assemble({ scope: handle.agent, agent: handle.agent })
       const planning = prompt.sections.find(section => section.name === 'plan:policy')?.text
       expect(planning).toContain('call ask_user_question with multi_select: true before exit_plan_mode')
-      expect(planning?.split('\n').filter(line => /^\*\*(?:Paper review|Web investigation) \//u.test(line))
+      expect(planning?.split('\n').filter(line => /^\*\*(?:Paper review|Conference retrospective|Web investigation) \//u.test(line))
         .map(line => line.split(' For example,')[0])).toMatchInlineSnapshot(`
           [
             "**Paper review / 论文精读.** Choose this for literature reviews, surveys of research papers, or comparisons of academic methods and experiments based on full texts.",
+            "**Conference retrospective / 会议洞察.** Choose this when the reader wants to understand a particular conference edition or a track within its program and decide what to study next.",
             "**Web investigation / 网页调查.** Choose this for products, industry news, deployments and technical questions answered from documentation, reviews or community sources. A research-related term or an incidental arXiv link does not make a task a literature review.",
           ]
         `)
@@ -832,6 +893,27 @@ describe('the shipped Web composition', () => {
       expect(overlapping.isError).toBe(true)
       expect(overlapping.content.some(item => item.type === 'text'
         && item.text.includes('Source publisher domain overlaps product.officialUrl'))).toBe(true)
+      const review = vi.spyOn(ctx.userQuestions, 'ask').mockResolvedValue({ answers: [{ id: 'plan-review', selected: ['Approve'] }] })
+      onTestFinished(() => { review.mockRestore() })
+      const conferencePlan = (conference: { edition?: string }) => '# WWDC 会议洞察计划\n\n```product-insight-plan-json\n' + JSON.stringify({
+        schemaVersion: 2, product: { name: 'WWDC', developer: 'Apple' }, conference,
+        scope: '关注 Swift 场次', focus: { categories: [], custom: ['Swift'] },
+        questions: ['哪些 Swift 场次值得关注？', '原始材料能验证哪些进展？'],
+        searchQueries: [['WWDC 2024 Swift sessions'], ['WWDC 2024 Swift transcript examples']],
+      }) + '\n```'
+      const submitConference = (id: string, plan: string) => ctx.tools.execute({
+        callId: ToolCallId(id), name: 'exit_plan_mode', arguments: { plan },
+        signal: new AbortController().signal, agent: handle.agent,
+      })
+      const noEdition = await submitConference('missing-conference-edition', conferencePlan({}))
+      expect(noEdition.isError).toBe(true)
+      expect(noEdition.content).toContainEqual(expect.objectContaining({ type: 'text', text: expect.stringContaining('edition') }))
+      expect(review).not.toHaveBeenCalled()
+      const confirmed = conferencePlan({ edition: '2024' })
+      const accepted = await submitConference('approved-conference-edition', confirmed)
+      expect(accepted.isError).not.toBe(true)
+      expect(accepted.meta).toMatchObject({ approved: true })
+      expect(review.mock.calls.map(([request]) => request.questions[0]?.detail)).toEqual([confirmed])
     } finally {
       await handle.dispose()
     }

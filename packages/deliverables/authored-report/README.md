@@ -25,6 +25,8 @@ Pass the catalog and the writing callback to `writeAuthoredHtml`. It resolves se
 
 Web reports can supply named reading links found in a captured page. When the writer places a reading link in the report, its observed address and reading status appear in both HTML and Markdown. Bracketed material IDs such as `[P3]` link to the original source. If an enclosing external link points elsewhere, the writer receives the affected passage and the available material for both references to resolve the conflict. The bibliography lists each source cited by text or figures once.
 
+With `bindEvidence`, a workflow can supply `validatePassages` to check the cited source IDs and the role of each passage. A diagnostic requests a revised document with the reason. The same check applies after repairs.
+
 ## Model Experience
 
 ### Writing and correcting a report

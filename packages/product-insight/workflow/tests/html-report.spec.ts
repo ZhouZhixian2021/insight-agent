@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { inspectProductHtml, writeProductHtml } from '../src/html-report.ts'
+import { inspectProductHtml, productHtmlDraft, writeProductHtml } from '../src/html-report.ts'
 import { htmlWritingRequest } from '../src/html-writing.ts'
 import { readProductWritingReference } from '../src/writing-reference.ts'
 import type { ProductSynthesisInput } from '../src/report.ts'
@@ -12,6 +12,52 @@ const material: ProductSynthesisInput = { scope: '本轮范围', questions: [{ q
 const doc = (content: string) => '<!doctype html><html lang="zh-CN"><head><title>自主标题</title><meta name="dsh-unanswered" content="Q1">'
   + '<style>main > p{color:teal}</style></head><body><main><h1>自主标题</h1>' + content
   + '<footer><h2>阅读来源</h2><ol data-report-sources></ol></footer></main></body></html>'
+
+it('requires the cited conference evidence roles and requests an edition-specific revision', async () => {
+  const notes = ['【本届议程】并发分会场安排了迁移演讲。', '【本届原始材料】讲者在 11:05 演示了逐模块迁移。', '【比较基线】上届文档要求自愿开启检查。']
+  const input: ProductSynthesisInput = { scope: '大会复盘', conference: { edition: '2024' }, questions: [],
+    pageSummaries: notes.map((summary, i) => ({ summary, source: { ...material.pageSummaries![0]!.source,
+      sourceId: `P${i + 1}`, url: `${url}/${i + 1}` } })) }
+  const overview = '<p data-finding="agenda">并发分会场讨论迁移。[[cite:P1]]</p>'
+  const question = '<p data-finding="question">如何从一个模块开始？先看 11 分 5 秒处的迁移演示。[[cite:P2]]</p>'
+  const change = '<p data-finding="change">上届文档与本届示例给出了不同的迁移起点。[[cite:P2]][[cite:P3]]</p>'
+  const valid = doc(overview + question + change)
+  const noBaseline = valid.replace('[[cite:P3]]', '')
+  const packet = htmlWritingRequest(input)
+  expect(JSON.parse(packet)).toMatchObject({ conference: { edition: '2024' } })
+  expect(JSON.parse(packet)).not.toHaveProperty('styleReference')
+  expect(inspectProductHtml(noBaseline, input).problem).toContain('可比基线')
+  for (const unverified of ['11:06', '第 9 页']) {
+    expect(inspectProductHtml(valid.replace('11 分 5 秒', unverified), input).problem).toContain('页码或视频时间点')
+  }
+  expect(inspectProductHtml(doc(overview + question + change + '<p data-finding="change">首次实现。</p>'), input).problem).toContain('缺少对应的来源')
+  expect(inspectProductHtml(doc(overview + change), input).problem).toContain('问题')
+  expect(inspectProductHtml(valid.replace('data-finding="change"', 'data-finding="context"'), input).problem).toContain('背景')
+  expect(inspectProductHtml(valid.replace('[[cite:P2]]</p>', '[[cite:P1]]</p>'), input).problem).toContain('原始材料')
+  const result = await writeProductHtml(input, packet, async (request, attempt, _correction, validate) => {
+    if (attempt === 1) return { text: noBaseline, error: validate(noBaseline).length ? 'invalid_output' : null }
+    const retry = JSON.parse(request) as { correction: string }
+    expect(retry.correction).toContain('可比基线')
+    expect(validate(valid)).toEqual([])
+    return { text: valid, error: null }
+  })
+  expect(result.markdown).toContain('如何从一个模块开始')
+  expect(result.html).not.toContain('data-finding')
+  expect(result.html).toContain(url + '/3')
+})
+
+it('discloses agenda-only coverage and keeps reviewed notes usable when conference writing fails', () => {
+  const agenda = { ...material.pageSummaries![0]!, summary: '【本届议程】列有数据分会场。' }
+  const input: ProductSynthesisInput = { scope: '大会复盘', questions: [], conference: { edition: '2024' }, pageSummaries: [agenda] }
+  const body = '<p data-finding="agenda">本届列有数据分会场。[[cite:P1]]</p>'
+  const overview = inspectProductHtml(doc(body), input).report!
+  expect(overview.markdown).toContain('缺少经核对的本届演讲')
+  expect(overview.markdown).toContain('缺少可比的往届资料')
+  expect(inspectProductHtml(doc(body.replace('"agenda"', '"session"')), input).report).toBeUndefined()
+  const draft = productHtmlDraft('大会', input)
+  expect(draft.markdown).toContain('列有数据分会场')
+  expect(draft.markdown).toContain('缺少经核对的本届演讲')
+})
 
 it('binds citations and originals to the supplied materials inside the authored layout', async () => {
   const reference = await readProductWritingReference()

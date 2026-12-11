@@ -32,6 +32,30 @@ const good = { verbatimExcerpt: 'Enterprise supports offline use.', sourcedState
 const bad = { verbatimExcerpt: 'Basic costs $10.', questionIds: ['Q2'] }
 const corrected = { ...bad, sourcedStatement: 'Basic costs $10.', repairIndex: 1 }
 
+it('keeps agenda selections as reading leads while the reviewer checks what was actually scheduled', async () => {
+  const f = await fixture([])
+  const conference = { edition: '2024', agendaUrl: f.page.url }
+  const plan: ProductPlan = { schemaVersion: 1, version: 1, productId: f.page.productId, planId: f.page.planId,
+    scope: '大会复盘', questions: f.questions, conference, approval: { status: 'approved', approvedPlanVersion: 1,
+      reviewedBy: 'user', reviewedAt: f.page.discoveredAt, comment: null } }
+  const link = { kind: 'document' as const, label: '编译器分会场', url: f.page.url + '/compiler', context: '本届议程' }
+  const snapshot = { schemaVersion: 1, status: 'available', observedAt: f.page.discoveredAt, candidatePageId: f.page.candidatePageId,
+    sourceSnapshotId: createSourceSnapshotId(), contentHash: 'edition-agenda', contentRef: 'edition-agenda', materialLinks: [link] } as const
+  const note = await readReviewedProductPage(f.page, snapshot, 'Schedule: compiler session.', plan, async (phase, system, user, accept) => {
+    expect(JSON.parse(user)).toMatchObject({ conference })
+    if (phase === 'reading') {
+      expect(system).toContain('各主线的代表场次')
+      return accept(JSON.stringify({ paragraphs: ['【本届原始材料】讲者展示了新编译器。'],
+        followUpLinks: [{ id: 'L1', reason: '核实编译器分会场的讲稿' }] }))
+    }
+    expect(system).toContain('标记遗漏或归类错误')
+    return accept(JSON.stringify({ checked: [1], edits: [{ paragraph: 1, replacement: '【本届议程】安排了编译器分会场。',
+      reason: '日程只列出场次，不足以核对演讲。', anchors: [['P1', 'compiler session']] }] }))
+  })
+  expect(note.paragraphs).toEqual(['【本届议程】安排了编译器分会场。'])
+  expect(note.followUpLinks?.map(item => item.url)).toEqual([link.url])
+})
+
 async function fixture(outputs: Responses) {
   const ctx = new Context(); roots.push(ctx)
   await ctx.plugin(SessionStore); await ctx.plugin(LlmRuntime)

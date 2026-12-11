@@ -2,15 +2,18 @@ import { createCandidatePageId, type AvailableSourceSnapshot, type CandidatePage
 import { productCapturedMaterialKey, productMaterialAddress, productMaterialKey, withinDomain } from '@deepseek-ai/dsh-product-insight-source'
 import type { ReviewedProductPage } from './page-summary.ts'
 
-/** Admit only one hop from a captured primary page and retain all referring occurrences of a shared target. */
+/** Collect distinct linked materials and retain every captured page that referred to them. */
 export class MaterialFollowUps {
   private readonly pages: CandidatePage[]
+  private readonly firstRound: Set<CandidatePage['candidatePageId']>
   private readonly index = new Map<string, number>()
   private followUpCount = 0
 
   constructor(candidates: readonly CandidatePage[], private readonly now: () => string,
     private readonly allowedHosts?: readonly string[], private readonly maximumFollowUpPages?: number) {
     this.pages = [...candidates]
+    this.firstRound = new Set(candidates.filter(page => page.discoveryChannel !== 'material-link'
+      && page.screening.status !== 'excluded').map(page => page.candidatePageId))
     candidates.forEach((page, i) => {
       if (page.screening.status !== 'excluded') this.index.set(productCapturedMaterialKey(page.url), i)
       if (page.discoveryChannel === 'material-link') this.followUpCount++
@@ -19,9 +22,14 @@ export class MaterialFollowUps {
 
   list(): readonly CandidatePage[] { return [...this.pages] }
 
+  isFirstFollowUp(page: CandidatePage): boolean {
+    return page.discoveryChannel === 'material-link'
+      && page.followedFrom?.some(ref => this.firstRound.has(ref.candidatePageId)) === true
+  }
+
   select(parent: CandidatePage, snapshot: AvailableSourceSnapshot, selected: ReviewedProductPage['followUpLinks'],
-    schedule: (page: CandidatePage) => void): boolean {
-    if (parent.discoveryChannel === 'material-link' || !selected?.length) return false
+    schedule: (page: CandidatePage) => void, reviewedAgenda = false): boolean {
+    if (!selected?.length || (parent.discoveryChannel === 'material-link' && !(reviewedAgenda && this.isFirstFollowUp(parent)))) return false
     const observed = new Map(snapshot.materialLinks?.map(link => [link.url, link]))
     let changed = false
     for (const choice of selected) {

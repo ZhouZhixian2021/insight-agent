@@ -11,7 +11,11 @@ English | [中文](README.zh.md)
 
 ## Summary
 
+For a post-conference report, name the meeting and edition (for example, WWDC 2024). You can supply an official agenda or a topic of interest. To restrict the report to a track, ask to cover only that track. The approval card shows the edition, scope and agenda. An edition-wide review starts from the programme, identifies representative sessions and gives readers a research question and original material to open next. A request about a particular product, technology or set of papers follows the method for that subject.
+
 Select **Insight** in DSH and describe the question. The planner proposes a web investigation for current information or a paper review for published methods and experiments. The approval card shows the method; approval starts one background task with its own progress, sources and report. Requests requiring both methods are split by asking which part to do first.
+
+The web plan records priorities, questions and sources. The writer receives the planning conversation and follows the requested report format or order. If you cancel while a draft is being saved, the task card keeps the saved content. Follow-up explanations use the last delivered report.
 
 ## Table of Contents
 

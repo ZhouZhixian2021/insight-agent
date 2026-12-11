@@ -105,6 +105,15 @@ export interface ProductPlanFocus {
   readonly custom?: readonly string[]
 }
 
+/** One confirmed conference edition for a post-conference investigation. */
+export interface ConferenceEdition {
+  readonly edition: string
+  /** Track the reader explicitly chose as the entire scope. Interests alone do not restrict an edition-wide review. */
+  readonly track?: string
+  /** Approved agenda or session index for this edition, when known before discovery. */
+  readonly agendaUrl?: string
+}
+
 /**
  * Named host the user decided to read: a publisher registered by a legacy
  * plan, or a site the user named for this investigation. Discovery no longer
@@ -130,6 +139,8 @@ export interface ProductPlan {
   readonly productId: ProductId
   readonly questions: readonly ProductQuestion[]
   readonly scope: string
+  /** Selects a conference retrospective. Earlier web and topic plans omit this field. */
+  readonly conference?: ConferenceEdition
   /** Verbatim reader messages from the approved planning session, including follow-up clarifications. */
   readonly userRequest?: string
   readonly limits?: ProductPlanLimits

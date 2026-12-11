@@ -38,6 +38,16 @@ it.each([
 
 const plan = '# 华为产品调查计划\n\n```product-insight-plan-json\n{}\n```'
 const planId = 'session-1:approved-product-plan:product-call'
+function conferencePlan(agendaUrl?: string, withOfficialSite = true, track?: string): string {
+  const payload = {
+    schemaVersion: 2,
+    product: { name: 'WWDC', developer: 'Apple', ...(withOfficialSite && { officialUrl: 'https://developer.apple.com/' }) },
+    conference: { edition: '2024', agendaUrl, track },
+    scope: track ? '只看指定分会场' : '整届复盘，特别关注 Swift',
+    questions: ['Which sessions cover Swift?'],
+  }
+  return ['# WWDC 2024', '```product-insight-plan-json', JSON.stringify(payload), '```'].join('\n')
+}
 const labels: Record<string, string> = { draft: '调查草稿', pages: '来源发现与网页抓取', evidence: '证据提取',
   summaryStage: '逐篇提要与全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
   review: '语义审核', verification: '独立佐证', report: '报告生成', done: '已完成', sourcePages: '候选页 / 可用正文',
@@ -64,6 +74,22 @@ it('shows the executable method on the approval card before a background task ex
   expect(ui.container.textContent).toBe('webMethod · officialStartingSite https://www.apple.com/')
   ui.rerender(<InsightPlanMethod review={review(productPlan({ ...chip, officialUrl: 'https://u:p@example.org/' }, 'json'))} t={t} />)
   expect(ui.container.textContent).toBe('webMethod')
+  const agenda = 'https://developer.apple.com/videos/wwdc2024/'
+  const conferenceScope = 'conferenceMethod · conferenceEdition 2024 · conferenceScope 整届复盘，特别关注 Swift'
+  const conferenceMethod = conferenceScope + ' · officialStartingSite https://developer.apple.com/'
+  ui.rerender(<InsightPlanMethod review={review(conferencePlan(agenda))} t={t} />)
+  expect(ui.container.textContent).toBe(conferenceMethod + ' · conferenceAgenda ' + agenda)
+  for (const missingOrUnsafe of [undefined, 'https://u:p@example.org/']) {
+    ui.rerender(<InsightPlanMethod review={review(conferencePlan(missingOrUnsafe))} t={t} />)
+    expect(ui.container.textContent).toBe(conferenceMethod + ' · findConferenceAgenda')
+  }
+  ui.rerender(<InsightPlanMethod review={review(conferencePlan(agenda, false))} t={t} />)
+  expect(ui.container.textContent).toBe(conferenceScope + ' · conferenceAgenda ' + agenda)
+  ui.rerender(<InsightPlanMethod review={review(conferencePlan(undefined, false))} t={t} />)
+  expect(ui.container.textContent).toBe(conferenceScope + ' · findConferenceAgenda')
+  ui.rerender(<InsightPlanMethod review={review(conferencePlan(agenda, false, 'Swift'))} t={t} />)
+  expect(ui.container.textContent).toBe('conferenceMethod · conferenceEdition 2024 · conferenceScope 只看指定分会场'
+    + ' · conferenceTrack Swift · conferenceAgenda ' + agenda)
   ui.rerender(<InsightPlanMethod review={review('# 论文\n```academic-research-brief-json\n{}\n```')} t={t} />)
   expect(ui.container.textContent).toBe('paperMethod')
   ui.rerender(<InsightPlanMethod review={review('# Ordinary plan')} t={t} />)
@@ -154,6 +180,25 @@ it('exposes item repair and same-text reuse diagnostics in product Trace', () =>
     { seq: 2, details: { kind: 'validation', accepted: 2, issues } },
     { seq: 3, details: { kind: 'reuse', accepted: 2, reusedFrom: 'page1' } },
   ] })
+})
+
+it('shows a cancelled conference task with its saved draft still accessible', () => {
+  const assembler = new ConversationNodeAssembler({ entries: () => [productChatDefinition], fallbackEntry: () => undefined },
+    { entries: () => [chatViewDefinition] },
+    { entries: () => [processGroupDefinition], forTarget: () => processGroupDefinition })
+  const events = [
+    { type: 'tool/call', data: { name: 'exit_plan_mode', callId: 'product-call', arguments: JSON.stringify({ plan: conferencePlan() }) } },
+    { type: 'tool/result', data: { message: { toolCallId: 'product-call' }, meta: { approved: true } } },
+    { type: 'product/report-v1', data: { planId, markdown: '# Swift\n\n已保存的场次提要。' } },
+    { type: 'product/run-settlement-v1', data: { planId, status: 'draft', reasons: [] } },
+    { type: 'product/background-run-v1', data: { planId, state: 'cancelled', deliveryStatus: 'draft' } },
+  ]
+  assembler.replaceWindow(events.map((event, i) => ({ type: 'event', event: { ...event, seq: i + 1, time: i } })) as SessionLiveEventEntry[], false)
+  assembler.activateTarget('chat')
+  const node = (assembler.snapshot('chat') as ChatSnapshot).nodes.values().find(item => item.kind === 'product-insight-run')!
+  const { container } = render(<ProductRunCard t={t} useInput={useInput} inputActions={inputActions} node={node as never} />)
+  expect(container.querySelector('header p')?.textContent).toBe('conferenceTitle · cancelled')
+  expect(screen.getByText('已保存的场次提要。')).toBeTruthy()
 })
 
 it('shows the same summary stages from plan approval through reading and full-text review', () => {
@@ -347,7 +392,10 @@ it('downloads the authored document verbatim with the investigation state kept i
   expect(exportProductHtml({ ...run, reportHtml: '<html><body>未知文档</body></html>' }, t)).not.toContain('未知文档')
 })
 
-it('replays a saved report with separate evidence and further reading links in the preview and both downloads', async () => {
+it.each([
+  ['product', plan, '产品洞察调查'],
+  ['conference', conferencePlan(), 'conferenceTitle'],
+])('replays a saved %s report with evidence links and matching download names', async (method, approvedPlan, cardName) => {
   const site = 'https://example.test/docs?model=m6&edition=pro'
   const paper = 'https://arxiv.org/abs/2609.16548'
   const label = 'QueryFormer（论文 · 本轮未读）'
@@ -359,7 +407,7 @@ it('replays a saved report with separate evidence and further reading links in t
   const furtherReading = '[' + label + '](<' + paper + '>)'
   const markdown = '正文[\\[1\\]](<#s1>)。旧编号[\\[9\\]](<#missing>)。\n\n' + furtherReading
   const events = [
-    { type: 'tool/call', data: { name: 'exit_plan_mode', callId: 'product-call', arguments: JSON.stringify({ plan }) } },
+    { type: 'tool/call', data: { name: 'exit_plan_mode', callId: 'product-call', arguments: JSON.stringify({ plan: approvedPlan }) } },
     { type: 'product/report-v1', data: { planId, contentRef: planId + ':report', markdown, html } },
     { type: 'product/run-settlement-v1', data: { planId, runId: 'run', status: 'final',
       reportRef: planId + ':report', reasons: [], unansweredQuestions: [] } },
@@ -372,6 +420,7 @@ it('replays a saved report with separate evidence and further reading links in t
   const node = (assembler.snapshot('chat') as ChatSnapshot).nodes.values().find(item => item.kind === 'product-insight-run')!
   const run = node.data as Parameters<typeof exportProductHtml>[0]
   const { container } = render(<ProductRunCard node={node as never} t={t} useInput={useInput} inputActions={inputActions} />)
+  expect(screen.getByRole('region', { name: cardName })).toBeTruthy()
   const details = screen.getByText('报告正文').closest('details')!
   details.open = true
   fireEvent(details, new Event('toggle'))
@@ -388,9 +437,14 @@ it('replays a saved report with separate evidence and further reading links in t
   }
   const download = vi.fn().mockReturnValue('blob:local')
   vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: download, revokeObjectURL: vi.fn() }))
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   vi.useFakeTimers()
   fireEvent.click(screen.getByRole('button', { name: '下载 Markdown' }))
+  fireEvent.click(screen.getByRole('button', { name: '下载 HTML' }))
+  fireEvent.click(screen.getByRole('button', { name: 'traceDownload' }))
+  expect(click.mock.instances.map(anchor => (anchor as HTMLAnchorElement).download)).toEqual([
+    method + '-insight-report.md', method + '-insight-report.html', method + '-insight-trace.json',
+  ])
   vi.runAllTimers()
   vi.useRealTimers()
   const reader = new FileReader()

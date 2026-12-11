@@ -169,12 +169,12 @@ export class ProductPageEmptyError extends RangeError {
  * Prepare complete HTML or plain text for source evidence.
  * @param fetched - Completed Web response, including body and truncation status.
  * @param maximumCharacters - Approved bound after optional HTML or Markdown cleanup.
- * @param reviewLayout - Keep HTML table rows together. Revalidation recognizes a matching historical layout.
+ * @param reviewLayout - Keep HTML table rows together, preserve the full programme for agenda pages, or recognize a historical layout.
  * @returns Canonical text, its hash, and available HTML scope declarations.
  * @throws {RangeError} If the response is incomplete, unreadable, or still exceeds the bound after preparation.
  */
 export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: number,
-  reviewLayout?: { previousHash?: string }): PreparedProductPage {
+  reviewLayout?: { previousHash?: string; conferenceAgenda?: boolean }): PreparedProductPage {
   if (fetched.statusCode < 200 || fetched.statusCode >= 300) {
     throw new RangeError(`Product page fetch returned HTTP ${fetched.statusCode}`)
   }
@@ -186,26 +186,21 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
     case 'html': {
       metadata = pageMetadata(fetched.body.content)
       const doc = parse(fetched.body.content)
-      collectArticleLinks(doc, links, fetched.url)
-      text = htmlText(fetched.body.content)
-      // Keep the canonical string of pages that already fit, including sources cited by saved evidence.
-      const useArticle = maximumCharacters === Number.MAX_SAFE_INTEGER || maximumCharacters !== undefined && text.length > maximumCharacters
-      if (reviewLayout || useArticle) {
-        const root = useArticle ? findReadingRoot(doc) : undefined
-        if (root || reviewLayout) {
-          const readingText = root && readableArticleText(root, Boolean(reviewLayout))
-          let article = readingText || (reviewLayout ? htmlText(fetched.body.content, 'review') : text)
-          if (reviewLayout?.previousHash && pageTextHash(article) !== reviewLayout.previousHash) {
-            const priorLayout = root ? readableArticleText(root, false) || text : text
-            if (pageTextHash(priorLayout) === reviewLayout.previousHash) article = priorLayout
-            else if (!root) {
-              const previousRows = htmlText(fetched.body.content, 'previousRows')
-              if (pageTextHash(previousRows) === reviewLayout.previousHash) article = previousRows
-            }
+      const agenda = reviewLayout?.conferenceAgenda ? findReadingRoot(doc, true) : undefined
+      collectArticleLinks(doc, links, fetched.url, agenda ? [agenda] : articleRoots(doc), Boolean(agenda))
+      if (agenda) {
+        text = readableArticleText(agenda, true, true)
+        if (reviewLayout?.previousHash && pageTextHash(text) !== reviewLayout.previousHash) {
+          const previous = readableArticleText(agenda, true)
+          if (pageTextHash(previous) === reviewLayout.previousHash) text = previous
+          else {
+            const priorArticle = articlePageText(fetched.body.content, doc, maximumCharacters, reviewLayout)
+            if (pageTextHash(priorArticle) === reviewLayout.previousHash) text = priorArticle
           }
-          text = article
         }
+        break
       }
+      text = articlePageText(fetched.body.content, doc, maximumCharacters, reviewLayout)
       break
     }
     case 'text':
@@ -223,6 +218,24 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
     throw new ProductPageTextLimitError()
   }
   return { url: fetched.url, text, contentHash: pageTextHash(text), materialLinks: [...links.links.values()], ...metadata }
+}
+
+/** Recover ordinary article layouts, including canonical text referenced by older citations. */
+function articlePageText(html: string, doc: DefaultTreeAdapterTypes.Document, maximumCharacters?: number,
+  reviewLayout?: { previousHash?: string }): string {
+  const text = htmlText(html)
+  const useArticle = maximumCharacters === Number.MAX_SAFE_INTEGER || maximumCharacters !== undefined && text.length > maximumCharacters
+  const root = useArticle ? findReadingRoot(doc) : undefined
+  const reading = (root && readableArticleText(root, Boolean(reviewLayout))) || (reviewLayout ? htmlText(html, 'review') : text)
+  if (reviewLayout?.previousHash && pageTextHash(reading) !== reviewLayout.previousHash) {
+    const previous = root ? readableArticleText(root, false) || text : text
+    if (pageTextHash(previous) === reviewLayout.previousHash) return previous
+    if (!root) {
+      const rows = htmlText(html, 'previousRows')
+      if (pageTextHash(rows) === reviewLayout.previousHash) return rows
+    }
+  }
+  return reading
 }
 
 function pageTextHash(text: string): string {
@@ -392,25 +405,33 @@ const readingBlockTags = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li', 'main', 'p', 'pre', 'section', 'summary', 'td', 'th', 'tr',
 ])
 
-function isNonReadingElement({ tagName, attrs }: DefaultTreeAdapterTypes.Element): boolean {
-  return nonReadingTags.has(tagName) || attrs.some(({ name, value }) => name === 'hidden'
+function isNonReadingElement({ tagName, attrs }: DefaultTreeAdapterTypes.Element, agenda = false): boolean {
+  // Some organisers publish the track index as a labelled navigation list within the programme.
+  const scheduleMenu = agenda && (tagName === 'nav' || attrs.some(a => a.name === 'role' && a.value === 'navigation'))
+    && attrs.some(({ name, value }) => ['aria-label', 'id', 'class'].includes(name)
+      && /议程|日程|分会场|分论坛|场次|(?:^|[\s_-])(?:agenda|schedule|program(?:me)?|tracks?|sessions?)(?:$|[\s_-])/iu.test(value))
+  return nonReadingTags.has(tagName) && !(tagName === 'nav' && scheduleMenu) || attrs.some(({ name, value }) => name === 'hidden'
     || name === 'aria-hidden' && value.toLowerCase() === 'true'
-    || name === 'role' && value === 'navigation'
+    || name === 'role' && value === 'navigation' && !scheduleMenu
     || name === 'style' && /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\s*(?:!important\s*)?(?:;|$)/iu.test(value))
 }
 
-function findReadingRoot(document: DefaultTreeAdapterTypes.Document): DefaultTreeAdapterTypes.Element | undefined {
+function findReadingRoot(document: DefaultTreeAdapterTypes.Document, agenda = false): DefaultTreeAdapterTypes.Element | undefined {
   const pending = document.childNodes.toReversed()
   let main: DefaultTreeAdapterTypes.Element | undefined
+  let body: DefaultTreeAdapterTypes.Element | undefined
   while (pending.length > 0) {
     const node = pending.pop()
     if (node === undefined) break
     if (!defaultTreeAdapter.isElementNode(node) || isNonReadingElement(node)) continue
-    if (node.tagName === 'article') return node
+    if (agenda) {
+      if (node.tagName === 'main' || node.attrs.some(a => a.name === 'role' && a.value === 'main')) return node
+      if (node.tagName === 'body') body = node
+    } else if (node.tagName === 'article') return node
     if (node.tagName === 'main') main ??= node
     for (const child of node.childNodes.toReversed()) pending.push(child)
   }
-  return main
+  return main ?? body
 }
 
 /** Article image plus adjacent author-supplied context. */
@@ -430,9 +451,9 @@ const nonArticleLabels = [
 const nonArticleRegion = new RegExp(String.raw`(?:^|[\s_-])(?:${nonArticleLabels})(?:$|[\s_-])|相关推荐|热门推荐|客户端下载`, 'iu')
 
 // Publishers often put article text in a named div and recommendations alongside it.
-function articleChrome(node: DefaultTreeAdapterTypes.Element): boolean {
-  if (isNonReadingElement(node) || node.tagName === 'aside') return true
-  if (node.tagName === 'header') {
+function articleChrome(node: DefaultTreeAdapterTypes.Element, agenda = false): boolean {
+  if (isNonReadingElement(node, agenda) || node.tagName === 'aside') return true
+  if (node.tagName === 'header' && !agenda) {
     let parent = node.parentNode
     while (parent && 'tagName' in parent && parent.tagName !== 'article') parent = parent.parentNode
     if (!parent || !('tagName' in parent)) return true
@@ -460,7 +481,8 @@ function articleRoots(doc: DefaultTreeAdapterTypes.Document): DefaultTreeAdapter
 }
 
 /** Retain visible named resources before stripping anchor destinations from the canonical text. */
-function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: MaterialLinkCollector, pageUrl: string): void {
+function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: MaterialLinkCollector, pageUrl: string,
+  roots: readonly DefaultTreeAdapterTypes.ChildNode[], agenda: boolean): void {
   const html = doc.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'html')
   const head = html && defaultTreeAdapter.isElementNode(html)
     && html.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'head')
@@ -470,35 +492,51 @@ function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: Mater
   const href = base && defaultTreeAdapter.isElementNode(base) && base.attrs.find(attr => attr.name === 'href')?.value
   const baseUrl = href && URL.canParse(href, pageUrl) ? new URL(href, pageUrl).href : pageUrl
   const pieces: string[] = []
-  const anchors: { href: string; start: number; end: number }[] = []
+  const anchors: { href: string; start: number; end: number; heading?: string }[] = []
+  let headings: string[] = []
   let offset = 0
   function append(value: string): void { pieces.push(value); offset += value.length }
   function visit(node: DefaultTreeAdapterTypes.ChildNode): void {
     if (defaultTreeAdapter.isTextNode(node)) { append(node.value.replace(/\s+/gu, ' ')); return }
-    if (!defaultTreeAdapter.isElementNode(node) || articleChrome(node)) return
+    if (!defaultTreeAdapter.isElementNode(node) || articleChrome(node, agenda)) return
     const block = readingBlockTags.has(node.tagName)
     if (block) append('\n')
     const start = offset
+    const inherited = headings
     for (const child of node.childNodes) visit(child)
     const href = node.tagName === 'a' && node.attrs.find(a => a.name === 'href')?.value
-    if (href) anchors.push({ href, start, end: offset })
+    if (href) anchors.push({ href, start, end: offset, ...(headings.length && { heading: headings.filter(Boolean).join(' / ') }) })
+    if (agenda && /^h[1-6]$/u.test(node.tagName)) {
+      const level = Number(node.tagName.slice(1))
+      headings = headings.slice(0, level - 1)
+      headings[level - 1] = readableArticleText(node, false)
+    }
+    if (agenda && ['article', 'section', 'nav'].includes(node.tagName)) headings = inherited
     if (block) append('\n')
   }
-  articleRoots(doc).forEach(visit)
+  roots.forEach(visit)
   const visible = pieces.join('')
-  for (const { href, start, end } of anchors) {
+  for (const { href, start, end, heading } of anchors) {
     const before = visible.slice(Math.max(0, start - 100), start).split('\n').at(-1) ?? ''
     const after = visible.slice(end, end + 100).split('\n')[0] ?? ''
     const label = visible.slice(start, end).trim()
-    links.add(href, label, before + label + after, baseUrl)
+    const context = before + label + after
+    links.add(href, label, heading && !context.includes(heading) ? heading + ' — ' + context : context, baseUrl)
   }
   links.scan(visible)
 }
 
-/** Read article figures in document order, resolving public addresses against the fetched page. */
-export function productPageImages(html: string, pageUrl: string): ProductPageImage[] {
+/**
+ * Read figures in document order, resolving public addresses against the fetched page.
+ * @param html - Captured HTML.
+ * @param pageUrl - Final URL used for relative links.
+ * @param conferenceAgenda - Include the sessions across the entire agenda.
+ * @returns Figures within the reading region.
+ */
+export function productPageImages(html: string, pageUrl: string, conferenceAgenda = false): ProductPageImage[] {
   const doc = parse(html)
-  const roots = articleRoots(doc)
+  const agenda = conferenceAgenda ? findReadingRoot(doc, true) : undefined
+  const roots = agenda ? [agenda] : articleRoots(doc)
   const items: ProductPageImage[] = []
   const seen = new Set<string>()
   let heading = '', previous = ''
@@ -539,7 +577,7 @@ export function productPageImages(html: string, pageUrl: string): ProductPageIma
 }
 
 /** Keep the full reading region in document order, including lists, tables and captions. */
-function readableArticleText(root: DefaultTreeAdapterTypes.Element, tableRows: boolean): string {
+function readableArticleText(root: DefaultTreeAdapterTypes.Element, tableRows: boolean, agenda = false): string {
   const pending: (DefaultTreeAdapterTypes.ChildNode | '\n')[] = [root]
   const text: string[] = []
   while (pending.length > 0) {
@@ -548,7 +586,7 @@ function readableArticleText(root: DefaultTreeAdapterTypes.Element, tableRows: b
     if (node === '\n') text.push(node)
     else if (defaultTreeAdapter.isTextNode(node)) text.push(node.value.replace(/\s+/gu, ' '))
     else if (defaultTreeAdapter.isElementNode(node)) {
-      if (isNonReadingElement(node)) {
+      if (isNonReadingElement(node, agenda)) {
         text.push('\n')
         continue
       }
@@ -556,7 +594,7 @@ function readableArticleText(root: DefaultTreeAdapterTypes.Element, tableRows: b
         const cells = node.childNodes.filter(child => defaultTreeAdapter.isElementNode(child))
           .filter(child => (child.tagName === 'td' || child.tagName === 'th') && !isNonReadingElement(child))
         if (cells.length) {
-          text.push('\n', cells.map(cell => readableArticleText(cell, false).replace(/\s+/gu, ' ')).join('\t'), '\n')
+          text.push('\n', cells.map(cell => readableArticleText(cell, false, agenda).replace(/\s+/gu, ' ')).join('\t'), '\n')
           continue
         }
       }
