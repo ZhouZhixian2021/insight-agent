@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { WebFetchResult } from '@deepseek-ai/dsh-web'
-import { discoverOfficialLinks, parseAdvertisedFeeds, parseFeedItems, parseSitemapLocations } from '../src/official-feed.ts'
+import { discoverOfficialLinks, parseAdvertisedFeeds, parseConferenceNavigationLinks, parseConferenceRelatedLinks,
+  parseFeedItems, parseSitemapLocations } from '../src/official-feed.ts'
 
 const fetched = (content: string, statusCode = 200): WebFetchResult => ({ url: 'https://example.com/',
   statusCode, body: { kind: 'html', content }, truncated: false })
@@ -57,10 +58,73 @@ describe('official feed parsing', () => {
     expect(parseSitemapLocations('<urlset><url><loc>/a</loc></url><url><loc>/b</loc></url></urlset>', 'https://example.com/sitemap.xml'))
       .toEqual(['https://example.com/a', 'https://example.com/b'])
   })
+  it('reads same-host navigation anchors without requiring article text', () => {
+    expect(parseConferenceNavigationLinks('<nav><a href="/events/" aria-label="All events"></a>'
+      + '<a href="https://other.example/events/">Other events</a></nav>', 'https://conference.example/'))
+      .toEqual([{ url: 'https://conference.example/events/', title: 'All events' }])
+  })
+  it('retains cross-site conference leads with their entry-page provenance', () => {
+    const entry = 'https://conference.example/2025/'
+    expect(parseConferenceRelatedLinks('<a href="https://publisher.example/webinar/42">Conference 2025 talks</a>'
+      + '<a href="/agenda">Agenda</a><a href="javascript:alert(1)">Ignore</a>', entry))
+      .toEqual([{ url: 'https://publisher.example/webinar/42', title: 'Conference 2025 talks', sourceUrl: entry }])
+  })
 })
 
 describe('official link discovery', () => {
   const options = { maximumLinks: 10, maximumProbes: 6 }
+
+  it('uses a conference entry parser for edition links outside the entry path without changing ordinary probing', async () => {
+    const entry = 'https://conference.example/videos/2025/'
+    const session = 'https://conference.example/videos/play/2025/42/'
+    const requested: string[] = []
+    const result = await discoverOfficialLinks(entry, { ...options,
+      fetch: async (url) => { requested.push(url); return fetched(`<a href="${session}">Session 42</a>`) },
+      entryLinks: (content, sourceUrl) => content.includes('Session 42')
+        ? [{ url: new URL('/videos/play/2025/42/', sourceUrl).href, title: 'Session 42' }] : [],
+      accept: link => link.url === session,
+    })
+    expect(requested).toEqual([entry])
+    expect(result.links).toEqual([{ url: session, title: 'Session 42' }])
+    expect(result.probes?.[0]).toMatchObject({ url: entry, returnedCount: 1, acceptedCount: 1 })
+  })
+
+  it('follows a bounded same-site conference directory before sitemap probes', async () => {
+    const root = 'https://conference.example/'
+    const events = root + 'events/'
+    const agenda = root + 'archive/2025/agenda/'
+    const requested: string[] = []
+    const result = await discoverOfficialLinks(root, { ...options,
+      fetch: async (url) => {
+        requested.push(url)
+        return fetched(url === root ? '<a href="/events/">All events</a>'
+          : url === events ? '<a href="/archive/2025/agenda/">Conference 2025 agenda</a>' : '')
+      },
+      entryLinks: (content, sourceUrl) => [...content.matchAll(/href="([^"]+)"[^>]*>([^<]+)/gu)]
+        .map(match => ({ url: new URL(match[1]!, sourceUrl).href, title: match[2]! })),
+      entryWaypoints: links => links,
+      accept: link => link.url === agenda,
+    })
+    expect(requested).toEqual([root, events])
+    expect(result.links).toEqual([{ url: agenda, title: 'Conference 2025 agenda' }])
+    expect(result.probes).toMatchObject([{ returnedCount: 1, acceptedCount: 0 },
+      { url: events, returnedCount: 1, acceptedCount: 1 }])
+  })
+
+  it('keeps unrelated and off-site navigation out of the probe budget', async () => {
+    const root = 'https://conference.example/'
+    const events = root + 'events/'
+    const requested: string[] = []
+    const result = await discoverOfficialLinks(root, { ...options, maximumProbes: 4,
+      fetch: async (url) => { requested.push(url); return url === root ? fetched('<main>Conference site</main>') : missing() },
+      entryLinks: () => [{ url: 'https://other.example/events/', title: 'External events' },
+        { url: events, title: 'All events' }],
+      entryWaypoints: links => links,
+      accept: () => false,
+    })
+    expect(requested).toEqual([root, events, root + 'sitemap.xml', root + 'sitemap_index.xml'])
+    expect(result.links).toEqual([])
+  })
 
   it('prefers a feed advertised by the page and caps results by newest first', async () => {
     const requested: string[] = []

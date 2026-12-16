@@ -267,8 +267,10 @@ function productSourceCoverage(input: ProductReportInput): ProductSourceCoverage
     return { selectedPages: pages.length, pagesRead: pages.length - unreadReasons.length,
       pagesUnread: unreadReasons.length, unreadReasons }
   }
-  const firstRound = count(selected.filter(page => page.discoveryChannel !== 'material-link'))
-  const followUps = selected.filter(page => page.discoveryChannel === 'material-link')
+  const followUp = (page: CandidatePage) => page.discoveryChannel === 'material-link'
+    || input.plan.conference && page.discoveryChannel?.endsWith(':conference-gap')
+  const firstRound = count(selected.filter(page => !followUp(page)))
+  const followUps = selected.filter(followUp)
   return followUps.length ? { ...firstRound, followUps: count(followUps) } : firstRound
 }
 
@@ -630,7 +632,8 @@ function productDeliveryReason(reason: string): string {
 
 /** Show settled search and acquisition facts without treating search metadata as evidence. */
 function renderDiscoveryDisclosure(input: ProductReportInput): string[] {
-  const firstRound = input.discovery.candidates.items.filter(page => page.discoveryChannel !== 'material-link')
+  const firstRound = input.discovery.candidates.items.filter(page => page.discoveryChannel !== 'material-link'
+    && !(input.plan.conference && page.discoveryChannel?.endsWith(':conference-gap')))
   const selected = firstRound.filter(page => page.screening.status !== 'excluded')
   const snapshots = new Map(input.pages.snapshots.items.map(item => [item.candidatePageId, item]))
   const available = selected.filter(page => snapshots.get(page.candidatePageId)?.status === 'available').length

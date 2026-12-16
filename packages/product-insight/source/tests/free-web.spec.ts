@@ -10,6 +10,44 @@ const result = (content: string, statusCode = 200): WebFetchResult => ({ url: 'h
 const html = '<div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fspec">Example &amp; specs</a><a class="result__snippet">Version 2 features</a></div>'
 
 describe('free product search', () => {
+  it('adds So only to conference searches and retains its original destination URL', async () => {
+    const ctx = new Context()
+    await ctx.plugin(WebRuntime, { searchProvider: 'product-free-search' })
+    await ctx.plugin(provider, { ...provider.Config(), searchEngines: ['bing'], browserEnabled: false })
+    const so = '<li class="res-list" data-result-type="normal"><h3><a '
+      + 'href="https://www.so.com/link?m=one" data-mdurl="https://bbs.example/webinar/42">'
+      + 'Conference 2025 直播</a></h3></li>'
+    const mock = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockImplementation(async ({ url }) => ({
+      ...result(url.includes('so.com') ? so : '<li class="b_algo"><h2><a href="https://example.com/other">'
+        + 'Other result</a></h2></li>'), url,
+    }))
+    try {
+      await ctx.web.search({ query: 'Conference 2025', maxResults: 5 })
+      expect(mock.mock.calls.some(([request]) => request.url.includes('so.com'))).toBe(false)
+      const conferenceRequest = { query: 'Conference 2025', maxResults: 5, conferenceInsight: true as const }
+      const found = await ctx.web.search(conferenceRequest)
+      expect(found.sources[0]).toMatchObject({ url: 'https://bbs.example/webinar/42', engine: 'so' })
+      expect(mock.mock.calls.some(([request]) => request.url.startsWith('https://www.so.com/s?'))).toBe(true)
+    } finally { mock.mockRestore(); await ctx.fiber.dispose() }
+  })
+  it('retries Bing regional redirects for conference requests without changing ordinary searches', async () => {
+    const ctx = new Context()
+    await ctx.plugin(WebRuntime, { searchProvider: 'product-free-search' })
+    await ctx.plugin(provider, { ...provider.Config(), searchEngines: ['bing'], browserEnabled: false })
+    const mock = vi.spyOn(HttpFetchProvider.prototype, 'fetch').mockImplementation(async ({ url }) => {
+      if (url.startsWith('https://www.bing.com/')) throw new WebError(
+        'cross-origin redirect to https://cn.bing.com is not followed automatically', 'WEB_REDIRECT_BLOCKED')
+      return { ...result('<li class="b_algo"><h2><a href="https://developer.apple.com/videos/wwdc2025/">WWDC25 Videos</a></h2></li>'), url }
+    })
+    try {
+      await expect(ctx.web.search({ query: 'WWDC 2025', maxResults: 5 })).rejects.toThrow(/WEB_REDIRECT_BLOCKED/u)
+      const conferenceRequest = { query: 'WWDC 2025', maxResults: 5, conferenceInsight: true as const }
+      const found = await ctx.web.search(conferenceRequest)
+      expect(found.sources).toMatchObject([{ url: 'https://developer.apple.com/videos/wwdc2025/', engine: 'bing' }])
+      expect(mock.mock.calls.at(-1)?.[0].url).toContain('https://cn.bing.com/search?')
+    } finally { mock.mockRestore(); await ctx.fiber.dispose() }
+  })
+
   it('offers only configured Windows alternatives when Bing is the sole source', async () => {
     for (const searchEngines of [['bing', 'yahoo'], ['bing']] as const) {
       const ctx = new Context()

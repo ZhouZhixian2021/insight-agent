@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { ProductWritingReference } from './writing-reference.ts'
 import type { ProductSynthesisInput } from './report.ts'
 import { synthesisAliases } from './synthesis-output.ts'
+import { conferenceSources } from './conference-report.ts'
 
 /** Select the report method for the approved investigation. */
 export function productHtmlInstruction(method?: 'conference'): string {
@@ -21,7 +22,9 @@ export function productHtmlInstruction(method?: 'conference'): string {
     '核对调查问题时，看正文是否引用了材料中能回答该题的具体事实，如所问的数值、名称、日期、清单或判断。已审核的网页提要若写明该事实，就可以引用对应网页作答。只回答了一部分时，在相关段落交代仍缺的细节。材料只提到同一主题、没有回答题目所问的任何事项时，将这道题记为未回答。',
     '在你安排的参考来源位置放一个 <ol data-report-sources></ol>。系统只把实际用过的编号接到真实来源，并把选中的原图嵌入。正文及排版全部由你完成。如有完全未回答的问题，用 <meta name="dsh-unanswered" content="Q2,Q4"> 记录对应题号。题号按计划顺序，记录仅供调查界面。只输出 HTML。',
     ...(conference ? [
-      '将有事实引用的正文写在 <p data-finding="用途"> 内，角标放在同一段。agenda 段引用【本届议程】或【局部议程】介绍主线与场次，按索引实际覆盖范围表述。session 段引用【本届原始材料】说明具体发现。change 段须同时引用【本届原始材料】与【比较基线】。question 段提出一个可追的问题并引用最合适先读的【本届原始材料】。context 只用于其他归因明确的背景。每种用途按材料选择。只有议程时交付范围明确的议程概览。获批问题仅得到部分回答时，也将题号记入 dsh-unanswered，并说明还有哪些细节无法核实。勿将用途标记写入可见正文。',
+      '将有事实引用的正文写在 <p data-finding="用途"> 内，角标放在同一段。data-finding 只允许 agenda、session、change、question、context 五个值。agenda 段引用【本届议程】或【局部议程】介绍主线与场次，按索引实际覆盖范围表述。session 段引用【本届原始材料】说明具体发现。change 段须同时引用【本届原始材料】与【比较基线】。question 段提出一个可追的问题并引用最合适先读的【本届原始材料】。context 只用于其他归因明确的背景。【比较基线】是来源角色，不能写成 data-finding="baseline"；只陈述往届背景时用 context，比较本届变化时用 change 并同时引用两届材料。每种用途按材料选择。只有议程时交付范围明确的议程概览。获批问题仅得到部分回答时，也将题号记入 dsh-unanswered，并说明还有哪些细节无法核实。勿将用途标记写入可见正文。',
+      'conferenceCitationRoles 明确列出每个来源编号允许支撑的用途。data-finding="context" 段中的每个引用编号必须在 context 或 baseline 列表中；若引用议程或本届演讲原文，请改用 agenda 或 session，并将混合议程、场次、背景的事实拆成不同段落。覆盖范围的事实引用议程时也使用 agenda；不要将含本届原始材料的段落笼统标成 context。',
+      '只说明画面且仅引用图片编号的 figcaption 不标 data-finding。场次结论须另引本届原始材料。其余含 [[cite:编号]] 的正文容器都要标 data-finding，包括 p、li、tr、figcaption、blockquote 和带引用的标题。表格单元格的引用由所在 tr 标记，例如 <tr data-finding="agenda"><td>场次标题 [[cite:P1]]</td></tr>。一个容器只表达一种用途。议程列表与场次发现要拆成不同的行或段。不要在 caption 或 main 等外层容器直接写引用。表标题需要来源时，在表前另写带 data-finding 的 p。无引用的排版容器无需标记。',
     ] : []),
   ].join('\n\n')
 }
@@ -31,7 +34,12 @@ export function htmlWritingRequest(input: ProductSynthesisInput, styleReference?
   if (!input.conference && !styleReference) throw new Error('产品报告缺少写作参考。')
   const aliases = synthesisAliases(input)
   const evidence = new Map(input.questions.flatMap(q => q.evidence.map(item => [String(item.evidenceId), item] as const)))
+  const roles = input.conference ? conferenceSources((input.pageSummaries ?? []).map(({ source, summary }) => ({
+    sourceId: source.sourceId, paragraphs: summary.split(/\r?\n\s*\r?\n/u),
+  }))) : undefined
   return JSON.stringify({ ...(input.conference ? { conference: input.conference } : { styleReference }),
+    ...(roles && { conferenceCitationRoles: { agenda: [...roles.agenda], session: [...roles.session],
+      baseline: [...roles.baseline], context: [...roles.context] } }),
     userRequest: input.userRequest, focus: input.focus,
     scope: input.scope, sourceCriteria: input.sourceCriteria, readingLinks: input.readingLinks,
     coverage: input.coverage,

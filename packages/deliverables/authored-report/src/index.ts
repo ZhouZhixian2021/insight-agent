@@ -31,6 +31,14 @@ export interface ReportMaterials {
   sourceNote?: { heading: string; description: string; items: readonly string[] }
   /** Require evidence-specific citation markers and keep their connection to the authored text. */
   bindEvidence?: boolean
+  /** Check one bound passage; a reason requests repair of that HTML block only. */
+  validatePassage?: (passage: CitedPassage) => string | undefined
+  /** Extra instructions for a caller's local repair request. */
+  repairInstruction?: string
+  /** Normalize a proposed fragment using only the IDs eligible for its repair unit. */
+  normalizeRepairFragment?: (html: string, allowedIds: ReadonlySet<string>) => string
+  /** Locate table row and caption repairs as separate units when requested by a caller. */
+  localizeTableRepairs?: boolean
   /** Check bound passages against the caller's evidence requirements; a reason requests a revised document. */
   validatePassages?: (passages: readonly CitedPassage[]) => string | undefined
 }
@@ -204,7 +212,8 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
   const record = (owner: Element, ids: readonly string[]) => {
     if (!input.bindEvidence) return
     let block = owner
-    while (!['p','li','tr','figcaption','figure','dt','dd','blockquote','h1','h2','h3'].includes(block.tagName)
+    while (!['p','li','tr','figcaption','figure','dt','dd','blockquote','h1','h2','h3',
+      ...(input.localizeTableRepairs ? ['caption'] : [])].includes(block.tagName)
       && block.parentNode && 'tagName' in block.parentNode && block.parentNode.tagName !== 'body') block = block.parentNode
     const set = bindings.get(block) ?? new Set<string>()
     for (const id of ids) if (catalog.has(id)) set.add(id)
@@ -229,7 +238,8 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
   }
   const issue = (owner: Element, why: string) => {
     let block = owner
-    while (!['p','li','td','th','figcaption','figure','h1','h2','h3','dd'].includes(block.tagName)
+    while (!['p','li','td','th','figcaption','figure','h1','h2','h3','dd',
+      ...(input.localizeTableRepairs ? ['tr','caption'] : [])].includes(block.tagName)
       && block.parentNode && 'tagName' in block.parentNode && block.parentNode.tagName !== 'body') block = block.parentNode
     const loc = block.sourceCodeLocation
     if (!loc) return
@@ -351,6 +361,22 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     return tag === 'table' ? '<div class="dsh-table-scroll">' + markup + '</div>' : markup
   }
   const bodyHtml = body.childNodes.map(n => render(n, body)).join('')
+  const collectPassageEntries = () => [...bindings].map(([block, ids]): { block: Element; passage: CitedPassage } => {
+    let section: Element | undefined = block
+    while (section && attr(section,'data-questions') === undefined)
+      section = section.parentNode && 'tagName' in section.parentNode ? section.parentNode : undefined
+    const questions = (section && attr(section,'data-questions') || '').split(/[\s,，、]+/u)
+      .filter(id => /^Q[1-9]\d*$/u.test(id)).map(id => Number(id.slice(1)) - 1).filter(i => i < input.questions.length)
+    const finding = attr(block, 'data-finding')
+    return { block, passage: { text: textOf(block).replace(marker,'').trim()
+      || [...ids].map(id => images.get(id)?.caption || catalog.get(id)?.title).filter(Boolean).join('、'),
+    ids: [...ids], questions, ...(finding && { finding }) } }
+  })
+  const earlyEntries = input.validatePassage ? collectPassageEntries() : undefined
+  for (const { block, passage } of earlyEntries ?? []) {
+    const problem = input.validatePassage?.(passage)
+    if (problem) issue(block, problem)
+  }
   if (issues.size) {
     const ordered = [...issues.values()].sort((a, b) => a.start - b.start)
     return { issues: ordered.filter((unit, i) => !ordered.slice(0, i).some(p => p.end >= unit.end)) }
@@ -375,16 +401,7 @@ export function inspectAuthoredHtml(raw: string, input: ReportMaterials): HtmlIn
     const labels = new Set((meta && attr(meta,'content') || '').toUpperCase().split(/[\s,，、]+/u))
     return input.questions.filter((_,i) => labels.has('Q' + String(i + 1)))
   }
-  const passages = [...bindings].map(([block, ids]): CitedPassage => {
-    let section: Element | undefined = block
-    while (section && attr(section,'data-questions') === undefined)
-      section = section.parentNode && 'tagName' in section.parentNode ? section.parentNode : undefined
-    const questions = (section && attr(section,'data-questions') || '').split(/[\s,，、]+/u)
-      .filter(id => /^Q[1-9]\d*$/u.test(id)).map(id => Number(id.slice(1)) - 1).filter(i => i < input.questions.length)
-    const finding = attr(block, 'data-finding')
-    return { text: textOf(block).replace(marker,'').trim() || [...ids].map(id => images.get(id)?.caption || catalog.get(id)?.title).filter(Boolean).join('、'),
-      ids: [...ids], questions, ...(finding && { finding }) }
-  })
+  const passages = (earlyEntries ?? collectPassageEntries()).map(({ passage }) => passage)
   const problem = input.validatePassages?.(passages)
   if (problem) return { issues: [], problem }
   return { issues: [], report: { html, title, passages, markdown: markdownFromHtml(html),
@@ -473,7 +490,8 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
       for (const unit of [...units].reverse()) {
         const candidates = edits.filter(e => e.id === unit.id)
         if (candidates.length !== 1 || typeof candidates[0]?.html !== 'string') continue
-        const replacement = candidates[0].html.trim()
+        const permitted = scope.allowed.get(unit.id) ?? new Set<string>()
+        const replacement = (input.normalizeRepairFragment?.(candidates[0].html, permitted) ?? candidates[0].html).trim()
         if (fragmentIds(replacement, webSourceId).some(id => !scope.allowed.get(unit.id)?.has(id))) continue
         const nodes = parseFragment(replacement).childNodes.filter(n => element(n) || 'value' in n && n.value.trim())
         const tag = unit.original.match(/^<([a-z0-9]+)/iu)?.[1]?.toLowerCase()
@@ -483,7 +501,9 @@ export async function writeAuthoredHtml(input: ReportMaterials, material: string
       }
       return draft
     }
-    const second = await call(scope.user,2,true,text => validate(merge(text)))
+    const repairUser = input.repairInstruction ? JSON.stringify({ ...JSON.parse(scope.user),
+      instructions: JSON.parse(scope.user).instructions + ' ' + input.repairInstruction }) : scope.user
+    const second = await call(repairUser,2,true,text => validate(merge(text)))
     signal?.throwIfAborted()
     let draft = second.error === null || second.error === 'invalid_output' ? merge(second.text) : first.text
     const repaired = inspect(draft)

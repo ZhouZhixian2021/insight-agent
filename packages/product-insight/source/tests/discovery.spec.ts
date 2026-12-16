@@ -1,10 +1,16 @@
+import { conferenceBrand, conferencePlanOrigin, organiserHomepage } from '../src/conference-navigation.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { WebError } from '@deepseek-ai/dsh-web'
 import { describe, expect, it, vi } from 'vitest'
 import type { Product, ProductId, ProductPlan, ProductPlanId, ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import { candidateKey, productCapturedMaterialKey, productMaterialAddress, productMaterialKey, ProductCandidatePool } from '../src/candidate-pool.ts'
 import { discoverCandidatePages, fetchProductPages, productSearchQuery, searchAppliesToProductQuestion } from '../src/index.ts'
-import { discoverOfficialLinks } from '../src/official-feed.ts'
+import { discoverOfficialLinks, parseConferenceNavigationLinks } from '../src/official-feed.ts'
+import { fetchConferenceSearchPage } from '../src/conference-search-transport.ts'
+import { conferenceIndexQueries, conferenceIndexRecoveryQuery, conferenceRelatedSourceQuery,
+  conferenceNavigationSeed, conferenceSearchQuery, conferenceWaypointPriority, conferenceWaypoints, rankConferenceSource } from '../src/conference-sources.ts'
 import * as windowsSearch from '../src/windows-search.ts'
+import { conferenceLanguageLinks, conferenceSessionKey, hasConferenceTranscript } from '../src/conference-language.ts'
 
 const productId = brandString<ProductId>('product')
 const planId = brandString<ProductPlanId>('plan')
@@ -93,11 +99,287 @@ describe('product search query', () => {
   })
 })
 
+describe('conference-only Bing redirect recovery', () => {
+  it('retries only the observed Bing regional redirect with the same query', async () => {
+    const requested = 'https://www.bing.com/search?q=WWDC+2025+sessions'
+    const fetch = vi.fn(async (url: string) => {
+      if (url.startsWith('https://www.bing.com/')) throw new WebError(
+        'cross-origin redirect to https://cn.bing.com is not followed automatically', 'WEB_REDIRECT_BLOCKED')
+      return { url, statusCode: 200, truncated: false,
+        body: { kind: 'html' as const, content: '<html></html>' } }
+    })
+    const result = await fetchConferenceSearchPage(requested, fetch)
+    expect(result.url).toBe('https://cn.bing.com/search?q=WWDC+2025+sessions')
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await expect(fetchConferenceSearchPage('https://www.bing.com/search?q=test', async () => {
+      throw new WebError('cross-origin redirect to https://example.com', 'WEB_REDIRECT_BLOCKED')
+    })).rejects.toThrow(/example.com/u)
+  })
+})
+
 describe('conference agenda discovery', () => {
   const conference = { ...product, name: 'Systems Forum', officialUrl: 'https://forum.example/' }
   const questions = [{ questionId: first, text: 'Which tracks have supporting talks?', searchQueries: ['Systems Forum 2025 talks'] }]
   const singleSlot = { ...plan, questions, limits: { maximumCandidatePages: 1 } }
   const session = { url: 'https://forum.example/talks/42', title: 'Systems Forum 2025 talks about scheduling' }
+
+  const forum: Product = { schemaVersion: 1, productId, name: 'Systems Forum 2025',
+    developer: 'Example Inc.', aliases: ['SYSF 2025', 'SYSF25'] }
+  const other = { url: 'https://events.example.com/sysf26/', title: 'SYSF26 - Example' }
+  const directory = { url: 'https://events.example.com/videos/sysf2025/', title: 'Systems Forum 2025 videos' }
+
+  it('normalizes translated organiser names and reads only unambiguous plan hosts', () => {
+    for (const developer of ['Example Inc.（示例公司）', '示例公司（Example Inc.）', 'Example, LLC']) {
+      expect(conferenceBrand(developer)).toBe('example')
+      expect(conferenceNavigationSeed({ ...forum, developer }, [other])?.href).toBe(other.url)
+      expect(conferencePlanOrigin(developer, '官方议程在 events.example.co.uk 发布')).toBe('https://events.example.co.uk/')
+    }
+    for (const text of ['events.example.com.bad.org', 'http://events.example.com', 'user@example.com',
+      'https://example.com:8080', 'example.local', 'events.example.com 和 news.example.com',
+      '不要访问 example.com', 'https://example.com@other.org', 'https://other.org/example.com']) {
+      expect(conferencePlanOrigin(forum.developer, '官方议程 ' + text)).toBeUndefined()
+    }
+    expect(organiserHomepage(forum.developer, [{ title: 'Example', url: 'https://account.example.com/' }])).toBeUndefined()
+  })
+
+  it('uses a matching publisher homepage when no meeting entry was found, without admitting the homepage', async () => {
+    const home = { title: 'Example', url: 'https://www.example.com/' }
+    const index = { ...directory, url: home.url + 'videos/sysf2025/' }
+    const officialFeed = vi.fn(async () => ({ links: [home, index, other], notes: [] }))
+    const result = await discoverCandidatePages({ product: forum, plan: { ...singleSlot,
+      conference: { edition: '2025' } }, maxResultsPerQuery: 5 }, {
+      now, web: { search: async () => ({ sources: [home], truncated: false }) }, officialFeed,
+    })
+    expect(officialFeed).toHaveBeenCalledTimes(1)
+    expect(result.feedAttempts?.[0]?.requestUrl).toBe(home.url)
+    expect(result.candidates.items.filter(p => p.screening.status === 'selected').map(p => p.url)).toEqual([index.url])
+  })
+
+  it('uses another edition only for navigation and retains just the target same-origin index', async () => {
+    const officialFeed = vi.fn(async () => ({ links: [other, directory,
+      { ...directory, url: 'https://unrelated.example/videos/sysf2025/' },
+      { url: 'https://events.example.com/sysf26/schedule/', title: 'SYSF26 schedule' }], notes: [] }))
+    const result = await discoverCandidatePages({ product: forum, plan: { ...singleSlot,
+      conference: { edition: '2025' } }, maxResultsPerQuery: 5 }, {
+      now, web: { search: async () => ({ sources: [other], truncated: false }) }, officialFeed,
+    })
+    expect(officialFeed).toHaveBeenCalledTimes(1)
+    expect(result.feedAttempts?.[0]).toMatchObject({ requestUrl: other.url, acceptedCount: 1, selectedCount: 1 })
+    expect(result.candidates.items.filter(c => c.screening.status === 'selected').map(c => c.url)).toEqual([directory.url])
+  })
+
+  it('rejects misleading domains, ambiguous paths and insecure navigation hints', () => {
+    expect(conferenceNavigationSeed(forum, ['https://example.com.fake.org/sysf26/',
+      'https://events.example.com/shop/', 'http://events.example.com/sysf26/',
+      'https://user@events.example.com/sysf26/', 'https://events.example.com/sysf26/?next=foo',
+      'https://events.example.com/sysfake/'].map(url => ({ ...other, url })))).toBeUndefined()
+    expect(conferenceNavigationSeed(forum, [{ ...other, url: other.url + 'schedule/' }, other])?.href).toBe(other.url)
+  })
+
+  it('skips inferred navigation for ordinary research and when a target agenda is already available', async () => {
+    const officialFeed = vi.fn()
+    for (const research of [singleSlot, { ...singleSlot, conference: { edition: '2025' } }]) {
+      await discoverCandidatePages({ product: forum, plan: research, maxResultsPerQuery: 5 }, {
+        now, web: { search: async () => ({ sources: [other, directory], truncated: false }) }, officialFeed,
+      })
+    }
+    expect(officialFeed).not.toHaveBeenCalled()
+  })
+
+  it('requires a third-party page to identify the conference and edition outside search snippets', () => {
+    const wwdc = { ...conference, name: 'Worldwide Developers Conference', developer: 'Apple',
+      aliases: ['WWDC', 'WWDC25'], officialUrl: 'https://developer.apple.com/' }
+    const dictionary = rankConferenceSource(wwdc, { edition: '2025' }, 'Worldwide Developers Conference dictionary',
+      new URL('https://dictionary.example/Worldwide_Developers_Conference'), false, false,
+      'Examples mention WWDC 2025')
+    const unrelated = rankConferenceSource(wwdc, { edition: '2025' }, 'Gaming company profile',
+      new URL('https://news.example/2025/12/company-profile'), false, false,
+      'Related result for Worldwide Developers Conference 2025')
+    const session = rankConferenceSource(wwdc, { edition: '2025' }, 'WWDC25 Xcode session',
+      new URL('https://video.example/wwdc25/xcode'), false, false)
+    expect(dictionary.editionPage).toBe(false)
+    expect(unrelated.editionPage).toBe(false)
+    expect(session.editionPage).toBe(true)
+    expect(rankConferenceSource({ ...wwdc, name: 'Apple Worldwide Developers Conference' }, { edition: '2025' },
+      'Apple’s Worldwide Developers Conference kicks off June 9',
+      new URL('https://www.apple.com/newsroom/2025/05/apples-worldwide-developers-conference-kicks-off-june-9/'),
+      false, false).editionPage).toBe(true)
+  })
+
+  it('uses one conference slot for a publisher article mirrored across language paths', () => {
+    const wwdc = { ...conference, name: 'WWDC', developer: 'Apple', aliases: ['WWDC25'],
+      officialUrl: 'https://developer.apple.com/' }
+    const pool = new ProductCandidatePool(wwdc, { ...singleSlot, conference: { edition: '2025' },
+      limits: { maximumCandidatePages: 3 } }, now)
+    const article = '/newsroom/2025/06/wwdc25-developer-tools/'
+    pool.observe({ url: `https://www.apple.com/fr${article}`, title: 'WWDC25 developer tools' }, 0, 'web', [first])
+    pool.observe({ url: `https://www.apple.com${article}`, title: 'WWDC25 developer tools' }, 1, 'web', [first])
+    pool.observe({ url: 'https://other.example/wwdc25/session', title: 'WWDC25 session' }, 2, 'web', [first])
+    expect([...pool.allocate(3).values()].map(page => page.url)).toEqual([
+      `https://www.apple.com${article}`, 'https://other.example/wwdc25/session',
+    ])
+  })
+
+  it('reserves an official schedule directory before individual talks on the same edition path', () => {
+    const pycon = { ...conference, name: 'PyCon US 2025', aliases: ['PyCon'],
+      officialUrl: 'https://us.pycon.org/2025/schedule/talks/' }
+    const directory = new URL(pycon.officialUrl)
+    const talk = new URL('https://us.pycon.org/2025/schedule/presentation/113/')
+    expect(rankConferenceSource(pycon, { edition: '2025' }, '', directory, true, false).agendaPriority)
+      .toBeGreaterThan(rankConferenceSource(pycon, { edition: '2025' }, 'Building a NoGIL Load Balancer', talk, true, true).agendaPriority)
+    const pool = new ProductCandidatePool(pycon, { ...singleSlot, conference: { edition: '2025' },
+      limits: { maximumCandidatePages: 2 } }, now)
+    pool.observe({ url: talk.href, title: 'Building a NoGIL Load Balancer' }, 0, 'official-feed', [first])
+    pool.observe({ url: directory.href }, 1, 'conference-entry', [first])
+    expect([...pool.allocate(2).values()].map(page => page.url)).toEqual([directory.href, talk.href])
+  })
+
+  it('reports an official conference discovery failure when every probe fails', async () => {
+    const meeting = { ...conference, name: 'PyCon US 2025', aliases: ['PyCon'],
+      officialUrl: 'https://us.pycon.org/2025/schedule/talks/' }
+    const result = await discoverCandidatePages({ product: meeting, plan: { ...singleSlot,
+      conference: { edition: '2025' } }, maxResultsPerQuery: 1 }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: async () => ({ links: [], notes: [], probes: [
+        { url: meeting.officialUrl, status: 'failed', reason: 'fetch failed' },
+        { url: 'https://us.pycon.org/sitemap.xml', status: 'failed', reason: 'HTTP 404' },
+      ] }),
+    })
+    expect(result.feedAttempts?.[0]).toMatchObject({ source: 'official-feed', status: 'failed',
+      acceptedCount: 0, probes: [{ reason: 'fetch failed' }, { reason: 'HTTP 404' }] })
+  })
+
+  it('does not mistake referral parameters for conference edition evidence', () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为', aliases: ['HDC'] }
+    const campaign = new URL('https://forum.example/training/course?ha_source=HDC2025&ha_sourceId=123')
+    expect(rankConferenceSource(hdc, { edition: '2025' }, '鸿蒙生态创新课程', campaign, true, true)
+      .editionPage).toBe(false)
+    const material = new URL('https://forum.example/agenda?conference=HDC2025')
+    expect(rankConferenceSource(hdc, { edition: '2025' }, '华为开发者大会议程', material, true, true)
+      .editionPage).toBe(true)
+  })
+
+  it('keeps campaign-tagged generic links out of conference official-feed candidates', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为', aliases: ['HDC'],
+      officialUrl: 'https://forum.example/hdc2025/' }
+    const generic = { url: 'https://forum.example/training/course?ha_source=HDC2025',
+      title: '鸿蒙生态创新课程' }
+    const agenda = { url: 'https://forum.example/hdc2025/agenda', title: '华为开发者大会2025议程' }
+    const result = await discoverCandidatePages({ product: hdc, plan: { ...singleSlot,
+      conference: { edition: '2025' }, limits: { maximumCandidatePages: 3 } }, maxResultsPerQuery: 3 }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: async (_url, accept) => ({ links: [generic, agenda].filter(accept), notes: [] }),
+    })
+    expect(result.candidates.items.some(page => page.url === generic.url)).toBe(false)
+    expect(result.candidates.items.some(page => page.url === agenda.url)).toBe(true)
+  })
+
+  it('disambiguates a short acronym without changing queries that already name the conference', () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', aliases: ['HDC', 'HDC 2025'] }
+    expect(conferenceSearchQuery(hdc, { edition: '2025' }, 'HDC 2025 主题演讲 回放'))
+      .toBe('华为开发者大会 HDC 2025 主题演讲 回放')
+    expect(conferenceSearchQuery(hdc, { edition: '2025' }, '华为开发者大会 2025 议程'))
+      .toBe('华为开发者大会 2025 议程')
+    expect(conferenceSearchQuery({ ...hdc, name: 'Huawei Developer Conference 2025',
+      aliases: ['HDC', 'HDC 2025', '华为开发者大会'] }, { edition: '2025' }, 'HDC 2025 分论坛 日程'))
+      .toBe('华为开发者大会 HDC 2025 分论坛 日程')
+    expect(conferenceIndexQueries(hdc, { edition: '2025' }, 'developer.huawei.com'))
+      .toContain('华为开发者大会 2025 官方议程 site:developer.huawei.com')
+    expect(conferenceIndexRecoveryQuery(hdc, { edition: '2025' }, 'developer.huawei.com'))
+      .toBe('HDC 2025 site:developer.huawei.com')
+    expect(conferenceRelatedSourceQuery(hdc, { edition: '2025' }))
+      .toBe('华为开发者大会 HDC 2025 分论坛 直播')
+    expect(conferenceIndexQueries({ ...conference, name: 'Apple Worldwide Developers Conference 2025',
+      aliases: ['WWDC'] }, { edition: '2025' }, 'developer.apple.com'))
+      .toContain('WWDC 2025 official conference schedule site:developer.apple.com')
+    const natural = conferenceIndexQueries({ ...conference, name: 'Apple Worldwide Developers Conference 2025',
+      aliases: ['苹果全球开发者大会', 'WWDC'] }, { edition: '2025' }, 'developer.apple.com')
+    expect(natural).toContain('苹果全球开发者大会 2025 官方议程 site:developer.apple.com')
+    expect(natural).toContain('WWDC 2025 sessions videos transcripts site:developer.apple.com')
+    expect(natural).toContain('WWDC 2025 official sessions videos')
+    expect(conferenceIndexQueries({ ...conference, name: 'Worldwide Developers Conference',
+      aliases: ['WWDC25', 'WWDC'] }, { edition: '2025' }, 'developer.apple.com'))
+      .toContain('WWDC 2025 sessions videos transcripts site:developer.apple.com')
+    expect(conferenceIndexRecoveryQuery({ ...conference, aliases: ['WWDC25', 'WWDC'] },
+      { edition: '2025' }, 'developer.apple.com')).toBe('WWDC 2025 site:developer.apple.com')
+  })
+
+  it('uses one short official-site lookup after programme searches miss the edition', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为',
+      aliases: ['HDC'], officialUrl: 'https://developer.huawei.com/consumer/cn/' }
+    const queries: string[] = []
+    const found = await discoverCandidatePages({ product: hdc, maxResultsPerQuery: 4,
+      plan: { ...singleSlot, conference: { edition: '2025' } } }, { now, web: { search: async ({ query }) => {
+      queries.push(query)
+      return { sources: query === 'HDC 2025 site:developer.huawei.com'
+        ? [{ url: 'https://developer.huawei.com/consumer/cn/hdc2025', title: '华为开发者大会2025' }]
+        : [{ url: 'https://www.huawei.com/cn/', title: '华为官网' }], truncated: false }
+    } } })
+    expect(queries).toContain('HDC 2025 site:developer.huawei.com')
+    expect(found.candidates.items.some(page => page.url === 'https://developer.huawei.com/consumer/cn/hdc2025')).toBe(true)
+    expect(found.candidates.items.some(page => page.url === 'https://www.huawei.com/cn/')).toBe(false)
+  })
+
+  it('searches for related publisher material when the official entry has no edition links', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为',
+      aliases: ['HDC'], officialUrl: 'https://developer.huawei.com/consumer/cn/hdc2025' }
+    const archive = 'https://bbs.huaweicloud.com/webinar/100035'
+    const queries: string[] = []
+    const found = await discoverCandidatePages({ product: hdc, maxResultsPerQuery: 5,
+      plan: { ...singleSlot, conference: { edition: '2025' }, limits: { maximumCandidatePages: 3 } } },
+    { now, officialFeed: async () => ({ links: [], notes: [] }),
+      web: { search: async ({ query }) => {
+        queries.push(query)
+        return { sources: query === '华为开发者大会 HDC 2025 分论坛 直播'
+          ? [{ url: archive, title: '华为开发者大会2025_华为云直播' }] : [], truncated: false }
+      } } })
+    expect(queries).toContain('华为开发者大会 HDC 2025 分论坛 直播')
+    expect(found.candidates.items.some(page => page.url === archive && page.screening.status === 'selected')).toBe(true)
+  })
+
+  it('skips the short lookup when an official programme search already finds this edition', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为',
+      aliases: ['HDC'], officialUrl: 'https://developer.huawei.com/consumer/cn/' }
+    const queries: string[] = []
+    await discoverCandidatePages({ product: hdc, maxResultsPerQuery: 4,
+      plan: { ...singleSlot, conference: { edition: '2025' } } }, { now, web: { search: async ({ query }) => {
+      queries.push(query)
+      return { sources: [{ url: 'https://developer.huawei.com/consumer/cn/hdc2025/agenda',
+        title: '华为开发者大会2025 议程' }], truncated: false }
+    } } })
+    expect(queries).not.toContain('HDC 2025 site:developer.huawei.com')
+  })
+
+  it('ranks same-site event directories but rejects another edition and off-site navigation', () => {
+    const wwdc = { ...conference, name: 'Worldwide Developers Conference 2025',
+      developer: 'Apple', aliases: ['WWDC25', 'WWDC'], officialUrl: 'https://developer.apple.com/' }
+    const entry = new URL(wwdc.officialUrl)
+    expect(conferenceWaypointPriority(wwdc, { edition: '2025' },
+      { url: 'https://developer.apple.com/videos/all-videos/', title: 'All videos' }, entry)).toBe(2)
+    expect(conferenceWaypointPriority(wwdc, { edition: '2025' },
+      { url: 'https://developer.apple.com/programs/', title: 'Developer Program' }, entry)).toBe(1)
+    expect(conferenceWaypointPriority(wwdc, { edition: '2025' },
+      { url: 'https://developer.apple.com/wwdc26/schedule/', title: 'WWDC26 schedule' }, entry)).toBe(0)
+    expect(conferenceWaypointPriority(wwdc, { edition: '2025' },
+      { url: 'https://other.example/events/', title: 'All events' }, entry)).toBe(0)
+  })
+
+  it('recognizes an edition live archive and retains its session links', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', aliases: ['HDC'] }
+    const archive = 'https://bbs.huaweicloud.com/webinar/100035'
+    const talk = 'https://bbs.huaweicloud.com/live/HDC_live/202506201430.html'
+    const pool = new ProductCandidatePool(hdc, { ...singleSlot, conference: { edition: '2025' } }, now)
+    pool.observe({ url: archive, title: '华为开发者大会2025_华为云直播_云社区_华为云' }, 0, 'web', [first])
+    const pages = [...pool.allocate(1, new Set([candidateKey(archive)])).values()]
+    expect(pages[0]).toMatchObject({ url: archive,
+      discoveryChannel: expect.stringMatching(/conference-agenda$/u), screening: { status: 'selected' } })
+    const read = await fetchProductPages(pages, { now, saveText: async () => 'stored',
+      reviewLayout: { conferenceMaterials: true, conferenceIdentity: { product: hdc, conference: { edition: '2025' } } },
+      web: { fetch: async ({ url }) => ({ url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main><h1>华为开发者大会2025 直播回放</h1>'
+          + '<section><a href="' + talk + '">2025/06/20 华为开发者大会主题演讲</a></section></main>' } }) } })
+    expect(read.snapshots.items[0]).toMatchObject({ status: 'available', materialLinks: [{ url: talk }] })
+  })
 
   it('reads the approved agenda even when it is a site root competing with a deeper official page', async () => {
     const agendaUrl = conference.officialUrl
@@ -146,6 +428,19 @@ describe('conference agenda discovery', () => {
     pool.observe({ url, title: 'WWDC24' }, 1, 'web')
     pool.observe({ url: 'https://developer.apple.com/videos/play/wwdc24/1', title: 'WWDC24 keynote' }, 0, 'web')
     expect([...pool.allocate(1).values()]).toMatchObject([{ url, screening: { status: 'selected' } }])
+  })
+
+  it('rejects a different shortened edition when the plan only names a dated acronym', () => {
+    const wwdc = { ...conference, name: 'Worldwide Developers Conference 2025',
+      developer: 'Apple Inc.', officialUrl: 'https://developer.apple.com/wwdc25/',
+      aliases: ['WWDC25'] }
+    const pool = new ProductCandidatePool(wwdc,
+      { ...singleSlot, conference: { edition: '2025' } }, now)
+    const page = pool.screen({ url: 'https://developer.apple.com/wwdc26/schedule/forums/',
+      title: 'Apple Developer Forums schedule' }, new Set([first]), 'official-feed').page
+    expect(page.screening.status).toBe('excluded')
+    expect(rankConferenceSource(wwdc, { edition: '2025' }, page.title ?? '', new URL(page.url), true, true).conflicting)
+      .toBe(true)
   })
 
   it('reserves the requested track in a hash-routed Chinese programme and ranks this edition’s talk first', async () => {
@@ -197,6 +492,587 @@ describe('conference agenda discovery', () => {
     { now, web: { search: async ({ query }) => ({ sources: query.includes('official conference schedule') ? [agenda] : [
       session, { url: 'https://unrelated.example/2025/schedule', title: 'Systems Forum 2025 schedule' }], truncated: false }) } })
     expect(result.candidates.items[0]?.url).toBe(agenda.url)
+  })
+
+  it('finds an edition archive when a programme search misses and follows its session links', async () => {
+    const wwdc = { ...conference, name: 'WWDC', developer: 'Apple', officialUrl: 'https://developer.apple.com/' }
+    const archive = 'https://developer.apple.com/videos/wwdc2025/'
+    const session = 'https://developer.apple.com/videos/play/wwdc2025/286/'
+    const search = vi.fn(async ({ query, conferenceInsight }: { query: string; conferenceInsight?: true }) => {
+      expect(conferenceInsight).toBe(true)
+      return { sources: query.includes('sessions videos transcripts') ? [
+        { url: 'https://developer.apple.com/videos/wwdc2024/', title: 'WWDC24 - Videos' },
+        { url: archive, title: 'WWDC25 - Videos' },
+      ] : [], truncated: false }
+    })
+    const result = await discoverCandidatePages({ product: wwdc, maxResultsPerQuery: 3,
+      plan: { ...singleSlot, conference: { edition: '2025' } } }, { now, web: { search } })
+    expect(search.mock.calls.map(([request]) => request.query)).toContain(
+      'WWDC 2025 sessions videos transcripts site:developer.apple.com')
+    expect(result.candidates.items).toMatchObject([{ url: archive, screening: { status: 'selected' } }])
+    expect(result.candidates.items[0]?.discoveryChannel).toMatch(/conference-agenda$/u)
+    const captured = await fetchProductPages(result.candidates.items, { now, saveText: async () => archive,
+      reviewLayout: { conferenceMaterials: true, conferenceIdentity: { product: wwdc, conference: { edition: '2025' } } },
+      web: { fetch: async ({ url }) => ({ url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main><h1>WWDC25 - Videos</h1><article><a href="' + session
+          + '">Meet the Foundation Models framework</a></article></main>' } }) } })
+    expect(captured.snapshots.items).toMatchObject([{ status: 'available', materialLinks: [
+      { url: session, label: 'Meet the Foundation Models framework' },
+    ] }])
+  })
+
+  it('does not mistake a general organiser program for this edition while selecting navigation', async () => {
+    const wwdc = { ...conference, name: 'WWDC', developer: 'Apple',
+      officialUrl: 'https://developer.apple.com/' }
+    const archive = { url: 'https://developer.apple.com/videos/wwdc2025/', title: 'WWDC25 - Videos' }
+    const result = await discoverCandidatePages({ product: wwdc, maxResultsPerQuery: 3,
+      plan: { ...singleSlot, conference: { edition: '2025' } } }, { now,
+      web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: async (_url, accept, _signal, conference, waypoints) => {
+        expect(conference).toBe(true)
+        expect(accept({ url: 'https://developer.apple.com/programs/', title: 'Apple Developer Program' })).toBe(false)
+        expect(accept(archive)).toBe(true)
+        expect(waypoints?.([{ url: 'https://developer.apple.com/events/', title: 'All events' }],
+          'https://developer.apple.com/')).toHaveLength(1)
+        return { links: [archive], notes: [] }
+      },
+    })
+    expect(result.candidates.items.some(page => page.url === archive.url
+      && page.screening.status === 'selected')).toBe(true)
+  })
+
+  it('reserves navigation probes for distinct directories ahead of individual recordings', () => {
+    const site = 'https://events.example/'
+    const paths = ['videos/play/other/100/', 'videos/play/other/101/', 'watch?id=77', 'sessions/987',
+      'videos/all-videos/', 'videos/', 'videos', 'archives/', 'events/', 'videos/play/other/2025/']
+    const ranked = conferenceWaypoints(conference, { edition: '2025' },
+      paths.map(path => ({ url: site + path, title: 'Videos' })), site)
+    expect(ranked.map(l => l.url.slice(site.length))).toEqual(['videos/', 'archives/', 'events/', 'videos/all-videos/'])
+  })
+
+  it('continues past an edition news item and preserves the programme under a one-link feed cap', async () => {
+    const site = conference.officialUrl
+    const library = site + 'videos/'
+    const directory = library + 'systems2025/'
+    const requests: string[] = []
+    const result = await discoverCandidatePages({ product: conference,
+      plan: { ...singleSlot, conference: { edition: '2025' } }, maxResultsPerQuery: 1 }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: (url, accept, signal, _conference, waypoints) => discoverOfficialLinks(url, {
+        maximumLinks: 1, maximumProbes: 6, ...(signal && { signal }), accept, entryLinks: parseConferenceNavigationLinks,
+        ...(waypoints && { entryWaypoints: waypoints }), fetch: async (target) => {
+          requests.push(target)
+          const content = target === site ? '<a href="/news/2025">Systems Forum 2025 announced</a>'
+            + '<a href="/videos/play/latest/1/">Talk one</a><a href="/videos/play/latest/2/">Talk two</a>'
+            + '<a href="/videos/">Video library</a>' : '<a href="' + directory + '">Systems Forum 2025 sessions</a>'
+          return { url: target, statusCode: 200, truncated: false, body: { kind: 'html', content } }
+        },
+      }),
+    })
+    expect(requests).toEqual([site, library])
+    expect(result.candidates.items.map(c => c.url)).toEqual([directory])
+  })
+
+  it('keeps programme links while excluding conference account and logistics pages', async () => {
+    const meeting = { ...conference, officialUrl: 'https://forum.example/2025/' }
+    const result = await discoverCandidatePages({ product: meeting, maxResultsPerQuery: 5,
+      plan: { ...singleSlot, conference: { edition: '2025' } } }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: async () => ({ notes: [], links: ['accounts/dashboard/', 'venue/hotels/',
+        'sponsorship/', 'volunteer/session-staff/', 'schedule/talks/'].map(path =>
+        ({ url: meeting.officialUrl + path, title: 'Systems Forum 2025' })) }),
+    })
+    expect(result.feedAttempts?.[0]?.acceptedCount).toBe(1)
+    expect(result.candidates.items[0]?.url).toBe(meeting.officialUrl + 'schedule/talks/')
+  })
+
+  it('continues from a generic organiser page to an edition video directory', async () => {
+    const entry = 'https://developer.example/meeting25/'
+    const generic = 'https://developer.example/programs/'
+    const videos = 'https://developer.example/videos/'
+    const directory = 'https://developer.example/videos/meeting2025/'
+    const meeting = { ...conference, name: 'Meeting', aliases: ['MEETING'],
+      officialUrl: entry }
+    const requested: string[] = []
+    const result = await discoverCandidatePages({ product: meeting, maxResultsPerQuery: 2,
+      plan: { ...singleSlot, conference: { edition: '2025' }, limits: { maximumCandidatePages: 3 } } },
+    { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: (url, accept, signal, _conference, waypoints) => discoverOfficialLinks(url, {
+        maximumLinks: 10, maximumProbes: 6, ...(signal && { signal }), accept,
+        entryLinks: parseConferenceNavigationLinks, ...(waypoints && { entryWaypoints: waypoints }),
+        fetch: async (target) => {
+          requested.push(target)
+          const content = target === entry
+            ? `<a href="${generic}">Developer Program</a><a href="${videos}">All Videos</a>`
+            : target === videos ? `<a href="${directory}">Meeting 2025 Sessions</a>` : ''
+          return { url: target, statusCode: 200, body: { kind: 'html', content }, truncated: false }
+        },
+      }),
+    })
+    expect(requested).toEqual([entry, videos])
+    expect(result.feedAttempts?.[0]?.probes).toMatchObject([
+      { url: entry, acceptedCount: 0 }, { url: videos, acceptedCount: 1 },
+    ])
+    expect(result.candidates.items.some(page => page.url === generic)).toBe(false)
+    expect(result.candidates.items.some(page => page.url === directory
+      && page.screening.status === 'selected')).toBe(true)
+  })
+
+  it('keeps official structure discovery when a planned agenda address may be stale', async () => {
+    const meeting = { ...conference, name: 'WWDC', developer: 'Apple',
+      officialUrl: 'https://developer.example/wwdc/' }
+    const oldAgenda = 'https://developer.example/wwdc25/'
+    const directory = 'https://developer.example/videos/wwdc2025/'
+    const officialFeed = vi.fn(async (_url: string, accept: (link: { url: string; title?: string }) => boolean) => ({
+      links: [{ url: directory, title: 'WWDC 2025 Sessions' }].filter(accept), notes: [],
+    }))
+    const found = await discoverCandidatePages({ product: meeting, maxResultsPerQuery: 2,
+      plan: { ...singleSlot, conference: { edition: '2025', agendaUrl: oldAgenda },
+        limits: { maximumCandidatePages: 2 } } }, {
+      now, web: { search: async () => ({ sources: [], truncated: false }) }, officialFeed,
+    })
+    expect(officialFeed).toHaveBeenCalledOnce()
+    expect(found.candidates.items.map(page => page.url)).toEqual([oldAgenda, directory])
+  })
+
+  it('keeps edition session leads found from an approved archive while excluding another edition', async () => {
+    const wwdc = { ...conference, name: 'WWDC', developer: 'Apple', officialUrl: 'https://developer.apple.com/videos/wwdc2025/' }
+    const current = 'https://developer.apple.com/videos/play/wwdc2025/286/'
+    const older = 'https://developer.apple.com/videos/play/wwdc2024/286/'
+    const officialFeed = vi.fn(async (_url: string, accept: (link: { url: string; title?: string }) => boolean,
+      _signal?: AbortSignal, conferenceMode?: true) => {
+      expect(conferenceMode).toBe(true)
+      const links = [{ url: current, title: 'Meet the Foundation Models framework', sourceUrl: wwdc.officialUrl },
+        { url: older, title: 'WWDC24 Session' }].filter(accept)
+      return { links, notes: [], probes: [{ url: wwdc.officialUrl, status: 'success' as const,
+        returnedCount: 2, acceptedCount: links.length }] }
+    })
+    const found = await discoverCandidatePages({ product: wwdc, plan: { ...singleSlot,
+      limits: { maximumCandidatePages: 2 }, conference: { edition: '2025' } }, maxResultsPerQuery: 2 },
+    { now, web: { search: async () => ({ sources: [], truncated: false }) }, officialFeed })
+    expect(found.candidates.items.map(page => page.url)).toEqual([wwdc.officialUrl, current])
+    expect(found.candidates.items[1]?.followedFrom).toMatchObject([{ candidatePageId: found.candidates.items[0]?.candidatePageId,
+      url: current }])
+    expect(found.feedAttempts?.[0]).toMatchObject({ source: 'official-feed', acceptedCount: 1,
+      selectedCount: 1, probes: [{ url: wwdc.officialUrl, returnedCount: 2, acceptedCount: 1 }] })
+  })
+
+  it('admits a bounded cross-site programme linked by the approved conference entry', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为',
+      aliases: ['HDC'], officialUrl: 'https://developer.huawei.com/consumer/cn/hdc2025' }
+    const archive = { url: 'https://publisher.example/webinar/100035', title: 'HDC 2025 直播',
+      sourceUrl: hdc.officialUrl }
+    const unrelated = { url: 'https://shop.example/hdc2025/tickets', title: 'HDC 2025 门票',
+      sourceUrl: hdc.officialUrl }
+    const sourcePlan = { ...singleSlot, conference: { edition: '2025' },
+      limits: { maximumCandidatePages: 3, maximumGapSearches: 1 } }
+    const found = await discoverCandidatePages({ product: hdc, maxResultsPerQuery: 2,
+      plan: sourcePlan },
+    { now, web: { search: async () => ({ sources: [], truncated: false }) },
+      officialFeed: async (_url, accept) => ({ links: [archive, unrelated].filter(accept), notes: [] }) })
+    expect(found.candidates.items.some(page => page.url === archive.url
+      && page.screening.status === 'selected' && page.followedFrom?.length === 1)).toBe(true)
+    expect(found.candidates.items.some(page => page.url === unrelated.url)).toBe(false)
+    const linked = found.candidates.items.find(page => page.url === archive.url)!
+    const saveText = vi.fn(async () => 'stored')
+    const reviewLayout = { conferenceIdentity: { product: hdc, conference: { edition: '2025' } } }
+    const wrong = await fetchProductPages([linked], { now, saveText, reviewLayout,
+      web: { fetch: async () => ({ url: archive.url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main><h1>Company webinars</h1><p>Upcoming workshops and training.</p>'
+          + '<p>Browse the latest sessions from our experts.</p></main>' } }) } })
+    expect(wrong.snapshots.items[0]?.status).toBe('failed')
+    expect(saveText).not.toHaveBeenCalled()
+    const current = await fetchProductPages([linked], { now, saveText, reviewLayout,
+      web: { fetch: async () => ({ url: archive.url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main><h1>华为开发者大会2025直播</h1>'
+          + '<p>本届主题演讲和分论坛直播场次。</p><p>2025年6月21日，开发者分享最新实践。</p></main>' } }) } })
+    expect(current.snapshots.items[0]?.status).toBe('available')
+    const followUp = await discoverCandidatePages({ product: hdc, plan: sourcePlan,
+      maxResultsPerQuery: 2, existing: found, gapQuestionIds: [first] },
+    { now, web: { search: async () => ({ sources: [], truncated: false }) } })
+    expect(followUp.searches.find(search => search.reason === 'evidence_gap')?.query).toContain('site:publisher.example')
+    const afterFailedRead = await discoverCandidatePages({ product: hdc, plan: sourcePlan,
+      maxResultsPerQuery: 2, existing: found, gapQuestionIds: [first],
+      unavailablePages: new Set([linked.candidatePageId]) },
+    { now, web: { search: async () => ({ sources: [], truncated: false }) } })
+    expect(afterFailedRead.searches.at(-1)?.query).not.toContain('site:publisher.example')
+  })
+
+  it('keeps a supplied conference entry when search returns nothing', async () => {
+    const entry = 'https://forum.example/2025/'
+    const result = await discoverCandidatePages({ product: { ...conference, officialUrl: entry },
+      maxResultsPerQuery: 2, plan: { ...singleSlot, conference: { edition: '2025' } } },
+    { now, web: { search: async () => ({ sources: [], truncated: false }) } })
+    expect(result.candidates.items).toMatchObject([{ url: entry, screening: { status: 'selected' } }])
+  })
+
+  it('uses an approved organiser host for an unresolved conference question', async () => {
+    let gap = false
+    const search = vi.fn(async ({ query }: { query: string }) => ({
+      sources: gap && query.includes('site:forum.example')
+        ? [{ url: 'https://forum.example/2025/sessions/1', title: 'Systems Forum 2025 tracks' }] : [],
+      truncated: false,
+    }))
+    const conferencePlan = { ...singleSlot, conference: { edition: '2025' },
+      limits: { maximumCandidatePages: 3, maximumGapSearches: 1 } }
+    const initial = await discoverCandidatePages({ product: conference, plan: conferencePlan,
+      maxResultsPerQuery: 3 }, { now, web: { search } })
+    gap = true
+    const recovered = await discoverCandidatePages({ product: conference, plan: conferencePlan,
+      maxResultsPerQuery: 3, existing: initial, gapQuestionIds: [first] }, { now, web: { search } })
+    expect(recovered.searches.at(-1)).toMatchObject({ reason: 'evidence_gap', status: 'success' })
+    expect(recovered.searches.at(-1)?.query).toContain('site:forum.example')
+    expect(recovered.candidates.items.some(page => page.url === 'https://forum.example/2025/sessions/1'
+      && page.screening.status === 'selected')).toBe(true)
+  })
+
+  it('replaces a failed conference page when the approved candidate budget is full', async () => {
+    const meeting = { ...conference, officialUrl: 'https://forum.example/2025/' }
+    const scoped = { ...singleSlot, conference: { edition: '2025' } }
+    let failedRead = false
+    const search = vi.fn(async ({ query }: { query: string }) => ({
+      sources: failedRead && query.includes('site:forum.example')
+        ? [{ url: 'https://forum.example/2025/talks/42', title: 'Systems Forum 2025 scheduling talk' }]
+        : [], truncated: false,
+    }))
+    const initial = await discoverCandidatePages({ product: meeting, plan: scoped,
+      maxResultsPerQuery: 2 }, { now, web: { search } })
+    const failedId = initial.candidates.items[0]!.candidatePageId
+    failedRead = true
+    const recovered = await discoverCandidatePages({ product: meeting, plan: scoped,
+      maxResultsPerQuery: 2, existing: initial, gapQuestionIds: [first],
+      unavailablePages: new Set([failedId]) }, { now, web: { search } })
+    expect(recovered.searches.at(-1)).toMatchObject({ status: 'success', reason: 'evidence_gap', recordedCount: 1 })
+    expect(recovered.candidates.items).toMatchObject([{ url: 'https://forum.example/2025/talks/42' }])
+    expect(recovered.candidates.items[0]?.candidatePageId).not.toBe(failedId)
+  })
+
+  it('tries one different conference material query when a gap search yields no candidate', async () => {
+    const meeting = { ...conference, officialUrl: 'https://forum.example/2025/' }
+    const scoped = { ...singleSlot, conference: { edition: '2025' } }
+    let failedRead = false
+    const search = vi.fn(async ({ query }: { query: string }) => ({ sources: failedRead
+      && query.includes('transcripts') ? [{ url: 'https://forum.example/2025/talks/42',
+        title: 'Systems Forum 2025 scheduling talk' }] : [], truncated: false }))
+    const initial = await discoverCandidatePages({ product: meeting, plan: scoped,
+      maxResultsPerQuery: 2 }, { now, web: { search } })
+    failedRead = true
+    const recovered = await discoverCandidatePages({ product: meeting, plan: scoped,
+      maxResultsPerQuery: 2, existing: initial, gapQuestionIds: [first],
+      unavailablePages: new Set([initial.candidates.items[0]!.candidatePageId]) }, { now, web: { search } })
+    expect(recovered.searches.slice(-2).map(item => [item.reason, item.recordedCount])).toEqual([
+      ['evidence_gap', 0], ['conference_source_recovery', 1],
+    ])
+    expect(recovered.candidates.items[0]?.url).toBe('https://forum.example/2025/talks/42')
+  })
+
+  it('deduplicates language mirrors in initial selection without merging sessions, hosts or editions', () => {
+    const url = 'https://forum.example/sessions/2025/42/'
+    const mirror = 'https://forum.example/fr/sessions/2025/42?time=40'
+    const pool = new ProductCandidatePool(conference, { ...singleSlot, conference: { edition: '2025' } }, now)
+    for (const address of [mirror, url, url.replace('42', '43')]) {
+      pool.observe({ url: address, title: 'Systems Forum 2025 talk' }, 0, 'web', [first])
+    }
+    expect([...pool.allocate(3).values()].map(c => c.url).sort()).toEqual([url, url.replace('42', '43')])
+    expect(conferenceSessionKey(mirror)).toBe(conferenceSessionKey(url))
+    for (const other of [url.replace('2025', '2024'), url.replace('42', '43'), url + '?track=2',
+      url.replace('forum.', 'other.')]) expect(conferenceSessionKey(other)).not.toBe(conferenceSessionKey(url))
+    expect(conferenceSessionKey('https://forum.example/en/talks/2025')).toBeUndefined()
+  })
+
+  it('follows only declared same-session languages and prioritizes the neutral version', () => {
+    const url = 'https://forum.example/fr/talks/2025/42'
+    const head = ['/de/talks/2025/42', '/es/talks/2025/42', '/talks/2024/42', '/talks/2025/43',
+      'https://other.example/talks/2025/42', '/talks/2025/42']
+      .map(href => '<link rel="alternate" hreflang="en" href="' + href + '">').join('')
+    expect(conferenceLanguageLinks(url, head)).toEqual(['https://forum.example/talks/2025/42', 'https://forum.example/de/talks/2025/42'])
+    expect(conferenceLanguageLinks(url, '<a href="/talks/2025/42">English</a>')).toEqual([])
+    for (const label of ['转写文稿', '자막 전문', 'Transcript']) expect(hasConferenceTranscript(label + '\nSpeech')).toBe(true)
+    expect(hasConferenceTranscript('Check the transcript for more information.')).toBe(false)
+  })
+
+  describe('conference transport recovery', () => {
+    const url = 'https://forum.example/2025/agenda'
+    const pool = new ProductCandidatePool(conference, { ...singleSlot, conference: { edition: '2025', agendaUrl: url } }, now)
+    pool.observe({ url }, 0, 'conference-agenda', [first])
+    const pages = [...pool.allocate(1).values()]
+    const reviewLayout = { conferenceIdentity: { product: conference, conference: { edition: '2025' } } }
+    const response = { url, statusCode: 200, truncated: false, body: { kind: 'text' as const, content: 'Forum 2025.' } }
+    const transport = (code: string) => new WebError('web fetch failed: TypeError: fetch failed', 'WEB_PROVIDER_ERROR',
+      { cause: new TypeError('fetch failed', { cause: Object.assign(new Error('private detail'), { code }) }) })
+    const saveText = async () => 'stored'
+
+    it('recovers a dropped connection once with the same URL and a single saved snapshot', async () => {
+      const fetch = vi.fn(async () => response).mockRejectedValueOnce(transport('ECONNRESET'))
+      const onConferenceFetch = vi.fn(), store = vi.fn(saveText)
+      const result = await fetchProductPages(pages, { now, reviewLayout, saveText: store, web: { fetch, onConferenceFetch } })
+      const request = { url, conferenceMaterial: true }
+      expect(fetch.mock.calls).toEqual([[request, undefined], [request, undefined]])
+      expect(result.snapshots.status).toBe('success')
+      expect(store).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(JSON.stringify(result.snapshots.items[0])).conferenceFetch).toEqual({
+        attempts: 2, retry: { phase: 'request', code: 'WEB_PROVIDER_ERROR>ECONNRESET', responseStatus: 200 },
+      })
+      expect(onConferenceFetch.mock.calls.map(call => call[1])).toEqual([
+        'retry=request:WEB_PROVIDER_ERROR>ECONNRESET', 'retry_response=200'])
+    })
+
+    it('preserves both causes on persistent failure without copying nested error messages', async () => {
+      const fetch = vi.fn(async () => { throw transport('UND_ERR_SOCKET') })
+        .mockRejectedValueOnce(new WebError('timed out', 'WEB_FETCH_TIMEOUT'))
+      const result = await fetchProductPages(pages, { now, reviewLayout, saveText, web: { fetch } })
+      expect(fetch).toHaveBeenCalledTimes(2)
+      expect(result.snapshots.failures).toHaveLength(1)
+      const message = result.snapshots.failures[0]?.message
+      expect(message).toContain('phase=request code=WEB_PROVIDER_ERROR>UND_ERR_SOCKET retry=request:WEB_FETCH_TIMEOUT')
+      expect(message).not.toContain('private detail')
+      expect(result.snapshots.items[0]?.conferenceFetch).toEqual({
+        attempts: 2, retry: { phase: 'request', code: 'WEB_FETCH_TIMEOUT' },
+      })
+    })
+
+    it('shares a single retry across primary and full-text reads', async () => {
+      const fetch = vi.fn(async () => response).mockRejectedValueOnce(transport('EAI_AGAIN'))
+      const fetchFullText = vi.fn(async () => { throw transport('ECONNRESET') })
+      const result = await fetchProductPages(pages, { now, reviewLayout, saveText, web: { fetch, fetchFullText } }, undefined, 5)
+      expect(fetch).toHaveBeenCalledTimes(2)
+      expect(fetchFullText).toHaveBeenCalledTimes(1)
+      expect(result.snapshots.failures[0]?.message).toContain('phase=full-text')
+      expect(result.snapshots.items[0]?.conferenceFetch?.attempts).toBe(3)
+    })
+
+    it('respects cancellation during backoff', async () => {
+      const controller = new AbortController()
+      const fetch = vi.fn(async () => { throw transport('ETIMEDOUT') })
+      const result = await fetchProductPages(pages, { now, reviewLayout, saveText,
+        web: { fetch, onConferenceFetch: () => controller.abort() } }, controller.signal)
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(result.cancelled).toBe(true)
+      expect(result.snapshots.failures).toHaveLength(0)
+    })
+
+    it('does not retry certificate, HTTP or storage errors', async () => {
+      const fetch = vi.fn(async () => response).mockRejectedValueOnce(transport('CERT_HAS_EXPIRED'))
+        .mockResolvedValueOnce({ ...response, statusCode: 403 })
+      for (const phase of ['request', 'prepare', 'save']) {
+        const result = await fetchProductPages(pages, { now, reviewLayout, web: { fetch },
+          saveText: async () => { throw transport('EPIPE') } })
+        expect(result.snapshots.failures[0]?.message).toContain('phase=' + phase)
+        expect(result.snapshots.failures[0]?.retryable).toBe(false)
+      }
+      expect(fetch).toHaveBeenCalledTimes(3)
+    })
+
+    it('does not infer a transient error from the generic fetch failure message alone', async () => {
+      const fetch = vi.fn(async () => { throw new TypeError('fetch failed') })
+      const result = await fetchProductPages(pages, { now, reviewLayout, saveText, web: { fetch } })
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(result.snapshots.failures[0]?.message).toContain('phase=request code=UNKNOWN')
+    })
+
+    it('leaves regular fetch failures unchanged', async () => {
+      const error = transport('ECONNRESET'), onConferenceFetch = vi.fn()
+      const fetch = vi.fn(async () => { throw error })
+      const result = await fetchProductPages(pages, { now, saveText, web: { fetch, onConferenceFetch } })
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(onConferenceFetch).not.toHaveBeenCalled()
+      expect(result.snapshots.items[0]).not.toHaveProperty('conferenceFetch')
+      expect(result.snapshots.failures[0]?.message).toBe(error.message)
+    })
+  })
+
+  it('refuses a language redirect to a different session and keeps ordinary pages on their original URL', async () => {
+    const url = 'https://forum.example/fr/videos/play/forum2025/77/'
+    const other = 'https://forum.example/videos/play/forum2025/77/'
+    const pool = new ProductCandidatePool(conference, { ...singleSlot, conference: { edition: '2025', agendaUrl: url } }, now)
+    pool.observe({ url }, 0, 'conference-agenda', [first])
+    const pages = [...pool.allocate(1).values()]
+    const fetch = vi.fn(async (request: { url: string }) => ({
+      url: request.url === url ? url : other.replace('/77/', '/78/'), statusCode: 200, truncated: false,
+      body: { kind: 'html' as const, content: request.url === url
+        ? '<link rel="alternate" hreflang="en" href="' + other + '"><main><p>Session summary.</p></main>'
+        : '<main><p>Transcript</p><p>' + 'Unrelated session.'.repeat(40) + '</p></main>' },
+    }))
+    const adapters = { now, web: { fetch }, saveText: async () => 'saved' }
+    const result = await fetchProductPages(pages, { ...adapters, reviewLayout: {
+      conferenceIdentity: { product: conference, conference: { edition: '2025' } } } })
+    expect(result.snapshots.items[0]).toMatchObject({ status: 'failed', conferenceFetch: { attempts: 2, languageAttempts: 1 } })
+    expect(result.snapshots.items[0]?.conferenceFetch?.retry).toBeUndefined()
+    fetch.mockClear()
+    await fetchProductPages(pages, adapters)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('allows a trailing slash only for the linked question’s approved archive session', async () => {
+    const url = 'https://forum.example/videos/play/forum2024/10171'
+    const meeting = { ...conference, name: 'Forum', aliases: ['Forum 2025'] }
+    const pool = new ProductCandidatePool(meeting, { ...singleSlot, conference: { edition: '2025' } }, now)
+    pool.observe({ url: 'https://forum.example/forum2025/agenda', title: 'Forum 2025 agenda' }, 0, 'conference-agenda', [first])
+    const [selected] = pool.allocate(1).values()
+    const page = { ...selected!, url, title: 'Forum 2024', questionIds: [first], discoveryChannel: 'material-link' }
+    const read = async (target: string, questionId = first, text = 'Compare Forum 2024 and Forum 2025') => {
+      const result = await fetchProductPages([page], { now, saveText: async () => 'stored',
+        reviewLayout: { conferenceMaterials: true, conferenceIdentity: { product: meeting,
+          conference: { edition: '2025' }, questions: [{ questionId, text }] } },
+        web: { fetch: async () => ({ url: target, statusCode: 200, truncated: false,
+          body: { kind: 'html', content: '<main><h1>Forum 2024</h1><p>Transcript</p><p>'
+            + 'Opening speech about migrating existing applications. '.repeat(10) + '</p></main>' } }) } })
+      return result.snapshots.items[0]?.status
+    }
+    expect(await read(url + '/')).toBe('available')
+    expect(await read(url + '/', second)).toBe('failed')
+    expect(await read(url + '/', first, 'Forum 2025')).toBe('failed')
+    for (const target of [url + '?next=1', url.replace('10171', '123'), url.replace('2024', '2025'),
+      url.replace('forum.example', 'other.example'), 'https://forum.example/']) {
+      expect(await read(target)).toBe('failed')
+    }
+  })
+
+  it('rejects an old-edition redirect and a label-only agenda only for conference reading', async () => {
+    const wwdc = { ...conference, name: 'WWDC', developer: 'Apple', officialUrl: 'https://developer.apple.com/' }
+    const selected = (url: string) => new ProductCandidatePool(wwdc,
+      { ...singleSlot, conference: { edition: '2025', agendaUrl: url } }, now)
+    const archive = 'https://developer.apple.com/videos/wwdc2025/'
+    const pool = selected(archive)
+    pool.observe({ url: archive }, 0, 'conference-agenda', [first])
+    const candidates = [...pool.allocate(1).values()]
+    const adapters = { now, saveText: async () => 'stored',
+      web: { fetch: async () => ({ url: 'https://developer.apple.com/wwdc26/', statusCode: 200,
+        truncated: false, body: { kind: 'html' as const, content: '<main>WWDC26</main>' } }) } }
+    const conferenceResult = await fetchProductPages(candidates, { ...adapters,
+      reviewLayout: { conferenceIdentity: { product: wwdc, conference: { edition: '2025' } } } })
+    expect(conferenceResult.snapshots.items[0]?.status).toBe('failed')
+    const ordinaryResult = await fetchProductPages(candidates, adapters)
+    expect(ordinaryResult.snapshots.items[0]?.status).toBe('available')
+
+    const hdcUrl = 'https://live.example/hdc2025/meeting.html'
+    const hdc = { ...conference, name: 'HDC', developer: 'Huawei', officialUrl: 'https://live.example/' }
+    const hdcPool = new ProductCandidatePool(hdc,
+      { ...singleSlot, conference: { edition: '2025', agendaUrl: hdcUrl } }, now)
+    hdcPool.observe({ url: hdcUrl }, 0, 'conference-agenda', [first])
+    const labelOnly = await fetchProductPages([...hdcPool.allocate(1).values()], { now,
+      saveText: async () => 'stored',
+      reviewLayout: { conferenceIdentity: { product: hdc, conference: { edition: '2025' } } },
+      web: { fetch: async ({ url }) => ({ url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main>议程 分享直播间 华为开发者大会（HDC 2025）主题演讲</main>' } }) } })
+    expect(labelOnly.snapshots.items[0]?.status).toBe('failed')
+  })
+
+  it('marks a video landing page without speech text as insufficient but keeps a transcript', async () => {
+    const meeting = { ...conference, name: 'Systems Forum', officialUrl: 'https://forum.example/2025/' }
+    const scoped = { ...singleSlot, conference: { edition: '2025' } }
+    const video = 'https://forum.example/video/2025/keynote'
+    const pool = new ProductCandidatePool(meeting, scoped, now)
+    pool.observe({ url: video, title: 'Systems Forum 2025 keynote' }, 0, 'web', [first])
+    const candidates = [...pool.allocate(1).values()]
+    const capture = (html: string, conference: boolean) => fetchProductPages(candidates, {
+      now, saveText: async () => 'stored',
+      ...(conference && { reviewLayout: { conferenceIdentity: { product: meeting, conference: { edition: '2025' } } } }),
+      web: { fetch: async () => ({ url: video, statusCode: 200, truncated: false,
+        body: { kind: 'html' as const, content: html } }) },
+    })
+    const shell = '<main><h1>Systems Forum 2025 keynote</h1><p>Watch the keynote video.</p>'
+      + '<p>Chapters: introduction, systems, developers, closing remarks.</p></main>'
+    const insufficient = await capture(shell, true)
+    expect(insufficient.snapshots.items[0]?.status).toBe('failed')
+    expect(insufficient.snapshots.failures[0]?.message).toContain('no readable speech text')
+    expect((await capture(shell, false)).snapshots.items[0]?.status).toBe('available')
+    const transcript = '<main><h1>Systems Forum 2025 keynote</h1><h2>Transcript</h2>'
+      + '<p>We introduced the new scheduling system and explained its workload limits.</p></main>'
+    expect((await capture(transcript, true)).snapshots.items[0]?.status).toBe('available')
+  })
+
+  it('rejects a retired conference track redirected to a generic homepage and a login-only replay', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', aliases: ['HDC'] }
+    const track = 'https://developer.huawei.com/home/hdc/agenda/trackDetail?type=agenda004'
+    const replay = 'https://bbs.huaweicloud.com/live/HDC_live/202506201430.html'
+    const pages = [track, replay].map(url => new ProductCandidatePool(hdc,
+      { ...singleSlot, conference: { edition: '2025', agendaUrl: url } }, now)
+      .screen({ url, title: 'HDC 2025 主题演讲' }, new Set([first]), 'material-link').page)
+    const saved = vi.fn(async () => 'stored')
+    const result = await fetchProductPages(pages, { now, saveText: saved,
+      reviewLayout: { conferenceMaterials: true, conferenceIdentity: { product: hdc, conference: { edition: '2025' } } },
+      web: { fetch: async ({ url }) => url === track
+        ? { url: 'https://developer.huawei.com/', statusCode: 200, truncated: false,
+          body: { kind: 'html' as const, content: '<main>华为开发者首页，欢迎探索新技术。</main>' } }
+        : { url, statusCode: 200, truncated: false,
+          body: { kind: 'html' as const, content: '<main><h1>HDC 2025 主题演讲</h1>'
+            + '<p>马上登录，观看直播。马上登录，观看回放。直播正在恢复，请稍后重试。</p></main>' } } } })
+    expect(result.snapshots.items.map(item => item.status)).toEqual(['failed', 'failed'])
+    expect(saved).not.toHaveBeenCalled()
+  })
+
+  it('rejects a same-host HDC edition page redirected to a locale homepage', async () => {
+    const hdc = { ...conference, name: '华为开发者大会 2025', developer: '华为',
+      aliases: ['HDC'], officialUrl: 'https://developer.huawei.com/consumer/cn/hdc2025' }
+    const source = 'https://developer.huawei.com/home/en/hdc/hdc2025.html'
+    const selected = new ProductCandidatePool(hdc, { ...singleSlot, conference: { edition: '2025' } }, now)
+      .screen({ url: source, title: 'HDC 2025' }, new Set([first]), 'web:bing').page
+    const saveText = vi.fn(async () => 'stored')
+    const result = await fetchProductPages([selected], { now, saveText,
+      reviewLayout: { conferenceIdentity: { product: hdc, conference: { edition: '2025' } } },
+      web: { fetch: async () => ({ url: 'https://developer.huawei.com/en/', statusCode: 200,
+        truncated: false, body: { kind: 'html', content: '<main><h1>Huawei Developer</h1>'
+          + '<p>Activities, workshops and developer resources for everyone.</p></main>' } }) } })
+    expect(result.snapshots.items[0]?.status).toBe('failed')
+    expect(saveText).not.toHaveBeenCalled()
+  })
+})
+
+describe('conference candidate admission', () => {
+  const hdc: Product = { ...product, name: '华为开发者大会 2025（HDC 2025）', developer: '华为',
+    officialUrl: 'https://developer.huawei.com/consumer/cn/', aliases: ['HDC', 'HDC 2025', '鸿蒙大会'] }
+  const hdcPlan: ProductPlan = { ...plan, conference: { edition: '2025' },
+    questions: [{ questionId: first, text: 'HDC 2025 哪些场次有视频和相关资料？',
+      searchQueries: ['HDC 2025 分论坛 回放 视频'] },
+    { questionId: second, text: 'HDC 2024 与 HDC 2025 有哪些变化？',
+      searchQueries: ['HDC 2024 主题演讲 回顾'] }] }
+  const pool = new ProductCandidatePool(hdc, hdcPlan, now)
+
+  it('rejects the five unrelated HDC 2025 session leads despite generic terms or the year', () => {
+    const unrelated = [
+      { url: 'https://www.iqiyi.com/so/q_3kor', title: '3kor +韓劇-爱奇艺', snippet: '视频 相关' },
+      { url: 'https://www.zhihu.com/question/283423382', title: '微信在海外市场是否败给了 WhatsApp？',
+        snippet: '时间 发布' },
+      { url: 'https://support.microsoft.com/en-us/windows/find-the-recycle-bin',
+        title: 'Find the Recycle Bin in Windows', snippet: 'Updated in 2025' },
+      { url: 'https://ask.gov.sg/sgcourts/questions/hearing', title: 'Search for hearing details', snippet: '2025' },
+      { url: 'https://en.wikipedia.org/wiki/YouTube', title: 'YouTube - Wikipedia', snippet: '2025' },
+    ]
+    for (const source of unrelated) {
+      const page = pool.screen(source, new Set([first]), 'web:bing').page
+      expect(page.screening.status).toBe('excluded')
+      expect(page.screening.reason).toContain('conference and edition')
+    }
+  })
+
+  it('admits current edition materials but treats the organiser root only as an entry point', () => {
+    const agenda = pool.screen({ url: 'https://developer.huawei.com/consumer/cn/hdc2025/agenda',
+      title: '华为开发者大会 2025 议程' }, new Set([first]), 'web').page
+    const session = pool.screen({ url: 'https://developer.huawei.com/consumer/cn/hdc2025/session/42',
+      title: '鸿蒙应用开发演讲' }, new Set([first]), 'web').page
+    const root = pool.screen({ url: 'https://developer.huawei.com/consumer/cn/' }, new Set([first]), 'web').page
+    expect([agenda.screening.status, session.screening.status, root.screening.status])
+      .toEqual(['selected', 'selected', 'selected'])
+    expect(root.screening.reason).toContain('entry point')
+    expect(root.screening.reason).toContain('not an edition agenda')
+  })
+
+  it('keeps an older edition only for its approved comparison question', () => {
+    const older = { url: 'https://developer.huawei.com/consumer/cn/hdc2024/keynote', title: 'HDC 2024 keynote' }
+    expect(pool.screen(older, new Set([first]), 'web').page.screening.status).toBe('excluded')
+    const comparison = pool.screen(older, new Set([second]), 'web').page
+    expect(comparison.screening.status).toBe('selected')
+    expect(comparison.questionIds).toEqual([second])
+    expect(comparison.screening.reason).toContain('comparison')
+  })
+
+  it('rejects a short acronym collision even when a comparison question names its year', () => {
+    const crochet = { url: 'https://www.thesprucecrafts.com/how-to-half-double-crochet-stitch',
+      title: 'How to Do a Half Double Crochet Stitch (HDC)', snippet: 'Updated in 2024' }
+    const page = pool.screen(crochet, new Set([second]), 'web:bing').page
+    expect(page.screening.status).toBe('excluded')
+    expect(page.screening.reason).toContain('conference and edition')
   })
 })
 

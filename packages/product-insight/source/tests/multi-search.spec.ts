@@ -9,6 +9,30 @@ const yahoo = '<div class="algo-sr"><h3><a aria-label="Permissions" href="https:
 const ddg = '<div class="result"><a class="result__a" href="https://example.com/spec?utm_source=ddg">Product</a></div>'
 
 describe('direct multiple-engine product search', () => {
+  it('excludes So hosts from conference searches only, including results from Bing', async () => {
+    const url = 'https://www.so.com/article'
+    const other = 'https://example.org/product'
+    const fetch = async () => response(bing(url) + bing(other))
+    const regular = await searchMultiple('Product', 2, ['bing'], fetch)
+    const meeting = await searchMultiple('Product', 2, ['bing'], fetch, undefined, undefined, undefined, undefined, true)
+    expect(regular.sources.map(source => source.url)).toEqual([url, other])
+    expect(meeting.sources.map(source => source.url)).toEqual([other])
+  })
+
+  it('reads public So result targets without following engine redirect links or ads', () => {
+    const html = '<li class="res-list" data-result-type="normal"><h3 class="res-title">'
+      + '<a href="https://www.so.com/link?m=one" data-mdurl="https://bbs.example/webinar/42">'
+      + 'Conference 2025 直播</a></h3><p>本届场次回放</p></li>'
+      + '<li class="res-list" data-result-type="ad"><h3><a data-mdurl="https://shop.example/ad">'
+      + 'Conference 2025</a></h3></li>'
+      + '<li class="res-list" data-result-type="normal"><h3><a href="https://www.so.com/link?m=two">'
+      + 'Unresolved redirect</a></h3></li>'
+    expect(parseSearchResults('so', response(html), 5)).toEqual({ sources: [{
+      url: 'https://bbs.example/webinar/42', title: 'Conference 2025 直播', snippet: '本届场次回放',
+    }], truncated: false })
+    expect(() => parseSearchResults('so', response('<main>Changed layout</main>'), 5))
+      .toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_LAYOUT_CHANGED' }))
+  })
   it('reports the final Bing host and separates returned results from title overlap without screening them', async () => {
     const observations: SearchObservation[] = []
     const query = 'RISC-V 形式化验证 2026 公开研究'
@@ -35,6 +59,22 @@ describe('direct multiple-engine product search', () => {
     expect(observations[0]).toMatchObject({ resultCount: 3, matchingTitleCount: 0, suspectedOffTopic: true,
       finalHost: 'www.bing.com', redirected: false })
     expect(result.content).toContain('标题词面命中 0/3，疑似错题')
+  })
+  it('excludes a clearly off-topic engine only for conference search and cools it down', async () => {
+    const query = '华为开发者大会 HDC 2025 议程'
+    const unrelated = ['Windows shortcuts', 'Spreadsheet formulas', 'Weather today']
+      .map((title, index) => `<li class="b_algo"><h2><a href="https://unrelated.example/${index}">${title}</a></h2></li>`).join('')
+    const relevant = '<li class="res-list" data-result-type="normal"><h3><a '
+      + 'data-mdurl="https://conference.example/2025/agenda">HDC 2025 议程</a></h3></li>'
+    const health = new SearchEngineHealth({ failureThreshold: 1, cooldownMs: 60_000 }, () => 0)
+    const result = await searchMultiple(query, 5, ['bing', 'so'], async url => ({
+      ...response(url.includes('bing.com') ? unrelated : relevant), url,
+    }), undefined, undefined, health, undefined, true)
+    expect(result.sources.map(source => source.url)).toEqual(['https://conference.example/2025/agenda'])
+    expect(result.content).toContain('bing: 3 条')
+    expect(result.content).toContain('疑似错题，已排除')
+    expect(health.skips('bing')).toBe(true)
+    expect(health.skips('so')).toBe(false)
   })
   it('decodes engine redirects and strips tracking while keeping citations usable', () => {
     const encoded = 'a1' + Buffer.from('https://example.com/spec?utm_source=bing').toString('base64url')

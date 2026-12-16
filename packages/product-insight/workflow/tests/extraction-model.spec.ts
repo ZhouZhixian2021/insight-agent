@@ -46,7 +46,7 @@ it('keeps agenda selections as reading leads while the reviewer checks what was 
     if (phase === 'reading') {
       expect(system).toContain('各主线的代表场次')
       return accept(JSON.stringify({ paragraphs: ['【本届原始材料】讲者展示了新编译器。'],
-        followUpLinks: [{ id: 'L1', reason: '核实编译器分会场的讲稿' }] }))
+        followUpLinks: [{ id: 'L1', reason: '核实编译器分会场的讲稿', questionRefs: ['Q2', 'Q0', 'Q3', 'Q2', 1, 'Q1'] }] }))
     }
     expect(system).toContain('标记遗漏或归类错误')
     return accept(JSON.stringify({ checked: [1], edits: [{ paragraph: 1, replacement: '【本届议程】安排了编译器分会场。',
@@ -54,6 +54,7 @@ it('keeps agenda selections as reading leads while the reviewer checks what was 
   })
   expect(note.paragraphs).toEqual(['【本届议程】安排了编译器分会场。'])
   expect(note.followUpLinks?.map(item => item.url)).toEqual([link.url])
+  expect(note.followUpLinks?.[0]?.questionRefs).toEqual(['Q2', 'Q1'])
 })
 
 async function fixture(outputs: Responses) {

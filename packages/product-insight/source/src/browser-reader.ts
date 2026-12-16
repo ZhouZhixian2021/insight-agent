@@ -2,9 +2,11 @@
 import { addAbortListener } from 'node:events'
 import { chromium } from 'playwright-core'
 import { WebError, type WebFetchResult } from '@deepseek-ai/dsh-web'
+import { conferenceResourceMayFail, waitForConferenceBody } from './conference-browser.ts'
 
 /** Deployment limits for one isolated, read-only browser page. */
 export interface BrowserReadOptions {
+  readonly conferenceMaterial?: boolean
   readonly channel: string
   readonly timeoutMs: number
   readonly maximumCharacters: number
@@ -39,6 +41,7 @@ export async function readProductBrowserPage(url: string, initial: WebFetchResul
     await context.routeWebSocket('**/*', route => route.close())
     let requests = 0
     let resourceFailure: Error | undefined
+    let auxiliaryFailure: Error | undefined
     await context.route('**/*', (route) => {
       const work = (async () => {
         const request = route.request()
@@ -59,7 +62,10 @@ export async function readProductBrowserPage(url: string, initial: WebFetchResul
               : request.resourceType() === 'stylesheet' ? 'text/css; charset=utf-8' : 'application/json; charset=utf-8'
           await route.fulfill({ status: result.statusCode, contentType, body: result.body.content })
         } catch (error) {
-          resourceFailure ??= error instanceof Error ? error : new Error(String(error))
+          const failure = error instanceof Error ? error : new Error(String(error))
+          if (options.conferenceMaterial && !request.isNavigationRequest()
+            && conferenceResourceMayFail(request.resourceType(), error)) auxiliaryFailure ??= failure
+          else resourceFailure ??= failure
           await route.abort().catch(() => { /* Browser closure already cancels the intercepted request. */ })
         }
       })()
@@ -68,20 +74,27 @@ export async function readProductBrowserPage(url: string, initial: WebFetchResul
       return work
     })
     const page = await context.newPage()
+    let hasArticle = false
     try {
       // Content readiness is decided by the text wait below; 'networkidle' never
       // settles on ad-heavy news sites and spends the whole budget waiting.
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: options.timeoutMs })
-      await page.waitForFunction(`document.body && document.body.innerText.trim().length >= ${options.minimumTextCharacters}`,
-        undefined, { timeout: options.timeoutMs })
+      if (options.conferenceMaterial) {
+        hasArticle = await waitForConferenceBody(page, options.minimumTextCharacters, options.timeoutMs, active)
+      } else {
+        await page.waitForFunction(`document.body && document.body.innerText.trim().length >= ${options.minimumTextCharacters}`,
+          undefined, { timeout: options.timeoutMs })
+      }
     } catch (error) {
       // Our own abort closes the browser under the pending call, so Playwright
       // reports "browser has been closed" instead of what actually stopped it.
       if (active.aborted) throw active.reason ?? error
+      if (options.conferenceMaterial && resourceFailure) throw resourceFailure
       throw error
     }
     active.throwIfAborted()
     if (resourceFailure) throw resourceFailure
+    if (auxiliaryFailure && !hasArticle) throw auxiliaryFailure
     const visibleText = await page.locator('body').innerText()
     if (/verify you are human|checking your browser|captcha|请完成验证/iu.test(visibleText)) {
       throw new WebError('网页要求人工验证，未将验证页面作为证据。', 'WEB_PROVIDER_CHALLENGE')

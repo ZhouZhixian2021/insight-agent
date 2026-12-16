@@ -9,6 +9,7 @@ import { decodeHTMLStrict } from 'entities'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { defaultTreeAdapter, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import { MaterialLinkCollector } from './material-links.ts'
+import { conferencePreview } from './conference-preview.ts'
 
 /** Maximum canonical text sent in one product evidence model request. */
 export const PRODUCT_PAGE_FRAGMENT_CHARACTERS = 12_000
@@ -174,7 +175,7 @@ export class ProductPageEmptyError extends RangeError {
  * @throws {RangeError} If the response is incomplete, unreadable, or still exceeds the bound after preparation.
  */
 export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: number,
-  reviewLayout?: { previousHash?: string; conferenceAgenda?: boolean }): PreparedProductPage {
+  reviewLayout?: { previousHash?: string; conferenceAgenda?: boolean; conferenceMaterial?: boolean }): PreparedProductPage {
   if (fetched.statusCode < 200 || fetched.statusCode >= 300) {
     throw new RangeError(`Product page fetch returned HTTP ${fetched.statusCode}`)
   }
@@ -187,7 +188,8 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
       metadata = pageMetadata(fetched.body.content)
       const doc = parse(fetched.body.content)
       const agenda = reviewLayout?.conferenceAgenda ? findReadingRoot(doc, true) : undefined
-      collectArticleLinks(doc, links, fetched.url, agenda ? [agenda] : articleRoots(doc), Boolean(agenda))
+      collectArticleLinks(doc, links, fetched.url, agenda ? [agenda] : articleRoots(doc), Boolean(agenda),
+        reviewLayout?.conferenceMaterial)
       if (agenda) {
         text = readableArticleText(agenda, true, true)
         if (reviewLayout?.previousHash && pageTextHash(text) !== reviewLayout.previousHash) {
@@ -214,6 +216,15 @@ export function prepareProductPage(fetched: WebFetchResult, maximumCharacters?: 
     default: return assertNever(fetched.body)
   }
   if (text.length === 0) throw new ProductPageEmptyError()
+  if (reviewLayout?.conferenceMaterial && links.links.size === 0 && text.length < 1000
+    && /(?:登录.{0,20}观看(?:直播|回放)|(?:log in|sign in).{0,40}(?:watch|replay)|直播正在恢复)/iu.test(text)) {
+    throw new ProductPageEmptyError()
+  }
+  if (reviewLayout?.conferenceMaterial && links.links.size === 0 && text.trim().length < 100
+    && !/[。！？.!?]|\b\d{1,2}:\d{2}\b/u.test(text)
+    && !/\b(?:states?|announces?|reports?|explains?|shows?)\b/iu.test(text)) {
+    throw new ProductPageEmptyError()
+  }
   if (maximumCharacters !== undefined && text.length > maximumCharacters) {
     throw new ProductPageTextLimitError()
   }
@@ -482,7 +493,7 @@ function articleRoots(doc: DefaultTreeAdapterTypes.Document): DefaultTreeAdapter
 
 /** Retain visible named resources before stripping anchor destinations from the canonical text. */
 function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: MaterialLinkCollector, pageUrl: string,
-  roots: readonly DefaultTreeAdapterTypes.ChildNode[], agenda: boolean): void {
+  roots: readonly DefaultTreeAdapterTypes.ChildNode[], agenda: boolean, conference = false): void {
   const html = doc.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'html')
   const head = html && defaultTreeAdapter.isElementNode(html)
     && html.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'head')
@@ -492,7 +503,7 @@ function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: Mater
   const href = base && defaultTreeAdapter.isElementNode(base) && base.attrs.find(attr => attr.name === 'href')?.value
   const baseUrl = href && URL.canParse(href, pageUrl) ? new URL(href, pageUrl).href : pageUrl
   const pieces: string[] = []
-  const anchors: { href: string; start: number; end: number; heading?: string }[] = []
+  const anchors: { href: string; start: number; end: number; heading?: string; node: DefaultTreeAdapterTypes.Element }[] = []
   let headings: string[] = []
   let offset = 0
   function append(value: string): void { pieces.push(value); offset += value.length }
@@ -505,7 +516,7 @@ function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: Mater
     const inherited = headings
     for (const child of node.childNodes) visit(child)
     const href = node.tagName === 'a' && node.attrs.find(a => a.name === 'href')?.value
-    if (href) anchors.push({ href, start, end: offset, ...(headings.length && { heading: headings.filter(Boolean).join(' / ') }) })
+    if (href) anchors.push({ href, node, start, end: offset, ...(headings.length && { heading: headings.filter(Boolean).join(' / ') }) })
     if (agenda && /^h[1-6]$/u.test(node.tagName)) {
       const level = Number(node.tagName.slice(1))
       headings = headings.slice(0, level - 1)
@@ -516,12 +527,23 @@ function collectArticleLinks(doc: DefaultTreeAdapterTypes.Document, links: Mater
   }
   roots.forEach(visit)
   const visible = pieces.join('')
-  for (const { href, start, end, heading } of anchors) {
+  let previewBudget = 64_000
+  for (const { href, start, end, heading, node } of anchors) {
     const before = visible.slice(Math.max(0, start - 100), start).split('\n').at(-1) ?? ''
     const after = visible.slice(end, end + 100).split('\n')[0] ?? ''
     const label = visible.slice(start, end).trim()
     const context = before + label + after
     links.add(href, label, heading && !context.includes(heading) ? heading + ' — ' + context : context, baseUrl)
+    if (conference && previewBudget > 0 && URL.canParse(href, baseUrl)) {
+      const link = links.links.get(new URL(href, baseUrl).href)
+      if (!link || link.conferencePreview) continue
+      const preview = conferencePreview(node)
+      if (!preview) continue
+      const size = JSON.stringify(preview).length
+      if (size > previewBudget) continue
+      previewBudget -= size
+      links.links.set(link.url, { ...link, conferencePreview: preview })
+    }
   }
   links.scan(visible)
 }

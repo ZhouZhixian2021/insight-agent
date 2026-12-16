@@ -170,6 +170,7 @@ describe('approved product investigation', () => {
           '<p>Example technical results.</p>' + leads.map(link => '<p><a href="' + link + '">Technical paper</a></p>').join(''), 'Example') } }
       },
     }, summarizePage: async (page, snap, _text, _signal, _images, onFollowUpLinks) => {
+      if (page.url === target) expect(snap.materialLinks).toEqual([])
       const followUpLinks = [...snap.materialLinks ?? [], { url: invented }].map(link => ({ url: link.url, reason: '实验条件' }))
       onFollowUpLinks?.(followUpLinks)
       if (page.url === first || page.url === second) await childStarted.promise
@@ -205,6 +206,7 @@ describe('approved product investigation', () => {
     fetched.length = 0
     const resumed = await runProductInvestigation({ ...request, checkpoint: pending }, setup)
     expect(fetched).toContain(target)
+    expect(fetched).not.toContain(grandchild)
     expect(fetched.filter(url => url === target)).toHaveLength(1)
     expect(fetched.every(url => url === target || url === missing)).toBe(true)
     expect(resumed.pageSummaries).toHaveLength(3)
@@ -1331,6 +1333,164 @@ describe('approved product investigation', () => {
     expect(search).toHaveBeenCalledTimes(2)
     expect(proposeEvidence).toHaveBeenCalledTimes(1)
     expect(result.gaps).toHaveLength(2)
+  })
+
+  it.each(['linked', 'unconfirmed', 'disabled'] as const)('uses one reviewed support document or an approved gap search (%s)', async (mode) => {
+    const meeting = { ...product, name: 'Systems Forum', officialUrl: 'https://forum.example/2025/' }
+    const scoped: ProductPlan = { ...plan, conference: { edition: '2025', agendaUrl: meeting.officialUrl },
+      questions: [{ questionId, text: 'What migration steps are needed?', searchQueries: ['Systems Forum 2025 talks'] }],
+      limits: { maximumCandidatePages: 6, maximumGapSearches: mode === 'disabled' ? 0 : 1 } }
+    const guide = 'https://language.example/docs/migration/'
+    const talk = meeting.officialUrl + 'talks/1'
+    const fallback = meeting.officialUrl + 'talks/2'
+    const opened: string[] = [], queries: string[] = []
+    const run = await runProductInvestigation({ product: meeting, plan: scoped, maxResultsPerQuery: 5,
+      extractionMethod: { name: 'test', version: '1' } }, { ...adapters,
+      web: { search: async ({ query }) => {
+        if (!opened.length) return { sources: [], truncated: false }
+        queries.push(query)
+        return { sources: [{ url: fallback, title: 'Systems Forum 2025 migration session' }], truncated: false }
+      }, fetch: async ({ url }) => {
+        opened.push(url)
+        const body = url === meeting.officialUrl ? '<a href="talks/1">Compiler changes</a>'
+          : url === talk ? '<a href="' + guide + '">Compiler Migration Guide</a>' : '<a href="/more">More</a>'
+        return { url, statusCode: 200, truncated: false, body: { kind: 'html',
+          content: '<main><h1>Systems Forum 2025 official materials</h1><p>Compiler performance and programming language changes.</p>' + body + '</main>' } }
+      } },
+      summarizePage: (page, snapshot, text, signal) => readReviewedProductPage(page, snapshot, text, scoped,
+        async (phase, _system, _user, accept) => {
+          if (phase === 'review') return accept('{"checked":[1],"edits":[]}')
+          const agenda = page.url === meeting.officialUrl
+          const note = mode === 'linked' && page.url === talk ? 'Compiler Migration Guide' : 'Compiler implementation'
+          return accept(JSON.stringify({ paragraphs: [agenda ? '【本届议程】Systems Forum 2025' : '【本届原始材料】' + note],
+            followUpLinks: agenda ? [{ id: 'L1', reason: 'Q1 Compiler' }] : [] }))
+        }, signal),
+    })
+    expect(opened).toEqual([meeting.officialUrl, talk, ...mode === 'disabled' ? [] : [mode === 'linked' ? guide : fallback]])
+    if (mode === 'linked') {
+      expect(run.discovery.candidates.items.find(p => p.url === guide)?.conferenceSupplement).toBe('documentation')
+      expect(run.pageSummaries?.at(-1)?.paragraphs[0]).toMatch(/^【其他材料】/u)
+    }
+    expect(queries).toHaveLength(mode === 'unconfirmed' ? 1 : 0)
+    expect(queries.every(q => q.includes('migration'))).toBe(true)
+  })
+
+  it('previews a directory before web recovery and reads one related subject without recursively opening links', async () => {
+    const meeting = { ...product, name: 'Systems Forum', officialUrl: 'https://forum.example/2025/' }
+    const scoped: ProductPlan = { ...plan, conference: { edition: '2025', agendaUrl: meeting.officialUrl },
+      questions: [{ questionId, text: 'Alpha、Beta 各有哪些专场？', searchQueries: ['Systems Forum 2025 talks'] }] }
+    const opened: string[] = []
+    const rows = [
+      '<a href="talks/1">Rendering<span hidden data-description="Rendering on Alpha"></span></a>'
+        + '<a href="talks/2" data-platform="Alpha|Beta">General overview</a>',
+      'Alpha rendering details <a href="3">Beta implementation</a>',
+      'Beta implementation details <a href="4">Alpha extras</a>',
+    ]
+    const run = await runProductInvestigation({ product: meeting, plan: scoped, maxResultsPerQuery: 5,
+      extractionMethod: { name: 'test', version: '1' } }, { ...adapters,
+      web: { search: async () => ({ sources: [], truncated: false }),
+        fetch: async ({ url }) => {
+          opened.push(url)
+          return { url, statusCode: 200, truncated: false, body: { kind: 'html',
+            content: '<main><h1>Systems Forum 2025 official materials</h1>' + rows[opened.length - 1] + '</main>' } }
+        } },
+      summarizePage: (page, snapshot, text, signal) => readReviewedProductPage(page, snapshot, text, scoped,
+        async (phase, _system, user, accept) => {
+          if (phase === 'review') return accept('{"checked":[1],"edits":[]}')
+          const request = JSON.parse(user)
+          const index = page.url === meeting.officialUrl
+          if (index) {
+            expect(request.linkedMaterials[0].conferencePreview.description).toBe('Rendering on Alpha')
+            expect(request.pageText).not.toContain('Rendering on Alpha')
+          }
+          return accept(JSON.stringify({ paragraphs: [index ? '【本届议程】Systems Forum 2025'
+            : '【本届原始材料】' + text], followUpLinks: index ? []
+            : (request.linkedMaterials ?? []).map((l: { id: string }) => ({ id: l.id, reason: '核对实现' })) }))
+        }, signal),
+    })
+    expect(opened).toEqual([meeting.officialUrl, meeting.officialUrl + 'talks/1', meeting.officialUrl + 'talks/3'])
+    expect(run.discovery.searches.some(s => s.reason === 'evidence_gap')).toBe(false)
+    expect(run.pageSummaries?.[1]?.conferenceRelatedLinks).toHaveLength(1)
+    expect(run.pageSummaries?.[1]?.followUpLinks).toEqual([])
+    expect(run.pageSummaries?.[2]?.conferenceRelatedLinks).toBeUndefined()
+  })
+
+  it.each(['hit', 'empty', 'disabled'] as const)('targets a missing conference subject after review (%s)', async (mode) => {
+    const meeting = { ...product, name: 'Systems Forum', officialUrl: 'https://forum.example/2025/talks/10/' }
+    const scoped: ProductPlan = { ...plan, conference: { edition: '2025' },
+      questions: [{ questionId, text: 'Alpha、Beta 各有哪些专场？', searchQueries: ['Systems Forum 2025 talks'] }],
+      limits: { maximumCandidatePages: 3, maximumGapSearches: mode === 'disabled' ? 0 : 1 } }
+    const url = 'https://forum.example/2025/talks/42'
+    const queries: string[] = []
+    const reads: string[] = []
+    const checkpoints: ProductInvestigationCheckpoint[] = []
+    const input = { product: meeting, plan: scoped, maxResultsPerQuery: 5, extractionMethod: { name: 'test', version: '1' } }
+    const testAdapters: ProductInvestigationAdapters = { ...adapters,
+      saveCheckpoint: async (saved) => { checkpoints.push(saved) },
+      web: { search: async ({ query }) => {
+        if (!reads.length) return { sources: [], truncated: false }
+        queries.push(query)
+        return { sources: [
+          { url: meeting.officialUrl.slice(0, -1), title: 'Systems Forum 2025 Beta overview' },
+          { url: url + '.ics', title: 'Systems Forum 2025 Beta talk' },
+          { url: url + '1', title: 'Systems Forum 2025 Alpha talk', snippet: 'Beta' },
+          { url: 'https://forum.example/2024/talks/3', title: 'Systems Forum 2024 Beta talk' },
+          ...(mode === 'hit' ? [{ url, title: 'Systems Forum 2025 Beta talk' },
+            { url: url + '2', title: 'Systems Forum 2025 Beta bonus session' }] : []),
+        ], truncated: false }
+      }, fetch: async ({ url }) => ({ url, statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<main><p>Systems Forum 2025. This is the full presentation about compiler implementation and performance.</p></main>' } }) },
+      summarizePage: async (page, snapshot) => {
+        reads.push(page.url)
+        return { candidatePageId: page.candidatePageId, sourceSnapshotId: snapshot.sourceSnapshotId,
+          contentHash: snapshot.contentHash, paragraphs: [page.url === url ? '【本届原始材料】Beta 专场。'
+            : '【本届原始材料】Alpha 编译器实现。没有提及 Beta。'] }
+      },
+    }
+    const result = await runProductInvestigation(input, testAdapters)
+    expect(queries).toHaveLength(mode === 'disabled' ? 0 : mode === 'hit' ? 1 : 2)
+    expect(queries.every(query => query.includes('Beta') && query.includes('2025'))).toBe(true)
+    expect(reads).toEqual(mode === 'hit' ? [meeting.officialUrl, url] : [meeting.officialUrl])
+    if (mode === 'hit') {
+      expect(result.discovery.candidates.items.find(page => page.url === url))
+        .toMatchObject({ discoveryChannel: 'web:conference-gap', questionIds: [questionId] })
+      const checkpoint = checkpoints.find(saved => saved.discovery.searches.some(s => s.reason === 'evidence_gap'))!
+      expect(checkpoint.pages.snapshots.items).toHaveLength(1)
+      reads.length = 0
+      await runProductInvestigation({ ...input, checkpoint }, testAdapters)
+      expect(reads).toEqual([url])
+      expect(queries).toHaveLength(1)
+    }
+  })
+
+  it('searches and reads a replacement after a conference entry fails', async () => {
+    const meeting = { ...product, name: 'Systems Forum', officialUrl: 'https://forum.example/2025/' }
+    const scoped: ProductPlan = { ...plan, conference: { edition: '2025' },
+      questions: [{ questionId, text: 'Which talks covered scheduling?', searchQueries: ['Systems Forum 2025 talks'] }],
+      limits: { maximumCandidatePages: 1 } }
+    const replacement = 'https://forum.example/2025/talks/42'
+    let failedRead = false
+    const search = vi.fn(async ({ query }: { query: string }) => ({ sources: failedRead && query.includes('site:forum.example')
+      ? [{ url: replacement, title: 'Systems Forum 2025 scheduling talk' }] : [], truncated: false }))
+    const result = await runProductInvestigation({ product: meeting, plan: scoped,
+      maxResultsPerQuery: 2, extractionMethod: { name: 'test', version: '1' } }, { ...adapters,
+      web: { search, fetch: async ({ url }) => {
+        if (url === meeting.officialUrl) { failedRead = true; throw new Error('HTTP 403') }
+        return { url, statusCode: 200, truncated: false, body: { kind: 'html' as const,
+          content: '<main><h1>Systems Forum 2025 scheduling talk</h1><p>2025 年论坛演讲讨论资源调度实践和系统设计。</p></main>' } }
+      } },
+      summarizePage: async (page, snapshot) => ({ candidatePageId: page.candidatePageId,
+        sourceSnapshotId: snapshot.sourceSnapshotId, contentHash: snapshot.contentHash,
+        paragraphs: ['2025 年论坛演讲讨论资源调度实践和系统设计。'] }),
+    })
+    expect(search.mock.calls.some(([request]) => request.query.includes('site:forum.example'))).toBe(true)
+    expect(result.pages.snapshots.items.map(item => item.status)).toEqual(['failed', 'available'])
+    expect(result.discovery.candidates.items.some(page => page.url === replacement)).toBe(true)
+    expect(result.pageSummaries).toHaveLength(1)
+    expect(result.run.failures.some(failure => failure.message.includes('HTTP 403'))).toBe(true)
+    expect(result.discovery.conferenceChannelOutcomes).toMatchObject([
+      { channel: 'web', selectedCount: 1, availableCount: 1, failedCount: 0 },
+    ])
   })
 
   it('resumes legacy verification checkpoints without further comparisons or corroboration searches', async () => {
