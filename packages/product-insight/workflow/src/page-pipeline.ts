@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
 import { MaterialWorkQueue } from '@deepseek-ai/dsh-llm'
-import type { AvailableSourceSnapshot, CandidatePage } from '@deepseek-ai/dsh-product-insight-model'
+import type { AvailableSourceSnapshot, CandidatePage, ProductQuestion } from '@deepseek-ai/dsh-product-insight-model'
+import type { ConferenceEdition, Product } from '@deepseek-ai/dsh-product-insight-model'
 import { fetchProductPages, PRODUCT_PAGE_FETCH_CONCURRENCY, productTextMaterialLinks, type ProductPageFetchAdapters, type ProductPageFetchResult, type ProductPageImage } from '@deepseek-ai/dsh-product-insight-source'
 import { MaterialFollowUps } from './material-follow-ups.ts'
+import { ConferenceSelection } from './conference-selection.ts'
 import { isConferenceAgendaParagraph } from './conference-evidence.ts'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint } from './index.ts'
 import type { ReviewedProductPage } from './page-summary.ts'
@@ -42,11 +44,15 @@ export async function reviewCapturedPages(options: {
   /** Historical plans that authorized only named publishers retain their host boundary. */
   allowedHosts?: readonly string[]
   conference?: boolean
+  conferenceIdentity?: { product: Product; conference: ConferenceEdition }
+  conferenceQuestions?: readonly ProductQuestion[]
   maximumFollowUpPages?: number
   modelConcurrency?: number
   checkpoint?: ProductInvestigationCheckpoint
   signal?: AbortSignal
   onCaptured: (pages: ProductPageFetchResult, candidates: readonly CandidatePage[], update?: boolean) => Promise<void>
+  onConferenceGap?: (failedIds: ReadonlySet<CandidatePage['candidatePageId']>,
+    gap: ReturnType<ConferenceSelection['searchGap']>) => Promise<readonly CandidatePage[]>
   onSettled: (nextIndex: number, outcome?: PageOutcome) => Promise<void>
 }): Promise<{ pages: ProductPageFetchResult; images: ProductImageCard[] }> {
   const { candidates, adapters, checkpoint, maximumCharacters } = options
@@ -55,8 +61,13 @@ export async function reviewCapturedPages(options: {
   const capacity = options.modelConcurrency ?? DEFAULT_MATERIAL_MODEL_CONCURRENCY
   const slots = new MaterialWorkQueue(capacity, active)
   const fetchSlots = new MaterialWorkQueue(PRODUCT_PAGE_FETCH_CONCURRENCY, active)
-  const pool = new MaterialFollowUps(candidates, adapters.now, options.allowedHosts, options.maximumFollowUpPages)
+  const pool = new MaterialFollowUps(candidates, adapters.now, options.allowedHosts, options.maximumFollowUpPages,
+    options.conference === true, options.conferenceIdentity && options.conferenceQuestions
+      ? { product: options.conferenceIdentity.product, questions: options.conferenceQuestions } : undefined)
   const tasks = new Map<string, Promise<PageOutcome>>()
+  const selection = options.conference && options.conferenceIdentity && options.conferenceQuestions
+    ? new ConferenceSelection(options.conferenceIdentity.product, options.conferenceIdentity.conference.edition,
+      options.conferenceQuestions, candidates) : undefined
   const captures: Promise<void>[] = []
   const additional: ProductPageFetchResult[] = []
   let base: ProductPageFetchResult | undefined
@@ -87,7 +98,9 @@ export async function reviewCapturedPages(options: {
     })
   }
   const capture = (pages: readonly CandidatePage[]) => fetchProductPages(pages, { ...adapters,
-    reviewLayout: { conferenceMaterials: options.conference === true },
+    reviewLayout: { conferenceMaterials: options.conference === true,
+      ...(options.conferenceIdentity && { conferenceIdentity: { ...options.conferenceIdentity,
+        ...(options.conferenceQuestions && { questions: options.conferenceQuestions }) } }) },
     withCaptureSlot: async (work) => {
       try { await fetchSlots.run('text', work) } catch (error) { if (!active.aborted) throw error }
     },
@@ -105,6 +118,7 @@ export async function reviewCapturedPages(options: {
   const enqueue = (page: CandidatePage, snapshot: AvailableSourceSnapshot, load: () => string | Promise<string>,
     images: readonly ProductPageImage[]) => {
     const select = (links: ReviewedProductPage['followUpLinks'], paragraphs?: readonly string[]) => {
+      if (selection) return
       const reviewedAgenda = options.conference && paragraphs?.some(isConferenceAgendaParagraph)
       if (!active.aborted && pool.select(page, snapshot, links, schedule, reviewedAgenda)) publishChange()
     }
@@ -133,7 +147,8 @@ export async function reviewCapturedPages(options: {
     if (checkpoint && !active.aborted) {
       const byId = new Map(candidates.map(page => [page.candidatePageId, page]))
       const savedIds = new Set(snapshots.map(s => s.candidatePageId))
-      for (const page of candidates) if (page.discoveryChannel === 'material-link' && !savedIds.has(page.candidatePageId)) schedule(page)
+      for (const page of candidates) if ((page.discoveryChannel === 'material-link'
+        || selection && page.discoveryChannel?.endsWith(':conference-gap')) && !savedIds.has(page.candidatePageId)) schedule(page)
       const savedSummaries = new Map(checkpoint.pageSummaries?.map(note => [note.candidatePageId, note]))
       for (const [index, snapshot] of snapshots.entries()) {
         if (snapshot.status !== 'available') continue
@@ -141,6 +156,10 @@ export async function reviewCapturedPages(options: {
         if (!page) throw new RangeError('Saved page has no discovered candidate')
         if (index < start) {
           const saved = savedSummaries.get(page.candidatePageId)
+          if (selection && saved) {
+            selection.collect(page, snapshot, saved)
+            continue
+          }
           const reviewedAgenda = options.conference && saved?.paragraphs.some(isConferenceAgendaParagraph)
           if (pool.select(page, snapshot, saved?.followUpLinks, schedule, reviewedAgenda)) publishChange()
           continue
@@ -153,22 +172,74 @@ export async function reviewCapturedPages(options: {
     async function settle(snapshot: ProductPageFetchResult['snapshots']['items'][number], next: number) {
       const outcome = await tasks.get(snapshot.candidatePageId)
       if (snapshot.status === 'available' && !outcome) throw new Error('Saved page is missing its review task')
+      if (selection && snapshot.status === 'available' && outcome && 'summary' in outcome) {
+        const page = pool.list().find(item => item.candidatePageId === snapshot.candidatePageId)
+        if (page) selection.collect(page, snapshot, outcome.summary)
+      } else if (selection) selection.releaseAllocation(snapshot.candidatePageId)
       if (!active.aborted) await serialize(() => options.onSettled(next, outcome))
     }
     for (const [offset, snapshot] of snapshots.slice(start).entries()) {
       if (active.aborted) break
       await settle(snapshot, start + offset + 1)
     }
-    // A reviewed conference index can schedule a final batch while its own summary settles.
-    let settled = snapshots.length
-    for (let nextCapture = 0; nextCapture < captures.length && !active.aborted;) {
-      const batch = captures.slice(nextCapture)
-      nextCapture += batch.length
-      await Promise.all(batch)
-      await writes
-      for (const snapshot of currentPages().snapshots.items.slice(settled)) {
-        if (active.aborted) break
-        await settle(snapshot, ++settled)
+    if (!options.conference) {
+      let settled = snapshots.length
+      for (let nextCapture = 0; nextCapture < captures.length && !active.aborted;) {
+        const batch = captures.slice(nextCapture)
+        nextCapture += batch.length
+        await Promise.all(batch)
+        await writes
+        for (const snapshot of currentPages().snapshots.items.slice(settled)) {
+          if (active.aborted) break
+          await settle(snapshot, ++settled)
+        }
+      }
+    } else {
+      let deferredDocumentGap = !!selection?.expectsDocument
+      if (selection && options.onConferenceGap && !active.aborted && !candidates.some(p => p.discoveryChannel === 'material-link')) {
+        const failedIds = new Set(snapshots.filter(item => item.status === 'failed').map(item => item.candidatePageId))
+        const gap = selection.searchGap(pool.remaining)
+        if (selection.fillSubject(pool, schedule)) publishChange()
+        else if (gap || failedIds.size && !deferredDocumentGap) {
+          deferredDocumentGap = false
+          const replacements = await options.onConferenceGap(failedIds, gap)
+          if (replacements.length && !active.aborted) {
+            pool.addCandidates(replacements, schedule)
+            publishChange()
+          }
+        }
+      }
+      // A reviewed conference index can schedule a final batch while its own summary settles.
+      let settled = snapshots.length
+      for (let nextCapture = 0; !active.aborted;) {
+        if (selection?.flush(pool, schedule)) publishChange()
+        if (nextCapture === captures.length && selection && deferredDocumentGap && !active.aborted) {
+          deferredDocumentGap = false
+          // A direct reference is stronger than another search. Spend at most the existing gap opportunity.
+          if (selection.fillDocument(pool, schedule)) publishChange()
+          else {
+            const gap = selection.documentGap(pool.remaining)
+            if (gap && options.onConferenceGap) {
+              await writes
+              const failed = currentPages().snapshots.items.filter(item => item.status === 'failed')
+              const replacements = await options.onConferenceGap(new Set(failed.map(item => item.candidatePageId)), gap)
+              if (replacements.length && !active.aborted) {
+                pool.addCandidates(replacements, schedule)
+                publishChange()
+              }
+            }
+          }
+        }
+        if (nextCapture === captures.length && selection?.flush(pool, schedule, true)) publishChange()
+        if (nextCapture === captures.length) break
+        const batch = captures.slice(nextCapture)
+        nextCapture += batch.length
+        await Promise.all(batch)
+        await writes
+        for (const snapshot of currentPages().snapshots.items.slice(settled)) {
+          if (active.aborted) break
+          await settle(snapshot, ++settled)
+        }
       }
     }
     const pages = currentPages()

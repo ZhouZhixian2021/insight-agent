@@ -2,7 +2,8 @@
 import { createCandidatePageId, type CandidatePage, type Product, type ProductPlan,
   type ProductQuestionId } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
-import { rankConferenceSource } from './conference-sources.ts'
+import { conferenceQuestionMentionsYear, rankConferenceSource } from './conference-sources.ts'
+import { conferenceSessionKey } from './conference-language.ts'
 import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, productModelMatcher, questionTermHits, relevanceSignals,
   scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
@@ -53,6 +54,33 @@ type Decision = Pick<CandidatePage['screening'], 'status' | 'reason'>
 interface MaterialIntent {
   readonly query: string
   readonly distinguishingTerms: string[][]
+}
+
+/** A publisher's language mirrors of the same dated article share one conference reading slot. */
+function conferencePublicationKey(page: CandidatePage): string | undefined {
+  let url: URL
+  try { url = new URL(page.url) } catch { return }
+  const match = /\/(?:newsroom|press|news)\/(?:19|20)\d{2}\/\d{2}\/[^/]+\/?$/iu.exec(url.pathname)
+  return match ? `${url.hostname}${match[0].toLowerCase()}` : undefined
+}
+
+function withoutConferencePublicationMirrors(rows: readonly RankedPage[]): RankedPage[] {
+  const retained = new Map<string, RankedPage>()
+  for (const row of rows) {
+    const session = conferenceSessionKey(row.key)
+    const key = session ?? conferencePublicationKey(row.page) ?? row.key
+    const previous = retained.get(key)
+    if (!previous || new URL(row.page.url).pathname.length < new URL(previous.page.url).pathname.length
+      || new URL(row.page.url).pathname.length === new URL(previous.page.url).pathname.length && row.rank < previous.rank) {
+      retained.set(key, row)
+    }
+    if (session && previous) {
+      const chosen = retained.get(key) ?? previous
+      const questionIds = [...new Set([...previous.page.questionIds, ...row.page.questionIds])]
+      retained.set(key, { ...chosen, page: { ...chosen.page, questionIds } })
+    }
+  }
+  return [...retained.values()]
 }
 
 /**
@@ -203,7 +231,7 @@ export class ProductCandidatePool {
   /** Apply the same navigation, product and topic rules to every channel, including historical handoffs. */
   screen(source: WebSearchSource, originIds: ReadonlySet<ProductQuestionId>, channel: string, rank = 0,
     titles: readonly string[] = source.title ? [source.title] : [], review?: TopicJudgment,
-    publishedAt?: string, fromAgendaQuery = false): RankedPage {
+    publishedAt?: string, fromAgendaQuery = false, fromConferenceEntry = false): RankedPage {
     const parsed = candidatePublisherUrl(source.url)
     const key = candidateKey(source.url, parsed)
     const officialPage = this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
@@ -234,12 +262,28 @@ export class ProductCandidatePool {
       ? { status: 'excluded' as const, reason: 'Metadata identifies a different product generation.' }
       : screenLink(parsed, titles, best, focusDriven, trusted, plannedOfficial || sparse || matches.some(m => m.terms.size > 0))
     const validPage = parsed && !isNavigationPage(parsed) && !titles.some(isNavigationTitle)
+    const entry = parsed !== null && (isEntryPoint(parsed)
+      || officialPage && this.product.officialUrl !== undefined && key === candidateKey(this.product.officialUrl))
     const organiserHost = this.plan.conference?.agendaUrl && parseCandidateUrl(this.plan.conference.agendaUrl)?.hostname
     const organiser = officialPage || Boolean(organiserHost && withinDomain(parsed?.hostname, organiserHost))
     const conference = validPage && this.plan.conference ? rankConferenceSource(this.product, this.plan.conference,
-      source.title ?? '', parsed, organiser, fromAgendaQuery) : undefined
-    const decision: Decision = conference?.organiserEdition && review !== 'unrelated'
-      ? { status: 'selected', reason: 'Organiser material from the requested conference edition; inspect the session content.' }
+      source.title ?? '', parsed, organiser || fromConferenceEntry, fromAgendaQuery, source.snippet ?? '') : undefined
+    const comparisonQuestionIds = conference?.named && conference.conflicting
+      ? this.topics.filter(topic => originIds.has(topic.id)
+        && conference.otherEditionYears.some(year => topic.years.has(year)
+          || topic.words.some(word => conferenceQuestionMentionsYear(this.product, word, year)))).map(topic => topic.id) : []
+    const comparisonSelected = comparisonQuestionIds.length > 0
+    const conferenceDecision: Decision = !validPage ? screened
+      : conference?.editionPage ? { status: 'selected', reason: 'Metadata names the requested conference and edition.' }
+        : comparisonSelected ? { status: 'selected', reason: 'Metadata names an earlier edition requested for comparison.' }
+          : organiser && !conference?.conflicting && (entry || (conference?.agendaPriority ?? 0) > 0)
+            ? { status: 'selected', reason: entry
+              ? 'Organiser entry point for locating the requested conference edition; not an edition agenda.'
+              : 'Inspect the organiser programme to verify its edition and sessions.' }
+            : { status: 'excluded', reason: conference?.named && conference.conflicting
+              ? 'Metadata names another conference edition without an approved comparison question.'
+              : 'Metadata does not establish the requested conference and edition; generic question terms are insufficient.' }
+    const decision: Decision = this.plan.conference ? conferenceDecision
       : this.official === undefined && review === 'unrelated' && validPage
         ? { status: 'excluded', reason: 'Metadata review found this source unrelated to the approved topic.' }
         : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
@@ -248,9 +292,9 @@ export class ProductCandidatePool {
     const publisher = officialPage ? this.product.developer : site?.name
     const page: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(), planId: this.plan.planId,
       productId: this.product.productId, url: parsed ? dedupUrl(parsed) : source.url, ...(source.title && { title: source.title }),
-      sourceType: officialPage ? 'official_product_page' : 'other', discoveredAt: timestamp, questionIds,
+      sourceType: officialPage ? 'official_product_page' : 'other', discoveredAt: timestamp,
+      questionIds: comparisonSelected ? comparisonQuestionIds : questionIds,
       screening: { ...decision, screenedAt: timestamp }, ...(publisher && { publisher }), discoveryChannel: channel }
-    const entry = parsed !== null && isEntryPoint(parsed)
     const materialQueries = new Set<string>()
     if (decision.status === 'selected' && identity.relevant && !entry) {
       for (const { intents, terms } of matches) for (const { query, distinguishingTerms } of intents) {
@@ -279,18 +323,24 @@ export class ProductCandidatePool {
   }
 
   /** Rotate across questions and prefer relevant pages on material missing from the current reading list. */
-  allocate(maximum: number, agendaSearchKeys?: ReadonlySet<string>): Map<string, CandidatePage> {
+  allocate(maximum: number, agendaSearchKeys?: ReadonlySet<string>,
+    linkedConferenceKeys?: ReadonlySet<string>): Map<string, CandidatePage> {
     const rows = [...this.leads.values()].map((lead) => {
       const titles = [...lead.titles]
       const title = titles[0]
       const snippet = [...lead.snippets, ...titles.slice(1)].join(' ')
       return this.screen({ url: lead.url, ...(title && { title }), ...(snippet && { snippet }) },
-        lead.questionIds, lead.channel, lead.rank, titles, lead.review, lead.publishedAt, agendaSearchKeys?.has(candidateKey(lead.url)))
+        lead.questionIds, lead.channel, lead.rank, titles, lead.review, lead.publishedAt,
+        agendaSearchKeys?.has(candidateKey(lead.url)), linkedConferenceKeys?.has(candidateKey(lead.url)))
     })
     const screenPage = screenNavigation(rows.map(row => row.page))
     const agenda = this.agendaLead(rows)
     const ranked = rows.filter(row => row !== agenda).map(row => ({ ...row, page: screenPage(row.page) }))
-    const eligible = withoutArxivAliases(ranked.filter(row => row.page.screening.status === 'selected'))
+    const agendaSession = this.plan.conference && agenda && conferenceSessionKey(agenda.key)
+    const eligible = withoutArxivAliases(this.plan.conference
+      ? withoutConferencePublicationMirrors(ranked.filter(row => row.page.screening.status === 'selected'
+        && (!agendaSession || conferenceSessionKey(row.key) !== agendaSession)))
+      : ranked.filter(row => row.page.screening.status === 'selected'))
     const byRelevance = (a: RankedPage, b: RankedPage) => Number(a.entry) - Number(b.entry)
       || Number(b.direct) - Number(a.direct) || b.score - a.score || a.rank - b.rank
     const productAndTopic = (row: RankedPage, id: ProductQuestionId) => row.namesProduct && (row.hits.get(id) ?? 0) > 0

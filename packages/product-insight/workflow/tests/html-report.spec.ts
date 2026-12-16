@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest'
 import { inspectProductHtml, productHtmlDraft, writeProductHtml } from '../src/html-report.ts'
-import { htmlWritingRequest } from '../src/html-writing.ts'
+import { htmlWritingRequest, productHtmlInstruction } from '../src/html-writing.ts'
 import { readProductWritingReference } from '../src/writing-reference.ts'
 import type { ProductSynthesisInput } from '../src/report.ts'
+import { inspectAuthoredHtml } from '@deepseek-ai/dsh-authored-report'
 
 const url = 'https://example.com/test'
 const card = { id: 'I2', pageUrl: url, imageUrl: url + '.png', caption: '测试图', summary: '测试画面', context: '', facts: [],
@@ -12,6 +13,28 @@ const material: ProductSynthesisInput = { scope: '本轮范围', questions: [{ q
 const doc = (content: string) => '<!doctype html><html lang="zh-CN"><head><title>自主标题</title><meta name="dsh-unanswered" content="Q1">'
   + '<style>main > p{color:teal}</style></head><body><main><h1>自主标题</h1>' + content
   + '<footer><h2>阅读来源</h2><ol data-report-sources></ol></footer></main></body></html>'
+
+it('keeps conference image captions separate and verifies chapter ends against the same source', async () => {
+  const input: ProductSynthesisInput = { ...material, conference: { edition: '2025' },
+    pageSummaries: ['【本届原始材料】视频长 20:56，9:44–20:56，另提到 3:33。【原文定位：9:44】',
+      '【本届原始材料】1:22 新设计。'].map((summary, i) => ({ summary,
+      source: { ...material.pageSummaries![0]!.source, sourceId: 'P' + (i + 1), url: url + '/' + i } })) }
+  const caption = '<figure><img data-image="I2" alt="画面"><figcaption data-finding="session">画面[[cite:I2]]</figcaption></figure>'
+  const session = '<p data-finding="session">演示。[[cite:P1]]</p>'
+  const question = '<p data-finding="question">先读 9:44–20:56 和 1:22。[[cite:P1]][[cite:P2]]</p>'
+  const raw = doc(caption + session + question)
+  const result = await writeProductHtml(input, '{}', async (_, attempt, __, validate) => {
+    expect(attempt).toBe(1)
+    expect(validate(raw)).toEqual([])
+    return { text: raw, error: null }
+  })
+  expect(result.html).toContain('画面')
+  for (const bad of [raw.replace(session, ''), raw.replace('[[cite:P2]]', ''), raw.replace('1:22', '3:33'),
+    raw.replace('9:44–', ''), raw.replace('20:56', '20:57'), raw.replace('9:44–', '1:22–'),
+    raw.replace('[[cite:P1]]', '[[cite:I2]]'), raw.replace('I2]]', 'I999]]')]) {
+    expect(inspectProductHtml(bad, input).report).toBeUndefined()
+  }
+})
 
 it('requires the cited conference evidence roles and requests an edition-specific revision', async () => {
   const notes = ['【本届议程】并发分会场安排了迁移演讲。', '【本届原始材料】讲者在 11:05 演示了逐模块迁移。', '【比较基线】上届文档要求自愿开启检查。']
@@ -24,26 +47,60 @@ it('requires the cited conference evidence roles and requests an edition-specifi
   const valid = doc(overview + question + change)
   const noBaseline = valid.replace('[[cite:P3]]', '')
   const packet = htmlWritingRequest(input)
-  expect(JSON.parse(packet)).toMatchObject({ conference: { edition: '2024' } })
+  expect(JSON.parse(packet)).toMatchObject({ conference: { edition: '2024' }, conferenceCitationRoles: {
+    agenda: ['P1'], session: ['P2'], baseline: ['P3'], context: [],
+  } })
   expect(JSON.parse(packet)).not.toHaveProperty('styleReference')
-  expect(inspectProductHtml(noBaseline, input).problem).toContain('可比基线')
-  for (const unverified of ['11:06', '第 9 页']) {
-    expect(inspectProductHtml(valid.replace('11 分 5 秒', unverified), input).problem).toContain('页码或视频时间点')
+  expect(productHtmlInstruction('conference')).toContain('<tr data-finding="agenda">')
+  expect(productHtmlInstruction('conference')).toContain('不能写成 data-finding="baseline"')
+  const reason = (html: string) => {
+    const inspection = inspectProductHtml(html, input)
+    return inspection.problem ?? inspection.issues.map(issue => issue.reason).join(' ')
   }
-  expect(inspectProductHtml(doc(overview + question + change + '<p data-finding="change">首次实现。</p>'), input).problem).toContain('缺少对应的来源')
-  expect(inspectProductHtml(doc(overview + change), input).problem).toContain('问题')
-  expect(inspectProductHtml(valid.replace('data-finding="change"', 'data-finding="context"'), input).problem).toContain('背景')
-  expect(inspectProductHtml(valid.replace('[[cite:P2]]</p>', '[[cite:P1]]</p>'), input).problem).toContain('原始材料')
-  const result = await writeProductHtml(input, packet, async (request, attempt, _correction, validate) => {
+  expect(reason(noBaseline)).toContain('可比基线')
+  for (const unverified of ['11:06', '第 9 页']) {
+    expect(reason(valid.replace('11 分 5 秒', unverified))).toContain('页码或视频时间点')
+  }
+  expect(reason(doc(overview + question + change + '<p data-finding="change">首次实现。</p>'))).toContain('缺少对应的来源')
+  expect(reason(doc(overview + change))).toContain('问题')
+  expect(reason(valid.replace('data-finding="change"', 'data-finding="context"'))).toContain('背景')
+  expect(reason(valid.replace('data-finding="change"', 'data-finding="baseline"'))).toContain('baseline 是比较基线的来源角色')
+  const tableIssue = inspectProductHtml(doc(overview + question + change
+    + '<table><tr><td>并发场次。[[cite:P1]]</td></tr></table>'), input).issues
+  expect(tableIssue).toHaveLength(1)
+  expect(tableIssue[0]?.original).toContain('<tr>')
+  expect(tableIssue[0]?.reason).toContain('表格行')
+  expect(reason(valid.replace('[[cite:P2]]</p>', '[[cite:P1]]</p>'))).toContain('原始材料')
+  const result = await writeProductHtml(input, packet, async (request, attempt, correction, validate) => {
     if (attempt === 1) return { text: noBaseline, error: validate(noBaseline).length ? 'invalid_output' : null }
-    const retry = JSON.parse(request) as { correction: string }
-    expect(retry.correction).toContain('可比基线')
-    expect(validate(valid)).toEqual([])
-    return { text: valid, error: null }
+    expect(correction).toBe(true)
+    const retry = JSON.parse(request) as { instructions: string; repair: [{ id: string; reason: string; original: string }] }
+    expect(retry.instructions).toContain('sources[].ids 的完整编号')
+    expect(retry.instructions).toContain('data-finding 只允许 agenda、session、change、question、context')
+    expect(retry.instructions).toContain('baseline=P3')
+    expect(retry.repair).toHaveLength(1)
+    expect(retry.repair[0]?.reason).toContain('可比基线')
+    expect(retry.repair[0]?.original).toContain('上届文档')
+    const text = JSON.stringify([{ id: retry.repair[0]!.id, html: change.replace('[[cite:P3]]', '[[cite:3]]') }])
+    expect(validate(text)).toEqual([])
+    return { text, error: null }
   })
   expect(result.markdown).toContain('如何从一个模块开始')
   expect(result.html).not.toContain('data-finding')
   expect(result.html).toContain(url + '/3')
+})
+
+it('keeps non-conference citation and table repair behavior unchanged', () => {
+  const ordinary = doc('<p data-finding="session">普通产品报告。[[cite:P1]]</p>')
+  expect(inspectProductHtml(ordinary, material).report).toBeDefined()
+  const badCaption = doc('<p>已核对。[[cite:P1]]</p><table><caption>标题。[[cite:P9]]</caption><tr><td>正文</td></tr></table>')
+  const productIssues = inspectProductHtml(badCaption, material).issues
+  expect(productIssues).toHaveLength(1)
+  expect(productIssues[0]?.original).toContain('<caption>')
+  expect(productIssues[0]?.original).not.toMatch(/^<caption|^<tr/u)
+  const academicLike = inspectAuthoredHtml(badCaption, { catalog: new Map([['P1', { url, title: '已读材料' }]]),
+    questions: [], bindEvidence: true })
+  expect(academicLike.issues.map(issue => issue.original)).toEqual(productIssues.map(issue => issue.original))
 })
 
 it('discloses agenda-only coverage and keeps reviewed notes usable when conference writing fails', () => {
@@ -252,10 +309,14 @@ it('changes only the rejected HTML unit inside a wrapped draft and keeps previou
     if (attempt === 1) return { text:authored,error:validate(authored).length ? 'invalid_output' : null }
     expect(repair).toBe(true)
     const packet = JSON.parse(request) as {
+      instructions: string
       repair: [{ id: string; original: string; context: string[] }]
       sources: { ids: string[] }[]
     }
     expect(packet).not.toHaveProperty('styleReference')
+    expect(packet.instructions).toBeTypeOf('string')
+    expect(packet.instructions).not.toContain('本轮来源角色')
+    expect(packet.instructions).not.toContain('会议报告')
     expect(packet.repair[0].context.join(' ')).toContain('第一段')
     expect(packet.sources.some(s => s.ids.includes('P1'))).toBe(true)
     const { repair: unit } = packet

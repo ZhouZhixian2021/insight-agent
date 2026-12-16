@@ -51,6 +51,7 @@ function conferencePlan(agendaUrl?: string, withOfficialSite = true, track?: str
 const labels: Record<string, string> = { draft: '调查草稿', pages: '来源发现与网页抓取', evidence: '证据提取',
   summaryStage: '逐篇提要与全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
   review: '语义审核', verification: '独立佐证', report: '报告生成', done: '已完成', sourcePages: '候选页 / 可用正文',
+  discoveredPages: '首轮发现候选', excludedPages: '筛除', captureRate: '首轮成功率', totalCaptured: '累计取得正文',
   firstRoundPages: '首轮入选 / 取得正文', followedPages: '跟进原始资料', followCaptured: '取得正文', followFailed: '抓取失败',
   materialTrail: '网页中的资料链接', linkOnly: '仅发现链接', awaitingCapture: '尚无抓取结果', materialPurpose: '跟进目的',
   evidenceCount: '有效证据', claimCount: '已审核结论', verificationCount: '跨来源核验', failureCount: '失败操作',
@@ -258,6 +259,54 @@ it.each([1, 2, 3])('shows excerpt stages when resuming a version %i checkpoint d
   expect(screen.queryByText('独立佐证')).toBeNull()
   expect(screen.queryByText('跨来源核验')).toBeNull()
   expect(screen.queryByRole('button', { name: '继续调查这个问题' })).toBeNull()
+})
+
+it.each([true, false])('keeps discovery counts stable only for conference cards (conference: %s)', (conference) => {
+  const initial = Array.from({ length: 21 }, (_, i) => ({ candidatePageId: 'initial' + i,
+    screening: { status: i ? 'excluded' : 'selected' } }))
+  const links = Array.from({ length: 16 }, (_, i) => ({ candidatePageId: 'follow' + i,
+    discoveryChannel: 'material-link', screening: { status: 'selected' } }))
+  const first = [{ candidatePageId: 'initial0', status: 'available' }]
+  const snapshots = [...first, ...links.map((l, i) => ({ candidatePageId: l.candidatePageId,
+    status: i === 15 ? 'failed' : 'available' }))]
+  const events = [
+    { type: 'tool/call', data: { name: 'exit_plan_mode', callId: 'product-call',
+      arguments: JSON.stringify({ plan: conference ? conferencePlan() : plan }) } },
+    { type: 'product/pages-v1', data: { planId, candidates: initial, snapshots: first } },
+    { type: 'product/checkpoint-v1', data: { planId, stage: 'evidence', schemaVersion: 4,
+      discovery: { candidates: { items: [...initial, ...links] } }, pages: { snapshots: { items: snapshots } } } },
+    { type: 'product/pages-v1', data: { planId, candidates: [...initial, ...links,
+      { candidatePageId: 'gap', discoveryChannel: 'web:bing:conference-gap', screening: { status: 'selected' } }],
+    snapshots: [...snapshots, { candidatePageId: 'follow15', status: 'available' },
+      { candidatePageId: 'gap', status: 'available' }] } },
+  ]
+  const assembler = new ConversationNodeAssembler({ entries: () => [productChatDefinition], fallbackEntry: () => undefined },
+    { entries: () => [chatViewDefinition] },
+    { entries: () => [processGroupDefinition], forTarget: () => processGroupDefinition })
+  for (const i of [1, 2, 3]) {
+    assembler.replaceWindow(events.slice(0, i + 1).map((event, seq) => ({ type: 'event',
+      event: { ...event, seq: seq + 1, time: seq } })) as SessionLiveEventEntry[], false)
+    assembler.activateTarget('chat')
+    assembler.flush()
+    const node = (assembler.snapshot('chat') as ChatSnapshot).nodes.values().find(item => item.kind === 'product-insight-run')!
+    const view = render(<ProductRunCard node={node as never} t={t} useInput={useInput} inputActions={inputActions} />)
+    const value = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+    if (conference) {
+      expect(value('首轮发现候选')).toBe('21')
+      expect(screen.getByText('筛除 20')).toBeTruthy()
+      expect(value('首轮入选 / 取得正文')).toBe('1 / 1')
+      expect(screen.getByText('首轮成功率 100%')).toBeTruthy()
+      expect(value('跟进原始资料')).toBe(['0', '16', '17'][i - 1])
+      expect(value('累计取得正文')).toBe(['1', '16', '18'][i - 1])
+      if (i === 2) expect(screen.getByText('取得正文 15 · 抓取失败 1')).toBeTruthy()
+    } else {
+      expect(screen.queryByText('首轮发现候选')).toBeNull()
+      expect(screen.queryByText('累计取得正文')).toBeNull()
+      if (i === 1) expect(value('候选页 / 可用正文')).toBe('21 / 1')
+      if (i === 2) expect(value('首轮入选 / 取得正文')).toBe('1 / 1')
+    }
+    view.unmount()
+  }
 })
 
 it('keeps linked originals outside the first-round count during capture and checkpoint replay', async () => {

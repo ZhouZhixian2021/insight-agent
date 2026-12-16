@@ -43,6 +43,7 @@ export interface ProductChatRun {
   readonly approved: boolean
   readonly runState: RunState
   readonly stage: number
+  readonly conferenceDiscovery?: { readonly found: number; readonly excluded: number }
   readonly candidatePages: number
   readonly availablePages: number
   readonly followedPages?: { readonly selected: number; readonly available: number; readonly failed: number }
@@ -128,20 +129,45 @@ function checkpointProgress(checkpoint: {
   readonly discovery?: { readonly candidates?: { readonly items?: readonly CandidatePage[] } }
   readonly pages?: { readonly snapshots?: { readonly items?: readonly SourceSnapshot[] } }
   readonly failures?: readonly ProductFailure[]
-}) {
+}, conference = false) {
   const { discovery, pages, failures } = checkpoint
   return {
-    ...pageProgress(discovery?.candidates?.items, pages?.snapshots?.items),
+    ...pageProgress(discovery?.candidates?.items, pages?.snapshots?.items, conference),
     ...(Array.isArray(failures) && { materialFailures: failures.filter((failure: ProductFailure) => failure.stage === 'fetch') }),
   }
 }
 
-function pageProgress(candidates?: readonly CandidatePage[], snapshots?: readonly SourceSnapshot[]) {
+function pageProgress(candidates?: readonly CandidatePage[], snapshots?: readonly SourceSnapshot[], conference = false) {
   if (!candidates || !snapshots) return {}
-  const followed = new Set(candidates.filter(page => page.discoveryChannel === 'material-link')
-    .map(page => page.candidatePageId))
   const available = snapshots.filter(page => page.status === 'available')
   const trail = available.some(page => page.materialLinks?.length) ? { materialTrail: { candidates, snapshots } } : {}
+  if (conference) {
+    // Keep discovery and follow-up counts separate even before the first linked page is scheduled.
+    const outcomes = new Map(snapshots.map(page => [page.candidatePageId, page.status]))
+    const conferenceDiscovery = { found: 0, excluded: 0 }
+    const followedPages = { selected: 0, available: 0, failed: 0 }
+    let candidatePages = 0, availablePages = 0
+    for (const page of new Map(candidates.map(item => [item.candidatePageId, item])).values()) {
+      const follow = page.discoveryChannel === 'material-link' || page.discoveryChannel?.endsWith(':conference-gap')
+      const status = outcomes.get(page.candidatePageId)
+      if (!follow) {
+        conferenceDiscovery.found++
+        if (page.screening?.status === 'excluded') conferenceDiscovery.excluded++
+      }
+      if (page.screening && page.screening.status !== 'selected') continue
+      if (follow) {
+        followedPages.selected++
+        if (status === 'available') followedPages.available++
+        if (status === 'failed') followedPages.failed++
+      } else {
+        candidatePages++
+        if (status === 'available') availablePages++
+      }
+    }
+    return { conferenceDiscovery, candidatePages, availablePages, followedPages, ...trail }
+  }
+  const followed = new Set(candidates.filter(page => page.discoveryChannel === 'material-link')
+    .map(page => page.candidatePageId))
   if (!followed.size) return { candidatePages: candidates.length, availablePages: available.length, ...trail }
   const followOutcomes = [...new Map(snapshots.filter(page => followed.has(page.candidatePageId))
     .map(page => [page.candidatePageId, page.status] as const)).values()]
@@ -198,10 +224,10 @@ function applyEvent(state: ProductChatRun, event: Parameters<ConversationNodeDef
     }
     case 'product/pages-v1':
       return { ...state, ...(planId === undefined ? {} : { planId }), stage: Math.max(1, state.stage),
-        ...pageProgress(event.data.candidates, event.data.snapshots) }
+        ...pageProgress(event.data.candidates, event.data.snapshots, state.conference) }
     case 'product/checkpoint-v1':
       return { ...state, ...(planId === undefined ? {} : { planId }), stage: Math.max(stageNumber(data.stage), state.stage),
-        ...checkpointProgress(event.data),
+        ...checkpointProgress(event.data, state.conference),
         ...(data.schemaVersion === 4 ? { summaryMode: true, claims: Math.max(state.claims, count(data.pageSummaries)),
           evidence: Math.max(state.evidence, count(data.pageSummaries)) }
           : data.schemaVersion === 1 || data.schemaVersion === 2 || data.schemaVersion === 3 ? { summaryMode: false } : {}),
@@ -293,6 +319,7 @@ const zh = {
   pages: '来源发现与网页抓取', evidence: '证据提取', review: '语义审核', verification: '独立佐证', report: '报告生成',
   summaryStage: '逐篇提要与全文审核', readingPhase: '逐篇提要', reviewPhase: '全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
   pending: '待开始', active: '进行中', done: '已完成', sourcePages: '候选页 / 可用正文', evidenceCount: '有效证据',
+  discoveredPages: '首轮发现候选', excludedPages: '筛除', captureRate: '首轮成功率', totalCaptured: '累计取得正文',
   firstRoundPages: '首轮入选 / 取得正文', followedPages: '跟进原始资料', followCaptured: '取得正文', followFailed: '抓取失败',
   materialTrail: '网页中的资料链接', linkOnly: '仅发现链接', awaitingCapture: '尚无抓取结果', materialPurpose: '跟进目的',
   claimCount: '已审核结论', verificationCount: '跨来源核验', failureCount: '失败操作', elapsed: '已用时', seconds: '秒',
@@ -315,6 +342,7 @@ const en: Record<ProductRunKey, string> = {
   pages: 'Source discovery and page capture', evidence: 'Evidence extraction', review: 'Semantic review', verification: 'Independent corroboration', report: 'Report synthesis',
   summaryStage: 'Page summaries and full-text review', readingPhase: 'Page summary', reviewPhase: 'Full-text review', summariesRead: 'Pages summarized', summariesReviewed: 'Pages reviewed',
   pending: 'Pending', active: 'Running', done: 'Completed', sourcePages: 'Candidates / captured pages', evidenceCount: 'Accepted evidence',
+  discoveredPages: 'Initial candidates', excludedPages: 'Excluded', captureRate: 'Initial capture rate', totalCaptured: 'Total pages captured',
   firstRoundPages: 'Initially selected / captured', followedPages: 'Original sources selected for follow-up', followCaptured: 'Captured', followFailed: 'Failed to capture',
   materialTrail: 'Resource links found on pages', linkOnly: 'Discovered link only', awaitingCapture: 'No capture result yet', materialPurpose: 'Reason for following',
   claimCount: 'Reviewed claims', verificationCount: 'Cross-source checks', failureCount: 'Failed operations', elapsed: 'Elapsed', seconds: 'seconds',
@@ -588,9 +616,16 @@ export function ProductRunCard({ node, t, useInput, inputActions }: Pick<ChatNod
         <span>{t(label)}</span><small>{t(state)}</small></li>
     })}</ol>
     <dl className={css.stats}>
-      <div><dt>{t(run.followedPages ? 'firstRoundPages' : 'sourcePages')}</dt><dd>{capturingDuringReview ? `— / ≥${readingPages}` : `${run.candidatePages} / ${run.availablePages}`}</dd></div>
+      {run.conference ? <>
+        <div><dt>{t('discoveredPages')}</dt><dd>{run.conferenceDiscovery?.found ?? '—'}</dd>
+          {run.conferenceDiscovery && <small>{t('excludedPages')} {run.conferenceDiscovery.excluded}</small>}</div>
+        <div><dt>{t('firstRoundPages')}</dt><dd>{run.conferenceDiscovery ? `${run.candidatePages} / ${run.availablePages}` : '— / —'}</dd>
+          {run.candidatePages > 0 && <small>{t('captureRate')} {Math.round(run.availablePages * 1000 / run.candidatePages) / 10}%</small>}</div>
+      </> : <div><dt>{t(run.followedPages ? 'firstRoundPages' : 'sourcePages')}</dt><dd>{capturingDuringReview ? `— / ≥${readingPages}` : `${run.candidatePages} / ${run.availablePages}`}</dd></div>}
       {run.followedPages && <div><dt>{t('followedPages')}</dt><dd>{run.followedPages.selected}</dd>
         <small>{t('followCaptured')} {run.followedPages.available} · {t('followFailed')} {run.followedPages.failed}</small></div>}
+      {run.conference && <div><dt>{t('totalCaptured')}</dt>
+        <dd>{run.conferenceDiscovery ? run.availablePages + (run.followedPages?.available ?? 0) : '—'}</dd></div>}
       <div><dt>{t(run.summaryMode ? 'summariesRead' : 'evidenceCount')}</dt><dd>{run.evidence}</dd></div>
       <div><dt>{t(run.summaryMode ? 'summariesReviewed' : 'claimCount')}</dt><dd>{run.claims}</dd></div>
       {run.verifications > 0 && <div><dt>{t('verificationCount')}</dt><dd>{run.verifications}</dd></div>}

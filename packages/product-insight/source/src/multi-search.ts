@@ -5,7 +5,7 @@ import { parseDuckDuckGoResults } from './free-search.ts'
 
 type Node = DefaultTreeAdapterTypes.Node
 /** Supported anonymous HTML search providers. */
-export type SearchEngine = 'duckduckgo' | 'bing' | 'yahoo'
+export type SearchEngine = 'duckduckgo' | 'bing' | 'yahoo' | 'so'
 /** Discovery link plus the anonymous engine that returned it, so an empty page stays diagnosable. */
 export interface AttributedSearchSource extends WebSearchSource { readonly engine: SearchEngine }
 /** Per-engine transport and title signals for diagnosing successful but off-topic search pages. */
@@ -23,7 +23,8 @@ export interface SearchObservation {
   readonly suspectedOffTopic?: boolean
   readonly errorCode?: string
 }
-const endpoints = { duckduckgo: 'https://html.duckduckgo.com/html/', bing: 'https://www.bing.com/search', yahoo: 'https://uk.search.yahoo.com/search' }
+const endpoints = { duckduckgo: 'https://html.duckduckgo.com/html/', bing: 'https://www.bing.com/search',
+  yahoo: 'https://uk.search.yahoo.com/search', so: 'https://www.so.com/s' }
 const queryWord = /[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*|[\p{Script=Han}]{2,}/gu
 const queryTerms = (query: string): string[] => [...new Set((query.match(queryWord) ?? [])
   .map(term => term.toLowerCase().replace(/[-_.]/gu, ''))
@@ -117,7 +118,7 @@ export function rotationOf(engines: readonly SearchEngine[], health: SearchEngin
   return active.length > 0 ? { active, skipped } : { active: engines, skipped: [] }
 }
 
-export function targetUrl(href: string, engine: SearchEngine): string | undefined {
+export function targetUrl(href: string, engine: SearchEngine, conference = false): string | undefined {
   let url: URL
   try {
     url = new URL(href, endpoints[engine])
@@ -136,7 +137,8 @@ export function targetUrl(href: string, engine: SearchEngine): string | undefine
     }
   } catch { return undefined }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
-    || /(^|\.)(bing|yahoo|duckduckgo)\.com$/u.test(url.hostname)) return
+    || /(^|\.)(bing|yahoo|duckduckgo)\.com$/u.test(url.hostname)
+    || (conference || engine === 'so') && /(^|\.)so\.com$/u.test(url.hostname)) return
   url.hash = ''
   for (const key of [...url.searchParams.keys()]) if (/^utm_|^(gclid|fbclid|msclkid)$/u.test(key)) url.searchParams.delete(key)
   return url.href
@@ -149,7 +151,7 @@ export function targetUrl(href: string, engine: SearchEngine): string | undefine
  * @param maximum - Result cap per source.
  * @returns Normalized discovery links; never verified evidence.
  */
-export function parseSearchResults(engine: SearchEngine, fetched: WebFetchResult, maximum: number): WebSearchResult {
+export function parseSearchResults(engine: SearchEngine, fetched: WebFetchResult, maximum: number, conference = false): WebSearchResult {
   if (engine === 'duckduckgo') return parseDuckDuckGoResults(fetched, maximum)
   if (fetched.body.kind !== 'html' || fetched.truncated) {
     throw new WebError('搜索来源未返回完整网页。', 'WEB_PROVIDER_FAILED')
@@ -157,6 +159,27 @@ export function parseSearchResults(engine: SearchEngine, fetched: WebFetchResult
   const html = fetched.body.content
   if (/captcha|verify you are human|challenge-form|unusual traffic/iu.test(html)) throw new WebError('搜索来源要求人工验证。', 'WEB_PROVIDER_CHALLENGE')
   const nodes = all(parse(html))
+  if (engine === 'so') {
+    const cards = nodes.filter(node => tag(node, 'li') && hasClass(node, 'res-list')
+      && ['normal', 'richsum'].includes(attr(node, 'data-result-type')))
+    const sources = new Map<string, WebSearchSource>()
+    for (const card of cards) {
+      const heading = all(card).find(node => tag(node, 'h3'))
+      const link = heading && all(heading).find(node => tag(node, 'a'))
+      if (!link || !heading) continue
+      // The visible href is an engine redirect; data-mdurl records its public destination.
+      const url = targetUrl(attr(link, 'data-mdurl') || attr(link, 'href'), engine)
+      const title = text(heading)
+      if (!url || !title) continue
+      const paragraph = all(card).find(node => tag(node, 'p') && !hasClass(node, 'g-linkinfo'))
+      const snippet = paragraph && text(paragraph)
+      sources.set(url, { url, title, ...(snippet ? { snippet } : {}) })
+    }
+    if (!sources.size && !/没有找到相关结果|未找到相关结果|无相关结果/iu.test(html)) {
+      throw new WebError('搜索页面格式未识别。', 'WEB_PROVIDER_LAYOUT_CHANGED')
+    }
+    return { sources: [...sources.values()].slice(0, maximum), truncated: sources.size > maximum }
+  }
   const cards = nodes.filter(node => hasClass(node, engine === 'bing' ? 'b_algo' : 'algo-sr')
     && !isAdSlot(node) && !insideAdSlot(node))
   const sources = new Map<string, WebSearchSource>()
@@ -167,7 +190,7 @@ export function parseSearchResults(engine: SearchEngine, fetched: WebFetchResult
     const link = all(heading).find(node => tag(node, 'a'))
       ?? ('parentNode' in heading && heading.parentNode && tag(heading.parentNode, 'a') ? heading.parentNode : undefined)
     if (!link) continue
-    const url = targetUrl(attr(link, 'href'), engine)
+    const url = targetUrl(attr(link, 'href'), engine, conference)
     const title = attr(link, 'aria-label') || text(heading)
     if (!url || !title) continue
     const snippet = engine === 'bing' ? inside.find(node => tag(node, 'p')) : inside.find(node => hasClass(node, 'compText'))
@@ -197,7 +220,8 @@ export function parseSearchResults(engine: SearchEngine, fetched: WebFetchResult
 export async function searchMultiple(query: string, maximum: number, engines: SearchEngine[],
   fetchPage: (url: string, signal?: AbortSignal) => Promise<WebFetchResult>, signal?: AbortSignal,
   recover?: (engine: SearchEngine, page: WebFetchResult) => Promise<WebSearchResult>,
-  health?: SearchEngineHealth, observe?: (entry: SearchObservation) => void): Promise<WebSearchResult> {
+  health?: SearchEngineHealth, observe?: (entry: SearchObservation) => void,
+  conference = false): Promise<WebSearchResult> {
   signal?.throwIfAborted()
   const { active, skipped } = rotationOf(engines, health)
   const observations = new Map<SearchEngine, SearchObservation>()
@@ -213,7 +237,7 @@ export async function searchMultiple(query: string, maximum: number, engines: Se
     try {
       page = await fetchPage(url.href, signal)
       let result: WebSearchResult
-      try { result = parseSearchResults(engine, page, maximum) } catch (error) {
+      try { result = parseSearchResults(engine, page, maximum, conference) } catch (error) {
         if (!(error instanceof WebError) || error.code !== 'WEB_PROVIDER_LAYOUT_CHANGED' || !recover) throw error
         result = await recover(engine, page)
       }
@@ -234,28 +258,34 @@ export async function searchMultiple(query: string, maximum: number, engines: Se
   const details = active.flatMap((engine, index) => {
     const outcome = outcomes[index]
     if (outcome === undefined) return []
-    health?.record(engine, outcome.status === 'fulfilled')
+    health?.record(engine, outcome.status === 'fulfilled'
+      && !(conference && observations.get(engine)?.suspectedOffTopic))
     const observation = observations.get(engine)
     const hosts = observation === undefined ? ''
       : `，站点 ${observation.requestedHost}${observation.finalHost && observation.redirected ? `→${observation.finalHost}` : ''}`
     const status = observation?.statusCode === undefined ? '' : `，HTTP ${observation.statusCode}`
     const titleMatch = observation?.matchingTitleCount === undefined ? ''
       : `，标题词面命中 ${observation.matchingTitleCount}/${observation.resultCount}`
-    const warning = observation?.suspectedOffTopic ? '，疑似错题' : ''
+    const warning = observation?.suspectedOffTopic ? `，疑似错题${conference ? '，已排除' : ''}` : ''
     return outcome.status === 'fulfilled'
       ? `${engine}: ${outcome.value.sources.length} 条${outcome.value.truncated ? '（已截断）' : ''}${hosts}${status}${titleMatch}${warning}`
       : `${engine}: ${outcome.reason instanceof WebError ? outcome.reason.code : 'WEB_PROVIDER_FAILED'}${hosts}${status} (${outcome.reason instanceof Error ? outcome.reason.message.slice(0, 160) : 'Unknown failure'})`
   })
   if (skipped.length > 0) details.push(`冷却中跳过：${skipped.join('、')}`)
-  const successes = outcomes.flatMap((outcome, index) => outcome.status === 'fulfilled' && active[index] !== undefined
-    ? [{ engine: active[index], result: outcome.value }] : [])
-  if (!successes.length) throw new WebError(`搜索来源均失败：${details.join('；')}`, 'WEB_PROVIDER_FAILED')
+  const successes = outcomes.flatMap((outcome, index) => {
+    const engine = active[index]
+    if (outcome.status !== 'fulfilled' || engine === undefined || conference && observations.get(engine)?.suspectedOffTopic) return []
+    return [{ engine, result: outcome.value }]
+  })
+  if (!successes.length && outcomes.every(outcome => outcome.status === 'rejected')) {
+    throw new WebError(`搜索来源均失败：${details.join('；')}`, 'WEB_PROVIDER_FAILED')
+  }
   const sources = new Map<string, AttributedSearchSource>()
   const count = Math.max(0, ...successes.map(({ result }) => result.sources.length))
   for (let rank = 0; rank < count; rank++) for (const { engine, result } of successes) {
     const source = result.sources[rank]
     if (!source) continue
-    const url = targetUrl(source.url, engine)
+    const url = targetUrl(source.url, engine, conference)
     if (!url) continue
     const previous = sources.get(url)
     if (!previous) { sources.set(url, { ...source, url, engine }); continue }

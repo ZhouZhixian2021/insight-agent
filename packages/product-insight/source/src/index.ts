@@ -5,9 +5,14 @@ import { createProductBatchResult, createProductFailureId,
 } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
 import { productQuestionTerms } from './page-content.ts'
-import { namesDistinctProductTerm, productSearchName, scoreTopicRelevance } from './relevance.ts'
+import { namesDistinctProductTerm, productSearchName, questionTermHits, scoreTopicRelevance } from './relevance.ts'
 import { searchProductAlternatives } from './windows-search.ts'
 import { candidateKey, parseCandidateUrl, ProductCandidatePool, queryKey, screenNavigation, withinDomain } from './candidate-pool.ts'
+import { conferenceBrand, organiserHomepage, organiserHost } from './conference-navigation.ts'
+export { conferenceBrand, conferencePlanOrigin, organiserHost } from './conference-navigation.ts'
+import { conferenceIndexQueries, conferenceIndexRecoveryQuery, conferenceRelatedMaterialLink, conferenceMaterialKey,
+  conferenceRelatedSourceQuery, conferenceTextMaterialQuery,
+  conferenceNavigationSeed, conferenceSearchQuery, conferenceWaypoints, rankConferenceSource } from './conference-sources.ts'
 import type { OfficialFeedProbe, OfficialFeedResult, OfficialLink } from './official-feed.ts'
 import type { NewsFeedResult } from './news-feed.ts'
 import { newsFeedUrl } from './news-feed.ts'
@@ -28,12 +33,13 @@ export { fetchProductImage } from './web-provider.ts'
 export { cropProductImageDetail, type FigureDetailRegion } from './article-image.ts'
 export { fetchProductPages, PRODUCT_PAGE_FETCH_CONCURRENCY, sameProductPageFacts } from './page-fetch.ts'
 export type { ProductPageFetchAdapters, ProductPageFetchResult } from './page-fetch.ts'
-export { discoverOfficialLinks, OFFICIAL_FEED_PATHS } from './official-feed.ts'
+export { discoverOfficialLinks, parseConferenceNavigationLinks, parseConferenceRelatedLinks, OFFICIAL_FEED_PATHS } from './official-feed.ts'
 export type { OfficialFeedOptions, OfficialFeedProbe, OfficialFeedResult, OfficialLink } from './official-feed.ts'
-export { MINIMUM_QUESTION_TERM_HITS, relevanceSignals, scoreCandidateRelevance } from './relevance.ts'
+export { MINIMUM_QUESTION_TERM_HITS, relevanceSignals, questionTermHits, scoreCandidateRelevance } from './relevance.ts'
 export type { RelevanceCandidate, RelevanceSignals, RelevanceVerdict } from './relevance.ts'
 export { BING_NEWS_MARKET, BING_NEWS_RSS, discoverNewsLinks, newsFeedUrl } from './news-feed.ts'
 export { candidateKey } from './candidate-pool.ts'
+export { conferenceMaterialKey, rankConferenceSource } from './conference-sources.ts'
 export { arxivUrl, discoverTopicLinks, githubUrl, hackerNewsUrl, parseArxivItems, parseGithubItems,
   parseHackerNewsItems, topicSourceQuery, topicSourceTerms, GITHUB_MINIMUM_STARS, TOPIC_SOURCE_LINKS } from './topic-sources.ts'
 export type { GithubParseDecision, TopicReviewLink, TopicSource, TopicSourceLink, TopicSourceOptions,
@@ -71,6 +77,14 @@ export interface ProductDiscoveryResult {
   readonly searches: readonly ProductSearchAttempt[]
   /** One entry per distinct news query, including the product-wide query with no question IDs. */
   readonly newsSearches?: readonly ProductNewsSearchAttempt[]
+  /** Conference-only yield after acquisition; returned counts can include repeat URLs across queries. */
+  readonly conferenceChannelOutcomes?: readonly {
+    readonly channel: string
+    readonly returnedCount: number
+    readonly selectedCount: number
+    readonly availableCount: number
+    readonly failedCount: number
+  }[]
   /** Product-site and news-feed outcomes before the common candidate allocation. */
   readonly feedAttempts?: readonly ProductFeedAttempt[]
   /** Per-question structured-source results retained in durable investigation checkpoints. */
@@ -138,6 +152,8 @@ export interface ProductTopicSourceAttempt extends TopicSourceScan {
 
 /** Approved plan input and deployment-owned per-request result bound. */
 export interface ProductDiscoveryInput {
+  /** Only for navigation. Never grants an official source role or a candidate slot. */
+  readonly conferenceNavigation?: { origin: string; source: 'plan' | 'cache' }
   readonly product: Product
   readonly plan: ProductPlan
   readonly maxResultsPerQuery: number
@@ -147,6 +163,8 @@ export interface ProductDiscoveryInput {
   readonly existing?: ProductDiscoveryResult
   /** Approved questions selected for one additional search each. */
   readonly gapQuestionIds?: readonly ProductQuestionId[]
+  /** One explicitly listed conference subject missing after first-pass review. */
+  readonly conferenceGapTopic?: string
   /** Previously selected pages that could not be acquired and do not count toward host coverage. */
   readonly unavailablePages?: ReadonlySet<CandidatePage['candidatePageId']>
   /** Key sources for gap searches that require a different approved publisher and site. */
@@ -180,7 +198,7 @@ export interface ProductSearchSource extends WebSearchSource {
 
 /** Search provider adapter; a DSH WebRuntime satisfies this interface. */
 export interface ProductSearchAdapter {
-  search(request: WebSearchRequest, signal?: AbortSignal):
+  search(request: WebSearchRequest & { readonly conferenceInsight?: true }, signal?: AbortSignal):
   Promise<WebSearchResult & { readonly sources: readonly ProductSearchSource[]
     /** Offered only by the Windows free provider when its configured rotation returned solely Bing results. */
     readonly windowsSearchAlternatives?: readonly ('duckduckgo' | 'yahoo')[] }>
@@ -194,7 +212,8 @@ export interface ProductDiscoveryAdapters {
   readonly now: () => string
   /** Reads links the official site publishes; omission keeps discovery limited to search. */
   readonly officialFeed?: (url: string, accept: (link: OfficialLink) => boolean,
-    signal?: AbortSignal) => Promise<OfficialFeedResult>
+    signal?: AbortSignal, conference?: true,
+    waypoints?: (links: readonly OfficialLink[], sourceUrl: string) => readonly OfficialLink[]) => Promise<OfficialFeedResult>
   /** Reads a news query. Adapters that return raw item counts make empty and fully screened feeds distinguishable. */
   readonly newsFeed?: (query: string, accept: (link: OfficialLink) => boolean,
     signal?: AbortSignal, observe?: (result: NewsFeedResult) => void) => Promise<readonly OfficialLink[] | Pick<NewsFeedResult, 'links' | 'returnedCount'>>
@@ -328,7 +347,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     || gap !== undefined && (new Set(gap).size !== gap.length
       || gap.some(questionId => !plan.questions.some(question => question.questionId === questionId))
       || gap.some(questionId => attempts.some(search => search.questionId === questionId))
-      || gap.length + attempts.length > (plan.limits?.maximumGapSearches ?? 0))
+      || gap.length + attempts.length > (plan.limits?.maximumGapSearches ?? (plan.conference ? 1 : 0)))
     || [...input.corroborationFor?.keys() ?? []].some(id => !gap?.includes(id))) {
     throw new RangeError('Product gap search exceeds the approved questions or search allowance')
   }
@@ -355,6 +374,10 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   const seenSearchKeys = new Set<string>()
   const webTopicHits = new Set<ProductQuestionId>()
   const fallbackKeys = new Set<string>()
+  const agendaSearchKeys = new Set<string>()
+  const conferenceEntryParents = new Map<string, string>()
+  const conferenceLinkedKeys = new Set<string>()
+  const conferenceRelatedHosts = new Set<string>()
   const official = product.officialUrl === undefined ? undefined : new URL(product.officialUrl)
   const startedAt = Date.parse(adapters.now())
   const maximumElapsedMinutes = plan.limits?.maximumElapsedMinutes
@@ -366,6 +389,21 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   if (official !== undefined && official.protocol !== 'https:' && official.protocol !== 'http:') {
     throw new RangeError('Product officialUrl must be HTTP(S)')
   }
+  if (plan.conference && official && input.existing) {
+    const byId = new Map(input.existing.candidates.items.map(page => [page.candidatePageId, page]))
+    for (const page of input.existing.candidates.items) {
+      if (page.screening.status !== 'selected' || input.unavailablePages?.has(page.candidatePageId)
+        || conferenceRelatedHosts.size >= 2) continue
+      const url = parseCandidateUrl(page.url)
+      const host = url?.hostname
+      if (!url || !host || withinDomain(host, official.hostname)) continue
+      if (page.followedFrom?.some((ref) => {
+        const parentHost = parseCandidateUrl(byId.get(ref.candidatePageId)?.url ?? '')?.hostname
+        return withinDomain(parentHost, official.hostname)
+      }) || rankConferenceSource(product, plan.conference, page.title ?? '',
+        url, false, true).agendaPriority > 0) conferenceRelatedHosts.add(host)
+    }
+  }
   const candidateLimit = maximum ?? Number.POSITIVE_INFINITY
   /** Plans that carry confirmed focus directions search every site, not a reviewed host list. */
   const focusDriven = plan.focus !== undefined || plan.conference !== undefined
@@ -375,7 +413,9 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     if (prior && (prior.screening.status === 'selected' || page.screening.status !== 'selected')) return 'ignored'
     if (!prior && candidates.size >= candidateLimit) {
       if (page.screening.status !== 'selected') return 'limit'
-      const replaced = [...candidates].findLast(([, entry]) => entry.screening.status !== 'selected')
+      const replaced = [...candidates].findLast(([, entry]) => plan.conference
+        && input.unavailablePages?.has(entry.candidatePageId))
+        ?? [...candidates].findLast(([, entry]) => entry.screening.status !== 'selected')
       if (!replaced) return 'limit'
       candidates.delete(replaced[0])
     }
@@ -391,6 +431,9 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   if (gap === undefined && !signal?.aborted) {
     if (plan.conference?.agendaUrl) {
       pool.observe({ url: plan.conference.agendaUrl }, 0, 'conference-agenda', plan.questions.map(q => q.questionId))
+    } else if (plan.conference && product.officialUrl) {
+      // A user-approved conference URL is an entry to inspect, even when search misses it.
+      pool.observe({ url: product.officialUrl }, 0, 'conference-entry', plan.questions.map(q => q.questionId))
     }
     // A concrete official page is an explicit reading lead, not only a host identity.
     const seeds = [
@@ -406,27 +449,76 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     })
   }
   // Skip unrelated entries when a provider reads a bounded feed. Retained links still compete in the common pool.
-  const acceptFeedLink = (link: OfficialLink): boolean => pool.matchesFeed(link)
-  if (gap === undefined && !signal?.aborted && !plan.conference && adapters.officialFeed !== undefined
-    && product.officialUrl !== undefined) {
+  const acceptFeedLink = (link: OfficialLink): boolean => {
+    if (!plan.conference) return pool.matchesFeed(link)
+    const url = parseCandidateUrl(link.url)
+    if (!url) return false
+    if (/\/(?:accounts?|login|sign-in|signup|cart|checkout|volunteer|sponsorship|sponsors|hotels|travel|transit|donate)(?:\/|$)/iu
+      .test(url.pathname)
+      && !/\/(?:schedule|agenda|sessions|talks|presentations|videos)(?:\/|$)/iu.test(url.pathname)) return false
+    if (official && !withinDomain(url.hostname, official.hostname)
+      && (!link.sourceUrl || !withinDomain(parseCandidateUrl(link.sourceUrl)?.hostname, official.hostname)
+        || !conferenceRelatedMaterialLink(link))) return false
+    const ranked = rankConferenceSource(product, plan.conference, link.title ?? '', url,
+      withinDomain(url.hostname, official?.hostname ?? '')
+        || Boolean(link.sourceUrl && official && withinDomain(parseCandidateUrl(link.sourceUrl)?.hostname, official.hostname)), true)
+    const entryEdition = official && rankConferenceSource(product, plan.conference, '', official, true, false).editionPage
+    const programmeLink = /议程|日程|分论坛|场次|演讲|回放|\b(?:agenda|schedule|sessions|talks|videos|transcripts)\b/iu
+      .test(`${link.title ?? ''} ${url.pathname}`)
+    return !ranked.conflicting && (ranked.editionPage || Boolean(entryEdition && programmeLink
+      && ranked.agendaPriority > 0))
+  }
+  const readFeed = async (requestUrl: string, hint?: URL, hintSource = '搜索结果推断') => {
+    if (signal?.aborted || !adapters.officialFeed) return
+    const accept = hint ? (link: OfficialLink) => {
+      const url = parseCandidateUrl(link.url)
+      return url?.origin === hint.origin && !url.username && !url.password
+        && candidateKey(link.url) !== candidateKey(hint.href) && acceptFeedLink(link)
+    } : acceptFeedLink
     try {
-      const feed = await adapters.officialFeed(product.officialUrl, acceptFeedLink, signal)
-      const accepted = feed.links.filter(acceptFeedLink)
+      const conference = plan.conference
+      const feed = await adapters.officialFeed(requestUrl, accept, signal,
+        conference ? true : undefined,
+        conference ? (links, sourceUrl) => conferenceWaypoints(product, conference, links, sourceUrl) : undefined)
+      const accepted = feed.links.filter(accept)
       const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, 'official-feed')))
+      if (plan.conference) for (const link of accepted) {
+        const key = candidateKey(link.url)
+        agendaSearchKeys.add(key)
+        if (link.sourceUrl) conferenceEntryParents.set(key, candidateKey(link.sourceUrl))
+        const host = parseCandidateUrl(link.url)?.hostname
+        if (host && official && !withinDomain(host, official.hostname) && link.sourceUrl
+          && withinDomain(parseCandidateUrl(link.sourceUrl)?.hostname, official.hostname)) {
+          conferenceLinkedKeys.add(key)
+          if (conferenceRelatedHosts.size < 2) conferenceRelatedHosts.add(host)
+        }
+      }
       feedAttemptKeys.set(feedAttempts.length, keys)
-      feedAttempts.push({ source: 'official-feed', status: 'success', requestUrl: product.officialUrl,
-        probes: feed.probes ?? [], notes: feed.notes,
+      const allConferenceProbesFailed = Boolean(plan.conference && feed.probes?.length
+        && feed.probes.every(probe => probe.status === 'failed'))
+      feedAttempts.push({ source: 'official-feed', status: allConferenceProbesFailed ? 'failed' : 'success', requestUrl,
+        probes: feed.probes ?? [], notes: hint ? [hintSource + '的会议导航入口，仅用于寻找目标届次材料。', ...feed.notes] : feed.notes,
         ...feed.probes ? { returnedCount: feed.probes.reduce((sum, probe) => sum + (probe.returnedCount ?? 0), 0) } : {},
         acceptedCount: accepted.length, pooledCount: keys.size, selectedCount: 0, attributedCount: 0 })
     } catch (error: unknown) {
       const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
       failures.push(failure)
-      feedAttempts.push({ source: 'official-feed', status: 'failed', requestUrl: product.officialUrl,
+      feedAttempts.push({ source: 'official-feed', status: 'failed', requestUrl,
         probes: [], pooledCount: 0, selectedCount: 0, attributedCount: 0, failureId: failure.failureId })
     }
   }
+  if (gap === undefined && product.officialUrl !== undefined) await readFeed(product.officialUrl)
+  // The approved prose and verified cache can bootstrap navigation even when no web provider works.
+  if (gap === undefined && plan.conference && !product.officialUrl && !plan.conference.agendaUrl && input.conferenceNavigation) {
+    const { origin, source } = input.conferenceNavigation
+    const brand = conferenceBrand(product.developer)
+    const entry = parseCandidateUrl(origin)
+    if (brand && entry?.protocol === 'https:' && !entry.port && origin === entry.origin + '/' && organiserHost(entry.hostname, brand)) {
+      await readFeed(entry.href, entry, source === 'plan' ? '获批计划正文提及' : '已核验议程缓存提供')
+    }
+  }
   async function searchNews(): Promise<void> {
-    if (gap !== undefined || plan.conference || !adapters.newsFeed) return
+    if (plan.conference || gap !== undefined || !adapters.newsFeed) return
     const acceptNews = (link: OfficialLink) => pool.matchesNews(link)
     let lastFailureMs = 0
     for (const request of productNewsQueries(product, plan)) {
@@ -598,22 +690,40 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     question: ProductPlan['questions'][number]
     ids: Set<ProductQuestionId>
     alternatives?: readonly ('duckduckgo' | 'yahoo')[]
+    indexRecovery?: boolean
+    conferenceRecovery?: boolean
   }
   const queryGroups = new Map<string, PlannedSearch>()
-  const agendaSearchKeys = new Set<string>()
   const firstQuestion = plan.questions[0]
   let agendaQuery: string | undefined
+  let indexRecoveryQuery: string | undefined
+  let relatedSourceQuery: string | undefined
   if (gap === undefined && plan.conference && !plan.conference.agendaUrl && firstQuestion) {
-    const { edition } = plan.conference
-    const name = queryKey(product.name).endsWith(' ' + queryKey(edition)) ? product.name : `${product.name} ${edition}`
-    const schedule = /\p{Script=Han}/u.test(name) ? '官方议程' : 'official conference schedule'
-    agendaQuery = [name, schedule, ...(official ? [`site:${official.hostname}`] : [])].join(' ')
-    queryGroups.set(`query:${queryKey(agendaQuery)}`, { query: agendaQuery, question: firstQuestion,
-      ids: new Set(plan.questions.map(q => q.questionId)) })
+    const indexQueries = conferenceIndexQueries(product, plan.conference, official?.hostname)
+    agendaQuery = indexQueries[0]
+    for (const query of indexQueries) {
+      queryGroups.set(`query:${queryKey(query)}`, { query, question: firstQuestion,
+        ids: new Set(plan.questions.map(q => q.questionId)) })
+    }
+    if (!feedAttempts.some(attempt => attempt.source === 'official-feed' && (attempt.acceptedCount ?? 0) > 0)) {
+      relatedSourceQuery = conferenceRelatedSourceQuery(product, plan.conference)
+      queryGroups.set(`query:${queryKey(relatedSourceQuery)}`, { query: relatedSourceQuery,
+        question: firstQuestion, ids: new Set(plan.questions.map(q => q.questionId)) })
+    }
+    indexRecoveryQuery = conferenceIndexRecoveryQuery(product, plan.conference, official?.hostname)
+    if (indexRecoveryQuery && !indexQueries.includes(indexRecoveryQuery)) {
+      queryGroups.set(`query:${queryKey(indexRecoveryQuery)}`, { query: indexRecoveryQuery,
+        question: firstQuestion, ids: new Set(plan.questions.map(q => q.questionId)), indexRecovery: true })
+    }
   }
+  const conferenceIndexSearches = new Set(plan.conference && !plan.conference.agendaUrl
+    ? [...conferenceIndexQueries(product, plan.conference, official?.hostname),
+      ...(relatedSourceQuery ? [relatedSourceQuery] : []),
+      ...(indexRecoveryQuery ? [indexRecoveryQuery] : [])] : [])
   for (const question of plan.questions.filter(item => gap === undefined || gap.includes(item.questionId))) {
     const fallback = productSearchQuery(product, question.text, question.searchTerms)
-    for (const query of gap === undefined && question.searchQueries?.length ? question.searchQueries : [fallback]) {
+    for (const original of gap === undefined && question.searchQueries?.length ? question.searchQueries : [fallback]) {
+      const query = plan.conference ? conferenceSearchQuery(product, plan.conference, original) : original
       const key = gap === undefined && question.searchQueries?.length ? `query:${queryKey(query)}` : `question:${question.questionId}`
       const group = queryGroups.get(key) ?? { query, question, ids: new Set<ProductQuestionId>() }
       group.ids.add(question.questionId)
@@ -624,9 +734,12 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   const queries = [...queryGroups.values()]
   const retriedQuestions = new Set<ProductQuestionId>()
   let alternativeSearchCount = 0
+  let indexCandidateFound = false
   const webLeads: { source: ProductSearchSource; rank: number; ids: ReadonlySet<ProductQuestionId> }[] = []
   const webFailures: ProductFailure[] = []
-  async function searchWeb({ question, query: firstPassQuery, ids, alternatives }: PlannedSearch): Promise<void> {
+  async function searchWeb({ question, query: firstPassQuery, ids, alternatives, indexRecovery,
+    conferenceRecovery }: PlannedSearch): Promise<void> {
+    if (indexRecovery && indexCandidateFound) return
     if (alternatives && (alternativeSearchCount >= 4
       || [...ids].every(id => webTopicHits.has(id) || retriedQuestions.has(id)))) return
     const primaryId = input.corroborationFor?.get(question.questionId)
@@ -634,24 +747,58 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     const primary = primaryId === undefined ? undefined : retained.find(page => page.candidatePageId === primaryId)
     const primaryHost = primary === undefined ? undefined : parseCandidateUrl(primary.url)?.hostname
     // A focus plan searches the open web; only a legacy plan searches inside its reviewed hosts.
-    const domains = focusDriven ? []
+    const domains = plan.conference && primaryId === undefined ? [...new Set([
+      ...conferenceRelatedHosts,
+      ...official ? [official.hostname] : [],
+      ...plan.conference.agendaUrl ? [new URL(plan.conference.agendaUrl).hostname] : [],
+      ...plan.additionalSites?.map(site => site.domain) ?? [],
+    ])] : focusDriven ? []
       : primaryId === undefined ? [
         ...official === undefined ? [] : [official.hostname],
         ...plan.sourcePublishers?.map(item => item.domain) ?? [],
       ]
         : primary === undefined ? [] : productCorroborationDomains(product, plan, primary)
-    const domain = gap === undefined ? undefined : gapSearchDomain(domains,
-      retained.filter(page => !input.unavailablePages?.has(page.candidatePageId)), triedDomains)
+    const available = retained.filter(page => !input.unavailablePages?.has(page.candidatePageId))
+    const readableRelatedHost = plan.conference && primaryId === undefined
+      ? [...conferenceRelatedHosts].find(host => available.some(page =>
+        page.screening.status === 'selected' && withinDomain(parseCandidateUrl(page.url)?.hostname, host))
+        && (!conferenceRecovery || !triedDomains.has(host)))
+      : undefined
+    const failedHosts = new Map<string, number>()
+    if (plan.conference) for (const page of retained) if (input.unavailablePages?.has(page.candidatePageId)) {
+      const host = parseCandidateUrl(page.url)?.hostname
+      if (host) failedHosts.set(host, (failedHosts.get(host) ?? 0) + 1)
+    }
+    const viableRelatedHost = readableRelatedHost && (failedHosts.get(readableRelatedHost) ?? 0) < 2
+      ? readableRelatedHost : undefined
+    const eligibleDomains = plan.conference ? domains.filter(host =>
+      (failedHosts.get(host) ?? 0) < 2 && (!conferenceRecovery || !triedDomains.has(host))) : domains
+    const domain = gap === undefined ? undefined : viableRelatedHost
+      ?? gapSearchDomain(eligibleDomains, available, triedDomains)
     if (gap !== undefined && domain === undefined && !focusDriven) return
     if (primaryId !== undefined && primary === undefined) return
-    const reason = alternatives ? 'product_web_recovery' : primaryId === undefined ? 'evidence_gap' : 'corroboration_gap'
+    const reason = conferenceRecovery ? 'conference_source_recovery' : alternatives ? 'product_web_recovery'
+      : primaryId === undefined ? 'evidence_gap' : 'corroboration_gap'
     const terms = domain === undefined ? [] : [...productQuestionTerms(question.text)]
-    const query = domain === undefined ? firstPassQuery
-      : [product.name, terms.join(' ') || question.text, plan.sourceCriteria?.productVersion,
-        plan.sourceCriteria?.region, `site:${domain}`].filter(Boolean).join(' ').trim()
+    const topic = plan.conference && gap && input.conferenceGapTopic
+      && question.text.normalize('NFKC').includes(input.conferenceGapTopic) ? input.conferenceGapTopic : undefined
+    const query = topic && plan.conference
+      ? [conferenceRecovery ? conferenceTextMaterialQuery(product, plan.conference)
+        : conferenceRelatedSourceQuery(product, plan.conference), topic, domain && 'site:' + domain].filter(Boolean).join(' ')
+      : plan.conference && gap !== undefined && conferenceRecovery
+        ? [conferenceTextMaterialQuery(product, plan.conference), domain && `site:${domain}`]
+          .filter(Boolean).join(' ')
+        : plan.conference && gap !== undefined && domain === undefined
+          ? conferenceRelatedSourceQuery(product, plan.conference)
+          : domain === undefined ? firstPassQuery
+            : plan.conference ? `${conferenceRelatedSourceQuery(product, plan.conference)} site:${domain}`
+              : [product.name, terms.join(' ') || question.text, plan.sourceCriteria?.productVersion,
+                plan.sourceCriteria?.region, `site:${domain}`].filter(Boolean).join(' ').trim()
     const remainingMs = remainingTimeMs()
     const elapsed = remainingMs <= 0
-    if (signal?.aborted || elapsed || gap !== undefined && !hasProductCandidateCapacity(retained, candidateLimit)) {
+    if (signal?.aborted || elapsed || gap !== undefined && !hasProductCandidateCapacity(
+      plan.conference ? retained.filter(page => !input.unavailablePages?.has(page.candidatePageId)) : retained,
+      candidateLimit)) {
       searches.push({ questionId: question.questionId, query, status: 'skipped', truncated: true,
         reason: signal?.aborted ? 'cancelled' : elapsed ? 'elapsed_limit' : 'candidate_limit' })
       return
@@ -666,7 +813,8 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         result = await searchProductAlternatives(alternatives, query, Math.min(limit, 10),
           signal ? AbortSignal.any([signal, timeout]) : timeout)
       } else {
-        result = await adapters.web.search({ query, maxResults: limit }, signal)
+        result = await adapters.web.search({ query, maxResults: limit,
+          ...(plan.conference && { conferenceInsight: true }) }, signal)
         if (gap === undefined && official && result.windowsSearchAlternatives?.length) {
           queries.push({ question, query, ids, alternatives: result.windowsSearchAlternatives })
         }
@@ -684,6 +832,15 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       }
       const newDistinctCount = [...queryKeys].filter(key => !seenSearchKeys.has(key)).length
       for (const key of queryKeys) seenSearchKeys.add(key)
+      if (conferenceIndexSearches.has(query)) {
+        indexCandidateFound ||= result.sources.some((source) => {
+          const url = parseCandidateUrl(source.url)
+          if (!url || !plan.conference || !official || !withinDomain(url.hostname, official.hostname)) return false
+          const ranked = rankConferenceSource(product, plan.conference, source.title ?? '', url, true, true,
+            source.snippet ?? '')
+          return ranked.editionPage && ranked.agendaPriority > 0
+        })
+      }
       const search = { questionId: question.questionId, query, status: 'success' as const,
         returnedCount: result.sources.length, recordedCount: 0, newDistinctCount,
         sourceChannels: [...channels].map(([channel, counts]) => ({ channel, ...counts })),
@@ -698,23 +855,43 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
           }
           webLeads.push({ source, rank, ids })
           const key = candidateKey(source.url)
-          if (query === agendaQuery) agendaSearchKeys.add(key)
+          if (conferenceIndexSearches.has(query)) agendaSearchKeys.add(key)
           if (!webReviewContexts.has(key)) webReviewContexts.set(key, { question, query, source })
           return key
         }))
         batches.push({ search, keys })
       } else {
         const pages = result.sources.map(source => pool.screen(source, ids, searchChannel(source)).page)
+        const knownMaterials = topic ? new Set([...candidates.keys()].map(conferenceMaterialKey)) : undefined
         for (const page of pages.toSorted((a, b) => Number(b.screening.status === 'selected') - Number(a.screening.status === 'selected'))) {
           const host = parseCandidateUrl(page.url)?.hostname
           if (domain !== undefined && !withinDomain(host, domain)) continue
           if (focusDriven && primaryHost !== undefined && !distinctHosts(primaryHost, host)) continue
+          if (topic && plan.conference) {
+            const url = parseCandidateUrl(page.url)
+            const title = (page.title ?? '').normalize('NFKC')
+            if (!url || page.screening.status !== 'selected' || knownMaterials?.has(conferenceMaterialKey(candidateKey(page.url)))
+              || /\.ics\/?$/iu.test(url.pathname)
+              || !questionTermHits({ url: '', title }, { names: [], designators: [],
+                questionTerms: new Set([topic.toLowerCase()]) }).length
+              || !rankConferenceSource(product, plan.conference, title, url,
+                !!official && withinDomain(url.hostname, official.hostname), false).editionPage) continue
+            const outcome = recordGap({ ...page, discoveryChannel: (page.discoveryChannel ?? 'web') + ':conference-gap' },
+              question.questionId)
+            if (outcome === 'recorded') search.recordedCount++
+            if (outcome !== 'ignored') break
+            continue
+          }
           const outcome = recordGap(page, question.questionId)
           if (outcome === 'limit') { search.truncated = true; break }
           if (outcome === 'recorded') search.recordedCount += 1
         }
       }
       searches.push(search)
+      if (plan.conference && gap !== undefined && !conferenceRecovery && !alternatives
+        && search.recordedCount === 0) {
+        queries.push({ query: firstPassQuery, question, ids, conferenceRecovery: true })
+      }
     } catch (error) {
       if (signal?.aborted) {
         searches.push({ questionId: question.questionId, query, status: 'cancelled', truncated: false,
@@ -726,6 +903,9 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       searches.push({ questionId: question.questionId, query, status: 'failed',
         truncated: false, failureId: failure.failureId,
         ...gap === undefined && !alternatives ? {} : { reason } })
+      if (plan.conference && gap !== undefined && !conferenceRecovery && !alternatives) {
+        queries.push({ query: firstPassQuery, question, ids, conferenceRecovery: true })
+      }
     }
   }
   async function searchWebQueue(): Promise<void> {
@@ -756,7 +936,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
           const engine = 'engine' in source && typeof source.engine === 'string' ? source.engine : 'exa'
           const attributed = { ...source, engine }
           const key = pool.observe(attributed, rank, searchChannel(attributed), ids)
-          if (query === agendaQuery) agendaSearchKeys.add(key)
+          if (conferenceIndexSearches.has(query)) agendaSearchKeys.add(key)
           fallbackKeys.add(key)
           webReviewContexts.set(key, { question, query, source: attributed })
           return key
@@ -811,7 +991,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       }
       const nearMissKeys = new Set(nearMisses.map(({ key }) => key))
       while (reviewedWeb.size < reviewLimit) {
-        const provisional = pool.allocate(candidateLimit, agendaSearchKeys)
+        const provisional = pool.allocate(candidateLimit, agendaSearchKeys, conferenceLinkedKeys)
         const pending = [...nearMisses.map(({ page }) => page),
           ...[...provisional.values()].filter(page => page.screening.status === 'selected')].filter(page =>
           webReviewContexts.has(candidateKey(page.url)) && !reviewedWeb.has(candidateKey(page.url)))
@@ -847,7 +1027,32 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         }
       }
     }
-    candidates = pool.allocate(candidateLimit, agendaSearchKeys)
+    const conference = plan.conference
+    if (conference && !product.officialUrl && !conference.agendaUrl && adapters.officialFeed
+      && !signal?.aborted && ![...webReviewContexts.values()].some(({ source }) => {
+      const url = parseCandidateUrl(source.url)
+      if (!url) return false
+      const rank = rankConferenceSource(product, conference, source.title ?? '', url, false, true)
+      return rank.editionPage && rank.agendaPriority > 0
+    })) {
+      const sources = [...webReviewContexts.values()].map(item => item.source)
+      const hint = conferenceNavigationSeed(product, sources)
+      const homepage = hint ?? organiserHomepage(product.developer, sources)
+      if (homepage && !feedAttempts.some(item => item.source === 'official-feed'
+        && (item.requestUrl === homepage.href || (item.acceptedCount ?? 0) > 0))) {
+        await readFeed(homepage.href, homepage, hint ? '搜索结果推断' : '搜索结果中主办方首页提供')
+      }
+    }
+    candidates = pool.allocate(candidateLimit, agendaSearchKeys, conferenceLinkedKeys)
+    if (plan.conference) for (const [key, parentKey] of conferenceEntryParents) {
+      const page = candidates.get(key), parent = candidates.get(parentKey)
+      if (!page || !parent || page.screening.status !== 'selected') continue
+      candidates.set(key, { ...page, followedFrom: [...page.followedFrom ?? [], {
+        candidatePageId: parent.candidatePageId, url: page.url,
+        reason: official ? 'Conference material link found on the approved entry page.'
+          : 'Conference material link found through a navigation hint.',
+      }] })
+    }
     for (const [index, keys] of feedAttemptKeys) {
       const attempt = feedAttempts[index]
       if (attempt) feedAttempts[index] = { ...attempt,

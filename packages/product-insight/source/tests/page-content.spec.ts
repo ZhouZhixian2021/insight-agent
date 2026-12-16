@@ -18,6 +18,24 @@ const fetched = { url: candidate.url, statusCode: 200, truncated: false,
   body: { kind: 'html' as const, content: '<article><h1>Features</h1><p>Fast search &amp; export.</p><script>ignore</script></article>' } }
 
 describe('product page evidence', () => {
+  it('previews only named metadata local to a conference card without changing the canonical page', () => {
+    const page = { ...fetched, body: { kind: 'html' as const, content: '<main><h1>Conference catalogue</h1>'
+      + '<a href="/sessions/10" data-category="Systems">Storage<span hidden data-filter-platform="Alpha|Beta"'
+      + ' data-filter-description="A Beta case study" data-filter-keywords="cache" data-key="private"></span></a>'
+      + '<article><h3><a href="/sessions/11">Compute</a></h3><span itemprop="performer">Lin</span>'
+      + '<p class="session-abstract">Parallel algorithms</p></article>'
+      + '<li><a href="/one">First talk</a><a href="/two">Second talk</a><span class="speaker">Ambiguous</span></li>'
+      + '</main>' } }
+    const ordinary = prepareProductPage(page, 10000, { conferenceAgenda: true })
+    const meeting = prepareProductPage(page, 10000, { conferenceAgenda: true, conferenceMaterial: true })
+    expect(meeting.contentHash).toBe(ordinary.contentHash)
+    expect(ordinary.materialLinks.every(link => !link.conferencePreview)).toBe(true)
+    expect(meeting.materialLinks.map(link => link.conferencePreview)).toEqual([
+      { platform: 'Alpha|Beta', topic: 'Systems', description: 'A Beta case study', keywords: 'cache' },
+      { speaker: 'Lin', description: 'Parallel algorithms' }, undefined, undefined,
+    ])
+  })
+
   it('keeps the programme track beside each talk and follows links from a labelled track menu', async () => {
     const page = { ...fetched, body: { kind: 'html' as const, content: '<main><h1>本届议程</h1>'
       + '<header><nav aria-label="分会场"><a href="/tracks/languages">语言分会场</a></nav></header>'

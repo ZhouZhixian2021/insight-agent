@@ -1,12 +1,14 @@
 /** Product-local free search and anonymous HTTP/browser page retrieval. */
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { WebError, type WebFetchRequest, type WebFetchResult } from '@deepseek-ai/dsh-web'
+import { WebError, type WebFetchRequest, type WebFetchResult, type WebSearchRequest } from '@deepseek-ai/dsh-web'
 import { HttpFetchProvider } from '@deepseek-ai/dsh-web-fetch-http'
 import { parseSearchResults, SearchEngineHealth, searchMultiple, type SearchEngine } from './multi-search.ts'
 import { observeSearchPage, resolveSearchSelection } from './search-recovery.ts'
 import { readProductBrowserPage } from './browser-reader.ts'
+import { conferenceChallenge } from './conference-browser.ts'
 import { prepareProductPage, ProductPageEmptyError } from './page-content.ts'
+import { fetchConferenceSearchPage } from './conference-search-transport.ts'
 
 export { fetchProductImage } from './article-image.ts'
 
@@ -22,7 +24,7 @@ const BLOCKED_PAGE_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
 
 /** Free-search and browser deployment settings; no credentials are required. */
 export interface Config {
-  searchEngines?: SearchEngine[]
+  searchEngines?: Exclude<SearchEngine, 'so'>[]
   searchHttp1Only: boolean
   searchRecoveryCharacters?: number
   searchRecoveryLinks?: number
@@ -94,20 +96,27 @@ export function apply(ctx: Context, config: Config): void {
   /** One breaker per provider: a blocked engine stops costing a request per question. */
   const health = new SearchEngineHealth({ failureThreshold: config.searchEngineFailureThreshold,
     cooldownMs: config.searchEngineCooldownMs })
+  const conferenceHealth = new SearchEngineHealth({ failureThreshold: config.searchEngineFailureThreshold,
+    cooldownMs: config.searchEngineCooldownMs })
   ctx.web.registerSearchProvider({ id: 'product-free-search', available: () => true,
     async search(request, signal) {
       const maximum = Math.min(request.maxResults ?? config.maximumSearchResults, config.maximumSearchResults)
-      const result = await searchMultiple(request.query, maximum, engines, (url, active) => searchHttp.fetch({ url }, active), signal,
+      const conference = (request as WebSearchRequest & { readonly conferenceInsight?: true }).conferenceInsight === true
+      const activeEngines: SearchEngine[] = conference ? ['so', ...engines] : [...engines]
+      const searchPage = (url: string, active?: AbortSignal) => conference
+        ? fetchConferenceSearchPage(url, (target, current) => searchHttp.fetch({ url: target }, current), active)
+        : searchHttp.fetch({ url }, active)
+      const result = await searchMultiple(request.query, maximum, activeEngines, searchPage, signal,
         config.browserEnabled ? async (engine, initial) => {
           const active = signal ? AbortSignal.any([signal, AbortSignal.timeout(config.browserTimeoutMs * 3)])
             : AbortSignal.timeout(config.browserTimeoutMs * 3)
           const rendered = await readProductBrowserPage(initial.url, initial,
-            (url, current) => searchHttp.fetch({ url }, current), {
+            (url, current) => searchPage(url, current), {
               channel: config.browserChannel, timeoutMs: config.browserTimeoutMs,
               maximumCharacters: config.maximumBodyCharacters, maximumRequests: config.browserMaximumRequests,
               minimumTextCharacters: 1,
             }, active)
-          try { return parseSearchResults(engine, rendered, maximum) } catch (error) {
+          try { return parseSearchResults(engine, rendered, maximum, conference) } catch (error) {
             if (!(error instanceof WebError) || error.code !== 'WEB_PROVIDER_LAYOUT_CHANGED') throw error
           }
           if (rendered.body.kind !== 'html') throw new WebError('搜索页没有可读内容。', 'WEB_PROVIDER_FAILED')
@@ -116,9 +125,10 @@ export function apply(ctx: Context, config: Config): void {
           const ids = await ctx.serial('product/search-recognize', observation, active)
           if (!ids) throw new WebError('当前会话没有可用的搜索识别模型。', 'WEB_PROVIDER_FAILED')
           return resolveSearchSelection(observation, ids)
-        } : undefined, health, (entry) => {
-          ctx.logger.info(`[product-search-observation] ${JSON.stringify({ query: request.query.slice(0, 160), ...entry })}`)
-        })
+        } : undefined, conference ? conferenceHealth : health,
+        entry => ctx.logger.info(`[product-search-observation] ${JSON.stringify({
+          query: request.query.slice(0, 160), ...entry,
+        })}`), conference)
       ctx.logger.info(result.content)
       const alternatives = engines.filter(engine => engine !== 'bing')
       return process.platform === 'win32' && alternatives.length && result.sources.length
@@ -162,6 +172,10 @@ export function apply(ctx: Context, config: Config): void {
       if (result.body.kind !== 'html' || result.truncated
         || result.statusCode < 200 || result.statusCode >= 300) return result
       const landing = new URL(result.url)
+      const conferenceMaterial = 'conferenceMaterial' in request && request.conferenceMaterial === true
+      if (conferenceMaterial && conferenceChallenge(result.url, '')) {
+        throw new WebError('会议材料页面要求人工验证。', 'WEB_PROVIDER_CHALLENGE')
+      }
       if (landing.hostname === 'openreview.net' && landing.pathname === '/challenge'
         || /anomaly-modal|challenge-form|cf-chl-/iu.test(result.body.content)) {
         throw new WebError('网页要求人工验证，未将验证页面作为证据。', 'WEB_PROVIDER_CHALLENGE')
@@ -178,6 +192,7 @@ export function apply(ctx: Context, config: Config): void {
         channel: config.browserChannel, timeoutMs: config.browserTimeoutMs,
         maximumCharacters: config.maximumBodyCharacters, maximumRequests: config.browserMaximumRequests,
         minimumTextCharacters: config.browserMinimumTextCharacters,
+        ...(conferenceMaterial && { conferenceMaterial }),
       }, signal)
     },
   })

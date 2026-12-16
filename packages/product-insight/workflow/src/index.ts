@@ -1,4 +1,5 @@
 /** Bounded product investigation from an approved plan through cited report delivery. */
+import { conferenceNavigation } from './conference-navigation.ts'
 import type { ProductInsight } from './insight-output.ts'
 import { ProductPageReviewError, type ReviewedProductPage } from './page-summary.ts'
 import { DEFAULT_MATERIAL_MODEL_CONCURRENCY, reviewCapturedPages } from './page-pipeline.ts'
@@ -19,7 +20,7 @@ import { discoverCandidatePages, extractProductPageEvidence, fetchProductPages, 
   resolveProductPageCharacterLimit, splitProductPageText,
   splitFailedProductFragment,
   PRODUCT_PAGE_FRAGMENT_CHARACTERS, PRODUCT_PAGE_FRAGMENT_OVERLAP_CHARACTERS,
-  type ProductDiscoveryAdapters, type ProductDiscoveryResult, type ProductEvidenceDraft,
+  type ProductDiscoveryAdapters, type ProductDiscoveryInput, type ProductDiscoveryResult, type ProductEvidenceDraft,
   type ProductPageFetchAdapters, type ProductPageFetchResult,
   type OfficialFeedResult, type OfficialLink, type ProductPageFragment, type TopicReviewLink, type TopicSource, type TopicSourceResult,
 } from '@deepseek-ai/dsh-product-insight-source'
@@ -117,6 +118,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
 /** Approved product investigation and optional exact-plan recovery observations. */
 export interface ProductInvestigationInput {
+  readonly conferenceNavigation?: NonNullable<ProductDiscoveryInput['conferenceNavigation']>
   readonly product: Product
   readonly plan: ProductPlan
   readonly maxResultsPerQuery: number
@@ -167,6 +169,7 @@ export interface ProductInvestigationCheckpoint {
 
 /** Model routing and any model-visible request logging belong to this adapter's owner. */
 export interface ProductInvestigationAdapters {
+  readonly conferenceNavigationScope?: object
   readonly web: ProductPageFetchAdapters['web'] & {
     search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
   }
@@ -174,7 +177,8 @@ export interface ProductInvestigationAdapters {
   readonly fallbackWeb?: { search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> }
   /** Reads the official site's feed or sitemap; omission keeps discovery limited to search. */
   readonly officialFeed?: (url: string, accept: (link: OfficialLink) => boolean,
-    signal?: AbortSignal) => Promise<OfficialFeedResult>
+    signal?: AbortSignal, conference?: true,
+    waypoints?: (links: readonly OfficialLink[], sourceUrl: string) => readonly OfficialLink[]) => Promise<OfficialFeedResult>
   /** Reads the product-wide and per-question feeds during initial discovery. */
   readonly newsFeed?: ProductDiscoveryAdapters['newsFeed']
   /** Reads the structured record for a subject without a site; omission leaves it to search alone. */
@@ -260,7 +264,12 @@ adapters: ProductInvestigationAdapters, signal?: AbortSignal): Promise<ProductIn
   if (approved === undefined) throw new RangeError('Product investigation requires explicit plan approval')
   const { product, plan } = productPlanFromApproval({ sessionId, ...approved })
   const initialSources = planningSearchSources(events, approved.identity)
-  return runProductInvestigation({ ...options, product, plan, initialSources }, adapters, signal)
+  const navigation = plan.conference
+    ? conferenceNavigation(product, plan, approved.markdown, adapters.conferenceNavigationScope, adapters.now) : undefined
+  const result = await runProductInvestigation({ ...options, product, plan, initialSources,
+    ...(navigation?.hint && { conferenceNavigation: navigation.hint }) }, adapters, signal)
+  if (!signal?.aborted && !input.checkpoint) navigation?.remember(result)
+  return result
 }
 
 /**
@@ -404,7 +413,52 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
   }
   const onCaptured = async (captured: ProductPageFetchResult, candidates = discovery.candidates.items, update = false): Promise<void> => {
     pages = captured
+    if (input.plan.conference) {
+      const urls = new Map(pages.snapshots.items.flatMap(s => s.status === 'available' && s.conferenceFetch?.transcriptUrl
+        ? [[s.candidatePageId, s.conferenceFetch.transcriptUrl] as const] : []))
+      if (urls.size) candidates = candidates.map((page) => {
+        const url = urls.get(page.candidatePageId)
+        return url ? { ...page, url } : page
+      })
+    }
     discovery = { ...discovery, candidates: { ...discovery.candidates, items: candidates } }
+    if (input.plan.conference) {
+      const outcomes = new Map<string, {
+        channel: string
+        returnedCount: number
+        selectedCount: number
+        availableCount: number
+        failedCount: number
+      }>()
+      const entry = (channel: string) => {
+        let value = outcomes.get(channel)
+        if (!value) {
+          value = { channel, returnedCount: 0, selectedCount: 0, availableCount: 0, failedCount: 0 }
+          outcomes.set(channel, value)
+        }
+        return value
+      }
+      for (const search of discovery.searches) for (const source of search.sourceChannels ?? []) {
+        entry(source.channel).returnedCount += source.returnedCount
+      }
+      const byId = new Map(candidates.map(page => [page.candidatePageId, page]))
+      const channelOf = (page: CandidatePage) => page.discoveryChannel === 'web:conference-gap' ? 'web'
+        : page.discoveryChannel?.startsWith('web:')
+          ? page.discoveryChannel.split(':').slice(0, 2).join(':')
+          : page.discoveryChannel === 'web' ? 'web' : undefined
+      for (const page of candidates) {
+        const channel = channelOf(page)
+        if (channel && page.screening.status === 'selected') entry(channel).selectedCount++
+      }
+      for (const snapshot of pages.snapshots.items) {
+        const page = byId.get(snapshot.candidatePageId)
+        const channel = page && channelOf(page)
+        if (!channel) continue
+        if (snapshot.status === 'available') entry(channel).availableCount++
+        else entry(channel).failedCount++
+      }
+      discovery = { ...discovery, conferenceChannelOutcomes: [...outcomes.values()] }
+    }
     if (!input.checkpoint || update) {
       const recorded = new Set(failures.map(failure => failure.failureId))
       failures.push(...pages.snapshots.failures.filter(failure => !recorded.has(failure.failureId)))
@@ -418,6 +472,8 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
   if (summarizePage && pageSummaries) {
     const reviewed = await reviewCapturedPages({ candidates: discovery.candidates.items, adapters,
       conference: input.plan.conference !== undefined,
+      ...(input.plan.conference && { conferenceIdentity: { product: input.product, conference: input.plan.conference } }),
+      ...(input.plan.conference && { conferenceQuestions: input.plan.questions }),
       ...(input.plan.conference !== undefined || input.product.officialUrl === undefined) && { maximumFollowUpPages: 20 },
       ...input.plan.conference === undefined && input.plan.focus === undefined && { allowedHosts: [
         ...input.product.officialUrl ? [new URL(input.product.officialUrl).hostname] : [],
@@ -426,6 +482,24 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
       ...(input.materialModelConcurrency !== undefined && { modelConcurrency: input.materialModelConcurrency }),
       summarize: summarizePage, maximumCharacters: maximumPageCharacters, onCaptured,
       ...(input.checkpoint && { checkpoint: input.checkpoint }), ...(operationSignal && { signal: operationSignal }),
+      ...(input.plan.conference && { onConferenceGap: async (failedIds, gap) => {
+        if (input.plan.limits?.maximumGapSearches === 0
+          || discovery.searches.some(search => search.reason === 'evidence_gap' || search.reason === 'corroboration_gap')) return []
+        const questionId = gap?.questionId ?? input.plan.questions.find(question => discovery.candidates.items.some(page =>
+          failedIds.has(page.candidatePageId) && page.questionIds.includes(question.questionId)))?.questionId
+        if (!questionId) return []
+        const known = new Set(discovery.candidates.items.map(page => page.candidatePageId))
+        const searched = await discoverCandidatePages({ product: input.product, plan: input.plan,
+          maxResultsPerQuery: input.maxResultsPerQuery, existing: discovery,
+          gapQuestionIds: [questionId], unavailablePages: failedIds, ...(gap && { conferenceGapTopic: gap.name }) },
+        { web: adapters.web, now: adapters.now }, operationSignal)
+        const replacements = searched.candidates.items.filter(page => !known.has(page.candidatePageId))
+        // Save the search and its subject page together, before opening the capture slot.
+        const items = gap ? [...discovery.candidates.items, ...replacements] : discovery.candidates.items
+        discovery = { ...searched, candidates: { ...searched.candidates, items } }
+        await checkpoint(currentCheckpoint?.stage ?? 'pages', currentCheckpoint?.nextIndex ?? 0)
+        return replacements
+      } }),
       onSettled: async (next, outcome) => {
         if (outcome && 'summary' in outcome) pageSummaries.push(outcome.summary)
         else if (outcome) {
@@ -437,12 +511,16 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
         await checkpoint('evidence', next)
       } })
     pages = reviewed.pages
-    if (discovery.candidates.items.some(p => p.discoveryChannel === 'material-link') && !operationSignal?.aborted) {
+    if ((discovery.candidates.items.some(p => p.discoveryChannel === 'material-link')
+      || discovery.searches.some(search => search.reason === 'evidence_gap')) && !operationSignal?.aborted) {
       await adapters.savePages(discovery.candidates.items, pages.snapshots.items)
     }
     images = reviewed.images
   } else {
-    pages = input.checkpoint?.pages ?? await fetchProductPages(discovery.candidates.items, adapters, operationSignal, maximumPageCharacters)
+    pages = input.checkpoint?.pages ?? await fetchProductPages(discovery.candidates.items, {
+      ...adapters, ...(input.plan.conference && { reviewLayout: { conferenceMaterials: true,
+        conferenceIdentity: { product: input.product, conference: input.plan.conference, questions: input.plan.questions } } }),
+    }, operationSignal, maximumPageCharacters)
     await onCaptured(pages)
     const byPage = new Map(discovery.candidates.items.map(page => [page.candidatePageId, page]))
     const extractionStart = currentCheckpoint === undefined || currentCheckpoint.stage === 'pages' ? 0

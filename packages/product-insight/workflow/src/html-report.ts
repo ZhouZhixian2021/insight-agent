@@ -3,7 +3,8 @@ import { escapeReportText as esc, httpUrl, inspectAuthoredHtml, markdownFromHtml
 import { productCapturedMaterialKey } from '@deepseek-ai/dsh-product-insight-source'
 import type { ProductSynthesisInput } from './report.ts'
 import { synthesisAliases } from './synthesis-output.ts'
-import { assessConferenceCoverage, conferencePassageProblem, conferenceSources } from './conference-report.ts'
+import { assessConferenceCoverage, conferenceReportOptions, conferenceSources,
+  normalizeConferenceCaptions } from './conference-report.ts'
 
 export interface AuthoredProductReport {
   html: string
@@ -69,8 +70,7 @@ function materials(input: ProductSynthesisInput, authored = true): ReportMateria
     const page = catalog.get(id)
     return page ? `${page.title} (${page.url})` : fallback
   }
-  return { catalog, readingLinks, ...(authored && sources && { bindEvidence: true,
-    validatePassages: passages => conferencePassageProblem(passages, sources) }), repairNotes: () => {
+  return { catalog, readingLinks, ...(authored && sources && conferenceReportOptions(sources)), repairNotes: () => {
     const pages = (input.pageSummaries ?? []).map(({ source, summary, limitation }) => ({
       ids: [source.sourceId], source: sourceLabel(source.sourceId, source.title || source.url),
       material: { source, summary, limitation },
@@ -101,13 +101,18 @@ function productReport(input: ProductSynthesisInput, authored: AuthoredProductRe
 }
 
 export function inspectProductHtml(raw: string, input: ProductSynthesisInput): HtmlInspection {
-  const { report, ...diagnostics } = inspectAuthoredHtml(raw, materials(input))
+  const { report, ...diagnostics } = inspectAuthoredHtml(input.conference ? normalizeConferenceCaptions(raw) : raw, materials(input))
   if (!report) return diagnostics
   return { ...diagnostics, report: productReport(input, report) }
 }
 export async function writeProductHtml(input: ProductSynthesisInput, material: string, call: HtmlCall,
   signal?: AbortSignal): Promise<AuthoredProductReport> {
-  return productReport(input, await writeAuthoredHtml(materials(input), material, call, signal))
+  const conferenceCall: HtmlCall = async (user, attempt, correction, validate) => {
+    if (correction) return call(user, attempt, correction, validate)
+    const result = await call(user, attempt, correction, text => validate(normalizeConferenceCaptions(text)))
+    return { ...result, text: normalizeConferenceCaptions(result.text) }
+  }
+  return productReport(input, await writeAuthoredHtml(materials(input), material, input.conference ? conferenceCall : call, signal))
 }
 
 /** Save a clearly limited draft when the writer fails, using the captured material only. */

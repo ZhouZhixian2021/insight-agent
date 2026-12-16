@@ -164,6 +164,8 @@ export type ProductSourceType = 'official_product_page' | 'official_documentatio
 
 /** A's explainable decision about whether C should inspect one discovered page. */
 export interface CandidatePage {
+  /** Restore conference-only supplemental slot usage when resuming a reading batch. */
+  readonly conferenceSupplement?: 'preview' | 'related' | 'baseline' | 'documentation'
   readonly schemaVersion: 1
   readonly candidatePageId: CandidatePageId
   readonly planId: ProductPlanId
@@ -198,13 +200,29 @@ export interface ProductFailure {
 
 /** A resource named by a captured page; its destination has not necessarily been read. */
 export interface ProductMaterialLink {
+  /** Conference directory hints for selection only, never evidence about the destination. */
+  readonly conferencePreview?: Partial<Record<'description' | 'platform' | 'topic' | 'keywords' | 'speaker', string>>
   readonly kind: 'paper' | 'code' | 'dataset' | 'official' | 'document'
   readonly url: string
   readonly label: string
   readonly context: string
 }
 
-/** One page fetch attempt. Failed attempts never invent content or a content hash. */
+/** Settled conference reader calls. Redirects and browser subresources are not attempts. */
+interface ConferenceFetchStats {
+  /** Same-session language fallback is independent of transport retries. */
+  readonly languageAttempts?: number
+  readonly originalUrl?: string
+  readonly transcriptUrl?: string
+  readonly attempts: number
+  readonly retry?: {
+    readonly phase: 'request' | 'full-text'
+    readonly code: string
+    readonly responseStatus?: number
+  }
+}
+
+/** One page capture. Failed captures never invent content or a content hash. */
 export type SourceSnapshot =
   | {
     readonly schemaVersion: 1
@@ -212,6 +230,7 @@ export type SourceSnapshot =
     readonly candidatePageId: CandidatePageId
     readonly observedAt: string
     readonly status: 'available'
+    readonly conferenceFetch?: ConferenceFetchStats
     readonly contentRef: string
     readonly contentHash: string
     readonly sourcePublishedAt?: string
@@ -227,6 +246,7 @@ export type SourceSnapshot =
     readonly candidatePageId: CandidatePageId
     readonly observedAt: string
     readonly status: 'failed'
+    readonly conferenceFetch?: ConferenceFetchStats
     readonly failureId: ProductFailureId
   }
 

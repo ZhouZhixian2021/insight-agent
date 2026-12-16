@@ -1,6 +1,7 @@
 /** Official site feeds and sitemaps, read without a third-party search engine. */
 import { parse, type DefaultTreeAdapterTypes } from 'parse5'
 import type { WebFetchResult } from '@deepseek-ai/dsh-web'
+import { conferenceProgrammePriority } from './conference-sources.ts'
 
 type Node = DefaultTreeAdapterTypes.Node
 
@@ -12,6 +13,8 @@ export interface OfficialLink {
   readonly title?: string
   /** Source publication timestamp in its original textual form. */
   readonly publishedAt?: string
+  /** Confirmed entry page that linked this conference material, when known. */
+  readonly sourceUrl?: string
 }
 
 /** Bounded inputs the caller supplies so discovery cannot run unbounded. */
@@ -28,6 +31,10 @@ export interface OfficialFeedOptions {
    * only the sitemap still lists.
    */
   readonly accept?: (link: OfficialLink) => boolean
+  /** Conference-only entry parser; unlike product child pages, sessions may live in a sibling URL branch. */
+  readonly entryLinks?: (content: string, sourceUrl: string) => OfficialLink[]
+  /** Conference-only navigation leads selected from the entry page, in priority order. */
+  readonly entryWaypoints?: (links: readonly OfficialLink[], sourceUrl: string) => readonly OfficialLink[]
   /** Cancels remaining probes once the caller no longer needs the result. */
   readonly signal?: AbortSignal
 }
@@ -195,6 +202,38 @@ export function parseOfficialProductLinks(content: string, base: string): Offici
   return settle(links, Number.MAX_SAFE_INTEGER)
 }
 
+/** Read same-host conference navigation even when a page has little extractable article text. */
+export function parseConferenceNavigationLinks(content: string, base: string): OfficialLink[] {
+  const site = new URL(base)
+  const links: OfficialLink[] = []
+  for (const node of all(parse(content))) {
+    if (!tag(node, 'a')) continue
+    const href = publicLink(attr(node, 'href'), base)
+    if (!href) continue
+    const url = new URL(href)
+    if (url.origin !== site.origin || url.href === site.href) continue
+    const title = text(node) || attr(node, 'aria-label') || attr(node, 'title')
+    if (title) links.push({ url: url.href, title })
+  }
+  return settle(links, Number.MAX_SAFE_INTEGER)
+}
+
+/** Cross-site anchors from a confirmed conference entry; admission still checks conference identity. */
+export function parseConferenceRelatedLinks(content: string, base: string): OfficialLink[] {
+  const site = new URL(base)
+  const links: OfficialLink[] = []
+  for (const node of all(parse(content))) {
+    if (!tag(node, 'a')) continue
+    const href = publicLink(attr(node, 'href'), base)
+    if (!href) continue
+    const url = new URL(href)
+    if (url.origin === site.origin) continue
+    const title = text(node) || attr(node, 'aria-label') || attr(node, 'title')
+    if (title) links.push({ url: url.href, title, sourceUrl: base })
+  }
+  return settle(links, Number.MAX_SAFE_INTEGER)
+}
+
 /** Sort by publication time when known, deduplicate, and cap discovered links. */
 function settle(links: OfficialLink[], maximum: number): OfficialLink[] {
   const unique = new Map<string, OfficialLink>()
@@ -248,12 +287,49 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
 
   const page = await read(site.href)
   const advertised = page ? parseAdvertisedFeeds(page, site.href) : []
-  const pageLinks = page ? parseOfficialProductLinks(page, site.href) : []
+  const pageLinks = page ? options.entryLinks?.(page, site.href) ?? parseOfficialProductLinks(page, site.href) : []
   const acceptedPageLinks = pageLinks.filter(link => options.accept?.(link) ?? true)
+  // A matching press release or individual talk must not stop the search for the programme.
+  const conferenceNavigation = !!options.entryLinks && !!options.entryWaypoints
+  const hasDirectory = (links: OfficialLink[]) => links.some(link => conferenceProgrammePriority(link) === 3)
+  const settleConference = (links: OfficialLink[]) => settle(conferenceNavigation
+    ? links.sort((a, b) => conferenceProgrammePriority(b) - conferenceProgrammePriority(a)) : links, options.maximumLinks)
   if (page !== undefined) probes[0] = { url: site.href, status: 'success',
     returnedCount: pageLinks.length, acceptedCount: acceptedPageLinks.length }
+  if (options.entryLinks && acceptedPageLinks.length && (!conferenceNavigation || hasDirectory(acceptedPageLinks))) {
+    const links = settleConference(acceptedPageLinks)
+    notes.push(`会议入口页：${pageLinks.length} 个材料链接，命中 ${links.length} 个`)
+    return { links, notes, probes }
+  }
+  if (options.entryLinks && options.entryWaypoints && page !== undefined) {
+    const waypoints = options.entryWaypoints(pageLinks, site.href)
+    const seen = new Set([site.href])
+    let followed = 0
+    for (const lead of waypoints) {
+      if (followed >= 3 || budget <= 2) break
+      const target = publicLink(lead.url, site.href)
+      if (!target || new URL(target).origin !== site.origin || seen.has(target)) continue
+      seen.add(target)
+      followed++
+      const content = await read(target)
+      if (content === undefined) continue
+      const links = options.entryLinks(content, target)
+      const accepted = links.filter(link => options.accept?.(link) ?? true)
+      const probe = probes.at(-1)
+      if (probe?.url === target) probes[probes.length - 1] = { url: target, status: 'success',
+        returnedCount: links.length, acceptedCount: accepted.length }
+      acceptedPageLinks.push(...accepted)
+      if (hasDirectory(accepted)) break
+    }
+    if (acceptedPageLinks.length) {
+      const links = settleConference(acceptedPageLinks)
+      notes.push(`会议导航页：跟进 ${followed} 个入口，保留 ${links.length} 个本届材料链接`)
+      return { links, notes, probes }
+    }
+    if (followed) notes.push(`会议导航页：跟进 ${followed} 个入口，未找到本届材料链接`)
+  }
   const candidates = [...advertised]
-  for (const path of OFFICIAL_FEED_PATHS) {
+  for (const path of options.entryLinks ? [] : OFFICIAL_FEED_PATHS) {
     const url = new URL(path, site.origin).href
     if (!candidates.includes(url)) candidates.push(url)
   }
@@ -306,7 +382,8 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
     notes.push(`官网产品页：${pageLinks.length} 个具体子页面，命中 ${links.length} 个`)
     return { links, notes, probes }
   }
-  notes.push('官方站点未提供订阅源或站点地图，也没有可用产品子页面')
+  notes.push(options.entryLinks ? '会议入口页和站点地图均未提供匹配本届的材料链接'
+    : '官方站点未提供订阅源或站点地图，也没有可用产品子页面')
   return { links: [], notes, probes }
 }
 

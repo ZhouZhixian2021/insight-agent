@@ -31,7 +31,8 @@ const agendaHtml = '<html><head><title>WWDC24 Swift guide</title></head><body><m
   + '<article><h2><a href="' + workshopSessionUrl + '">Migrate your app to Swift 6</a></h2></article>'
   + '</main></body></html>'
 
-it('delivers the approved WWDC24 Swift review with its agenda, earlier baseline and timestamped primary material', async () => {
+it.each([false, true])('delivers WWDC24 with its agenda, baseline and actual transcript URL (language fallback: %s)', async (fallback) => {
+  const linked = fallback ? currentUrl.replace('/videos/', '/fr/videos/') : currentUrl
   const conference = { edition: '2024', agendaUrl }
   const payload = { schemaVersion: 2, product: { name: 'WWDC', developer: 'Apple' }, conference,
     scope: 'WWDC24 Swift 分会场的议题与可查变化',
@@ -54,9 +55,13 @@ it('delivers the approved WWDC24 Swift review with its agenda, earlier baseline 
   const delivered = vi.fn<ProductInvestigationAdapters['saveReport']>(async () => 'fixture:wwdc24')
   const adapters: ProductInvestigationAdapters = {
     web: { search, fetch: async ({ url }) => {
+      if (fallback && url === linked) return { url, statusCode: 200, truncated: false, body: { kind: 'html',
+        content: '<link rel="alternate" hreflang="en" href="' + currentUrl + '"><main>Résumé.</main>' } }
+      if (fallback && url === currentUrl) return { url, statusCode: 200, truncated: false, body: { kind: 'html',
+        content: '<main><p>Transcript</p><p>' + pages[1].text.repeat(12) + '</p></main>' } }
       const page = pages.find(page => page.url === url)
       if (!page) throw new Error('Unexpected fixture URL: ' + url)
-      if (url === agendaUrl) return { url, statusCode: 200, truncated: false, body: { kind: 'html', content: agendaHtml } }
+      if (url === agendaUrl) return { url, statusCode: 200, truncated: false, body: { kind: 'html', content: agendaHtml.replace(currentUrl, linked) } }
       return { url, statusCode: 200, truncated: false, body: { kind: 'text', content: page.text } }
     } },
     now: () => '2024-06-15T00:00:00.000Z',
@@ -70,14 +75,15 @@ it('delivers the approved WWDC24 Swift review with its agenda, earlier baseline 
         if (page.url === agendaUrl) {
           expect(text).toContain('Go small with Embedded Swift')
           expect(text).toContain('Migrate your app to Swift 6')
-          const session = packet.linkedMaterials?.find(link => link.url === currentUrl)
+          const session = packet.linkedMaterials?.find(link => link.url === linked)
           assert.isDefined(session)
           return accept(JSON.stringify({ paragraphs: ['【本届议程】' + pages[0].text],
             followUpLinks: [{ id: session.id, reason: '核对 Swift 6 语言模式在本届发布的变化。' }] }))
         }
         const fixture = pages.find(entry => entry.url === page.url)
         assert.isDefined(fixture)
-        return accept('【' + fixture.kind + '】' + text)
+        expect(text).toContain(fixture.text)
+        return accept('【' + fixture.kind + '】' + fixture.text)
       }, signal, undefined, onFollowUpLinks),
     savePages: async () => {}, saveCheckpoint: async () => {}, saveEvidence: async () => {},
     saveClaims: async () => {}, saveVerification: async () => {},
@@ -127,6 +133,7 @@ it('delivers the approved WWDC24 Swift review with its agenda, earlier baseline 
   assert.isDefined(delivery)
   const [report, html] = delivery
   for (const { url } of pages) expect(html).toContain('href="' + url + '"')
+  if (fallback) expect(html).not.toContain('href="' + linked + '"')
   expect(report).toContain('11:05')
   expect(report).toContain('26:55')
 })

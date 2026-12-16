@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { addAbortListener } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
+import { conferenceRetrySummary } from './conference-retries.ts'
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-academic-research-controller'
@@ -12,7 +13,9 @@ import { JobId, type JobOutcome, type JobRegistry } from '@deepseek-ai/dsh-jobs'
 import { BlockAssembler, LlmError, type ImageBlock, type LlmCallConfig, type PreparedLlmCall, type RequestUserInput } from '@deepseek-ai/dsh-llm'
 import { insightPlanRoute, type CandidatePage, type ProductClaim, type ProductEvidence, type ProductPlan,
   type ProductQuestionId, type SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
-import { discoverNewsLinks, discoverOfficialLinks, discoverTopicLinks, fetchProductPages, productTextRange,
+import { discoverNewsLinks, discoverOfficialLinks, discoverTopicLinks, fetchProductPages, parseConferenceNavigationLinks,
+  parseConferenceRelatedLinks,
+  prepareProductPage, productTextRange,
   searchTechnicalDuckDuckGo, searchTechnicalYahoo,
   resolveProductPageCharacterLimit, sameProductPageFacts,
   type ProductEvidenceDraft, type ProductPageFetchResult, type ProductPageFragment, type TopicReviewLink } from '@deepseek-ai/dsh-product-insight-source'
@@ -134,7 +137,12 @@ declare module '@deepseek-ai/dsh-session/types' {
     /** Accepted source records committed before semantic review. */
     'product/evidence-v1': { planId: string; items: readonly ProductEvidence[] }
     /** Screened URLs and fetch metadata committed before extraction. */
-    'product/pages-v1': { planId: string; candidates: readonly CandidatePage[]; snapshots: readonly SourceSnapshot[] }
+    'product/pages-v1': {
+      planId: string
+      candidates: readonly CandidatePage[]
+      snapshots: readonly SourceSnapshot[]
+      conferenceRetries?: ReturnType<typeof conferenceRetrySummary>
+    }
     /** Complete per-stage recovery state committed before the next model operation. */
     'product/checkpoint-v1': ProductInvestigationCheckpoint
     /** Exact bounded model request for source-statement support judgments. */
@@ -551,6 +559,8 @@ async function performProductInvestigation(ctx: Context, session: Session, model
       ctx.logger.info(`[technical-page-read] ${JSON.stringify({ planId: plan.planId, ...observation })}`)
     }) : (request: { readonly url: string }, active?: AbortSignal) => web.fetch(request, active)
   const productWeb: ProductInvestigationAdapters['web'] = {
+    ...(plan.conference && { onConferenceFetch: (page, detail) => ctx.logger.info(
+      '[conference-page-read] ' + JSON.stringify({ planId: plan.planId, candidatePageId: page.candidatePageId, detail })) }),
     search: async (request, signal) => {
       if (!topicWithoutSite || process.platform !== 'win32') return web.search(request, signal)
       const failed: string[] = []
@@ -593,10 +603,28 @@ async function performProductInvestigation(ctx: Context, session: Session, model
   const OFFICIAL_FEED_MAXIMUM_PROBES = 8
   // Transport bounds the leads from each query or feed. Reading slots are assigned across the pooled results.
   const maximumDiscoveryResults = 60
-  const officialFeed: ProductInvestigationAdapters['officialFeed'] = (url, accept, signal) =>
-    discoverOfficialLinks(url, { fetch: (target, inner) => web.fetch({ url: target }, inner ?? signal),
-      maximumLinks: maximumDiscoveryResults, maximumProbes: OFFICIAL_FEED_MAXIMUM_PROBES, accept,
-      ...signal === undefined ? {} : { signal } })
+  const officialFeed: ProductInvestigationAdapters['officialFeed'] = (url, accept, signal, conference, waypoints) =>
+    discoverOfficialLinks(url, { fetch: async (target, inner) => {
+      const page = await web.fetch({ url: target }, inner ?? signal)
+      if (conference && target === url && (new URL(url).hostname !== new URL(page.url).hostname
+        || new URL(url).pathname !== '/' && new URL(page.url).pathname === '/')) {
+        throw new Error('Conference entry redirected away from its approved page')
+      }
+      return page
+    }, maximumLinks: maximumDiscoveryResults, maximumProbes: OFFICIAL_FEED_MAXIMUM_PROBES, accept,
+    ...(conference && waypoints && { entryWaypoints: waypoints }),
+    ...(conference && { entryLinks: (content: string, sourceUrl: string) => {
+      const navigation = parseConferenceNavigationLinks(content, sourceUrl)
+      const related = parseConferenceRelatedLinks(content, sourceUrl)
+      try {
+        const materials = prepareProductPage({ url: sourceUrl, statusCode: 200, truncated: false,
+          body: { kind: 'html', content } }, undefined, { conferenceAgenda: true }).materialLinks
+          .map(link => ({ url: link.url, title: link.label, sourceUrl }))
+        return [...new Map([...materials, ...navigation.map(link => ({ ...link, sourceUrl })), ...related]
+          .map(link => [link.url, link])).values()]
+      } catch { return [...navigation.map(link => ({ ...link, sourceUrl })), ...related] }
+    } }),
+    ...signal === undefined ? {} : { signal } })
   const newsFeed: ProductInvestigationAdapters['newsFeed'] = async (query, accept, signal, observe) => {
     const result = await discoverNewsLinks(query, accept, { maximumLinks: maximumDiscoveryResults,
       read: async (target, inner) => {
@@ -684,7 +712,8 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     return contentRef
   }
   const savePages: ProductInvestigationAdapters['savePages'] = async (candidates, snapshots) => {
-    session.append('product/pages-v1', { planId: plan.planId, candidates, snapshots })
+    session.append('product/pages-v1', { planId: plan.planId, candidates, snapshots,
+      ...(plan.conference && { conferenceRetries: conferenceRetrySummary(snapshots) }) })
     await persist()
   }
   const saveCheckpoint: ProductInvestigationAdapters['saveCheckpoint'] = async (checkpoint) => {
@@ -734,6 +763,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     ...activeCheckpoint === undefined ? {} : { checkpoint: activeCheckpoint },
     ...sourceRevalidation === undefined ? {} : { sourceRevalidation } }, {
     web: productWeb, now, saveText, officialFeed, newsFeed, topicFeed, reviewTopicLinks,
+    ...(plan.conference && { conferenceNavigationScope: sessions }),
     ...fallbackWeb === undefined ? {} : { fallbackWeb },
     readText: (ref) => {
       const text = texts.get(ref)
