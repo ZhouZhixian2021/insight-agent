@@ -1,6 +1,7 @@
 /** Cross-source judgments for one answer selected from each approved question. */
 import type { CandidatePage, Product, ProductClaim, ProductClaimId, ProductEvidence,
   ProductEvidenceId, ProductPlan, ProductQuestionId, SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
+import { matchOfficialSite, productOfficialSites } from '@deepseek-ai/dsh-product-insight-source'
 
 /** One explicit relation between a key claim and another admitted source. */
 export interface ProductCrossSourceJudgment {
@@ -126,9 +127,15 @@ export function assessProductSource(product: Product, plan: ProductPlan, page: C
   let publisher: string | null = null
   const focusDriven = plan.focus !== undefined
   try {
-    const host = new URL(page.url).hostname.toLowerCase()
+    const url = new URL(page.url)
+    const host = url.hostname.toLowerCase()
+    const sites = productOfficialSites(product, plan)
+    const entry = matchOfficialSite(url, sites)
     const official = product.officialUrl === undefined ? undefined : new URL(product.officialUrl).hostname.toLowerCase()
-    if (official !== undefined && (host === official || host.endsWith(`.${official}`))) {
+    if (entry?.type === 'community') {
+      // A manufacturer-hosted discussion does not establish an independent publisher.
+      publisher = null
+    } else if (entry || !sites.length && official !== undefined && (host === official || host.endsWith(`.${official}`))) {
       publisher = product.developer
       // The approved official host establishes attribution; site labels are not legal company names.
     } else if (focusDriven) {

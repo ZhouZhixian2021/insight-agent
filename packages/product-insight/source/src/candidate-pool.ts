@@ -4,8 +4,10 @@ import { createCandidatePageId, type CandidatePage, type Product, type ProductPl
 import type { WebSearchSource } from '@deepseek-ai/dsh-web'
 import { conferenceQuestionMentionsYear, rankConferenceSource } from './conference-sources.ts'
 import { conferenceSessionKey } from './conference-language.ts'
-import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, productModelMatcher, questionTermHits, relevanceSignals,
-  scoreCandidateRelevance, scoreTopicRelevance,
+import { matchOfficialSite, officialTypesForQuestion, type OfficialSite } from './official-catalog.ts'
+import { isReviewArticle, matchReviewSite, reviewMatcher } from './review-catalog.ts'
+import { isTopicReviewNearMiss, MINIMUM_QUESTION_TERM_HITS, namesDistinctProductTerm, productModelMatcher,
+  questionTermHits, relevanceSignals, scoreCandidateRelevance, scoreTopicRelevance,
   type RelevanceSignals, type RelevanceVerdict } from './relevance.ts'
 
 interface Lead {
@@ -30,6 +32,8 @@ interface TopicRule {
   readonly words: readonly string[]
   readonly years: ReadonlySet<string>
   readonly seeksWinningSolution: boolean
+  readonly preferredTypes: readonly OfficialSite['type'][]
+  readonly seeksReview: boolean
 }
 
 interface RankedPage {
@@ -38,6 +42,9 @@ interface RankedPage {
   readonly hits: Map<ProductQuestionId, number>
   readonly score: number
   readonly namesProduct: boolean
+  readonly catalogType: OfficialSite['type'] | undefined
+  readonly catalogProduct: boolean
+  readonly reviewPriority: number
   readonly materialQueries: ReadonlySet<string>
   readonly rank: number
   readonly entry: boolean
@@ -115,6 +122,11 @@ function materialIntents(product: Product, queries: readonly string[] = []): Mat
 const WINNING_SOLUTION = /冠军|获奖方案|获奖队伍|第一名|\b(?:winner(?:s|'s)?|winning (?:team|solution|method)|first[ -]place|1st[ -]place)\b/iu
 const EDITION_YEAR = /(?<!\d)20\d{2}(?!\d)/gu
 
+function marketDetails(text: string): boolean {
+  return /[售定报報][价價]|[价價]格|地[区區]|[区區]域|[国國]行|港版|美版|市[场場]|港币|台币|幣種|币种/u.test(text)
+    || /\b(?:pric(?:e|es|ing)|costs?|markets?|regions?|countries|currenc(?:y|ies))\b/iu.test(text)
+}
+
 /** A paper or team repository with an explicit placement; used only to rank candidates for winner questions. */
 function isWinnerMaterial(url: URL, title: string, snippet: string): boolean {
   if (!WINNING_SOLUTION.test(title + ' ' + snippet)) return false
@@ -142,9 +154,18 @@ export class ProductCandidatePool {
   private readonly official: URL | undefined
   private readonly identity: RelevanceSignals
   private readonly matchModel: ReturnType<typeof productModelMatcher>
+  private readonly sites: readonly OfficialSite[]
+  private readonly mergeAnnouncements: boolean
+  private readonly matchesReview: ReturnType<typeof reviewMatcher> | undefined
 
-  constructor(private readonly product: Product, private readonly plan: ProductPlan, private readonly now: () => string) {
+  constructor(private readonly product: Product, private readonly plan: ProductPlan, private readonly now: () => string,
+    sites: readonly OfficialSite[] = []) {
     this.official = product.officialUrl ? new URL(product.officialUrl) : undefined
+    this.sites = this.official && plan.focus && !plan.conference ? sites : []
+    this.matchesReview = this.sites.length ? reviewMatcher(product) : undefined
+    this.mergeAnnouncements = this.sites.length > 0 && !plan.sourceCriteria?.region && !plan.focus?.categories.includes('commercial')
+      && !marketDetails([plan.scope, plan.userRequest, ...plan.questions.flatMap(q =>
+        [q.text, ...q.searchQueries ?? [], ...q.searchTerms ?? []])].join(' '))
     this.identity = relevanceSignals(product, '')
     this.matchModel = this.official !== undefined || plan.questions.some(q => q.newsSearchPhrase) ? productModelMatcher(product) : undefined
     this.topics = plan.questions.map((q) => {
@@ -153,8 +174,16 @@ export class ProductCandidatePool {
       const seeksWinningSolution = WINNING_SOLUTION.test(wording)
       const years = wording.match(EDITION_YEAR) ?? (seeksWinningSolution ? product.name.match(EDITION_YEAR) : null)
       return { id: q.questionId, intents: materialIntents(product, q.searchQueries),
+        seeksReview: /实测|测试|评测|测评|性能|跑分|对比|使用体验|续航|能效|发热|折痕/u.test(wording)
+          || /\b(?:review|test|tested|benchmarks?|geekbench|cinebench|performance|comparison|vs)\b/iu.test(wording),
+        preferredTypes: this.sites.length ? officialTypesForQuestion(wording) : [],
         signals: relevanceSignals(product, wording), words, years: new Set(years ?? []), seeksWinningSolution }
     })
+  }
+
+  /** A product-specific specs link may name the hardware family without naming its chip generation. */
+  private catalogSpec(site: OfficialSite | undefined, url: URL): boolean {
+    return site?.type === 'specs' && !site.directory && (Boolean(site.keywords?.length) || site.url === url.href)
   }
 
   /**
@@ -172,8 +201,11 @@ export class ProductCandidatePool {
     if (this.official === undefined) {
       return scoreTopicRelevance(candidate, searchWords ?? this.topics.flatMap(topic => topic.words)).relevant
     }
+    const catalog = matchOfficialSite(url, this.sites, source.title)
+    if (catalog?.directory) return false
     return scoreCandidateRelevance(candidate, this.identity).relevant
       || this.topics.some(({ signals }) => questionTermHits(candidate, signals).length >= MINIMUM_QUESTION_TERM_HITS)
+      || this.catalogSpec(catalog, url) && this.matchModel?.(candidate) !== 'other'
   }
 
   /** Check this news observation before pooling it with independently admitted leads. */
@@ -234,7 +266,9 @@ export class ProductCandidatePool {
     publishedAt?: string, fromAgendaQuery = false, fromConferenceEntry = false): RankedPage {
     const parsed = candidatePublisherUrl(source.url)
     const key = candidateKey(source.url, parsed)
-    const officialPage = this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
+    const catalog = parsed ? matchOfficialSite(parsed, this.sites, source.title) : undefined
+    const officialPage = this.sites.length ? catalog !== undefined && catalog.type !== 'community'
+      : this.official !== undefined && withinDomain(parsed?.hostname, this.official.hostname)
     const focusDriven = this.plan.focus !== undefined || this.plan.conference !== undefined
     const namedSites = focusDriven ? this.plan.additionalSites : this.plan.sourcePublishers
     const site = namedSites?.find(item => withinDomain(parsed?.hostname, item.domain))
@@ -252,18 +286,30 @@ export class ProductCandidatePool {
     const best = !identity.relevant && strongest && this.official !== undefined
       ? scoreCandidateRelevance(source, strongest.signals) : identity
     const trusted = officialPage || site !== undefined
-    const questionIds = matches.filter(m => originIds.has(m.id) || m.terms.size >= MINIMUM_QUESTION_TERM_HITS
+    const publication = parsed && this.matchesReview && !officialPage ? matchReviewSite(parsed, this.product) : undefined
+    // A specialist test supplies both a question signal and a source signal. Media still need an article-level test signal.
+    const reviewPriority = publication && this.matchesReview?.(source, publication) && isReviewArticle(source, publication)
+      ? publication.kind === 'media' ? 1 : 2
+      : 0
+    const questionIds = matches.filter((m, i) => originIds.has(m.id) || m.terms.size >= MINIMUM_QUESTION_TERM_HITS
+      || reviewPriority > 0 && this.topics[i]?.seeksReview
       || (m.terms.size > 0 && (identity.relevant || trusted))).map(m => m.id)
     // Older excerpt consumers require an approved reading context even for a general publisher lead.
     if (!focusDriven && !questionIds.length) questionIds.push(...this.plan.questions.map(q => q.questionId))
     const sparse = !source.snippet && (!source.title || /^(specifications?|technical specifications?|技术规格)$/iu.test(source.title))
     const plannedOfficial = this.official && this.official.pathname !== '/' && candidateKey(this.official.href, this.official) === key
-    const screened = !plannedOfficial && this.matchModel?.({ ...source, url: parsed?.href ?? source.url }) === 'other'
-      ? { status: 'excluded' as const, reason: 'Metadata identifies a different product generation.' }
-      : screenLink(parsed, titles, best, focusDriven, trusted, plannedOfficial || sparse || matches.some(m => m.terms.size > 0))
+    const generation = this.matchModel?.({ ...source, url: parsed?.href ?? source.url })
+    const specification = parsed !== null && this.catalogSpec(catalog, parsed)
+    const trustedLead = plannedOfficial || sparse || specification || matches.some(m => m.terms.size > 0)
+    const screened = catalog?.directory
+      ? { status: 'excluded' as const, reason: 'The manufacturer catalog locates documents but is not a product document.' }
+      : !plannedOfficial && generation === 'other'
+        ? { status: 'excluded' as const, reason: 'Metadata identifies a different product generation.' }
+        : screenLink(parsed, titles, best, focusDriven, trusted, trustedLead)
     const validPage = parsed && !isNavigationPage(parsed) && !titles.some(isNavigationTitle)
     const entry = parsed !== null && (isEntryPoint(parsed)
-      || officialPage && this.product.officialUrl !== undefined && key === candidateKey(this.product.officialUrl))
+      || this.plan.conference !== undefined && officialPage && this.product.officialUrl !== undefined
+        && key === candidateKey(this.product.officialUrl))
     const organiserHost = this.plan.conference?.agendaUrl && parseCandidateUrl(this.plan.conference.agendaUrl)?.hostname
     const organiser = officialPage || Boolean(organiserHost && withinDomain(parsed?.hostname, organiserHost))
     const conference = validPage && this.plan.conference ? rankConferenceSource(this.product, this.plan.conference,
@@ -289,7 +335,7 @@ export class ProductCandidatePool {
         : this.official === undefined && (review === 'direct' || review === 'possible') && validPage
           ? { status: 'selected', reason: 'Metadata review retained this source for page inspection.' } : screened
     const timestamp = this.now()
-    const publisher = officialPage ? this.product.developer : site?.name
+    const publisher = officialPage ? this.product.developer : site?.name ?? publication?.name
     const page: CandidatePage = { schemaVersion: 1, candidatePageId: createCandidatePageId(), planId: this.plan.planId,
       productId: this.product.productId, url: parsed ? dedupUrl(parsed) : source.url, ...(source.title && { title: source.title }),
       sourceType: officialPage ? 'official_product_page' : 'other', discoveredAt: timestamp,
@@ -301,7 +347,9 @@ export class ProductCandidatePool {
         if (distinguishingTerms.every(group => group.some(term => terms.has(term)))) materialQueries.add(query)
       }
     }
-    return { key, page, rank, hits: new Map(matches.map(m => [m.id, m.terms.size])), score: best.score,
+    return { key, page, rank, reviewPriority, hits: new Map(matches.map(m => [m.id, m.terms.size])), score: best.score,
+      catalogType: catalog?.type, catalogProduct: catalog !== undefined && !catalog.directory && catalog.type !== 'community' && generation !== 'other'
+        && (specification || generation === 'requested' || !this.matchModel && namesDistinctProductTerm(source, this.product)),
       namesProduct: identity.relevant, materialQueries, entry, agendaPriority: conference?.agendaPriority ?? 0,
       conferencePriority: conference?.materialPriority ?? 0,
       winnerMaterial: parsed !== null && isWinnerMaterial(parsed, source.title ?? '', source.snippet ?? ''),
@@ -337,10 +385,11 @@ export class ProductCandidatePool {
     const agenda = this.agendaLead(rows)
     const ranked = rows.filter(row => row !== agenda).map(row => ({ ...row, page: screenPage(row.page) }))
     const agendaSession = this.plan.conference && agenda && conferenceSessionKey(agenda.key)
-    const eligible = withoutArxivAliases(this.plan.conference
+    const selected = withoutArxivAliases(this.plan.conference
       ? withoutConferencePublicationMirrors(ranked.filter(row => row.page.screening.status === 'selected'
         && (!agendaSession || conferenceSessionKey(row.key) !== agendaSession)))
       : ranked.filter(row => row.page.screening.status === 'selected'))
+    const eligible = this.mergeAnnouncements ? mergeLocalizedAnnouncements(selected) : selected
     const byRelevance = (a: RankedPage, b: RankedPage) => Number(a.entry) - Number(b.entry)
       || Number(b.direct) - Number(a.direct) || b.score - a.score || a.rank - b.rank
     const productAndTopic = (row: RankedPage, id: ProductQuestionId) => row.namesProduct && (row.hits.get(id) ?? 0) > 0
@@ -354,7 +403,7 @@ export class ProductCandidatePool {
             : 'Inspect this programme to verify its edition, organiser and scheduled sessions.' } })
     }
     for (const possible of [false, true]) {
-      const queues = this.topics.map(({ id, intents, years, seeksWinningSolution }) => {
+      const queues = this.topics.map(({ id, intents, years, seeksWinningSolution, seeksReview, preferredTypes }) => {
         const sourceFit = (row: RankedPage): number => {
           if (seeksWinningSolution) {
             const editions = row.page.title?.match(EDITION_YEAR)
@@ -366,16 +415,29 @@ export class ProductCandidatePool {
           const year = row.publishedAt?.slice(0, 4)
           return year === undefined ? 0 : years.has(year) ? 1 : -1
         }
+        // An on-topic official document wins a close match. The bonus cannot outweigh two additional matching terms.
+        const preferred = (row: RankedPage) => row.catalogProduct && row.catalogType !== undefined
+          && preferredTypes.includes(row.catalogType) && (productAndTopic(row, id) || row.catalogType === 'specs')
+        const reviewFit = (row: RankedPage) => seeksReview && row.reviewPriority > 0
+        const hits = (row: RankedPage) => (row.hits.get(id) ?? 0) + (reviewFit(row) ? row.reviewPriority : Number(preferred(row)))
         const pages = eligible.filter(row => row.possible === possible
           && (!row.page.questionIds.length || row.page.questionIds.includes(id)))
           .sort((a, b) => Number(a.entry) - Number(b.entry) || b.conferencePriority - a.conferencePriority || sourceFit(b) - sourceFit(a)
-            || Number(productAndTopic(b, id)) - Number(productAndTopic(a, id))
-            || (b.hits.get(id) ?? 0) - (a.hits.get(id) ?? 0) || byRelevance(a, b))
+            || Number(productAndTopic(b, id) || reviewFit(b)) - Number(productAndTopic(a, id) || reviewFit(a))
+            || hits(b) - hits(a) || Number(reviewFit(b)) - Number(reviewFit(a))
+            || Number(preferred(b)) - Number(preferred(a)) || byRelevance(a, b))
+        // Prefer a second publisher to repeated vendor coverage. Unrepresented material still takes precedence below.
+        const second = pages[1]
+        if (pages[0] && preferred(pages[0]) && second && preferred(second)) {
+          const other = pages.findIndex(row => row.page.sourceType === 'other' && !row.catalogType
+            && !row.entry && productAndTopic(row, id) && hits(row) >= (second.hits.get(id) ?? 0))
+          if (other > 1) pages.splice(1, 0, ...pages.splice(other, 1))
+        }
         const materialPages = pages.flatMap((row) => {
           const queries = intents.filter(intent => row.materialQueries.has(intent.query)).map(intent => intent.query)
           return queries.length ? [{ row, queries }] : []
         })
-        return { ranked: pages.values(), materialPages }
+        return { ranked: pages.values(), materialPages, preferred }
       })
       while (retained.size < maximum) {
         const before = retained.size
@@ -390,6 +452,10 @@ export class ProductCandidatePool {
           }
           if (chosen) {
             let page = chosen.page
+            if (chosen.catalogType && queue.preferred(chosen)) {
+              page = { ...page, screening: { ...page.screening,
+                reason: page.screening.reason + ' Priority for a matching manufacturer source (' + chosen.catalogType + ').' } }
+            }
             if (missing) {
               const queries = missing.queries.filter(query => !represented.has(query))
               page = { ...page, screening: { ...page.screening,
@@ -510,6 +576,32 @@ function arxivPaper(url: URL): { id: string; version?: string } | undefined {
   if (url.hostname !== 'arxiv.org' && url.hostname !== 'www.arxiv.org') return undefined
   const match = /^\/(?:abs|pdf|html)\/([a-z][\w.-]*\/\d{7}|\d{4}\.\d{4,5})(v\d+)?(?:\.pdf)?\/?$/iu.exec(url.pathname)
   return match?.[1] ? { id: match[1], ...(match[2] ? { version: match[2] } : {}) } : undefined
+}
+
+/** Only remove a leading locale from a catalogued announcement. The publisher, article path and content parameters must agree. */
+function mergeLocalizedAnnouncements(rows: readonly RankedPage[]): RankedPage[] {
+  const unique = new Map<string, RankedPage>()
+  for (const row of rows) {
+    if (row.catalogType !== 'news' || !row.catalogProduct || marketDetails(row.page.title ?? '')) {
+      unique.set(row.key, row)
+      continue
+    }
+    const article = new URL(row.key)
+    const locale = /^\/[a-z]{2}(?:[-_][a-z]{2,4})?(?=\/(?:newsroom|news|press(?:-releases?)?|announcements?)\/.+)/iu
+    article.pathname = article.pathname.replace(locale, '')
+    const key = 'announcement:' + article.href
+    const previous = unique.get(key)
+    if (!previous) {
+      unique.set(key, row)
+      continue
+    }
+    // Keep an actual observed URL. Transfer question associations, never the other translation's textual matches.
+    const chosen = row.materialQueries.size > previous.materialQueries.size
+      || row.materialQueries.size === previous.materialQueries.size && row.rank < previous.rank ? row : previous
+    unique.set(key, { ...chosen, page: { ...chosen.page,
+      questionIds: [...new Set([...previous.page.questionIds, ...row.page.questionIds])] } })
+  }
+  return [...unique.values()]
 }
 
 /** Drop a versionless alias only when one explicitly versioned lead carries the same paper title and judgment. */

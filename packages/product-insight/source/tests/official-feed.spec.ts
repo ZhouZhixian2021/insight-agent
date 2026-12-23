@@ -63,7 +63,7 @@ describe('official feed parsing', () => {
       + '<a href="https://other.example/events/">Other events</a></nav>', 'https://conference.example/'))
       .toEqual([{ url: 'https://conference.example/events/', title: 'All events' }])
   })
-  it('retains cross-site conference leads with their entry-page provenance', () => {
+  it('retains the entry page URL for cross-site conference links', () => {
     const entry = 'https://conference.example/2025/'
     expect(parseConferenceRelatedLinks('<a href="https://publisher.example/webinar/42">Conference 2025 talks</a>'
       + '<a href="/agenda">Agenda</a><a href="javascript:alert(1)">Ignore</a>', entry))
@@ -146,6 +146,17 @@ describe('official link discovery', () => {
     expect(result.probes).toMatchObject([
       { url: 'https://example.com/product', status: 'success' },
       { url: 'https://example.com/feed', status: 'success', returnedCount: 3, acceptedCount: 3 },
+    ])
+  })
+
+  it('keeps the product specifications when dated announcements fill the response window', async () => {
+    const result = await discoverOfficialLinks('https://example.com/product', {
+      ...options, maximumLinks: 2,
+      fetch: async url => url === 'https://example.com/product'
+        ? fetched('<a href="/product/specs">M6 specifications</a>') : fetched(atom),
+    })
+    expect(result.links.map(link => link.url)).toEqual([
+      'https://example.com/news/2026/11/m6/', 'https://example.com/product/specs',
     ])
   })
 

@@ -1,0 +1,2889 @@
+[
+  {
+    "name": "Adobe",
+    "aliases": ["奥多比","Adobe Systems"],
+    "categories": ["软件/图像编辑","软件/视频剪辑","软件/文档编辑","人工智能/图像生成"],
+    "sites": [
+      {"url":"https://www.adobe.com/","type":"product"},
+      {"url":"https://www.adobe.com/cn/","type":"product"},
+      {"url":"https://www.adobe.com/products/photoshop.html","type":"product","keywords":["Photoshop"]},
+      {"url":"https://www.adobe.com/products/premiere.html","type":"product","keywords":["Premiere"]},
+      {"url":"https://helpx.adobe.com/support.html","type":"support"},
+      {"url":"https://blog.adobe.com/","type":"news"},
+      {"url":"https://www.adobe.com/products/illustrator.html","type":"product","keywords":["Illustrator"]},
+      {"url":"https://www.adobe.com/products/aftereffects.html","type":"product","keywords":["After Effects"]},
+      {"url":"https://www.adobe.com/products/photoshop-lightroom.html","type":"product","keywords":["Lightroom"]},
+      {"url":"https://www.adobe.com/acrobat.html","type":"product","keywords":["Acrobat"]},
+      {"url":"https://www.adobe.com/products/firefly.html","type":"product","keywords":["Firefly"]},
+      {"url":"https://helpx.adobe.com/photoshop/desktop.html","type":"support","keywords":["Photoshop"]},
+      {"url":"https://helpx.adobe.com/premiere/desktop.html","type":"support","keywords":["Premiere"]}
+    ]
+  },
+  {
+    "name": "Affinity",
+    "aliases": ["Serif"],
+    "categories": ["软件/平面设计","软件/矢量绘图"],
+    "sites": [
+      {"url":"https://affinity.help/","type":"support"}
+    ]
+  },
+  {
+    "name": "Agility Robotics",
+    "aliases": ["Agility"],
+    "categories": ["机器人/人形机器人","机器人/物流机器人"],
+    "sites": [
+      {"url":"https://www.agilityrobotics.com/","type":"product"},
+      {"url":"https://www.agilityrobotics.com/solutions","type":"product"},
+      {"url":"https://www.agilityrobotics.com/resources","type":"news"}
+    ]
+  },
+  {
+    "name": "AI21 Labs",
+    "aliases": ["AI21"],
+    "categories": ["人工智能/大语言模型"],
+    "sites": [
+      {"url":"https://www.ai21.com/","type":"product"},
+      {"url":"https://www.ai21.com/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Airtable",
+    "aliases": ["Airtable Inc."],
+    "categories": ["办公协作/在线表格","办公协作/无代码开发"],
+    "sites": [
+      {"url":"https://www.airtable.com/","type":"product"},
+      {"url":"https://support.airtable.com/","type":"support"},
+      {"url":"https://airtable.com/developers/web/api/introduction","type":"docs"}
+    ]
+  },
+  {
+    "name": "AITO",
+    "aliases": ["问界","赛力斯"],
+    "categories": ["汽车/增程汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://aito.auto/","type":"product"},
+      {"url":"https://www.seres.cn/","type":"product"},
+      {"url":"https://hima.auto/","type":"product"}
+    ]
+  },
+  {
+    "name": "Alibaba Cloud",
+    "aliases": ["阿里云","Aliyun","Alibaba","阿里巴巴","通义千问","Qwen"],
+    "categories": ["云计算/公有云","云计算/云服务器","云计算/数据库","人工智能/大语言模型","人工智能/多模态模型","智能体/智能体平台"],
+    "sites": [
+      {"url":"https://www.alibabacloud.com/","type":"product"},
+      {"url":"https://www.alibabacloud.com/help/en/","type":"docs"},
+      {"url":"https://qwenlm.github.io/","type":"news","keywords":["Qwen","通义"]}
+    ]
+  },
+  {
+    "name": "Amazon",
+    "aliases": ["亚马逊","AWS","Amazon Web Services"],
+    "categories": ["云计算/公有云","云计算/云服务器","云计算/对象存储","云计算/数据库","人工智能/推理平台","消费电子/电子阅读器"],
+    "sites": [
+      {"url":"https://aws.amazon.com/","type":"product"},
+      {"url":"https://aws.amazon.com/cn/","type":"product"},
+      {"url":"https://docs.aws.amazon.com/","type":"docs"},
+      {"url":"https://aws.amazon.com/blogs/aws/","type":"news"},
+      {"url":"https://aws.amazon.com/ec2/","type":"product","keywords":["EC2"]},
+      {"url":"https://aws.amazon.com/s3/","type":"product","keywords":["S3"]},
+      {"url":"https://aws.amazon.com/bedrock/","type":"product","keywords":["Bedrock"]},
+      {"url":"https://aws.amazon.com/lambda/","type":"product","keywords":["Lambda"]},
+      {"url":"https://aws.amazon.com/rds/","type":"product","keywords":["RDS"]},
+      {"url":"https://aws.amazon.com/dynamodb/","type":"product","keywords":["DynamoDB"]},
+      {"url":"https://aws.amazon.com/eks/","type":"product","keywords":["EKS"]},
+      {"url":"https://aws.amazon.com/sagemaker/","type":"product","keywords":["SageMaker"]},
+      {"url":"https://aws.amazon.com/cloudfront/","type":"product","keywords":["CloudFront"]},
+      {"url":"https://aws.amazon.com/cn/ec2/","type":"product","keywords":["EC2"]},
+      {"url":"https://aws.amazon.com/cn/s3/","type":"product","keywords":["S3"]},
+      {"url":"https://aws.amazon.com/cn/bedrock/","type":"product","keywords":["Bedrock"]},
+      {"url":"https://www.amazonaws.cn/","type":"product","keywords":["云","AWS"]},
+      {"url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html","type":"docs","keywords":["S3"]},
+      {"url":"https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html","type":"docs","keywords":["EC2"]},
+      {"url":"https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html","type":"docs","keywords":["Bedrock"]},
+      {"url":"https://docs.aws.amazon.com/zh_cn/","type":"docs"}
+    ]
+  },
+  {
+    "name": "AMD",
+    "aliases": ["超威半导体","Advanced Micro Devices"],
+    "categories": ["半导体/中央处理器","半导体/图形处理器","半导体/人工智能芯片","电脑配件/显卡"],
+    "sites": [
+      {"url":"https://rocm.docs.amd.com/en/latest/","type":"docs","keywords":["ROCm","GPU"]}
+    ]
+  },
+  {
+    "name": "Anaconda",
+    "aliases": ["Anaconda Inc."],
+    "categories": ["开发工具/软件包管理","开发工具/数据科学平台"],
+    "sites": [
+      {"url":"https://www.anaconda.com/","type":"product"},
+      {"url":"https://www.anaconda.com/docs/main","type":"docs"},
+      {"url":"https://www.anaconda.com/support","type":"support"},
+      {"url":"https://www.anaconda.com/blog","type":"news"},
+      {"url":"https://docs.conda.io/en/latest/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Anker",
+    "aliases": ["安克","安克创新"],
+    "categories": ["充电与储能/移动电源","充电与储能/充电器","电脑配件/扩展坞"],
+    "sites": [
+      {"url":"https://www.anker.com/","type":"product"},
+      {"url":"https://service.anker.com/","type":"support"},
+      {"url":"https://www.anker.com/blogs","type":"news"}
+    ]
+  },
+  {
+    "name": "Anthropic",
+    "aliases": ["Claude"],
+    "categories": ["人工智能/大语言模型","人工智能/AI助手","智能体/编程智能体"],
+    "sites": [
+      {"url":"https://www.anthropic.com/","type":"product"},
+      {"url":"https://www.anthropic.com/news","type":"news"},
+      {"url":"https://claude.com/","type":"product"},
+      {"url":"https://claude.com/product/claude-code","type":"product","keywords":["Code"]},
+      {"url":"https://code.claude.com/docs/en/overview","type":"docs","keywords":["Code"]},
+      {"url":"https://support.claude.com/en/","type":"support"},
+      {"url":"https://www.anthropic.com/claude/opus","type":"product","keywords":["Opus"]},
+      {"url":"https://www.anthropic.com/claude/sonnet","type":"product","keywords":["Sonnet"]},
+      {"url":"https://www.anthropic.com/claude/haiku","type":"product","keywords":["Haiku"]},
+      {"url":"https://claude.com/pricing","type":"shop"},
+      {"url":"https://claude.com/product/overview","type":"product"},
+      {"url":"https://code.claude.com/docs/zh-CN/overview","type":"docs","keywords":["Code"]}
+    ]
+  },
+  {
+    "name": "Anycubic",
+    "aliases": ["纵维立方"],
+    "categories": ["办公硬件/3D打印机","办公硬件/3D打印耗材"],
+    "sites": [
+      {"url":"https://www.anycubic.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Apache Software Foundation",
+    "aliases": ["Apache","Apache Kafka","Apache Spark"],
+    "categories": ["开发工具/构建工具","云计算/数据分析","云计算/消息队列","云计算/数据库"],
+    "sites": [
+      {"url":"https://www.apache.org/","type":"product"},
+      {"url":"https://kafka.apache.org/","type":"product","keywords":["Kafka"]},
+      {"url":"https://spark.apache.org/","type":"product","keywords":["Spark"]},
+      {"url":"https://spark.apache.org/docs/latest/","type":"docs","keywords":["Spark"]},
+      {"url":"https://maven.apache.org/","type":"product","keywords":["Maven"]},
+      {"url":"https://httpd.apache.org/docs/","type":"docs","keywords":["HTTPD"]}
+    ]
+  },
+  {
+    "name": "Apple",
+    "aliases": ["苹果","Apple Inc.","Apple Computer","苹果公司"],
+    "categories": ["消费电子/智能手机","消费电子/智能手表","消费电子/平板电脑","个人计算/笔记本电脑","个人计算/台式电脑","个人计算/迷你电脑","半导体/移动芯片","半导体/个人电脑处理器","软件/操作系统","空间计算/混合现实","音频/真无线耳机"],
+    "sites": [
+      {"url":"https://www.apple.com/","type":"product"},
+      {"url":"https://www.apple.com/mac/","type":"product","keywords":["Mac","M1","M2","M3","M4","M5","M6","M7","苹果电脑"]},
+      {"url":"https://www.apple.com/macbook-pro/","type":"product","keywords":["MacBook Pro","M5","M6"]},
+      {"url":"https://www.apple.com/macbook-pro/liquid-retina-xdr-display/specs/","type":"specs","keywords":["MacBook Pro","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com/mac-mini/specs/","type":"specs","keywords":["Mac mini","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com/imac/specs/","type":"specs","keywords":["iMac","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com/mac-studio/specs/","type":"specs","keywords":["Mac Studio","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com/macbook-air/specs/","type":"specs","keywords":["MacBook Air","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com/iphone/","type":"product","keywords":["iPhone","苹果手机"]},
+      {"url":"https://www.apple.com/ipad/","type":"product","keywords":["iPad","苹果平板"]},
+      {"url":"https://www.apple.com/watch/","type":"product","keywords":["Watch","手表"]},
+      {"url":"https://www.apple.com/airpods/","type":"product","keywords":["AirPods","耳机"]},
+      {"url":"https://www.apple.com/apple-vision-pro/","type":"product","keywords":["Vision","头显"]},
+      {"url":"https://www.apple.com/newsroom/","type":"news"},
+      {"url":"https://www.apple.com/store","type":"shop"},
+      {"url":"https://support.apple.com/","type":"support"},
+      {"url":"https://support.apple.com/mac","type":"support","keywords":["Mac","M1","M2","M3","M4","M5","M6","M7","苹果电脑"]},
+      {"url":"https://support.apple.com/zh-cn/mac","type":"support","keywords":["Mac","M1","M2","M3","M4","M5","M6","M7","苹果电脑"]},
+      {"url":"https://support.apple.com/iphone","type":"support","keywords":["iPhone","苹果手机"]},
+      {"url":"https://support.apple.com/zh-cn/iphone","type":"support","keywords":["iPhone","苹果手机"]},
+      {"url":"https://support.apple.com/en-us/docs","type":"specs","directory":true},
+      {"url":"https://support.apple.com/zh-cn","type":"support"},
+      {"url":"https://developer.apple.com/","type":"docs"},
+      {"url":"https://developer.apple.com/macos/","type":"docs","keywords":["macOS","Mac","M6"]},
+      {"url":"https://developer.apple.com/ios/","type":"docs","keywords":["iOS","iPhone"]},
+      {"url":"https://www.apple.com.cn/","type":"product"},
+      {"url":"https://www.apple.com.cn/mac/","type":"product","keywords":["Mac","M1","M2","M3","M4","M5","M6","M7","苹果电脑"]},
+      {"url":"https://www.apple.com.cn/macbook-pro/","type":"product","keywords":["MacBook Pro","M5","M6"]},
+      {"url":"https://www.apple.com.cn/macbook-pro/liquid-retina-xdr-display/specs/","type":"specs","keywords":["MacBook Pro","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com.cn/mac-mini/specs/","type":"specs","keywords":["Mac mini","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com.cn/imac/specs/","type":"specs","keywords":["iMac","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com.cn/mac-studio/specs/","type":"specs","keywords":["Mac Studio","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com.cn/macbook-air/specs/","type":"specs","keywords":["MacBook Air","M5","M6","M1","M2","M3","M4","M7"]},
+      {"url":"https://www.apple.com.cn/iphone/","type":"product","keywords":["iPhone","苹果手机"]},
+      {"url":"https://www.apple.com.cn/ipad/","type":"product","keywords":["iPad","苹果平板"]},
+      {"url":"https://www.apple.com.cn/watch/","type":"product","keywords":["Watch","手表"]},
+      {"url":"https://www.apple.com.cn/airpods/","type":"product","keywords":["AirPods","耳机"]},
+      {"url":"https://www.apple.com.cn/apple-vision-pro/","type":"product","keywords":["Vision","头显"]},
+      {"url":"https://www.apple.com.cn/newsroom/","type":"news"},
+      {"url":"https://www.apple.com.cn/store","type":"shop"},
+      {"url":"https://support.apple.com/zh-cn/docs","type":"specs","directory":true},
+      {"url":"https://support.apple.com/zh-cn/docs/mac","type":"specs","directory":true,"keywords":["Mac","MacBook","iMac","M","苹果电脑"]},
+      {"url":"https://support.apple.com/zh-cn/ipad","type":"support","keywords":["iPad","苹果平板"]},
+      {"url":"https://support.apple.com/zh-cn/watch","type":"support","keywords":["Watch"]},
+      {"url":"https://support.apple.com/zh-cn/airpods","type":"support","keywords":["AirPods"]},
+      {"url":"https://support.apple.com/zh-cn/apple-vision-pro","type":"support","keywords":["Vision"]},
+      {"url":"https://support.apple.com/zh-cn/repair","type":"support","keywords":["维修","保修"]},
+      {"url":"https://support.apple.com/repair","type":"support","keywords":["维修","保修"]},
+      {"url":"https://support.apple.com/iphone/repair","type":"support","keywords":["iPhone"]},
+      {"url":"https://support.apple.com/repair-products","type":"support","keywords":["Mac"]},
+      {"url":"https://support.apple.com/zh-cn/iphone/repair","type":"support","keywords":["iPhone"]},
+      {"url":"https://support.apple.com/zh-cn/repair-products","type":"support","keywords":["Mac"]},
+      {"url":"https://developer.apple.com/cn/","type":"docs"},
+      {"url":"https://developer.apple.com/news/","type":"news","keywords":["Xcode","developer","开发者","SDK","iOS","macOS"]},
+      {"url":"https://developer.apple.com/xcode/","type":"docs","keywords":["Xcode"]},
+      {"url":"https://developer.apple.com/machine-learning/","type":"docs","keywords":["ML","CoreML","AI","机器学习","深度学习","加速"]},
+      {"url":"https://www.apple.com/apple-intelligence/","type":"product","keywords":["Intelligence"]},
+      {"url":"https://www.apple.com/os/macos/","type":"product","keywords":["macOS"]},
+      {"url":"https://www.apple.com/os/ios/","type":"product","keywords":["iOS"]},
+      {"url":"https://www.apple.com/mac-mini/","type":"product","keywords":["Mac mini"]},
+      {"url":"https://www.apple.com/ipad-pro/","type":"product","keywords":["iPad"]},
+      {"url":"https://www.apple.com/iphone/compare/","type":"product","keywords":["iPhone"]},
+      {"url":"https://www.apple.com/mac/compare/","type":"product","keywords":["Mac","M1","M2","M3","M4","M5","M6","M7"]}
+    ]
+  },
+  {
+    "name": "Aqara",
+    "aliases": ["绿米"],
+    "categories": ["智能家居/智能门锁","智能家居/智能开关","智能家居/智能传感器"],
+    "sites": [
+      {"url":"https://www.aqara.com/en/","type":"product"},
+      {"url":"https://www.aqara.com/en/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Arduino",
+    "aliases": ["Arduino SA"],
+    "categories": ["个人计算/开发板","半导体/微控制器"],
+    "sites": [
+      {"url":"https://www.arduino.cc/","type":"product"},
+      {"url":"https://docs.arduino.cc/","type":"docs"},
+      {"url":"https://forum.arduino.cc/","type":"community"},
+      {"url":"https://store.arduino.cc/","type":"shop"}
+    ]
+  },
+  {
+    "name": "Arm",
+    "aliases": ["安谋","Arm Holdings"],
+    "categories": ["半导体/处理器架构","半导体/芯片IP"],
+    "sites": [
+      {"url":"https://www.arm.com/","type":"product"},
+      {"url":"https://developer.arm.com/","type":"docs"},
+      {"url":"https://learn.arm.com/","type":"docs"},
+      {"url":"https://newsroom.arm.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "Asana",
+    "aliases": ["Asana Inc."],
+    "categories": ["办公协作/项目管理","办公协作/任务协作"],
+    "sites": [
+      {"url":"https://asana.com/","type":"product"},
+      {"url":"https://developers.asana.com/","type":"docs"},
+      {"url":"https://forum.asana.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "ASUS",
+    "aliases": ["华硕","ASUSTeK"],
+    "categories": ["个人计算/笔记本电脑","个人计算/台式电脑","电脑配件/主板","电脑配件/显卡","网络通信/路由器","游戏/掌机"],
+    "sites": [
+      {"url":"https://www.asus.com/","type":"product"},
+      {"url":"https://www.asus.com/laptops/for-home/all-series/","type":"product","keywords":["笔记本","laptop"]},
+      {"url":"https://rog.asus.com/","type":"product","keywords":["ROG","玩家国度"]}
+    ]
+  },
+  {
+    "name": "Atlassian",
+    "aliases": ["Jira","Confluence"],
+    "categories": ["办公协作/项目管理","办公协作/知识库","开发工具/代码托管"],
+    "sites": [
+      {"url":"https://www.atlassian.com/software/jira","type":"product","keywords":["Jira"]},
+      {"url":"https://support.atlassian.com/","type":"support"},
+      {"url":"https://developer.atlassian.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Audi",
+    "aliases": ["奥迪"],
+    "categories": ["汽车/燃油汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.audi.com/en","type":"product"},
+      {"url":"https://www.audi.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Autodesk",
+    "aliases": ["欧特克"],
+    "categories": ["软件/计算机辅助设计","软件/三维建模"],
+    "sites": [
+      {"url":"https://help.autodesk.com/","type":"support"}
+    ]
+  },
+  {
+    "name": "Baidu",
+    "aliases": ["百度","百度智能云"],
+    "categories": ["云计算/公有云","软件/搜索引擎","软件/地图导航","人工智能/大语言模型","人工智能/深度学习框架"],
+    "sites": [
+      {"url":"https://home.baidu.com/","type":"product"},
+      {"url":"https://cloud.baidu.com/","type":"product"},
+      {"url":"https://www.paddlepaddle.org.cn/","type":"product","keywords":["飞桨","Paddle"]},
+      {"url":"https://www.paddlepaddle.org.cn/documentation/docs/zh/guides/index_cn.html","type":"docs","keywords":["飞桨","Paddle"]}
+    ]
+  },
+  {
+    "name": "Bambu Lab",
+    "aliases": ["拓竹"],
+    "categories": ["办公硬件/3D打印机","办公硬件/3D打印耗材"],
+    "sites": [
+      {"url":"https://blog.bambulab.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "Bang & Olufsen",
+    "aliases": ["B&O"],
+    "categories": ["音频/音响","音频/耳机"],
+    "sites": [
+      {"url":"https://www.bang-olufsen.com/en/us","type":"product"}
+    ]
+  },
+  {
+    "name": "Baseus",
+    "aliases": ["倍思"],
+    "categories": ["充电与储能/充电器","充电与储能/移动电源","电脑配件/扩展坞"],
+    "sites": [
+      {"url":"https://www.baseus.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Belkin",
+    "aliases": ["贝尔金"],
+    "categories": ["充电与储能/充电器","电脑配件/扩展坞","电脑配件/数据线"],
+    "sites": [
+      {"url":"https://www.belkin.com/","type":"product"},
+      {"url":"https://www.belkin.com/cn/","type":"product"},
+      {"url":"https://www.belkin.com/support-center/","type":"support"}
+    ]
+  },
+  {
+    "name": "BenQ",
+    "aliases": ["明基"],
+    "categories": ["显示设备/投影仪","显示设备/显示器"],
+    "sites": [
+      {"url":"https://www.benq.com/en-us/index.html","type":"product"},
+      {"url":"https://www.benq.com.cn/","type":"product"},
+      {"url":"https://www.benq.com/en-us/support.html","type":"support"},
+      {"url":"https://www.benq.com/en-us/monitor.html","type":"product","keywords":["显示器"]}
+    ]
+  },
+  {
+    "name": "Black Forest Labs",
+    "aliases": ["BFL"],
+    "categories": ["人工智能/图像生成"],
+    "sites": [
+      {"url":"https://docs.bfl.ai/quick_start/introduction","type":"docs"},
+      {"url":"https://bfl.ai/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Blender Foundation",
+    "aliases": ["Blender"],
+    "categories": ["软件/三维建模","软件/动画制作","空间计算/三维渲染"],
+    "sites": [
+      {"url":"https://docs.blender.org/manual/en/latest/","type":"docs"},
+      {"url":"https://developer.blender.org/docs/","type":"docs"}
+    ]
+  },
+  {
+    "name": "BMW",
+    "aliases": ["宝马"],
+    "categories": ["汽车/燃油汽车","汽车/纯电汽车","汽车/摩托车"],
+    "sites": [
+      {"url":"https://www.bmw.com.cn/zh/index.html","type":"product"},
+      {"url":"https://www.bmwusa.com/","type":"product"},
+      {"url":"https://www.bmwgroup.com/en.html","type":"product"}
+    ]
+  },
+  {
+    "name": "BOE",
+    "aliases": ["京东方"],
+    "categories": ["显示设备/显示面板","显示设备/柔性屏"],
+    "sites": [
+      {"url":"https://www.boe.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Bosch",
+    "aliases": ["博世"],
+    "categories": ["工业设备/电动工具","智能家居/智能家电","汽车电子/汽车传感器"],
+    "sites": [
+      {"url":"https://www.bosch.com.cn/","type":"product"},
+      {"url":"https://www.boschtools.com/us/en/","type":"product"},
+      {"url":"https://www.bosch-home.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Bose",
+    "aliases": ["博士音响"],
+    "categories": ["音频/降噪耳机","音频/蓝牙音箱","音频/家庭影院"],
+    "sites": [
+      {"url":"https://www.bose.com/home","type":"product"},
+      {"url":"https://www.bose.com/c/headphones","type":"product","keywords":["耳机"]}
+    ]
+  },
+  {
+    "name": "Boston Dynamics",
+    "aliases": ["波士顿动力"],
+    "categories": ["机器人/四足机器人","机器人/人形机器人","机器人/物流机器人"],
+    "sites": [
+      {"url":"https://dev.bostondynamics.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Bowers & Wilkins",
+    "aliases": ["宝华韦健"],
+    "categories": ["音频/音响","音频/耳机"],
+    "sites": [
+      {"url":"https://www.bowerswilkins.com/en-us/","type":"product"}
+    ]
+  },
+  {
+    "name": "Box",
+    "aliases": ["Box Inc."],
+    "categories": ["办公协作/云存储","办公协作/文件共享"],
+    "sites": [
+      {"url":"https://support.box.com/hc/en-us","type":"support"}
+    ]
+  },
+  {
+    "name": "Brave",
+    "aliases": ["Brave Software"],
+    "categories": ["软件/浏览器","软件/搜索引擎"],
+    "sites": [
+      {"url":"https://brave.com/","type":"product"},
+      {"url":"https://brave.com/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Broadcom",
+    "aliases": ["博通"],
+    "categories": ["半导体/网络芯片","半导体/通信芯片"],
+    "sites": [
+      {"url":"https://techdocs.broadcom.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Brother",
+    "aliases": ["兄弟"],
+    "categories": ["办公硬件/打印机","办公硬件/标签机","办公硬件/扫描仪"],
+    "sites": [
+      {"url":"https://www.brother-usa.com/","type":"product"},
+      {"url":"https://www.brother.cn/","type":"product"},
+      {"url":"https://support.brother.com/g/b/index.aspx","type":"support"},
+      {"url":"https://global.brother/en/","type":"product"}
+    ]
+  },
+  {
+    "name": "Bun",
+    "aliases": ["Oven"],
+    "categories": ["开发工具/运行环境","开发工具/软件包管理"],
+    "sites": [
+      {"url":"https://bun.com/","type":"product"},
+      {"url":"https://bun.com/docs","type":"docs"},
+      {"url":"https://bun.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "BYD",
+    "aliases": ["比亚迪","比亚迪汽车"],
+    "categories": ["汽车/纯电汽车","汽车/插电混动","新能源/动力电池","汽车电子/驾驶辅助"],
+    "sites": [
+      {"url":"https://www.byd.com/cn","type":"product"},
+      {"url":"https://www.byd.com/en/","type":"product"},
+      {"url":"https://www.byd.com/eu/news-list","type":"news"},
+      {"url":"https://www.byd.com/eu/electric-cars","type":"product"},
+      {"url":"https://www.byd.com/uk","type":"product"},
+      {"url":"https://www.byd.com/au","type":"product"},
+      {"url":"https://www.byd.com/cn/news","type":"news"}
+    ]
+  },
+  {
+    "name": "ByteDance",
+    "aliases": ["字节跳动","火山引擎","Volcengine"],
+    "categories": ["人工智能/大语言模型","人工智能/音频生成","人工智能/视频生成","云计算/公有云","智能体/智能体平台","办公协作/办公套件"],
+    "sites": [
+      {"url":"https://www.bytedance.com/","type":"product"},
+      {"url":"https://www.volcengine.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Canon",
+    "aliases": ["佳能"],
+    "categories": ["影像设备/微单相机","影像设备/单反相机","影像设备/镜头","办公硬件/扫描仪","办公硬件/打印机"],
+    "sites": [
+      {"url":"https://www.canon.com.cn/","type":"product"},
+      {"url":"https://global.canon/en/","type":"product"},
+      {"url":"https://global.canon/en/news/","type":"news"},
+      {"url":"https://global.canon/en/support/","type":"support"},
+      {"url":"https://global.canon/en/technology/","type":"product"},
+      {"url":"https://global.canon/en/c-museum/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Canonical",
+    "aliases": ["Ubuntu"],
+    "categories": ["软件/操作系统","云计算/私有云"],
+    "sites": [
+      {"url":"https://canonical.com/","type":"product"},
+      {"url":"https://ubuntu.com/server/docs/","type":"docs"},
+      {"url":"https://ubuntu.com/blog","type":"news"},
+      {"url":"https://discourse.ubuntu.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "CATL",
+    "aliases": ["宁德时代"],
+    "categories": ["新能源/动力电池","新能源/储能电池","新能源/换电站"],
+    "sites": [
+      {"url":"https://www.catl.com/","type":"product"},
+      {"url":"https://www.catl.com/en/","type":"product"},
+      {"url":"https://www.catl.com/news/","type":"news"},
+      {"url":"https://www.catl.com/solution/passengerEV/","type":"product"},
+      {"url":"https://www.catl.com/en/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "Cerebras",
+    "aliases": ["Cerebras Systems"],
+    "categories": ["半导体/人工智能芯片","人工智能/推理平台"],
+    "sites": [
+      {"url":"https://www.cerebras.ai/","type":"product"},
+      {"url":"https://docs.cerebras.ai/","type":"docs"},
+      {"url":"https://www.cerebras.ai/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Changan",
+    "aliases": ["长安汽车"],
+    "categories": ["汽车/燃油汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.globalchangan.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Chery",
+    "aliases": ["奇瑞"],
+    "categories": ["汽车/燃油汽车","汽车/插电混动"],
+    "sites": [
+      {"url":"https://www.chery.cn/","type":"product"},
+      {"url":"https://www.cheryholding.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Cisco",
+    "aliases": ["思科"],
+    "categories": ["网络通信/路由器","网络通信/交换机","网络通信/无线接入点","办公协作/在线会议"],
+    "sites": [
+      {"url":"https://www.cisco.com/","type":"product"},
+      {"url":"https://www.cisco.com/c/en/us/support/index.html","type":"support"},
+      {"url":"https://developer.cisco.com/","type":"docs"},
+      {"url":"https://www.cisco.com/site/us/en/products/networking/switches/index.html","type":"product","keywords":["交换机"]}
+    ]
+  },
+  {
+    "name": "ClickHouse",
+    "aliases": ["ClickHouse Inc."],
+    "categories": ["云计算/数据库","云计算/数据仓库"],
+    "sites": [
+      {"url":"https://clickhouse.com/","type":"product"},
+      {"url":"https://clickhouse.com/docs","type":"docs"},
+      {"url":"https://clickhouse.com/docs/zh","type":"docs"},
+      {"url":"https://clickhouse.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Cloud Native Computing Foundation",
+    "aliases": ["CNCF"],
+    "categories": ["云计算/容器平台","云计算/云原生工具"],
+    "sites": [
+      {"url":"https://www.cncf.io/","type":"product"},
+      {"url":"https://www.cncf.io/projects/","type":"product"},
+      {"url":"https://www.cncf.io/blog/","type":"news"},
+      {"url":"https://helm.sh/","type":"product","keywords":["Helm"]},
+      {"url":"https://helm.sh/docs/","type":"docs","keywords":["Helm"]}
+    ]
+  },
+  {
+    "name": "Cloudflare",
+    "aliases": ["Cloudflare Inc."],
+    "categories": ["云计算/边缘计算","云计算/CDN","网络服务/域名解析"],
+    "sites": [
+      {"url":"https://www.cloudflare.com/","type":"product"},
+      {"url":"https://developers.cloudflare.com/","type":"docs"},
+      {"url":"https://blog.cloudflare.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "Cohere",
+    "aliases": ["Cohere AI"],
+    "categories": ["人工智能/大语言模型","人工智能/嵌入模型","人工智能/重排序模型"],
+    "sites": [
+      {"url":"https://docs.cohere.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Cooler Master",
+    "aliases": ["酷冷至尊"],
+    "categories": ["电脑配件/机箱","电脑配件/散热器","电脑配件/电源"],
+    "sites": [
+      {"url":"https://www.coolermaster.com/en-global","type":"product"},
+      {"url":"https://www.coolermaster.com.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "COROS",
+    "aliases": ["高驰"],
+    "categories": ["消费电子/运动手表","消费电子/骑行码表"],
+    "sites": [
+      {"url":"https://coros.com/","type":"product"},
+      {"url":"https://coros.com/stories","type":"news"}
+    ]
+  },
+  {
+    "name": "Creality",
+    "aliases": ["创想三维"],
+    "categories": ["办公硬件/3D打印机","办公硬件/3D扫描仪"],
+    "sites": [
+      {"url":"https://www.creality.com/","type":"product"},
+      {"url":"https://www.creality.cn/","type":"product"},
+      {"url":"https://forum.creality.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "D-Link",
+    "aliases": ["友讯"],
+    "categories": ["网络通信/路由器","网络通信/交换机"],
+    "sites": [
+      {"url":"https://www.dlink.com/en","type":"product"},
+      {"url":"https://www.dlink.com.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Databricks",
+    "aliases": ["Databricks Inc."],
+    "categories": ["云计算/数据湖","云计算/数据分析","人工智能/模型训练"],
+    "sites": [
+      {"url":"https://www.databricks.com/","type":"product"},
+      {"url":"https://docs.databricks.com/aws/en","type":"docs"},
+      {"url":"https://www.databricks.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Datadog",
+    "aliases": ["Datadog Inc."],
+    "categories": ["云计算/可观测性","云计算/服务监控"],
+    "sites": [
+      {"url":"https://www.datadoghq.com/","type":"product"},
+      {"url":"https://docs.datadoghq.com/","type":"docs"},
+      {"url":"https://www.datadoghq.com/blog/","type":"news"},
+      {"url":"https://www.datadoghq.com/product/","type":"product"}
+    ]
+  },
+  {
+    "name": "Debian",
+    "aliases": ["Debian Project"],
+    "categories": ["软件/操作系统"],
+    "sites": [
+      {"url":"https://www.debian.org/doc/","type":"docs"},
+      {"url":"https://www.debian.org/releases/","type":"product"}
+    ]
+  },
+  {
+    "name": "DeepSeek",
+    "aliases": ["深度求索"],
+    "categories": ["人工智能/大语言模型","人工智能/推理模型","人工智能/编程模型"],
+    "sites": [
+      {"url":"https://www.deepseek.com/","type":"product"},
+      {"url":"https://api-docs.deepseek.com/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/zh-cn/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/updates/","type":"news"},
+      {"url":"https://api-docs.deepseek.com/zh-cn/updates/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/api/list-models/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/quick_start/pricing/","type":"shop"},
+      {"url":"https://api-docs.deepseek.com/zh-cn/quick_start/pricing/","type":"shop"},
+      {"url":"https://api-docs.deepseek.com/guides/tool_calls/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/quick_start/error_codes/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/zh-cn/guides/tool_calls/","type":"docs"},
+      {"url":"https://api-docs.deepseek.com/zh-cn/api/list-models/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Dell",
+    "aliases": ["戴尔","Dell Technologies"],
+    "categories": ["个人计算/笔记本电脑","个人计算/台式电脑","显示设备/显示器","企业硬件/服务器","企业硬件/工作站"],
+    "sites": [
+      {"url":"https://www.dell.com/en-us","type":"product"},
+      {"url":"https://www.dell.com/zh-cn","type":"product"}
+    ]
+  },
+  {
+    "name": "Deno",
+    "aliases": ["Deno Land"],
+    "categories": ["开发工具/运行环境","开发工具/云端开发环境"],
+    "sites": [
+      {"url":"https://deno.com/","type":"product"},
+      {"url":"https://docs.deno.com/runtime/","type":"docs"},
+      {"url":"https://deno.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Dify",
+    "aliases": ["LangGenius"],
+    "categories": ["智能体/智能体平台","智能体/工作流自动化"],
+    "sites": [
+      {"url":"https://dify.ai/","type":"product"},
+      {"url":"https://docs.dify.ai/en/home","type":"docs"},
+      {"url":"https://dify.ai/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "DigitalOcean",
+    "aliases": ["Digital Ocean"],
+    "categories": ["云计算/云服务器","云计算/数据库"],
+    "sites": [
+      {"url":"https://www.digitalocean.com/community/tutorials","type":"support"},
+      {"url":"https://www.digitalocean.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "DJI",
+    "aliases": ["大疆","大疆创新","深圳市大疆创新科技有限公司"],
+    "categories": ["无人机/消费级无人机","无人机/行业无人机","无人机/农业无人机","影像设备/运动相机","影像设备/稳定器","音频/无线麦克风"],
+    "sites": [
+      {"url":"https://www.dji.com/cn","type":"product"},
+      {"url":"https://www.dji.com/cn/camera-drones","type":"product","keywords":["无人机","Mavic","Air","Mini"]},
+      {"url":"https://www.dji.com/cn/handheld","type":"product","keywords":["Osmo","手持"]},
+      {"url":"https://www.dji.com/cn/support","type":"support"},
+      {"url":"https://enterprise.dji.com/cn","type":"product","keywords":["行业","Matrice"]},
+      {"url":"https://ag.dji.com/cn","type":"product","keywords":["农业","Agras"]},
+      {"url":"https://developer.dji.com/","type":"docs"},
+      {"url":"https://store.dji.com/cn","type":"shop"},
+      {"url":"https://www.dji.com/cn/osmo-action-5-pro","type":"product","keywords":["Action"]},
+      {"url":"https://www.dji.com/cn/osmo-pocket-3","type":"product","keywords":["Pocket"]},
+      {"url":"https://www.dji.com/cn/ronin-4d","type":"product","keywords":["Ronin"]},
+      {"url":"https://www.dji.com/cn/mavic-4-pro","type":"product","keywords":["Mavic"]},
+      {"url":"https://www.dji.com/cn/mini-4-pro","type":"product","keywords":["Mini"]},
+      {"url":"https://www.dji.com/cn/neo","type":"product","keywords":["Neo"]},
+      {"url":"https://www.dji.com/cn/downloads","type":"support"}
+    ]
+  },
+  {
+    "name": "Docker",
+    "aliases": ["Docker Inc."],
+    "categories": ["开发工具/容器运行时","开发工具/容器镜像"],
+    "sites": [
+      {"url":"https://www.docker.com/","type":"product"},
+      {"url":"https://docs.docker.com/","type":"docs"},
+      {"url":"https://www.docker.com/blog/","type":"news"},
+      {"url":"https://www.docker.com/products/docker-desktop/","type":"product"},
+      {"url":"https://www.docker.com/products/docker-hub/","type":"product"},
+      {"url":"https://docs.docker.com/reference/","type":"docs"},
+      {"url":"https://docs.docker.com/compose/","type":"docs","keywords":["Compose"]}
+    ]
+  },
+  {
+    "name": "Dreame",
+    "aliases": ["追觅"],
+    "categories": ["机器人/扫地机器人","智能家居/洗地机","个护健康/吹风机"],
+    "sites": [
+      {"url":"https://www.dreame.tech/","type":"product"}
+    ]
+  },
+  {
+    "name": "DuckDB",
+    "aliases": ["DuckDB Foundation"],
+    "categories": ["云计算/数据库","云计算/数据分析"],
+    "sites": [
+      {"url":"https://duckdb.org/","type":"product"},
+      {"url":"https://duckdb.org/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "Dyson",
+    "aliases": ["戴森"],
+    "categories": ["智能家居/吸尘器","智能家居/空气净化器","个护健康/吹风机"],
+    "sites": [
+      {"url":"https://www.dyson.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "EcoFlow",
+    "aliases": ["正浩"],
+    "categories": ["充电与储能/户外电源","充电与储能/家用储能","新能源/便携光伏"],
+    "sites": [
+      {"url":"https://www.ecoflow.com/us","type":"product"},
+      {"url":"https://www.ecoflow.com/cn","type":"product"},
+      {"url":"https://www.ecoflow.com/us/support","type":"support"}
+    ]
+  },
+  {
+    "name": "ECOVACS",
+    "aliases": ["科沃斯"],
+    "categories": ["机器人/扫地机器人","机器人/擦窗机器人"],
+    "sites": [
+      {"url":"https://www.ecovacs.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Edifier",
+    "aliases": ["漫步者"],
+    "categories": ["音频/耳机","音频/音响"],
+    "sites": [
+      {"url":"https://www.edifier.com/","type":"product"},
+      {"url":"https://www.edifier.com/global/support","type":"support"}
+    ]
+  },
+  {
+    "name": "EIZO",
+    "aliases": ["艺卓"],
+    "categories": ["显示设备/专业显示器","显示设备/显示器"],
+    "sites": [
+      {"url":"https://www.eizoglobal.com/","type":"product"},
+      {"url":"https://www.eizo.com.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Elastic",
+    "aliases": ["Elastic NV"],
+    "categories": ["云计算/搜索服务","云计算/数据分析"],
+    "sites": [
+      {"url":"https://www.elastic.co/","type":"product"},
+      {"url":"https://www.elastic.co/docs","type":"docs"},
+      {"url":"https://www.elastic.co/guide/index.html","type":"docs"},
+      {"url":"https://discuss.elastic.co/","type":"community"}
+    ]
+  },
+  {
+    "name": "ElevenLabs",
+    "aliases": ["Eleven Labs"],
+    "categories": ["人工智能/音频生成","人工智能/语音合成","智能体/语音智能体"],
+    "sites": [
+      {"url":"https://elevenlabs.io/docs/overview/intro","type":"docs"},
+      {"url":"https://elevenlabs.io/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Elgato",
+    "aliases": ["Elgato Systems"],
+    "categories": ["电脑配件/采集卡","电脑配件/直播控制器","音频/麦克风"],
+    "sites": [
+      {"url":"https://www.elgato.com/us/en","type":"product"},
+      {"url":"https://docs.elgato.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Epic Games",
+    "aliases": ["Epic","虚幻引擎"],
+    "categories": ["开发工具/游戏引擎","游戏/游戏平台"],
+    "sites": [
+      {"url":"https://dev.epicgames.com/documentation/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Epson",
+    "aliases": ["爱普生"],
+    "categories": ["办公硬件/打印机","办公硬件/扫描仪","显示设备/投影仪"],
+    "sites": [
+      {"url":"https://epson.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "eufy",
+    "aliases": ["悠飞"],
+    "categories": ["智能家居/监控摄像机","智能家居/智能门铃","机器人/扫地机器人"],
+    "sites": [
+      {"url":"https://www.eufy.com/","type":"product"},
+      {"url":"https://service.eufy.com/","type":"support"},
+      {"url":"https://www.eufy.com/collections/security-camera","type":"product"}
+    ]
+  },
+  {
+    "name": "EVE Energy",
+    "aliases": ["亿纬锂能"],
+    "categories": ["新能源/储能电池","新能源/动力电池"],
+    "sites": [
+      {"url":"https://www.evebattery.com/","type":"product"},
+      {"url":"https://www.evebattery.com/en","type":"product"}
+    ]
+  },
+  {
+    "name": "Figma",
+    "aliases": ["Figma Inc."],
+    "categories": ["软件/界面设计","软件/原型设计","办公协作/协作白板"],
+    "sites": [
+      {"url":"https://developers.figma.com/","type":"docs"},
+      {"url":"https://www.figma.com/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Ford",
+    "aliases": ["福特"],
+    "categories": ["汽车/燃油汽车","汽车/皮卡","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.ford.com/","type":"product"},
+      {"url":"https://www.ford.com.cn/","type":"product"},
+      {"url":"https://www.ford.com/support/","type":"support"}
+    ]
+  },
+  {
+    "name": "Fractal Design",
+    "aliases": ["分形工艺"],
+    "categories": ["电脑配件/机箱","电脑配件/电源"],
+    "sites": [
+      {"url":"https://www.fractal-design.com/","type":"product"},
+      {"url":"https://www.fractal-design.com/products/","type":"product"},
+      {"url":"https://support.fractal-design.com/support/home","type":"support"}
+    ]
+  },
+  {
+    "name": "Framework",
+    "aliases": ["Framework Computer"],
+    "categories": ["个人计算/模块化笔记本","个人计算/台式电脑"],
+    "sites": [
+      {"url":"https://guides.frame.work/","type":"docs"}
+    ]
+  },
+  {
+    "name": "FreeBSD",
+    "aliases": ["FreeBSD Project"],
+    "categories": ["软件/操作系统"],
+    "sites": [
+      {"url":"https://www.freebsd.org/","type":"product"},
+      {"url":"https://docs.freebsd.org/en/","type":"docs"},
+      {"url":"https://forums.freebsd.org/","type":"community"}
+    ]
+  },
+  {
+    "name": "Fujifilm",
+    "aliases": ["富士","富士胶片"],
+    "categories": ["影像设备/微单相机","影像设备/拍立得","影像设备/镜头"],
+    "sites": [
+      {"url":"https://www.fujifilm.com/us/en","type":"product"},
+      {"url":"https://www.fujifilm-x.com/en-us/","type":"product","keywords":["相机","镜头"]},
+      {"url":"https://www.instax.com/","type":"product","keywords":["拍立得"]},
+      {"url":"https://www.fujifilm-x.com/en-us/support-3/","type":"support"}
+    ]
+  },
+  {
+    "name": "GAC",
+    "aliases": ["广汽集团","广汽"],
+    "categories": ["汽车/纯电汽车","汽车/燃油汽车"],
+    "sites": [
+      {"url":"https://www.gacmotor.com/","type":"product"},
+      {"url":"https://www.gacgroup.com/cn","type":"product"}
+    ]
+  },
+  {
+    "name": "Garmin",
+    "aliases": ["佳明"],
+    "categories": ["消费电子/运动手表","消费电子/骑行码表","消费电子/卫星定位设备"],
+    "sites": [
+      {"url":"https://www.garmin.com/en-US/","type":"product"},
+      {"url":"https://developer.garmin.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Geely",
+    "aliases": ["吉利汽车","吉利"],
+    "categories": ["汽车/纯电汽车","汽车/插电混动","汽车/燃油汽车"],
+    "sites": [
+      {"url":"https://www.geely.com/","type":"product"},
+      {"url":"https://global.geely.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "GIMP",
+    "aliases": ["GNU Image Manipulation Program"],
+    "categories": ["软件/图像编辑"],
+    "sites": [
+      {"url":"https://www.gimp.org/","type":"product"},
+      {"url":"https://docs.gimp.org/","type":"docs"},
+      {"url":"https://www.gimp.org/news/","type":"news"},
+      {"url":"https://www.gimp.org/docs/","type":"docs"}
+    ]
+  },
+  {
+    "name": "GitHub",
+    "aliases": ["GitHub Inc."],
+    "categories": ["开发工具/代码托管","开发工具/AI编程工具","开发工具/持续集成","智能体/编程智能体"],
+    "sites": [
+      {"url":"https://github.com/","type":"product","exact":true},
+      {"url":"https://github.com/features/copilot","type":"product","keywords":["Copilot"]},
+      {"url":"https://docs.github.com/en","type":"docs"},
+      {"url":"https://docs.github.com/en/copilot","type":"docs","keywords":["Copilot"]},
+      {"url":"https://github.com/features/actions","type":"product","keywords":["Actions"]},
+      {"url":"https://github.com/features","type":"product"},
+      {"url":"https://github.com/features/codespaces","type":"product","keywords":["Codespaces"]},
+      {"url":"https://docs.github.com/zh","type":"docs"},
+      {"url":"https://docs.github.com/zh/copilot","type":"docs","keywords":["Copilot"]},
+      {"url":"https://docs.github.com/en/actions","type":"docs","keywords":["Actions"]},
+      {"url":"https://docs.github.com/en/rest","type":"docs","keywords":["API"]},
+      {"url":"https://docs.github.com/en/graphql","type":"docs","keywords":["GraphQL"]},
+      {"url":"https://github.com/pricing","type":"shop"}
+    ]
+  },
+  {
+    "name": "GitLab",
+    "aliases": ["GitLab Inc."],
+    "categories": ["开发工具/代码托管","开发工具/持续集成","开发工具/AI编程工具"],
+    "sites": [
+      {"url":"https://docs.gitlab.com/","type":"docs"},
+      {"url":"https://forum.gitlab.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Glean",
+    "aliases": ["Glean Technologies"],
+    "categories": ["人工智能/AI搜索","智能体/企业智能体"],
+    "sites": [
+      {"url":"https://www.glean.com/","type":"product"},
+      {"url":"https://docs.glean.com/","type":"docs"},
+      {"url":"https://www.glean.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Go Project",
+    "aliases": ["Go language","Golang"],
+    "categories": ["开发工具/编程语言"],
+    "sites": [
+      {"url":"https://go.dev/","type":"product"},
+      {"url":"https://go.dev/doc/","type":"docs"},
+      {"url":"https://pkg.go.dev/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Google",
+    "aliases": ["谷歌","Google LLC","Google Inc."],
+    "categories": ["消费电子/智能手机","消费电子/智能手表","软件/搜索引擎","软件/操作系统","办公协作/办公套件","云计算/公有云","人工智能/大语言模型","人工智能/多模态模型"],
+    "sites": [
+      {"url":"https://developers.google.cn/","type":"docs"},
+      {"url":"https://developers.google.cn/android","type":"docs","keywords":["Android","安卓"]},
+      {"url":"https://developer.android.google.cn/","type":"docs","keywords":["Android"]},
+      {"url":"https://tensorflow.google.cn/","type":"product","keywords":["TensorFlow"]},
+      {"url":"https://flutter.cn/","type":"docs","keywords":["Flutter"]},
+      {"url":"https://flutter.dev/","type":"docs","keywords":["Flutter"]},
+      {"url":"https://dart.dev/","type":"product","keywords":["Dart"]}
+    ]
+  },
+  {
+    "name": "Grammarly",
+    "aliases": ["Superhuman"],
+    "categories": ["人工智能/写作助手","办公协作/文档编辑"],
+    "sites": [
+      {"url":"https://www.grammarly.com/","type":"product"},
+      {"url":"https://support.grammarly.com/hc/en-us","type":"support"},
+      {"url":"https://www.grammarly.com/blog/","type":"news"},
+      {"url":"https://www.grammarly.com/ai/ai-writing-tools","type":"product"}
+    ]
+  },
+  {
+    "name": "Gree",
+    "aliases": ["格力"],
+    "categories": ["智能家居/空调","智能家居/空气净化器"],
+    "sites": [
+      {"url":"https://www.gree.com/","type":"product"},
+      {"url":"https://global.gree.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Groq",
+    "aliases": ["Groq Inc."],
+    "categories": ["半导体/推理芯片","人工智能/推理平台"],
+    "sites": [
+      {"url":"https://groq.com/","type":"product"},
+      {"url":"https://groq.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "GWM",
+    "aliases": ["长城汽车","哈弗"],
+    "categories": ["汽车/越野车","汽车/皮卡","汽车/插电混动"],
+    "sites": [
+      {"url":"https://www.gwm.com.cn/","type":"product"},
+      {"url":"https://www.gwm-global.com/","type":"product"},
+      {"url":"https://www.haval.com.cn/","type":"product","keywords":["哈弗","Haval"]}
+    ]
+  },
+  {
+    "name": "Haier",
+    "aliases": ["海尔"],
+    "categories": ["智能家居/冰箱","智能家居/洗衣机","智能家居/空调","智能家居/热水器"],
+    "sites": [
+      {"url":"https://www.haier.com/","type":"product"},
+      {"url":"https://www.haier.com/cn/","type":"product"},
+      {"url":"https://www.haier.com/global/","type":"product"},
+      {"url":"https://www.haier.com/laundry/","type":"product","keywords":["洗衣机"]},
+      {"url":"https://www.haier.com/air_conditioners/","type":"product","keywords":["空调"]}
+    ]
+  },
+  {
+    "name": "HashiCorp",
+    "aliases": ["Hashicorp Inc."],
+    "categories": ["开发工具/基础设施自动化","云计算/密钥管理"],
+    "sites": [
+      {"url":"https://developer.hashicorp.com/","type":"docs"},
+      {"url":"https://discuss.hashicorp.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Hasselblad",
+    "aliases": ["哈苏"],
+    "categories": ["影像设备/中画幅相机","影像设备/镜头"],
+    "sites": [
+      {"url":"https://www.hasselblad.com/","type":"product"},
+      {"url":"https://www.hasselblad.com/zh-cn/","type":"product"},
+      {"url":"https://www.hasselblad.com/support/","type":"support"},
+      {"url":"https://www.hasselblad.com/press/","type":"news"}
+    ]
+  },
+  {
+    "name": "Hisense",
+    "aliases": ["海信"],
+    "categories": ["显示设备/电视","显示设备/激光电视","智能家居/冰箱","智能家居/空调"],
+    "sites": [
+      {"url":"https://www.hisense.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Honda",
+    "aliases": ["本田"],
+    "categories": ["汽车/摩托车","汽车/油电混动","汽车/燃油汽车"],
+    "sites": [
+      {"url":"https://global.honda/en/","type":"product"},
+      {"url":"https://global.honda/en/newsroom/","type":"news"}
+    ]
+  },
+  {
+    "name": "Honor",
+    "aliases": ["荣耀"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机","消费电子/平板电脑","个人计算/笔记本电脑"],
+    "sites": [
+      {"url":"https://www.honor.com/cn/","type":"product"},
+      {"url":"https://www.honor.com/global/","type":"product"},
+      {"url":"https://www.honor.com/cn/phones/","type":"product","keywords":["手机","Magic"]},
+      {"url":"https://www.honor.com/cn/support/","type":"support"},
+      {"url":"https://www.honor.com/global/support/","type":"support"},
+      {"url":"https://www.honor.com/global/news/","type":"news"},
+      {"url":"https://www.honor.com/cn/laptops/","type":"product","keywords":["笔记本","MagicBook"]},
+      {"url":"https://www.honor.com/cn/tablets/","type":"product","keywords":["平板","Pad"]},
+      {"url":"https://www.honor.com/cn/wearables/","type":"product","keywords":["穿戴","手表"]},
+      {"url":"https://www.honor.com/cn/audio/","type":"product","keywords":["耳机"]},
+      {"url":"https://www.honor.com/global/phones/","type":"product","keywords":["手机","Magic"]}
+    ]
+  },
+  {
+    "name": "HP",
+    "aliases": ["惠普","HP Inc."],
+    "categories": ["个人计算/笔记本电脑","个人计算/台式电脑","办公硬件/打印机","办公硬件/扫描仪"],
+    "sites": [
+      {"url":"https://www.hp.com/us-en/home.html","type":"product"},
+      {"url":"https://www.hp.com/cn-zh/home.html","type":"product"},
+      {"url":"https://www.hp.com/us-en/newsroom.html","type":"news"}
+    ]
+  },
+  {
+    "name": "HPE",
+    "aliases": ["慧与","Hewlett Packard Enterprise"],
+    "categories": ["企业硬件/服务器","企业硬件/存储阵列","网络通信/无线接入点"],
+    "sites": [
+      {"url":"https://developer.hpe.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "HTC",
+    "aliases": ["宏达电","VIVE"],
+    "categories": ["空间计算/虚拟现实","消费电子/智能手机"],
+    "sites": [
+      {"url":"https://www.htc.com/cn/","type":"product"},
+      {"url":"https://www.vive.com/cn/","type":"product"},
+      {"url":"https://developer.vive.com/cn/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Huawei",
+    "aliases": ["华为","Huawei Technologies","华为技术","华为技术有限公司"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机","消费电子/平板电脑","消费电子/智能手表","个人计算/笔记本电脑","网络通信/路由器","云计算/公有云","半导体/移动芯片"],
+    "sites": [
+      {"url":"https://www.huawei.com/cn/","type":"product"},
+      {"url":"https://www.huawei.com/cn/news","type":"news"},
+      {"url":"https://consumer.huawei.com/cn/","type":"product"},
+      {"url":"https://consumer.huawei.com/cn/phones/","type":"product","keywords":["手机","Mate","Pura","nova"]},
+      {"url":"https://consumer.huawei.com/cn/laptops/","type":"product","keywords":["笔记本","MateBook"]},
+      {"url":"https://consumer.huawei.com/cn/wearables/","type":"product","keywords":["手表","Watch"]},
+      {"url":"https://consumer.huawei.com/cn/tablets/","type":"product","keywords":["平板","MatePad"]},
+      {"url":"https://consumer.huawei.com/cn/support/","type":"support"},
+      {"url":"https://www.huaweicloud.com/","type":"product","keywords":["云","Cloud"]},
+      {"url":"https://support.huaweicloud.com/","type":"docs","keywords":["云","Cloud"]},
+      {"url":"https://www.hiascend.com/","type":"community","keywords":["昇腾","Ascend"]},
+      {"url":"https://consumer.huawei.com/en/","type":"product"},
+      {"url":"https://consumer.huawei.com/en/support/","type":"support"},
+      {"url":"https://consumer.huawei.com/en/phones/","type":"product","keywords":["Mate","Pura","手机"]},
+      {"url":"https://consumer.huawei.com/en/laptops/","type":"product","keywords":["MateBook","笔记本"]},
+      {"url":"https://consumer.huawei.com/cn/audio/","type":"product","keywords":["FreeBuds","耳机"]},
+      {"url":"https://consumer.huawei.com/cn/routers/","type":"product","keywords":["路由器"]},
+      {"url":"https://www.huawei.com/en/","type":"product"},
+      {"url":"https://www.huawei.com/en/news","type":"news"},
+      {"url":"https://consumer.huawei.com/cn/harmonyos-4/","type":"product","keywords":["鸿蒙","HarmonyOS"]},
+      {"url":"https://consumer.huawei.com/cn/support/phones/","type":"support","keywords":["手机","Mate","nova","Pura"]},
+      {"url":"https://consumer.huawei.com/cn/support/laptops/","type":"support","keywords":["笔记本","MateBook"]},
+      {"url":"https://consumer.huawei.com/cn/support/tablets/","type":"support","keywords":["平板","MatePad"]},
+      {"url":"https://consumer.huawei.com/cn/support/wearables/","type":"support","keywords":["手表","Watch"]},
+      {"url":"https://www.harmonyos.com/","type":"product","keywords":["鸿蒙","HarmonyOS"]}
+    ]
+  },
+  {
+    "name": "Hyundai",
+    "aliases": ["现代汽车"],
+    "categories": ["汽车/纯电汽车","汽车/燃油汽车"],
+    "sites": [
+      {"url":"https://www.hyundai.com/worldwide/en","type":"product"},
+      {"url":"https://www.hyundaiusa.com/us/en","type":"product"},
+      {"url":"https://www.beijing-hyundai.com.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "IBM",
+    "aliases": ["国际商业机器公司","International Business Machines"],
+    "categories": ["云计算/混合云","云计算/数据库","企业硬件/大型机","人工智能/推理平台"],
+    "sites": [
+      {"url":"https://www.ibm.com/cn-zh","type":"product"},
+      {"url":"https://www.ibm.com/products/cloud","type":"product"},
+      {"url":"https://developer.ibm.com/","type":"docs"},
+      {"url":"https://newsroom.ibm.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "iFLYTEK",
+    "aliases": ["科大讯飞"],
+    "categories": ["人工智能/语音合成","人工智能/大语言模型","办公硬件/录音笔","办公硬件/学习机"],
+    "sites": [
+      {"url":"https://www.xfyun.cn/","type":"product"},
+      {"url":"https://www.xfyun.cn/doc/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Infineon",
+    "aliases": ["英飞凌"],
+    "categories": ["半导体/微控制器","半导体/安全芯片","半导体/功率器件"],
+    "sites": [
+      {"url":"https://www.infineon.com/","type":"product"},
+      {"url":"https://www.infineon.com/support","type":"support"}
+    ]
+  },
+  {
+    "name": "Inkscape",
+    "aliases": ["Inkscape Project"],
+    "categories": ["软件/矢量绘图"],
+    "sites": [
+      {"url":"https://inkscape.org/learn/","type":"docs"},
+      {"url":"https://inkscape.org/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "Inspur",
+    "aliases": ["浪潮"],
+    "categories": ["企业硬件/服务器","企业硬件/存储阵列"],
+    "sites": [
+      {"url":"https://www.inspur.com/","type":"product"},
+      {"url":"https://www.ieisystem.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Insta360",
+    "aliases": ["影石"],
+    "categories": ["影像设备/全景相机","影像设备/运动相机","影像设备/稳定器"],
+    "sites": [
+      {"url":"https://www.insta360.com/cn/","type":"product"},
+      {"url":"https://www.insta360.com/cn/support","type":"support"},
+      {"url":"https://www.insta360.com/cn/product/insta360-x5","type":"product","keywords":["X5"]},
+      {"url":"https://www.insta360.com/cn/product/insta360-x4","type":"product","keywords":["X4"]},
+      {"url":"https://www.insta360.com/cn/product/insta360-ace-pro2","type":"product","keywords":["Ace"]}
+    ]
+  },
+  {
+    "name": "Intel",
+    "aliases": ["英特尔","Intel Corporation"],
+    "categories": ["半导体/中央处理器","半导体/图形处理器","半导体/人工智能芯片","网络通信/无线网卡"],
+    "sites": [
+      {"url":"https://www.intel.com/content/www/us/en/homepage.html","type":"product"},
+      {"url":"https://www.intel.cn/content/www/cn/zh/homepage.html","type":"product"},
+      {"url":"https://www.intel.com/content/www/us/en/ark.html","type":"specs"},
+      {"url":"https://www.intel.com/content/www/us/en/support.html","type":"support"},
+      {"url":"https://www.intel.com/content/www/us/en/developer/overview.html","type":"docs"},
+      {"url":"https://www.intel.com/content/www/us/en/products/details/processors.html","type":"product","keywords":["CPU","Core","Xeon"]},
+      {"url":"https://www.intel.com/content/www/us/en/products/details/discrete-gpus.html","type":"product","keywords":["GPU","Arc"]},
+      {"url":"https://www.intel.com/content/www/us/en/products/details/wireless.html","type":"product","keywords":["WiFi"]},
+      {"url":"https://www.intel.com/content/www/us/en/products/overview.html","type":"product"},
+      {"url":"https://www.intel.cn/content/www/cn/zh/ark.html","type":"specs"},
+      {"url":"https://www.intel.cn/content/www/cn/zh/support.html","type":"support"},
+      {"url":"https://www.intel.cn/content/www/cn/zh/developer/overview.html","type":"docs"}
+    ]
+  },
+  {
+    "name": "Jackery",
+    "aliases": ["电小二"],
+    "categories": ["充电与储能/户外电源","新能源/便携光伏"],
+    "sites": [
+      {"url":"https://www.jackery.com/","type":"product"},
+      {"url":"https://www.jackery.com/blogs/buying-advice","type":"news"}
+    ]
+  },
+  {
+    "name": "JetBrains",
+    "aliases": ["捷智"],
+    "categories": ["开发工具/集成开发环境","开发工具/AI编程工具","开发工具/编程语言"],
+    "sites": [
+      {"url":"https://www.jetbrains.com/","type":"product"},
+      {"url":"https://www.jetbrains.com/idea/","type":"product","keywords":["IDEA"]},
+      {"url":"https://www.jetbrains.com/pycharm/","type":"product","keywords":["PyCharm"]},
+      {"url":"https://www.jetbrains.com/air/","type":"product","keywords":["AI"]},
+      {"url":"https://blog.jetbrains.com/","type":"news"},
+      {"url":"https://www.jetbrains.com/webstorm/","type":"product","keywords":["WebStorm"]},
+      {"url":"https://www.jetbrains.com/rider/","type":"product","keywords":["Rider"]},
+      {"url":"https://www.jetbrains.com/clion/","type":"product","keywords":["CLion"]},
+      {"url":"https://www.jetbrains.com/datagrip/","type":"product","keywords":["DataGrip"]},
+      {"url":"https://www.jetbrains.com/go/","type":"product","keywords":["GoLand"]},
+      {"url":"https://www.jetbrains.com/help/idea/getting-started.html","type":"docs","keywords":["IDEA"]},
+      {"url":"https://www.jetbrains.com/help/pycharm/getting-started.html","type":"docs","keywords":["PyCharm"]},
+      {"url":"https://www.jetbrains.com/help/webstorm/meet-webstorm.html","type":"docs","keywords":["WebStorm"]}
+    ]
+  },
+  {
+    "name": "Joplin",
+    "aliases": ["Joplin Cloud"],
+    "categories": ["办公协作/笔记软件","办公协作/文件同步"],
+    "sites": [
+      {"url":"https://joplinapp.org/","type":"product"},
+      {"url":"https://joplinapp.org/help/","type":"support"},
+      {"url":"https://discourse.joplinapp.org/","type":"community"},
+      {"url":"https://joplinapp.org/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "JuliaHub",
+    "aliases": ["Julia Language"],
+    "categories": ["开发工具/编程语言","软件/科学计算"],
+    "sites": [
+      {"url":"https://julialang.org/","type":"product"},
+      {"url":"https://docs.julialang.org/en/v1/","type":"docs"},
+      {"url":"https://discourse.julialang.org/","type":"community"}
+    ]
+  },
+  {
+    "name": "Keychron",
+    "aliases": ["渴创"],
+    "categories": ["电脑配件/键盘","电脑配件/鼠标"],
+    "sites": [
+      {"url":"https://www.keychron.com/blogs/news","type":"news"}
+    ]
+  },
+  {
+    "name": "Kia",
+    "aliases": ["起亚"],
+    "categories": ["汽车/燃油汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.kia.com/us/en","type":"product"}
+    ]
+  },
+  {
+    "name": "Kingsoft Cloud",
+    "aliases": ["金山云"],
+    "categories": ["云计算/云服务器","云计算/对象存储"],
+    "sites": [
+      {"url":"https://www.ksyun.com/","type":"product"},
+      {"url":"https://docs.ksyun.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Kioxia",
+    "aliases": ["铠侠"],
+    "categories": ["半导体/存储芯片","存储/固态硬盘"],
+    "sites": [
+      {"url":"https://www.kioxia.com/en-jp/","type":"product"},
+      {"url":"https://www.kioxia.com/en-jp/business/ssd.html","type":"product"}
+    ]
+  },
+  {
+    "name": "Krita",
+    "aliases": ["Krita Foundation"],
+    "categories": ["软件/数字绘画"],
+    "sites": [
+      {"url":"https://krita.org/en/","type":"product"},
+      {"url":"https://docs.krita.org/en/","type":"docs"},
+      {"url":"https://krita.org/en/posts/","type":"news"}
+    ]
+  },
+  {
+    "name": "KUKA",
+    "aliases": ["库卡"],
+    "categories": ["机器人/工业机器人","机器人/机械臂"],
+    "sites": [
+      {"url":"https://www.kuka.com/en-de","type":"product"},
+      {"url":"https://www.kuka.com/en-us","type":"product"}
+    ]
+  },
+  {
+    "name": "LangChain",
+    "aliases": ["LangSmith"],
+    "categories": ["智能体/智能体框架","开发工具/模型评估"],
+    "sites": [
+      {"url":"https://www.langchain.com/","type":"product"},
+      {"url":"https://docs.langchain.com/","type":"docs"},
+      {"url":"https://forum.langchain.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Leica",
+    "aliases": ["徕卡"],
+    "categories": ["影像设备/旁轴相机","影像设备/镜头","影像设备/光学器材"],
+    "sites": [
+      {"url":"https://leica-camera.com/en-US","type":"product"},
+      {"url":"https://leica-camera.com/en-US/photography","type":"product"},
+      {"url":"https://leica-camera.com/en-US/service","type":"support"}
+    ]
+  },
+  {
+    "name": "Lenovo",
+    "aliases": ["联想","Lenovo Group","联想集团"],
+    "categories": ["个人计算/笔记本电脑","个人计算/台式电脑","个人计算/一体机","企业硬件/服务器","企业硬件/工作站","游戏/掌机"],
+    "sites": [
+      {"url":"https://www.lenovo.com/us/en/","type":"product"},
+      {"url":"https://www.lenovo.com.cn/","type":"product"},
+      {"url":"https://news.lenovo.com/","type":"news"},
+      {"url":"https://www.lenovo.com/us/en/legion/","type":"product","keywords":["Legion"]},
+      {"url":"https://www.lenovo.com/us/en/laptops/","type":"product","keywords":["笔记本"]},
+      {"url":"https://www.lenovo.com/us/en/desktops/","type":"product","keywords":["台式机"]},
+      {"url":"https://www.lenovo.com/us/en/workstations/","type":"product","keywords":["工作站"]}
+    ]
+  },
+  {
+    "name": "LG",
+    "aliases": ["LG Electronics","乐金电子"],
+    "categories": ["显示设备/电视","显示设备/显示器","智能家居/洗衣机","智能家居/冰箱"],
+    "sites": [
+      {"url":"https://www.lg.com/cn","type":"product"},
+      {"url":"https://www.lg.com/cn/support","type":"support"}
+    ]
+  },
+  {
+    "name": "Li Auto",
+    "aliases": ["理想汽车","理想"],
+    "categories": ["汽车/增程汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.lixiang.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Linear",
+    "aliases": ["Linear.app"],
+    "categories": ["办公协作/项目管理","办公协作/任务协作"],
+    "sites": [
+      {"url":"https://linear.app/","type":"product"},
+      {"url":"https://linear.app/docs","type":"docs"},
+      {"url":"https://linear.app/developers","type":"docs"},
+      {"url":"https://linear.app/now","type":"news"},
+      {"url":"https://linear.app/changelog","type":"news"}
+    ]
+  },
+  {
+    "name": "LlamaIndex",
+    "aliases": ["LlamaIndex Inc."],
+    "categories": ["智能体/智能体框架","人工智能/检索增强"],
+    "sites": [
+      {"url":"https://www.llamaindex.ai/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "LM Studio",
+    "aliases": ["Element Labs"],
+    "categories": ["人工智能/本地推理"],
+    "sites": [
+      {"url":"https://lmstudio.ai/docs/app","type":"docs"}
+    ]
+  },
+  {
+    "name": "Logitech",
+    "aliases": ["罗技"],
+    "categories": ["电脑配件/键盘","电脑配件/鼠标","电脑配件/摄像头","游戏/电竞外设"],
+    "sites": [
+      {"url":"https://support.logi.com/hc/en-001","type":"support"}
+    ]
+  },
+  {
+    "name": "LONGi",
+    "aliases": ["隆基绿能"],
+    "categories": ["新能源/光伏组件","新能源/太阳能电池"],
+    "sites": [
+      {"url":"https://www.longi.com/cn/","type":"product"},
+      {"url":"https://www.longi.com/en/","type":"product"},
+      {"url":"https://www.longi.com/en/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "Lucid Motors",
+    "aliases": ["Lucid"],
+    "categories": ["汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://lucidmotors.com/air","type":"product"},
+      {"url":"https://lucidmotors.com/gravity","type":"product"}
+    ]
+  },
+  {
+    "name": "Lynk & Co",
+    "aliases": ["领克"],
+    "categories": ["汽车/燃油汽车","汽车/插电混动"],
+    "sites": [
+      {"url":"https://www.lynkco.com.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Make",
+    "aliases": ["Make.com","Integromat"],
+    "categories": ["智能体/工作流自动化","办公协作/无代码开发"],
+    "sites": [
+      {"url":"https://help.make.com/","type":"support"},
+      {"url":"https://developers.make.com/","type":"docs"},
+      {"url":"https://community.make.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Manus",
+    "aliases": ["Manus AI"],
+    "categories": ["智能体/通用智能体","智能体/研究智能体"],
+    "sites": [
+      {"url":"https://manus.im/","type":"product"},
+      {"url":"https://manus.im/blog","type":"news"},
+      {"url":"https://manus.im/docs/introduction/welcome","type":"docs"},
+      {"url":"https://help.manus.im/en/","type":"support"}
+    ]
+  },
+  {
+    "name": "MariaDB",
+    "aliases": ["MariaDB Foundation"],
+    "categories": ["云计算/数据库"],
+    "sites": [
+      {"url":"https://mariadb.org/","type":"product"},
+      {"url":"https://mariadb.com/","type":"product"},
+      {"url":"https://mariadb.com/docs/","type":"docs"}
+    ]
+  },
+  {
+    "name": "MathWorks",
+    "aliases": ["迈斯沃克"],
+    "categories": ["软件/科学计算","软件/仿真软件"],
+    "sites": [
+      {"url":"https://www.mathworks.cn/index.html","type":"product"}
+    ]
+  },
+  {
+    "name": "Maxon",
+    "aliases": ["Maxon Computer"],
+    "categories": ["软件/三维建模","软件/动画制作"],
+    "sites": [
+      {"url":"https://www.maxon.net/en/","type":"product"},
+      {"url":"https://www.maxon.net/en/cinema-4d","type":"product"},
+      {"url":"https://developers.maxon.net/","type":"docs"}
+    ]
+  },
+  {
+    "name": "MediaTek",
+    "aliases": ["联发科","联发科技"],
+    "categories": ["半导体/移动芯片","半导体/通信芯片","半导体/电视芯片"],
+    "sites": [
+      {"url":"https://www.mediatek.com/","type":"product"},
+      {"url":"https://www.mediatek.com/products/smartphones","type":"product","keywords":["手机","天玑"]},
+      {"url":"https://www.mediatek.com/press-room","type":"news"}
+    ]
+  },
+  {
+    "name": "Mercedes-Benz",
+    "aliases": ["奔驰","梅赛德斯奔驰"],
+    "categories": ["汽车/燃油汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.mercedes-benz.com/en/","type":"product"},
+      {"url":"https://www.mercedes-benz.com.cn/","type":"product"},
+      {"url":"https://group.mercedes-benz.com/en/","type":"product"}
+    ]
+  },
+  {
+    "name": "Micron",
+    "aliases": ["美光科技"],
+    "categories": ["半导体/存储芯片","存储/固态硬盘"],
+    "sites": [
+      {"url":"https://www.micron.com/","type":"product"},
+      {"url":"https://www.micron.cn/","type":"product"},
+      {"url":"https://www.micron.com/products","type":"product"}
+    ]
+  },
+  {
+    "name": "Microsoft",
+    "aliases": ["微软","Microsoft Corporation","Microsoft Corp."],
+    "categories": ["个人计算/笔记本电脑","个人计算/二合一电脑","软件/操作系统","办公协作/办公套件","办公协作/即时通信","云计算/公有云","人工智能/AI助手","开发工具/集成开发环境"],
+    "sites": [
+      {"url":"https://www.microsoft.com/en-us/","type":"product"},
+      {"url":"https://www.microsoft.com/zh-cn/","type":"product"},
+      {"url":"https://www.microsoft.com/en-us/windows/","type":"product","keywords":["Windows"]},
+      {"url":"https://www.microsoft.com/en-us/microsoft-365","type":"product","keywords":["365","Office"]},
+      {"url":"https://support.microsoft.com/en-us/","type":"support"},
+      {"url":"https://learn.microsoft.com/en-us/","type":"docs"},
+      {"url":"https://azure.microsoft.com/en-us","type":"product","keywords":["Azure","云"]},
+      {"url":"https://code.visualstudio.com/docs","type":"docs","keywords":["VS Code","VSCode"]},
+      {"url":"https://learn.microsoft.com/zh-cn/","type":"docs"},
+      {"url":"https://support.microsoft.com/zh-cn/","type":"support"},
+      {"url":"https://support.microsoft.com/zh-cn/windows/","type":"support","keywords":["Windows"]},
+      {"url":"https://support.microsoft.com/zh-cn/surface/","type":"support","keywords":["Surface"]},
+      {"url":"https://support.microsoft.com/en-us/windows/","type":"support","keywords":["Windows"]},
+      {"url":"https://support.microsoft.com/en-us/surface/","type":"support","keywords":["Surface"]},
+      {"url":"https://learn.microsoft.com/en-us/windows/","type":"docs","keywords":["Windows"]},
+      {"url":"https://www.microsoft.com/zh-cn/windows","type":"product","keywords":["Windows"]},
+      {"url":"https://www.microsoft.com/zh-cn/microsoft-365","type":"product","keywords":["Office","365"]},
+      {"url":"https://www.microsoft.com/en-us/copilot","type":"product","keywords":["Copilot"]},
+      {"url":"https://dotnet.microsoft.com/en-us/","type":"product","keywords":[".NET"]},
+      {"url":"https://visualstudio.microsoft.com/","type":"product","keywords":["Visual Studio"]},
+      {"url":"https://www.xbox.com/en-US/","type":"product","keywords":["Xbox"]}
+    ]
+  },
+  {
+    "name": "MikroTik",
+    "aliases": ["Mikrotikls"],
+    "categories": ["网络通信/路由器","网络通信/交换机"],
+    "sites": [
+      {"url":"https://mikrotik.com/","type":"product"},
+      {"url":"https://mikrotik.com/products","type":"product"},
+      {"url":"https://forum.mikrotik.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "MiniMax",
+    "aliases": ["稀宇科技"],
+    "categories": ["人工智能/多模态模型","人工智能/音频生成","人工智能/视频生成"],
+    "sites": [
+      {"url":"https://platform.minimax.io/docs/guides/models-intro","type":"docs"},
+      {"url":"https://hailuoai.video/","type":"product","keywords":["海螺","Hailuo"]}
+    ]
+  },
+  {
+    "name": "Miro",
+    "aliases": ["RealtimeBoard"],
+    "categories": ["办公协作/协作白板","办公协作/项目管理"],
+    "sites": [
+      {"url":"https://miro.com/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "monday.com",
+    "aliases": ["Monday"],
+    "categories": ["办公协作/项目管理","办公协作/客户关系管理"],
+    "sites": [
+      {"url":"https://monday.com/","type":"product"},
+      {"url":"https://developer.monday.com/","type":"docs"},
+      {"url":"https://monday.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "MongoDB",
+    "aliases": ["MongoDB Inc."],
+    "categories": ["云计算/数据库","开发工具/数据库工具"],
+    "sites": [
+      {"url":"https://www.mongodb.com/","type":"product"},
+      {"url":"https://www.mongodb.com/docs/","type":"docs"},
+      {"url":"https://www.mongodb.com/company/blog","type":"news"},
+      {"url":"https://www.mongodb.com/community","type":"community"}
+    ]
+  },
+  {
+    "name": "Moonshot AI",
+    "aliases": ["月之暗面","Moonshot"],
+    "categories": ["人工智能/大语言模型","人工智能/AI助手","智能体/研究智能体"],
+    "sites": [
+      {"url":"https://www.moonshot.cn/","type":"product"},
+      {"url":"https://platform.kimi.com/docs/get-api-key","type":"docs"},
+      {"url":"https://platform.kimi.com/docs/introduction","type":"docs"}
+    ]
+  },
+  {
+    "name": "Motorola",
+    "aliases": ["摩托罗拉"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机"],
+    "sites": [
+      {"url":"https://www.motorola.com/us/en/homepage","type":"product"},
+      {"url":"https://en-us.support.motorola.com/","type":"support"}
+    ]
+  },
+  {
+    "name": "Mozilla",
+    "aliases": ["Mozilla Foundation","谋智","Firefox","Thunderbird"],
+    "categories": ["软件/浏览器","软件/电子邮件"],
+    "sites": [
+      {"url":"https://www.mozilla.org/en-US/","type":"product"},
+      {"url":"https://www.mozilla.org/zh-CN/","type":"product"},
+      {"url":"https://www.thunderbird.net/en-US/","type":"product","keywords":["Thunderbird"]}
+    ]
+  },
+  {
+    "name": "n8n",
+    "aliases": ["n8n.io"],
+    "categories": ["智能体/工作流自动化","智能体/智能体平台"],
+    "sites": [
+      {"url":"https://docs.n8n.io/","type":"docs"},
+      {"url":"https://community.n8n.io/","type":"community"}
+    ]
+  },
+  {
+    "name": "NetEase",
+    "aliases": ["网易"],
+    "categories": ["软件/电子邮件","软件/音乐流媒体","游戏/游戏平台"],
+    "sites": [
+      {"url":"https://www.neteasegames.com/","type":"product","keywords":["游戏"]}
+    ]
+  },
+  {
+    "name": "NETGEAR",
+    "aliases": ["网件"],
+    "categories": ["网络通信/路由器","网络通信/交换机","网络通信/无线接入点"],
+    "sites": [
+      {"url":"https://www.netgear.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Netlify",
+    "aliases": ["Netlify Inc."],
+    "categories": ["云计算/前端托管"],
+    "sites": [
+      {"url":"https://www.netlify.com/","type":"product"},
+      {"url":"https://docs.netlify.com/","type":"docs"},
+      {"url":"https://answers.netlify.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Nikon",
+    "aliases": ["尼康"],
+    "categories": ["影像设备/微单相机","影像设备/单反相机","影像设备/镜头","影像设备/光学器材"],
+    "sites": [
+      {"url":"https://www.nikon.com/","type":"product"},
+      {"url":"https://www.nikon.com/company/news/","type":"news"},
+      {"url":"https://www.nikon.com/company/technology/","type":"product"},
+      {"url":"https://www.nikon.com/company/technology/stories/","type":"product"}
+    ]
+  },
+  {
+    "name": "Nintendo",
+    "aliases": ["任天堂"],
+    "categories": ["游戏/游戏主机","游戏/掌机"],
+    "sites": [
+      {"url":"https://www.nintendo.com/us/gaming-systems/switch-2/","type":"product","keywords":["Switch"]},
+      {"url":"https://www.nintendo.com/us/whatsnew/","type":"news"}
+    ]
+  },
+  {
+    "name": "Nothing",
+    "aliases": ["Nothing Technology"],
+    "categories": ["消费电子/智能手机","音频/真无线耳机"],
+    "sites": [
+      {"url":"https://nothing.tech/","type":"product"},
+      {"url":"https://nothing.community/","type":"community"}
+    ]
+  },
+  {
+    "name": "Notion",
+    "aliases": ["Notion Labs"],
+    "categories": ["办公协作/知识库","办公协作/项目管理","办公协作/AI办公"],
+    "sites": [
+      {"url":"https://www.notion.com/","type":"product"},
+      {"url":"https://developers.notion.com/guides/notion-api/quick-start","type":"docs"}
+    ]
+  },
+  {
+    "name": "NumPy",
+    "aliases": ["NumPy Project"],
+    "categories": ["开发工具/科学计算库"],
+    "sites": [
+      {"url":"https://numpy.org/","type":"product"},
+      {"url":"https://numpy.org/doc/stable/reference/","type":"docs"}
+    ]
+  },
+  {
+    "name": "NVIDIA",
+    "aliases": ["英伟达","NVIDIA Corporation","NVIDIA Corp."],
+    "categories": ["半导体/图形处理器","半导体/人工智能芯片","电脑配件/显卡","企业硬件/AI服务器","人工智能/推理平台"],
+    "sites": [
+      {"url":"https://www.nvidia.com/en-us/","type":"product"},
+      {"url":"https://www.nvidia.cn/","type":"product"},
+      {"url":"https://www.nvidia.com/en-us/geforce/","type":"product","keywords":["RTX","GeForce","显卡"]},
+      {"url":"https://www.nvidia.com/en-us/data-center/","type":"product","keywords":["GPU","AI","Blackwell","Hopper","中心"]},
+      {"url":"https://developer.nvidia.com/","type":"docs"},
+      {"url":"https://docs.nvidia.com/","type":"docs"},
+      {"url":"https://developer.nvidia.com/cuda","type":"docs","keywords":["CUDA","GPU"]},
+      {"url":"https://build.nvidia.com/","type":"product","keywords":["NIM","模型","model","AI"]},
+      {"url":"https://www.nvidia.com/en-us/geforce/graphics-cards/","type":"product","keywords":["RTX","GeForce"]},
+      {"url":"https://www.nvidia.com/en-us/data-center/h100/","type":"product","keywords":["H100"]},
+      {"url":"https://www.nvidia.com/en-us/data-center/h200/","type":"product","keywords":["H200"]},
+      {"url":"https://www.nvidia.com/en-us/data-center/gb200-nvl72/","type":"product","keywords":["GB200","Blackwell"]},
+      {"url":"https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/","type":"product","keywords":["Jetson"]},
+      {"url":"https://www.nvidia.com/en-us/solutions/ai/","type":"product","keywords":["AI"]},
+      {"url":"https://developer.nvidia.com/embedded-computing","type":"docs","keywords":["Jetson"]},
+      {"url":"https://docs.nvidia.com/cuda/","type":"docs","keywords":["CUDA"]},
+      {"url":"https://docs.nvidia.com/deeplearning/tensorrt/latest/index.html","type":"docs","keywords":["TensorRT"]},
+      {"url":"https://developer.nvidia.com/tensorrt","type":"docs","keywords":["TensorRT"]},
+      {"url":"https://forums.developer.nvidia.com/","type":"community"},
+      {"url":"https://www.nvidia.cn/geforce/","type":"product","keywords":["GeForce","RTX"]},
+      {"url":"https://www.nvidia.cn/data-center/","type":"product","keywords":["GPU","AI"]}
+    ]
+  },
+  {
+    "name": "NXP",
+    "aliases": ["恩智浦"],
+    "categories": ["半导体/微控制器","半导体/汽车芯片","半导体/安全芯片"],
+    "sites": [
+      {"url":"https://www.nxp.com/","type":"product"},
+      {"url":"https://www.nxp.com.cn/","type":"product"},
+      {"url":"https://www.nxp.com/support/support:SUPPORTHOME","type":"support"}
+    ]
+  },
+  {
+    "name": "OBS Project",
+    "aliases": ["OBS Studio"],
+    "categories": ["软件/录屏直播"],
+    "sites": [
+      {"url":"https://obsproject.com/","type":"product"},
+      {"url":"https://obsproject.com/kb","type":"support"},
+      {"url":"https://obsproject.com/forum/","type":"community"}
+    ]
+  },
+  {
+    "name": "Obsidian",
+    "aliases": ["Dynalist"],
+    "categories": ["办公协作/知识库","办公协作/笔记软件"],
+    "sites": [
+      {"url":"https://obsidian.md/","type":"product"},
+      {"url":"https://forum.obsidian.md/","type":"community"},
+      {"url":"https://obsidian.md/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Ollama",
+    "aliases": ["Ollama Inc."],
+    "categories": ["人工智能/本地推理","人工智能/模型托管"],
+    "sites": [
+      {"url":"https://ollama.com/","type":"product"},
+      {"url":"https://docs.ollama.com/","type":"docs"},
+      {"url":"https://ollama.com/library","type":"product"},
+      {"url":"https://ollama.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "OnePlus",
+    "aliases": ["一加"],
+    "categories": ["消费电子/智能手机","消费电子/平板电脑","消费电子/真无线耳机"],
+    "sites": [
+      {"url":"https://www.oneplus.com/cn","type":"product"}
+    ]
+  },
+  {
+    "name": "OpenAI",
+    "aliases": ["Open AI"],
+    "categories": ["人工智能/大语言模型","人工智能/多模态模型","人工智能/AI助手","人工智能/图像生成","人工智能/视频生成","智能体/编程智能体","智能体/研究智能体"],
+    "sites": [
+      {"url":"https://openai.com/","type":"product"},
+      {"url":"https://openai.com/codex/","type":"product","keywords":["Codex"]},
+      {"url":"https://openai.com/api/","type":"product"},
+      {"url":"https://openai.com/news/","type":"news"},
+      {"url":"https://help.openai.com/en","type":"support"},
+      {"url":"https://community.openai.com/","type":"community"},
+      {"url":"https://openai.com/zh-Hans-CN/","type":"product"}
+    ]
+  },
+  {
+    "name": "OpenJS Foundation",
+    "aliases": ["Node.js","Electron","OpenJS"],
+    "categories": ["开发工具/运行环境","开发工具/应用开发框架"],
+    "sites": [
+      {"url":"https://nodejs.org/en","type":"product","keywords":["Node","Node.js","NodeJS"]},
+      {"url":"https://nodejs.org/docs/latest/api/","type":"docs","keywords":["Node","Node.js","NodeJS"]},
+      {"url":"https://www.electronjs.org/docs/latest/","type":"docs","keywords":["Electron"]}
+    ]
+  },
+  {
+    "name": "OPPO",
+    "aliases": ["欧珀"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机","消费电子/智能手表"],
+    "sites": [
+      {"url":"https://www.oppo.com/cn/","type":"product"},
+      {"url":"https://www.oppo.com/en/","type":"product"},
+      {"url":"https://www.oppo.com/cn/smartphones/","type":"product","keywords":["手机","Find","Reno"]},
+      {"url":"https://www.oppo.com/en/newsroom/","type":"news"},
+      {"url":"https://support.oppo.com/cn/","type":"support"},
+      {"url":"https://www.oppo.com/cn/accessories/","type":"product","keywords":["配件"]},
+      {"url":"https://www.oppo.com/cn/tablets/","type":"product","keywords":["平板"]},
+      {"url":"https://www.oppo.com/en/smartphones/","type":"product","keywords":["Find","Reno","手机"]}
+    ]
+  },
+  {
+    "name": "Oracle",
+    "aliases": ["甲骨文"],
+    "categories": ["云计算/公有云","云计算/数据库","开发工具/编程语言"],
+    "sites": [
+      {"url":"https://www.oracle.com/database/","type":"product"},
+      {"url":"https://www.oracle.com/java/","type":"product","keywords":["Java"]}
+    ]
+  },
+  {
+    "name": "Oura",
+    "aliases": ["Oura Health"],
+    "categories": ["消费电子/智能戒指"],
+    "sites": [
+      {"url":"https://ouraring.com/blog/","type":"news"},
+      {"url":"https://cloud.ouraring.com/docs","type":"docs"}
+    ]
+  },
+  {
+    "name": "Panasonic",
+    "aliases": ["松下"],
+    "categories": ["影像设备/微单相机","影像设备/摄像机","智能家居/智能家电","智能家居/空调"],
+    "sites": [
+      {"url":"https://shop.panasonic.com/","type":"product"},
+      {"url":"https://help.na.panasonic.com/","type":"support"}
+    ]
+  },
+  {
+    "name": "Pandas",
+    "aliases": ["pandas Project"],
+    "categories": ["开发工具/数据分析库"],
+    "sites": [
+      {"url":"https://pandas.pydata.org/","type":"product"},
+      {"url":"https://pandas.pydata.org/docs/","type":"docs"},
+      {"url":"https://pandas.pydata.org/docs/reference/","type":"docs"},
+      {"url":"https://pandas.pydata.org/community/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Philips",
+    "aliases": ["飞利浦"],
+    "categories": ["智能家居/厨房电器","个护健康/电动牙刷","个护健康/电动剃须刀","显示设备/显示器"],
+    "sites": [
+      {"url":"https://www.philips.com.cn/","type":"product"},
+      {"url":"https://www.usa.philips.com/","type":"product"},
+      {"url":"https://www.usa.philips.com/c-s/support","type":"support"}
+    ]
+  },
+  {
+    "name": "PHP",
+    "aliases": ["PHP Foundation"],
+    "categories": ["开发工具/编程语言"],
+    "sites": [
+      {"url":"https://www.php.net/","type":"product"},
+      {"url":"https://www.php.net/manual/en/","type":"docs"},
+      {"url":"https://www.php.net/manual/zh/","type":"docs"}
+    ]
+  },
+  {
+    "name": "PICO",
+    "aliases": ["PICO XR"],
+    "categories": ["空间计算/虚拟现实","空间计算/混合现实"],
+    "sites": [
+      {"url":"https://www.picoxr.com/global","type":"product"},
+      {"url":"https://www.picoxr.com/global/support","type":"support"}
+    ]
+  },
+  {
+    "name": "Pinecone",
+    "aliases": ["Pinecone Systems"],
+    "categories": ["云计算/向量数据库","人工智能/检索增强"],
+    "sites": [
+      {"url":"https://www.pinecone.io/","type":"product"},
+      {"url":"https://community.pinecone.io/","type":"community"},
+      {"url":"https://www.pinecone.io/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Polar",
+    "aliases": ["博能"],
+    "categories": ["消费电子/运动手表","消费电子/心率带"],
+    "sites": [
+      {"url":"https://www.polar.com/en","type":"product"},
+      {"url":"https://www.polar.com/zh-hans","type":"product"},
+      {"url":"https://support.polar.com/en","type":"support"},
+      {"url":"https://www.polar.com/en/developers","type":"docs"}
+    ]
+  },
+  {
+    "name": "Porsche",
+    "aliases": ["保时捷"],
+    "categories": ["汽车/跑车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://newsroom.porsche.com/en/","type":"news"}
+    ]
+  },
+  {
+    "name": "PostgreSQL",
+    "aliases": ["PostgreSQL Global Development Group"],
+    "categories": ["云计算/数据库"],
+    "sites": [
+      {"url":"https://www.postgresql.org/","type":"product"},
+      {"url":"https://www.postgresql.org/docs/current/","type":"docs"},
+      {"url":"https://www.postgresql.org/about/","type":"product"},
+      {"url":"https://www.postgresql.org/support/","type":"support"}
+    ]
+  },
+  {
+    "name": "Postman",
+    "aliases": ["Postman Inc."],
+    "categories": ["开发工具/API开发","开发工具/接口测试"],
+    "sites": [
+      {"url":"https://www.postman.com/","type":"product"},
+      {"url":"https://learning.postman.com/","type":"docs"},
+      {"url":"https://blog.postman.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "Project Jupyter",
+    "aliases": ["Jupyter"],
+    "categories": ["开发工具/交互式笔记本","开发工具/数据科学平台"],
+    "sites": [
+      {"url":"https://jupyter.org/","type":"product"},
+      {"url":"https://docs.jupyter.org/en/latest/","type":"docs"},
+      {"url":"https://blog.jupyter.org/","type":"news"},
+      {"url":"https://discourse.jupyter.org/","type":"community"}
+    ]
+  },
+  {
+    "name": "Prusa Research",
+    "aliases": ["Prusa"],
+    "categories": ["办公硬件/3D打印机","办公硬件/3D打印耗材"],
+    "sites": [
+      {"url":"https://www.prusa3d.com/","type":"product"},
+      {"url":"https://help.prusa3d.com/","type":"support"}
+    ]
+  },
+  {
+    "name": "Python Software Foundation",
+    "aliases": ["Python","PSF"],
+    "categories": ["开发工具/编程语言","开发工具/软件包管理"],
+    "sites": [
+      {"url":"https://docs.python.org/3/","type":"docs"},
+      {"url":"https://packaging.python.org/en/latest/","type":"docs"},
+      {"url":"https://discuss.python.org/","type":"community"}
+    ]
+  },
+  {
+    "name": "PyTorch Foundation",
+    "aliases": ["PyTorch"],
+    "categories": ["人工智能/深度学习框架","人工智能/模型训练"],
+    "sites": [
+      {"url":"https://pytorch.org/","type":"product"},
+      {"url":"https://discuss.pytorch.org/","type":"community"},
+      {"url":"https://pytorch.org/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Qdrant",
+    "aliases": ["Qdrant Solutions"],
+    "categories": ["云计算/向量数据库"],
+    "sites": [
+      {"url":"https://qdrant.tech/","type":"product"},
+      {"url":"https://qdrant.tech/documentation/","type":"docs"}
+    ]
+  },
+  {
+    "name": "QNAP",
+    "aliases": ["威联通"],
+    "categories": ["存储/网络存储","网络通信/交换机"],
+    "sites": [
+      {"url":"https://www.qnap.com/en","type":"product"}
+    ]
+  },
+  {
+    "name": "Razer",
+    "aliases": ["雷蛇"],
+    "categories": ["电脑配件/键盘","电脑配件/鼠标","游戏/电竞外设","个人计算/游戏本"],
+    "sites": [
+      {"url":"https://www.razer.com/","type":"product"},
+      {"url":"https://www.razer.com/pc/gaming-laptops","type":"product","keywords":["Blade","游戏本"]}
+    ]
+  },
+  {
+    "name": "realme",
+    "aliases": ["真我"],
+    "categories": ["消费电子/智能手机","消费电子/平板电脑"],
+    "sites": [
+      {"url":"https://www.realme.com/global/","type":"product"},
+      {"url":"https://www.realme.com/cn/","type":"product"},
+      {"url":"https://www.realme.com/global/support","type":"support"}
+    ]
+  },
+  {
+    "name": "Red Hat",
+    "aliases": ["红帽"],
+    "categories": ["软件/操作系统","云计算/容器平台"],
+    "sites": [
+      {"url":"https://www.redhat.com/en","type":"product"},
+      {"url":"https://www.redhat.com/en/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Redis",
+    "aliases": ["Redis Labs"],
+    "categories": ["云计算/数据库","云计算/缓存服务"],
+    "sites": [
+      {"url":"https://redis.io/docs/latest/","type":"docs"},
+      {"url":"https://redis.io/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Renesas",
+    "aliases": ["瑞萨电子"],
+    "categories": ["半导体/微控制器","半导体/汽车芯片"],
+    "sites": [
+      {"url":"https://www.renesas.com/en","type":"product"},
+      {"url":"https://www.renesas.com/en/support","type":"support"},
+      {"url":"https://www.renesas.com/en/about/newsroom","type":"news"}
+    ]
+  },
+  {
+    "name": "Replicate",
+    "aliases": ["Replicate Inc."],
+    "categories": ["人工智能/模型托管","人工智能/推理平台"],
+    "sites": [
+      {"url":"https://replicate.com/","type":"product"},
+      {"url":"https://replicate.com/docs","type":"docs"},
+      {"url":"https://replicate.com/explore","type":"product"},
+      {"url":"https://replicate.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Replit",
+    "aliases": ["Repl.it"],
+    "categories": ["开发工具/云端开发环境","开发工具/AI编程工具"],
+    "sites": [
+      {"url":"https://docs.replit.com/welcome","type":"docs"}
+    ]
+  },
+  {
+    "name": "Roborock",
+    "aliases": ["石头科技","石头"],
+    "categories": ["机器人/扫地机器人","智能家居/洗地机"],
+    "sites": [
+      {"url":"https://us.roborock.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Rokid",
+    "aliases": ["灵伴科技"],
+    "categories": ["空间计算/智能眼镜","空间计算/增强现实"],
+    "sites": [
+      {"url":"https://www.rokid.com/zh-CN","type":"product"},
+      {"url":"https://global.rokid.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "Ruby",
+    "aliases": ["Ruby Language"],
+    "categories": ["开发工具/编程语言"],
+    "sites": [
+      {"url":"https://docs.ruby-lang.org/en/","type":"docs"},
+      {"url":"https://www.ruby-lang.org/en/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "Runway",
+    "aliases": ["Runway ML"],
+    "categories": ["人工智能/视频生成","人工智能/图像生成"],
+    "sites": [
+      {"url":"https://docs.dev.runwayml.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Rust Foundation",
+    "aliases": ["Rust"],
+    "categories": ["开发工具/编程语言","开发工具/软件包管理"],
+    "sites": [
+      {"url":"https://rust-lang.org/","type":"product"},
+      {"url":"https://doc.rust-lang.org/book/","type":"docs"},
+      {"url":"https://doc.rust-lang.org/std/","type":"docs"},
+      {"url":"https://blog.rust-lang.org/","type":"news"},
+      {"url":"https://users.rust-lang.org/","type":"community"}
+    ]
+  },
+  {
+    "name": "SAIC",
+    "aliases": ["上汽集团"],
+    "categories": ["汽车/纯电汽车","汽车/插电混动"],
+    "sites": [
+      {"url":"https://www.saicmotor.com/","type":"product"},
+      {"url":"https://www.saicmotor.com/english/","type":"product"}
+    ]
+  },
+  {
+    "name": "SambaNova Systems",
+    "aliases": ["SambaNova"],
+    "categories": ["人工智能/推理平台","半导体/人工智能芯片"],
+    "sites": [
+      {"url":"https://sambanova.ai/","type":"product"},
+      {"url":"https://docs.sambanova.ai/docs/en/get-started/overview","type":"docs"},
+      {"url":"https://sambanova.ai/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Samsung",
+    "aliases": ["三星","Samsung Electronics","三星电子"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机","消费电子/平板电脑","消费电子/智能手表","显示设备/显示器","显示设备/电视","存储/固态硬盘","半导体/存储芯片"],
+    "sites": [
+      {"url":"https://www.samsung.com/us/","type":"product"},
+      {"url":"https://www.samsung.com/us/smartphones/","type":"product","keywords":["Galaxy","手机"]},
+      {"url":"https://www.samsung.com/us/tablets/","type":"product","keywords":["Tab","平板"]},
+      {"url":"https://www.samsung.com/us/monitors/","type":"product","keywords":["显示器","monitor"]},
+      {"url":"https://www.samsung.com/us/support/","type":"support"},
+      {"url":"https://semiconductor.samsung.com/","type":"product","keywords":["SSD","Exynos","DRAM","芯片"]},
+      {"url":"https://www.samsung.com/us/tvs/","type":"product","keywords":["电视"]},
+      {"url":"https://www.samsung.com/us/watches/","type":"product","keywords":["Galaxy Watch","手表"]},
+      {"url":"https://www.samsung.com/us/memory-storage/","type":"product","keywords":["SSD","内存"]},
+      {"url":"https://semiconductor.samsung.com/processor/","type":"product","keywords":["Exynos"]}
+    ]
+  },
+  {
+    "name": "SanDisk",
+    "aliases": ["闪迪"],
+    "categories": ["存储/固态硬盘","存储/存储卡","存储/闪存盘"],
+    "sites": [
+      {"url":"https://www.sandisk.com/","type":"product"},
+      {"url":"https://www.sandisk.com/zh-cn","type":"product"}
+    ]
+  },
+  {
+    "name": "SAP",
+    "aliases": ["思爱普"],
+    "categories": ["办公协作/企业资源管理","办公协作/供应链管理"],
+    "sites": [
+      {"url":"https://www.sap.com/index.html","type":"product"},
+      {"url":"https://developers.sap.com/","type":"docs"},
+      {"url":"https://news.sap.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "Schneider Electric",
+    "aliases": ["施耐德电气"],
+    "categories": ["工业设备/断路器","工业设备/自动化设备","充电与储能/不间断电源"],
+    "sites": [
+      {"url":"https://www.se.com/cn/zh/","type":"product"},
+      {"url":"https://www.se.com/us/en/work/help/","type":"support"}
+    ]
+  },
+  {
+    "name": "Seagate",
+    "aliases": ["希捷"],
+    "categories": ["存储/机械硬盘","存储/移动硬盘","企业硬件/存储阵列"],
+    "sites": [
+      {"url":"https://www.seagate.com/","type":"product"},
+      {"url":"https://www.seagate.com/cn/zh/","type":"product"},
+      {"url":"https://www.seagate.com/support/","type":"support"},
+      {"url":"https://www.seagate.com/cn/zh/support/","type":"support"},
+      {"url":"https://www.seagate.com/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Sennheiser",
+    "aliases": ["森海塞尔"],
+    "categories": ["音频/耳机","音频/麦克风","音频/监听设备"],
+    "sites": [
+      {"url":"https://www.sennheiser.com/zh-cn","type":"product"},
+      {"url":"https://www.sennheiser.com/en-us","type":"product"}
+    ]
+  },
+  {
+    "name": "Sentry",
+    "aliases": ["Functional Software"],
+    "categories": ["开发工具/错误追踪","云计算/服务监控"],
+    "sites": [
+      {"url":"https://sentry.io/welcome/","type":"product"},
+      {"url":"https://docs.sentry.io/","type":"docs"},
+      {"url":"https://blog.sentry.io/","type":"news"}
+    ]
+  },
+  {
+    "name": "Sharp",
+    "aliases": ["夏普"],
+    "categories": ["显示设备/电视","显示设备/显示器","智能家居/空气净化器"],
+    "sites": [
+      {"url":"https://global.sharp/","type":"product"},
+      {"url":"https://www.sharp.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Shure",
+    "aliases": ["舒尔"],
+    "categories": ["音频/麦克风","音频/耳机","音频/会议音响"],
+    "sites": [
+      {"url":"https://www.shure.com/en-US","type":"product"}
+    ]
+  },
+  {
+    "name": "Siemens",
+    "aliases": ["西门子"],
+    "categories": ["工业设备/可编程控制器","工业设备/自动化设备","软件/仿真软件"],
+    "sites": [
+      {"url":"https://press.siemens.com/global/en","type":"news"}
+    ]
+  },
+  {
+    "name": "Sigma",
+    "aliases": ["适马"],
+    "categories": ["影像设备/镜头","影像设备/微单相机"],
+    "sites": [
+      {"url":"https://www.sigma-global.com/en/","type":"product"},
+      {"url":"https://www.sigma-global.com/en/lenses/","type":"product"},
+      {"url":"https://www.sigma-global.com/en/support/","type":"support"},
+      {"url":"https://www.sigma-global.com/en/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "SK hynix",
+    "aliases": ["海力士"],
+    "categories": ["半导体/存储芯片","存储/固态硬盘"],
+    "sites": [
+      {"url":"https://news.skhynix.com/en/","type":"news"}
+    ]
+  },
+  {
+    "name": "Slack",
+    "aliases": ["Slack Technologies"],
+    "categories": ["办公协作/即时通信","办公协作/协同办公"],
+    "sites": [
+      {"url":"https://slack.com/","type":"product"},
+      {"url":"https://slack.com/help","type":"support"},
+      {"url":"https://docs.slack.dev/","type":"docs"},
+      {"url":"https://slack.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Snowflake",
+    "aliases": ["Snowflake Inc."],
+    "categories": ["云计算/数据仓库","云计算/数据分析"],
+    "sites": [
+      {"url":"https://docs.snowflake.com/en/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Sony",
+    "aliases": ["索尼"],
+    "categories": ["消费电子/智能手机","音频/耳机","音频/无线音箱","影像设备/微单相机","影像设备/镜头","显示设备/电视","游戏/游戏主机"],
+    "sites": [
+      {"url":"https://www.sony.com.cn/","type":"product"},
+      {"url":"https://service.sony.com.cn/","type":"support"},
+      {"url":"https://www.sonystyle.com.cn/","type":"shop"}
+    ]
+  },
+  {
+    "name": "SQLite",
+    "aliases": ["SQLite Consortium"],
+    "categories": ["云计算/数据库"],
+    "sites": [
+      {"url":"https://www.sqlite.org/","type":"product"},
+      {"url":"https://www.sqlite.org/docs.html","type":"docs"},
+      {"url":"https://www.sqlite.org/lang.html","type":"docs"},
+      {"url":"https://www.sqlite.org/cintro.html","type":"docs"}
+    ]
+  },
+  {
+    "name": "Stability AI",
+    "aliases": ["Stability"],
+    "categories": ["人工智能/图像生成","人工智能/视频生成"],
+    "sites": [
+      {"url":"https://stability.ai/stable-image","type":"product"}
+    ]
+  },
+  {
+    "name": "SteelSeries",
+    "aliases": ["赛睿"],
+    "categories": ["电脑配件/键盘","电脑配件/鼠标","音频/游戏耳机"],
+    "sites": [
+      {"url":"https://steelseries.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "STMicroelectronics",
+    "aliases": ["意法半导体","STM"],
+    "categories": ["半导体/微控制器","半导体/传感器","半导体/功率器件"],
+    "sites": [
+      {"url":"https://www.st.com/content/st_com/en.html","type":"product"},
+      {"url":"https://www.st.com.cn/content/st_com/zh.html","type":"product"},
+      {"url":"https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html","type":"docs"},
+      {"url":"https://community.st.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Sungrow",
+    "aliases": ["阳光电源"],
+    "categories": ["新能源/光伏逆变器","新能源/储能电池"],
+    "sites": [
+      {"url":"https://www.sungrowpower.com/","type":"product"},
+      {"url":"https://www.sungrowpower.com/en","type":"product"}
+    ]
+  },
+  {
+    "name": "Supabase",
+    "aliases": ["Supabase Inc."],
+    "categories": ["云计算/数据库","云计算/后端服务"],
+    "sites": [
+      {"url":"https://supabase.com/","type":"product"},
+      {"url":"https://supabase.com/docs","type":"docs"}
+    ]
+  },
+  {
+    "name": "SUSE",
+    "aliases": ["SUSE Linux"],
+    "categories": ["软件/操作系统","云计算/容器平台"],
+    "sites": [
+      {"url":"https://documentation.suse.com/","type":"docs"},
+      {"url":"https://www.opensuse.org/","type":"product","keywords":["openSUSE"]}
+    ]
+  },
+  {
+    "name": "Synology",
+    "aliases": ["群晖"],
+    "categories": ["存储/网络存储","网络通信/路由器"],
+    "sites": [
+      {"url":"https://www.synology.com/en-us","type":"product"},
+      {"url":"https://www.synology.com/en-global","type":"product"}
+    ]
+  },
+  {
+    "name": "Tamron",
+    "aliases": ["腾龙"],
+    "categories": ["影像设备/镜头"],
+    "sites": [
+      {"url":"https://www.tamron.com/global/consumer/","type":"product"},
+      {"url":"https://www.tamron.com/global/","type":"product"},
+      {"url":"https://www.tamron.com/global/consumer/support/","type":"support"},
+      {"url":"https://www.tamron.com/global/consumer/news/","type":"news"}
+    ]
+  },
+  {
+    "name": "TCL",
+    "aliases": ["TCL科技","TCL Electronics"],
+    "categories": ["显示设备/电视","显示设备/显示面板","智能家居/空调"],
+    "sites": [
+      {"url":"https://www.tcl.com/cn/zh","type":"product"},
+      {"url":"https://www.tcl.com/global/en","type":"product"}
+    ]
+  },
+  {
+    "name": "Tencent",
+    "aliases": ["腾讯","腾讯云","Tencent Cloud","腾讯科技"],
+    "categories": ["云计算/公有云","云计算/数据库","云计算/音视频云","人工智能/大语言模型","办公协作/在线会议","办公协作/即时通信"],
+    "sites": [
+      {"url":"https://cloud.tencent.com/document/product","type":"docs"},
+      {"url":"https://www.tencentcloud.com/","type":"product"},
+      {"url":"https://www.tencentcloud.com/document","type":"docs"},
+      {"url":"https://meeting.tencent.com/","type":"product","keywords":["会议"]},
+      {"url":"https://developers.weixin.qq.com/doc/","type":"docs","keywords":["微信","WeChat"]},
+      {"url":"https://cloud.tencent.com/product/cvm","type":"product","keywords":["CVM"]},
+      {"url":"https://cloud.tencent.com/product/tokenhub","type":"product","keywords":["混元","Hunyuan"]},
+      {"url":"https://cloud.tencent.com/product/cos","type":"product","keywords":["COS"]},
+      {"url":"https://cloud.tencent.com/document/product/213","type":"docs","keywords":["CVM"]},
+      {"url":"https://cloud.tencent.com/document/product/436","type":"docs","keywords":["COS"]},
+      {"url":"https://cloud.tencent.com/document/product/1729","type":"docs","keywords":["混元","Hunyuan"]},
+      {"url":"https://cloud.tencent.com/developer","type":"community"}
+    ]
+  },
+  {
+    "name": "Tesla",
+    "aliases": ["特斯拉","Tesla Motors"],
+    "categories": ["汽车/纯电汽车","汽车电子/驾驶辅助","充电与储能/家用储能","充电与储能/充电站","机器人/人形机器人"],
+    "sites": [
+      {"url":"https://www.tesla.cn/","type":"product"},
+      {"url":"https://www.tesla.cn/support","type":"support"},
+      {"url":"https://www.tesla.cn/model3","type":"product","keywords":["Model3","Model 3"]},
+      {"url":"https://www.tesla.cn/modely","type":"product","keywords":["ModelY","Model Y"]},
+      {"url":"https://www.tesla.cn/charging","type":"product","keywords":["充电"]}
+    ]
+  },
+  {
+    "name": "Texas Instruments",
+    "aliases": ["德州仪器","TI"],
+    "categories": ["半导体/模拟芯片","半导体/微控制器","半导体/嵌入式处理器"],
+    "sites": [
+      {"url":"https://www.ti.com/","type":"product"},
+      {"url":"https://www.ti.com.cn/","type":"product"},
+      {"url":"https://e2e.ti.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "The Document Foundation",
+    "aliases": ["LibreOffice"],
+    "categories": ["办公协作/办公套件","办公协作/文档编辑"],
+    "sites": [
+      {"url":"https://www.libreoffice.org/","type":"product"},
+      {"url":"https://blog.documentfoundation.org/","type":"news"},
+      {"url":"https://ask.libreoffice.org/","type":"community"}
+    ]
+  },
+  {
+    "name": "The Linux Foundation",
+    "aliases": ["Linux Foundation","Linux","Kubernetes","Prometheus","CNCF"],
+    "categories": ["云计算/容器平台","软件/操作系统"],
+    "sites": [
+      {"url":"https://www.linuxfoundation.org/","type":"product"},
+      {"url":"https://kubernetes.io/","type":"product","keywords":["Kubernetes","K8s"]},
+      {"url":"https://kubernetes.io/docs/home/","type":"docs","keywords":["Kubernetes","K8s"]},
+      {"url":"https://kubernetes.io/zh-cn/docs/home/","type":"docs","keywords":["Kubernetes","K8s"]},
+      {"url":"https://prometheus.io/","type":"product","keywords":["Prometheus"]},
+      {"url":"https://www.kernel.org/","type":"product","keywords":["Linux"]},
+      {"url":"https://docs.kernel.org/","type":"docs","keywords":["Linux"]}
+    ]
+  },
+  {
+    "name": "Together AI",
+    "aliases": ["Together"],
+    "categories": ["人工智能/推理平台","人工智能/模型训练"],
+    "sites": [
+      {"url":"https://www.together.ai/","type":"product"},
+      {"url":"https://www.together.ai/blog","type":"news"},
+      {"url":"https://www.together.ai/models","type":"product"}
+    ]
+  },
+  {
+    "name": "Toyota",
+    "aliases": ["丰田"],
+    "categories": ["汽车/燃油汽车","汽车/油电混动","汽车/氢燃料汽车"],
+    "sites": [
+      {"url":"https://www.toyota.com/","type":"product"},
+      {"url":"https://www.toyota.com.cn/","type":"product"},
+      {"url":"https://global.toyota/en/","type":"product"},
+      {"url":"https://www.toyota.com/owners","type":"support"}
+    ]
+  },
+  {
+    "name": "TP-Link",
+    "aliases": ["普联"],
+    "categories": ["网络通信/路由器","网络通信/交换机","网络通信/无线网卡","智能家居/监控摄像机"],
+    "sites": [
+      {"url":"https://www.tp-link.com/us/","type":"product"},
+      {"url":"https://www.tp-link.com/us/support/","type":"support"},
+      {"url":"https://community.tp-link.com/en/","type":"community"}
+    ]
+  },
+  {
+    "name": "Ubiquiti",
+    "aliases": ["优倍快","UniFi"],
+    "categories": ["网络通信/无线接入点","网络通信/路由器","网络通信/交换机"],
+    "sites": [
+      {"url":"https://ui.com/","type":"product"},
+      {"url":"https://store.ui.com/us/en","type":"shop"},
+      {"url":"https://techspecs.ui.com/","type":"specs"}
+    ]
+  },
+  {
+    "name": "UBTECH",
+    "aliases": ["优必选"],
+    "categories": ["机器人/人形机器人","机器人/教育机器人"],
+    "sites": [
+      {"url":"https://www.ubtrobot.com/cn/","type":"product"},
+      {"url":"https://www.ubtrobot.com/en/","type":"product"}
+    ]
+  },
+  {
+    "name": "UGREEN",
+    "aliases": ["绿联","绿联科技"],
+    "categories": ["充电与储能/充电器","充电与储能/移动电源","电脑配件/扩展坞","存储/网络存储"],
+    "sites": [
+      {"url":"https://www.ugreen.com/","type":"product"},
+      {"url":"https://www.ugreen.com/pages/download","type":"support"},
+      {"url":"https://www.lulian.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Unitree",
+    "aliases": ["宇树","宇树科技"],
+    "categories": ["机器人/四足机器人","机器人/人形机器人","机器人/机械臂"],
+    "sites": [
+      {"url":"https://www.unitree.com/","type":"product"},
+      {"url":"https://www.unitree.com/cn/","type":"product"},
+      {"url":"https://www.unitree.com/g1/","type":"product","keywords":["G1"]},
+      {"url":"https://www.unitree.com/h1/","type":"product","keywords":["H1"]},
+      {"url":"https://www.unitree.com/go2/","type":"product","keywords":["Go2"]},
+      {"url":"https://www.unitree.com/a1/","type":"product","keywords":["A1"]}
+    ]
+  },
+  {
+    "name": "Unity",
+    "aliases": ["Unity Technologies"],
+    "categories": ["开发工具/游戏引擎","空间计算/三维渲染"],
+    "sites": [
+      {"url":"https://unity.com/","type":"product"},
+      {"url":"https://support.unity.com/hc/en-us","type":"support"},
+      {"url":"https://unity.com/blog","type":"news"}
+    ]
+  },
+  {
+    "name": "Universal Robots",
+    "aliases": ["优傲"],
+    "categories": ["机器人/协作机器人","机器人/机械臂"],
+    "sites": [
+      {"url":"https://www.universal-robots.com/","type":"product"},
+      {"url":"https://www.universal-robots.com/support/","type":"support"},
+      {"url":"https://forum.universal-robots.com/","type":"community"}
+    ]
+  },
+  {
+    "name": "Valve",
+    "aliases": ["Valve Corporation"],
+    "categories": ["游戏/掌机","游戏/游戏平台","空间计算/虚拟现实"],
+    "sites": [
+      {"url":"https://www.valvesoftware.com/en/","type":"product"},
+      {"url":"https://www.steamdeck.com/en/","type":"product","keywords":["Deck","掌机"]},
+      {"url":"https://www.steamdeck.com/en/tech","type":"product","keywords":["Deck","掌机"]},
+      {"url":"https://help.steampowered.com/en/","type":"support"},
+      {"url":"https://partner.steamgames.com/doc/home","type":"docs"},
+      {"url":"https://www.steamdeck.com/zh-cn/","type":"product"},
+      {"url":"https://www.steamdeck.com/zh-cn/oled","type":"product"},
+      {"url":"https://www.steamdeck.com/zh-cn/tech","type":"product"},
+      {"url":"https://www.steamdeck.com/en/oled","type":"product"}
+    ]
+  },
+  {
+    "name": "Vercel",
+    "aliases": ["Vercel Inc."],
+    "categories": ["开发工具/前端框架","开发工具/云端开发环境","开发工具/AI编程工具"],
+    "sites": [
+      {"url":"https://vercel.com/","type":"product"},
+      {"url":"https://vercel.com/docs","type":"docs"},
+      {"url":"https://v0.app/","type":"product","keywords":["v0"]}
+    ]
+  },
+  {
+    "name": "ViewSonic",
+    "aliases": ["优派"],
+    "categories": ["显示设备/显示器","显示设备/投影仪"],
+    "sites": [
+      {"url":"https://www.viewsonic.com/us/","type":"product"},
+      {"url":"https://www.viewsonic.com.cn/","type":"product"},
+      {"url":"https://www.viewsonic.com/global/support/","type":"support"}
+    ]
+  },
+  {
+    "name": "Vivaldi",
+    "aliases": ["Vivaldi Technologies"],
+    "categories": ["软件/浏览器"],
+    "sites": [
+      {"url":"https://vivaldi.com/","type":"product"},
+      {"url":"https://help.vivaldi.com/","type":"support"},
+      {"url":"https://vivaldi.com/blog/","type":"news"},
+      {"url":"https://forum.vivaldi.net/","type":"community"}
+    ]
+  },
+  {
+    "name": "vivo",
+    "aliases": ["维沃"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机"],
+    "sites": [
+      {"url":"https://www.vivo.com.cn/","type":"product"},
+      {"url":"https://www.vivo.com/en/","type":"product"},
+      {"url":"https://www.vivo.com/en/support","type":"support"},
+      {"url":"https://www.vivo.com/en/about-vivo/news","type":"news"}
+    ]
+  },
+  {
+    "name": "vLLM",
+    "aliases": ["vLLM Project"],
+    "categories": ["人工智能/推理平台"],
+    "sites": [
+      {"url":"https://vllm.ai/","type":"product"},
+      {"url":"https://docs.vllm.ai/en/latest/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Volkswagen",
+    "aliases": ["大众","大众汽车"],
+    "categories": ["汽车/燃油汽车","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.vw.com/en.html","type":"product"},
+      {"url":"https://www.vw.com.cn/","type":"product"}
+    ]
+  },
+  {
+    "name": "Wacom",
+    "aliases": ["和冠"],
+    "categories": ["电脑配件/数位板","电脑配件/数位屏"],
+    "sites": [
+      {"url":"https://developer.wacom.com/en-cn","type":"docs"}
+    ]
+  },
+  {
+    "name": "Weaviate",
+    "aliases": ["Weaviate BV"],
+    "categories": ["云计算/向量数据库"],
+    "sites": [
+      {"url":"https://weaviate.io/","type":"product"},
+      {"url":"https://docs.weaviate.io/weaviate","type":"docs"},
+      {"url":"https://weaviate.io/blog","type":"news"},
+      {"url":"https://forum.weaviate.io/","type":"community"}
+    ]
+  },
+  {
+    "name": "Weights & Biases",
+    "aliases": ["WandB"],
+    "categories": ["开发工具/模型评估","人工智能/模型训练"],
+    "sites": [
+      {"url":"https://wandb.ai/site","type":"product"},
+      {"url":"https://wandb.ai/site/articles/","type":"news"}
+    ]
+  },
+  {
+    "name": "Western Digital",
+    "aliases": ["西部数据","WD"],
+    "categories": ["存储/机械硬盘","存储/移动硬盘"],
+    "sites": [
+      {"url":"https://www.westerndigital.com/","type":"product"},
+      {"url":"https://www.westerndigital.com/zh-cn","type":"product"}
+    ]
+  },
+  {
+    "name": "WHOOP",
+    "aliases": ["Whoop Inc."],
+    "categories": ["消费电子/智能手环"],
+    "sites": [
+      {"url":"https://developer.whoop.com/","type":"docs"}
+    ]
+  },
+  {
+    "name": "Wolfram",
+    "aliases": ["Wolfram Research"],
+    "categories": ["软件/科学计算","开发工具/编程语言"],
+    "sites": [
+      {"url":"https://reference.wolfram.com/language/","type":"docs"},
+      {"url":"https://support.wolfram.com/","type":"support"},
+      {"url":"https://blog.wolfram.com/","type":"news"}
+    ]
+  },
+  {
+    "name": "Wondershare",
+    "aliases": ["万兴科技"],
+    "categories": ["软件/视频剪辑","软件/文档编辑"],
+    "sites": [
+      {"url":"https://www.wondershare.com/","type":"product"},
+      {"url":"https://filmora.wondershare.com/","type":"product"},
+      {"url":"https://pdf.wondershare.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "WPS",
+    "aliases": ["金山办公","Kingsoft"],
+    "categories": ["办公协作/办公套件","办公协作/文档编辑"],
+    "sites": [
+      {"url":"https://www.wps.cn/","type":"product"},
+      {"url":"https://help.wps.com/","type":"support"}
+    ]
+  },
+  {
+    "name": "Xiaomi",
+    "aliases": ["小米","Mi","小米科技","小米集团","Xiaomi Corporation"],
+    "categories": ["消费电子/智能手机","消费电子/折叠屏手机","消费电子/平板电脑","消费电子/智能手环","个人计算/笔记本电脑","智能家居/智能家电","智能家居/电视","汽车/纯电汽车"],
+    "sites": [
+      {"url":"https://www.mi.com/","type":"product"},
+      {"url":"https://www.mi.com/global/","type":"product"},
+      {"url":"https://www.mi.com/global/phone/","type":"product","keywords":["手机","Redmi","POCO"]},
+      {"url":"https://www.mi.com/global/support/","type":"support"},
+      {"url":"https://www.mi.com/service","type":"support"},
+      {"url":"https://www.mi.com/global/discover/","type":"news"},
+      {"url":"https://www.xiaomiev.com/","type":"product","keywords":["汽车","SU7","YU7"]},
+      {"url":"https://www.mi.com/global/smart-home/","type":"product","keywords":["智能家居"]},
+      {"url":"https://www.mi.com/global/product-list/","type":"product"},
+      {"url":"https://www.xiaomiev.com/su7","type":"product","keywords":["SU7"]},
+      {"url":"https://www.xiaomiev.com/yu7","type":"product","keywords":["YU7"]}
+    ]
+  },
+  {
+    "name": "XPeng",
+    "aliases": ["小鹏","小鹏汽车"],
+    "categories": ["汽车/纯电汽车","汽车电子/驾驶辅助","机器人/人形机器人"],
+    "sites": [
+      {"url":"https://www.xiaopeng.com/","type":"product"}
+    ]
+  },
+  {
+    "name": "XREAL",
+    "aliases": ["Nreal","XREAL Technology"],
+    "categories": ["空间计算/增强现实","空间计算/智能眼镜"],
+    "sites": [
+      {"url":"https://docs.xreal.com/","type":"docs"},
+      {"url":"https://www.xreal.com/support","type":"support"}
+    ]
+  },
+  {
+    "name": "Yamaha",
+    "aliases": ["雅马哈"],
+    "categories": ["音频/音响","音频/功放","音频/电子乐器"],
+    "sites": [
+      {"url":"https://www.yamaha.com/en/","type":"product"},
+      {"url":"https://www.yamaha.com.cn/","type":"product"},
+      {"url":"https://download.yamaha.com/","type":"support"}
+    ]
+  },
+  {
+    "name": "Zapier",
+    "aliases": ["Zapier Inc."],
+    "categories": ["智能体/工作流自动化","办公协作/无代码开发"],
+    "sites": [
+      {"url":"https://docs.zapier.com/","type":"docs"},
+      {"url":"https://zapier.com/blog/","type":"news"}
+    ]
+  },
+  {
+    "name": "Zhipu AI",
+    "aliases": ["智谱","智谱AI","Z.ai"],
+    "categories": ["人工智能/大语言模型","人工智能/多模态模型","智能体/通用智能体"],
+    "sites": [
+      {"url":"https://www.zhipuai.cn/zh","type":"product"},
+      {"url":"https://docs.bigmodel.cn/cn/guide/start/introduction","type":"docs"},
+      {"url":"https://docs.z.ai/guides/overview/quick-start","type":"docs"}
+    ]
+  },
+  {
+    "name": "Zilliz",
+    "aliases": ["Milvus"],
+    "categories": ["云计算/向量数据库"],
+    "sites": [
+      {"url":"https://milvus.io/","type":"product","keywords":["Milvus"]},
+      {"url":"https://milvus.io/docs","type":"docs","keywords":["Milvus"]},
+      {"url":"https://milvus.io/docs/zh","type":"docs","keywords":["Milvus"]}
+    ]
+  },
+  {
+    "name": "Zoom",
+    "aliases": ["Zoom Video Communications"],
+    "categories": ["办公协作/在线会议","办公协作/网络研讨会"],
+    "sites": [
+      {"url":"https://www.zoom.com/","type":"product"},
+      {"url":"https://developers.zoom.us/","type":"docs"}
+    ]
+  },
+  {
+    "name": "ZTE",
+    "aliases": ["中兴通讯","中兴"],
+    "categories": ["网络通信/通信设备","网络通信/路由器","消费电子/智能手机"],
+    "sites": [
+      {"url":"https://www.zte.com.cn/china/","type":"product"},
+      {"url":"https://www.zte.com.cn/global/","type":"product"}
+    ]
+  },
+  {
+    "name": "ZTE nubia",
+    "aliases": ["努比亚","REDMAGIC","红魔","Nubia"],
+    "categories": ["消费电子/智能手机","游戏/游戏手机"],
+    "sites": [
+      {"url":"https://www.nubia.com/cn","type":"product"}
+    ]
+  }
+]

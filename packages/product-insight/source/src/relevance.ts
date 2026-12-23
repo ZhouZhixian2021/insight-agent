@@ -102,7 +102,11 @@ export function productSearchName(name: string): string {
   }).replace(/\s+/gu, ' ').trim() || name.trim()
 }
 
-/** Identify the requested generation or an explicitly different one in a headline, snippet or publisher path. */
+/**
+ * Identify model generations in a headline, snippet or publisher path.
+ * @param product - Requested product and its known aliases.
+ * @returns A classifier for model evidence, or undefined when the product has no identifiable model code.
+ */
 export function productModelMatcher(product: Product): ((candidate: RelevanceCandidate) => 'requested' | 'other' | 'unspecified') | undefined {
   const normalize = (text: string) => text.normalize('NFKC').replace(/[()_\p{Pd}\s]+/gu, ' ').trim().toLowerCase()
   const names = [product.name, ...product.aliases ?? []]

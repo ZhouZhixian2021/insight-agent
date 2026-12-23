@@ -697,7 +697,7 @@ describe('the shipped Web composition', () => {
       const plan = (items: string[]) => '## Nano Banana 3 调研计划\n\n调查编辑能力、集成、竞品和可用性。\n\n```product-insight-plan-json\n'
         + JSON.stringify({ schemaVersion: 2, product: { name: 'Nano Banana 3', developer: 'Google', officialUrl: 'https://example.com/' },
           scope: '产品能力与使用边界', focus: { categories: ['performance', 'ecosystem', 'comparison', 'availability'] },
-          questions: items, searchQueries: items.map(q => [`Nano Banana 3 ${q}`]) }) + '\n```'
+          questions: items, searchQueries: items.map(q => [`Nano Banana 3 ${q}`]), limits: { maximumCandidatePages: 'auto' } }) + '\n```'
       const adapter = new class extends MinimalCompactionAdapter {
         override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
           if (options.purpose || options.system) {
@@ -855,6 +855,10 @@ describe('the shipped Web composition', () => {
         .toMatchInlineSnapshot('"**Keep the reader\'s question in the plan.** Preserve the comparison, decision or uncertainty the user wants to resolve, even when answering it takes several sources. A question such as “M6 的短时跑分表现能在持续负载下保持吗？这对长时间任务有什么影响？” belongs in the readable plan and in questions. Keep a simple lookup as a simple question. Derive the separate searchQueries from the material needed to answer each question. Once the user has chosen a focus for a broad topic, that choice narrows the topic: do not add a catch-all question about other trends, controversies, applications, or adjacent areas outside the chosen focus. Before submitting, map every readable and structured question and each query group to a confirmed direction or a named part of one compound direction; remove any item that lacks such a match. Do not fill the two-question minimum by reopening an excluded area; split a selected part into two answerable questions when necessary."')
       expect(planning?.split('\n').find(line => line.startsWith('For a named product, add newsSearchPhrases')))
         .toMatchInlineSnapshot('"For a named product, add newsSearchPhrases in question order. Give one short phrase per question in the language publications use in headlines, such as “SVG export”, “hands-on review” or “Figma integration”. Omit the product name from each phrase. Bing News searches the product name on its own and paired with each phrase. Keep the detailed web queries in searchQueries. For a general research topic, omit newsSearchPhrases."')
+      expect(planning?.split('\n').find(line => line.startsWith('**Select sources by relevance')))
+        .toMatchInlineSnapshot('"**Select sources by relevance to each question.** Show the exact official starting URL from the execution block or explain that discovery starts with public search if none is known. For a named product explain that the workflow can also read matching entries from a verified manufacturer directory and run site-specific searches for missing official material alongside open web and news searches. The directory imposes no fixed count on matched entries or targeted queries. The workflow generates those site: queries itself. Keep searchQueries and newsSearchPhrases independent of the directory. List additional sites only when the reader explicitly requests them."')
+      expect(planning?.split('\n').find(line => line.startsWith('For a non-conference plan')))
+        .toMatchInlineSnapshot('"For a non-conference plan with officialUrl, set limits.maximumCandidatePages to "auto" unless the reader specifies a first-round page count from 1 to 80. State the resulting ceiling in the readable plan. For 2–3, 4–5, 6–7, 8–9 or 10 questions the respective limits are 30, 40, 50, 65 or 80 pages. For conferences and topics without officialUrl, omit limits for the 30-page allowance or specify a smaller count if requested."')
       expect(toolNames(ctx, handle.agent)).toContain('run_product_investigation')
       expect(toolNames(ctx, handle.agent)).toContain('get_product_investigation')
       expect(toolNames(ctx, handle.agent)).not.toContain('job_output')
@@ -907,7 +911,7 @@ describe('the shipped Web composition', () => {
       })
       const noEdition = await submitConference('missing-conference-edition', conferencePlan({}))
       expect(noEdition.isError).toBe(true)
-      expect(noEdition.content).toContainEqual(expect.objectContaining({ type: 'text', text: expect.stringContaining('edition') }))
+      expect(noEdition.content.some(item => item.type === 'text' && item.text.includes('edition'))).toBe(true)
       expect(review).not.toHaveBeenCalled()
       const confirmed = conferencePlan({ edition: '2024' })
       const accepted = await submitConference('approved-conference-edition', confirmed)

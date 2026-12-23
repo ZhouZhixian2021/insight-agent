@@ -48,7 +48,7 @@ function conferencePlan(agendaUrl?: string, withOfficialSite = true, track?: str
   }
   return ['# WWDC 2024', '```product-insight-plan-json', JSON.stringify(payload), '```'].join('\n')
 }
-const labels: Record<string, string> = { draft: '调查草稿', pages: '来源发现与网页抓取', evidence: '证据提取',
+const labels: Record<string, string> = { firstRoundLimit: '首轮最多 {count} 页', draft: '调查草稿', pages: '来源发现与网页抓取', evidence: '证据提取',
   summaryStage: '逐篇提要与全文审核', summariesRead: '已生成提要（篇）', summariesReviewed: '已审核提要（篇）',
   review: '语义审核', verification: '独立佐证', report: '报告生成', done: '已完成', sourcePages: '候选页 / 可用正文',
   discoveredPages: '首轮发现候选', excludedPages: '筛除', captureRate: '首轮成功率', totalCaptured: '累计取得正文',
@@ -73,6 +73,15 @@ it('shows the executable method on the approval card before a background task ex
   expect(ui.container.textContent).toBe('webMethod · openWebStart')
   ui.rerender(<InsightPlanMethod review={review(productPlan({ ...chip, officialUrl: 'https://www.apple.com/' }))} t={t} />)
   expect(ui.container.textContent).toBe('webMethod · officialStartingSite https://www.apple.com/')
+  for (const [limit, count] of [['auto', 50], [44, 44], [undefined, 30], [90, undefined]] as const) {
+    const approval = ['# 芯片调查', '```product-insight-plan-json', JSON.stringify({ schemaVersion: 2,
+      product: { ...chip, officialUrl: 'https://www.apple.com/' },
+      questions: ['CPU?', 'GPU?', 'Memory?', 'Storage?', 'Power?', 'Cost?'],
+      limits: limit === undefined ? undefined : { maximumCandidatePages: limit } }), '```'].join('\n')
+    ui.rerender(<InsightPlanMethod review={review(approval)} t={t} />)
+    const label = count === undefined ? '' : ` · 首轮最多 ${count} 页`
+    expect(ui.container.textContent).toBe('webMethod · officialStartingSite https://www.apple.com/' + label)
+  }
   ui.rerender(<InsightPlanMethod review={review(productPlan({ ...chip, officialUrl: 'https://u:p@example.org/' }, 'json'))} t={t} />)
   expect(ui.container.textContent).toBe('webMethod')
   const agenda = 'https://developer.apple.com/videos/wwdc2024/'

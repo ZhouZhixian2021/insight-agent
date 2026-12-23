@@ -1716,12 +1716,41 @@ describe('product plan approval handoff', () => {
     }
   })
 
-  it('sets thirty candidate slots when a focus plan omits its reading budget and preserves an approved smaller budget', () => {
-    for (const limits of [undefined, {}]) {
-      expect(parseProductPlanMarkdown(markdown({ ...focusPayload, limits })).limits.maximumCandidatePages).toBe(30)
+  it.each([[2, 30], [3, 30], [4, 40], [5, 40], [6, 50], [7, 50], [8, 65], [9, 65], [10, 80]])(
+    'resolves an auto plan with %i questions to %i first-round slots on approval', (count, expected) => {
+      const questions = Array.from({ length: count }, (_, index) => `Product question ${index + 1}?`)
+      const proposal = { ...focusPayload, questions, limits: { maximumCandidatePages: 'auto' },
+        searchQueries: questions.map(question => [question]) }
+      const approval = productPlanFromApproval({ sessionId: 'session', identity: 'approval',
+        markdown: markdown(proposal), reviewedAt: '2026-12-16T00:00:00Z' })
+      expect(approval.plan.limits?.maximumCandidatePages).toBe(expected)
+    })
+
+  it('preserves omitted and explicit product allowances, including approvals from before the auto schedule', () => {
+    const questions = Array.from({ length: 6 }, (_, index) => `Feature ${index + 1}?`)
+    const limit = (limits?: object) =>
+      parseProductPlanMarkdown(markdown({ ...focusPayload, limits, questions })).limits.maximumCandidatePages
+    expect(limit()).toBe(30)
+    expect(limit({})).toBe(30)
+    for (const maximumCandidatePages of [1, 12, 30, 60, 80]) expect(limit({ maximumCandidatePages })).toBe(maximumCandidatePages)
+    expect(() => limit({ maximumCandidatePages: 81 })).toThrow(/at most 80/u)
+    for (const maximumCandidatePages of [0, -2, 3.5, '80', null]) {
+      expect(() => limit({ maximumCandidatePages })).toThrow(/positive integer/u)
     }
-    const smaller = parseProductPlanMarkdown(markdown({ ...focusPayload, limits: { maximumCandidatePages: 12 } }))
-    expect(smaller.limits.maximumCandidatePages).toBe(12)
+  })
+
+  it('keeps the 30-page ceiling for legacy plans, open topics and conferences with an official site', () => {
+    const topic = { ...focusPayload, product: { name: 'Open topic', developer: 'Community' } }
+    const conference = { ...conferencePayload, product: { ...conferencePayload.product, officialUrl: 'https://example.org/' } }
+    for (const input of [topic, conference]) {
+      expect(parseProductPlanMarkdown(markdown({ ...input, limits: undefined })).limits.maximumCandidatePages).toBe(30)
+    }
+    for (const input of [payload, topic, conference]) {
+      const read = (maximumCandidatePages: string | number) =>
+        parseProductPlanMarkdown(markdown({ ...input, limits: { maximumCandidatePages } }))
+      expect(() => read(31)).toThrow(/at most 30/u)
+      expect(() => read('auto')).toThrow(/positive integer/u)
+    }
   })
 
   it('hands separate search intents to their approved questions and validates the alignment', () => {

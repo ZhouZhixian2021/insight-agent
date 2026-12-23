@@ -1,6 +1,14 @@
-# DeepSeek Harness
+# Insight Agent
 
 English | [中文](README.zh.md)
+
+**[Windows user guide · From download to your first report](docs/user/guide/insight.md)**
+
+Insight Agent investigates products, technologies, and conferences and reviews papers in full. Choose **Insight / 洞察**, ask a research question, and approve the plan. Follow progress, check the sources, and download the report in the same session.
+
+## DeepSeek Harness
+
+Insight Agent builds on DeepSeek Harness. You may see the framework name in the browser.
 
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
@@ -16,31 +24,24 @@ Review the [safety notice](SAFETY.md) before running the project.
 
 ## Run
 
-### Run from `npm`
-
-Install `Node.js`, then run:
-
-```sh
-npx @deepseek-ai/dsh web
-```
-
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
+On Windows, follow the [user guide](docs/user/guide/insight.md) for first-time installation and model setup. After setup, run `pnpm run insight:web` in the original project folder.
 
 ### Run from source
 
-To run from a repository checkout:
+With [Node.js, Git, and pnpm](docs/development.md) installed, build from this repository.
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/ZhouZhixian2021/insight-agent.git
+cd insight-agent
 pnpm install
-pnpm run build
-pnpm dsh web
+pnpm run build:artifacts
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+On Windows, run `pnpm run insight:web`. It defaults to `http://localhost:3080` and stores data in the project’s `.dsh-runtime` folder. On other platforms, run `pnpm dsh web`. Both commands use the built files. Use the same launcher each time to find your existing sessions.
 
-On Windows, `pnpm run insight:web` opens the insight UI at `http://localhost:3080`. This address supports DeepSeek account sign-in and reuses the local Web session cookie across restarts. It uses the checkout's `.dsh-runtime` directory. Pass `-RuntimeHome <directory>` to open existing conversations stored elsewhere or `-Port <number>` to choose another port. With `-Port 0`, the launcher prints the loopback address and port assigned by the OS.
+### Upstream DeepSeek Harness on npm
+
+`npx @deepseek-ai/dsh web` starts the general Web UI published upstream. Follow the steps above for this repository’s **Insight / 洞察** mode. See the [Web UI guide](docs/user/guide/index.md) for general usage.
 
 ## Community and support
 

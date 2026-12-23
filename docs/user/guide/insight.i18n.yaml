@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for insight.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/user/guide/insight.md
+/use-insight-agent-on-windows:
+  en: d5427c94de978c5b
+  zh: fde2fd7a0657e371
+/use-insight-agent-on-windows/1-install-the-prerequisites:
+  en: eb06b8fd19d136b6
+  zh: 3df3a72306961e2a
+/use-insight-agent-on-windows/2-download-and-start-insight-agent:
+  en: 9aeeb17c1e2121ba
+  zh: f9441de1e1183367
+/use-insight-agent-on-windows/3-set-up-a-model-and-workspace:
+  en: 5013686778034773
+  zh: 002dc344af641021
+/use-insight-agent-on-windows/4-run-your-first-investigation:
+  en: 1b63c6d656f53e3b
+  zh: 125e953cabc1ae79
+/use-insight-agent-on-windows/5-try-other-research-questions:
+  en: deaae42ac22fac11
+  zh: 72b4da01d14438ec
+/use-insight-agent-on-windows/restart-and-find-your-reports:
+  en: 581849648d2ca98e
+  zh: 1e55b96e80729e07
+/use-insight-agent-on-windows/troubleshooting:
+  en: b70556121a5cbf33
+  zh: 13e00b8c8a452594

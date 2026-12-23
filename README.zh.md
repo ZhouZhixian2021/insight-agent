@@ -1,6 +1,14 @@
-# DeepSeek Harness
+# Insight Agent
 
 [English](README.md) | 中文
+
+**[Windows 使用说明 · 从下载到生成第一份报告](docs/user/guide/insight.zh.md)**
+
+Insight Agent 支持产品洞察、技术洞察、会议洞察和论文精读。选择「Insight / 洞察」，提出研究问题并确认计划后，就能在会话中跟踪调查进度、核对原文并下载报告。
+
+## DeepSeek Harness
+
+本项目基于 DeepSeek Harness 构建，网页上可能会显示这个框架的名称。
 
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
@@ -18,33 +26,26 @@ DeepSeek Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来
 
 ## 运行
 
-### 通过 `npm` 运行
-
-安装 `Node.js`，然后运行：
-
-```sh
-npx @deepseek-ai/dsh web
-```
-
-该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI，本机启动时还会用默认浏览器打开页面。通过 SSH 启动时只打印宿主机 URL，因为本地转发地址由 SSH 客户端或编辑器持有。传入 `--no-open` 可仅运行服务器而不打开浏览器。详见 [Web UI 指南](docs/user/guide/index.zh.md)。
+Windows 用户请按[使用说明](docs/user/guide/insight.zh.md)完成首次安装和模型配置。已安装时，在原项目目录中运行 `pnpm run insight:web`。
 
 <a id="run-from-source"></a>
 
 ### 从源码运行
 
-如需从仓库源码运行：
+已准备好 [Node.js、Git 和 pnpm](docs/development.zh.md) 的用户可以从本仓库构建。
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/ZhouZhixian2021/insight-agent.git
+cd insight-agent
 pnpm install
-pnpm run build
-pnpm dsh web
+pnpm run build:artifacts
 ```
 
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
+Windows 上运行 `pnpm run insight:web`，默认使用 `http://localhost:3080` 和项目内的 `.dsh-runtime` 数据目录。其他平台可用 `pnpm dsh web` 启动。两条命令都使用已构建的文件。请固定使用同一种启动方式，方便找回原来的会话。
 
-在 Windows 上，`pnpm run insight:web` 使用 `http://localhost:3080` 打开洞察界面。该地址支持 DeepSeek 账号登录，重启后会复用本地网页的会话 Cookie。默认数据目录为当前检出目录下的 `.dsh-runtime`。要打开其他目录中已有的对话，可传入 `-RuntimeHome <目录>`。要指定端口，可传入 `-Port <端口号>`。传入 `-Port 0` 时，启动器会打印实际监听的回环地址和系统分配的端口。
+### 上游 DeepSeek Harness 的 npm 入口
+
+`npx @deepseek-ai/dsh web` 启动上游发布的通用 Web UI。要使用本仓库的「Insight / 洞察」，请按上面的步骤启动。通用界面操作见 [Web UI 指南](docs/user/guide/index.zh.md)。
 
 ## 社区与支持
 

@@ -7,6 +7,25 @@ export interface ProductSourceFunnel {
   readonly schemaVersion: 1
   readonly planId: string
   readonly runId: string
+  /** Each row counts its own matching URLs, even if another channel found them too. */
+  readonly reviewSources?: readonly {
+    readonly source: string
+    readonly requestUrl?: string
+    readonly returned: number
+    readonly matched: number
+    readonly selected: number
+    readonly read: number
+    readonly cited: number
+  }[]
+  /** The same destination can answer more than one query. Never sum these rows for unique page totals. */
+  readonly officialSearches?: readonly {
+    readonly query: string
+    readonly returned: number
+    readonly matched: number
+    readonly selected: number
+    readonly read: number
+    readonly cited: number
+  }[]
   readonly sources: readonly {
     readonly source: TopicSource | 'web'
     readonly attempts: number
@@ -76,5 +95,29 @@ export function productSourceFunnel(planId: string, runId: string, discovery: Pr
       pages: sourcePages,
     }
   })
-  return { schemaVersion: 1, planId, runId, sources }
+  const byId = new Map(selected.map(page => [page.candidatePageId, page]))
+  const counts = (ids: readonly CandidatePage['candidatePageId'][]) => {
+    const read = ids.filter(id => snapshots.get(id)?.status === 'available')
+    const cited = read.filter((id) => {
+      const page = byId.get(id)
+      return page && citedUrls.has(candidateKey(page.url))
+    })
+    return { selected: ids.length, read: read.length, cited: cited.length }
+  }
+  const officialSearches = discovery.searches.flatMap(({ query, returnedCount, officialSearch }) => {
+    if (!officialSearch) return []
+    return [{ query, returned: returnedCount ?? 0, matched: officialSearch.matchedCount,
+      ...counts(officialSearch.selectedPageIds) }]
+  })
+  const history = discovery.history
+  const reviewSources = [
+    ...discovery.feedAttempts?.flatMap(item => item.selectedPageIds ? [{
+      source: item.source, requestUrl: item.requestUrl, returned: item.returnedCount ?? 0,
+      matched: item.acceptedCount ?? 0, ...counts(item.selectedPageIds),
+    }] : []) ?? [],
+    ...history ? [{ source: 'history', returned: history.returnedCount, matched: history.acceptedCount,
+      ...counts(history.selectedPageIds) }] : [],
+  ]
+  return { schemaVersion: 1, planId, runId, sources, ...(officialSearches.length && { officialSearches }),
+    ...(reviewSources.length && { reviewSources }) }
 }

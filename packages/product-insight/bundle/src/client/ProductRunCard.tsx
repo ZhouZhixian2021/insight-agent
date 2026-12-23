@@ -9,7 +9,7 @@ import type { ChatNode, ChatNodeViewProps } from '@deepseek-ai/dsh-client-ui-cha
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-user-questions/client'
-import { insightPlanRoute, readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
+import { firstRoundPageLimit, insightPlanRoute, readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
 import type { CandidatePage, ProductFailure, SourceSnapshot } from '@deepseek-ai/dsh-product-insight-model'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-product-insight-workflow'
@@ -311,6 +311,7 @@ export const productChatDefinition: ConversationNodeDefinition<ProductChatRun> =
 }
 
 const zh = {
+  firstRoundLimit: '首轮最多 {count} 页',
   webMethod: '调查方式 · 网页调查', officialStartingSite: '官网起点', openWebStart: '未指定官网，使用公开搜索', paperMethod: '调查方式 · 论文精读',
   conferenceTitle: '会议洞察', conferenceMethod: '调查方式 · 会议洞察', conferenceEdition: '届次',
   conferenceScope: '调查范围', conferenceTrack: '限定分会场', conferenceAgenda: '议程', findConferenceAgenda: '调查时查找本届议程',
@@ -334,6 +335,7 @@ const zh = {
 } as const
 type ProductRunKey = keyof typeof zh
 const en: Record<ProductRunKey, string> = {
+  firstRoundLimit: 'Up to {count} first-round pages',
   webMethod: 'Method · Web investigation', officialStartingSite: 'Official starting site', openWebStart: 'Public search (no official site specified)', paperMethod: 'Method · Paper review',
   conferenceTitle: 'Conference insight', conferenceMethod: 'Method · Conference insight', conferenceEdition: 'Edition',
   conferenceScope: 'Scope', conferenceTrack: 'Selected track', conferenceAgenda: 'Agenda', findConferenceAgenda: 'Look for this edition’s agenda during the investigation',
@@ -690,6 +692,12 @@ function reviewedWebPlan(markdown: string) {
     || typeof value.product.developer !== 'string') return undefined
   const officialSite = 'officialUrl' in value.product ? reviewedUrl(value.product.officialUrl) : null
   const conference = value.conference
+  if (officialSite && value.schemaVersion === 2 && conference === undefined && Array.isArray(value.questions)
+    && value.questions.length >= 2 && value.questions.length <= 10) {
+    const requested = record(value.limits) ? value.limits.maximumCandidatePages : undefined
+    try { return { officialSite, pageLimit: firstRoundPageLimit('product', value.questions.length, requested) } }
+    catch { return { officialSite } }
+  }
   if (value.schemaVersion !== 2 || !record(conference) || typeof conference.edition !== 'string'
     || !conference.edition.trim()) return { officialSite }
   return { officialSite, conference: { edition: conference.edition.trim(), agenda: reviewedUrl(conference.agendaUrl),
@@ -710,6 +718,7 @@ export function InsightPlanMethod({ review, t }: Pick<PropsRuntime<'conversation
     {conference?.track && <> · {t('conferenceTrack')} <bdi>{conference.track}</bdi></>}
     {plan?.officialSite === null && !conference ? <> · {t('openWebStart')}</>
       : plan?.officialSite && <> · {t('officialStartingSite')} <bdi>{plan.officialSite}</bdi></>}
+    {plan?.pageLimit !== undefined && <> · {t('firstRoundLimit').replace('{count}', String(plan.pageLimit))}</>}
     {conference && <> · {conference.agenda ? <>{t('conferenceAgenda')} <bdi>{conference.agenda}</bdi></>
       : t('findConferenceAgenda')}</>}</span>
 }
