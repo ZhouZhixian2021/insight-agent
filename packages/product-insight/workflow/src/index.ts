@@ -62,6 +62,8 @@ export const inject = ['tools']
 export interface Config {
   /** Absolute file path or a name in the package references directory. */
   writingReferenceFile?: string
+  /** Profile-local cache of public source URLs indexed by workspace and product. Omit to disable. */
+  sourceHistoryDirectory?: string
   /** Concurrent webpages, each holding its slot for joint reading and independent text review. */
   materialModelConcurrency?: number
   /** Experimental metadata review for subjects without an official site. */
@@ -77,6 +79,7 @@ export interface Config {
 }
 export const Config: z<Config> = z.object({
   writingReferenceFile: z.string().min(1),
+  sourceHistoryDirectory: z.string().min(1),
   materialModelConcurrency: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(DEFAULT_MATERIAL_MODEL_CONCURRENCY),
   topicReviewEnabled: z.boolean().default(false),
   exaFallbackEnabled: z.boolean().default(false),
@@ -94,7 +97,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     (input, adapters, signal) => runApprovedProductInvestigation({ ...input, materialModelConcurrency,
       topicReviewEnabled: config.topicReviewEnabled === true }, adapters, signal),
     signal => readProductWritingReference(config.writingReferenceFile, ctx.get('officeToPdf'), signal),
-    config.exaFallbackEnabled === true, technicalPageReadPolicy(config))
+    config.exaFallbackEnabled === true, technicalPageReadPolicy(config), config.sourceHistoryDirectory)
   ctx.on('tools/execute', async (exec, next) => {
     if (exec.name === 'exit_plan_mode') {
       if (exec.agent && ctx.get('jobs')?.list(exec.agent.session.id).some(job =>
@@ -170,6 +173,8 @@ export interface ProductInvestigationCheckpoint {
 /** Model routing and any model-visible request logging belong to this adapter's owner. */
 export interface ProductInvestigationAdapters {
   readonly conferenceNavigationScope?: object
+  /** Previously cited public links. Always reacquire them before using them in this run. */
+  readonly historicalSources?: ProductDiscoveryAdapters['historicalSources']
   readonly web: ProductPageFetchAdapters['web'] & {
     search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
   }
@@ -312,6 +317,7 @@ export async function runProductInvestigation(input: ProductInvestigationInput,
     ? deadline : AbortSignal.any([signal, deadline])
   let discovery = input.checkpoint?.discovery
     ?? await discoverCandidatePages(input, { web: adapters.web, now: adapters.now,
+      ...adapters.historicalSources && { historicalSources: adapters.historicalSources },
       ...adapters.fallbackWeb === undefined ? {} : { fallbackWeb: adapters.fallbackWeb },
       ...adapters.officialFeed === undefined ? {} : { officialFeed: adapters.officialFeed },
       ...adapters.newsFeed === undefined ? {} : { newsFeed: adapters.newsFeed },

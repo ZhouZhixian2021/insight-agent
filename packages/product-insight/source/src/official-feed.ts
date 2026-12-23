@@ -1,7 +1,10 @@
 /** Official site feeds and sitemaps, read without a third-party search engine. */
 import { parse, type DefaultTreeAdapterTypes } from 'parse5'
+import type { Product } from '@deepseek-ai/dsh-product-insight-model'
 import type { WebFetchResult } from '@deepseek-ai/dsh-web'
 import { conferenceProgrammePriority } from './conference-sources.ts'
+import { matchOfficialSite, specificationTitle, type OfficialSite } from './official-catalog.ts'
+import { namesDistinctProductTerm, productModelMatcher } from './relevance.ts'
 
 type Node = DefaultTreeAdapterTypes.Node
 
@@ -11,6 +14,8 @@ export interface OfficialLink {
   readonly url: string
   /** Item title when the source provides one. */
   readonly title?: string
+  /** Visible excerpt for discovery only. Evidence still requires reading the selected original. */
+  readonly snippet?: string
   /** Source publication timestamp in its original textual form. */
   readonly publishedAt?: string
   /** Confirmed entry page that linked this conference material, when known. */
@@ -245,6 +250,139 @@ function settle(links: OfficialLink[], maximum: number): OfficialLink[] {
   return [...unique.values()].sort((left, right) => stamp(right) - stamp(left)).slice(0, maximum)
 }
 
+/** Share the result window so dated posts cannot displace every undated product page. */
+function withProductLinks(newest: OfficialLink[], children: OfficialLink[], maximum: number): OfficialLink[] {
+  if (!children.length) return newest
+  const selected = new Map<string, OfficialLink>()
+  for (let i = 0; selected.size < maximum && (i < newest.length || i < children.length); i++) {
+    for (const link of [newest[i], children[i]]) {
+      if (link && selected.size < maximum && !selected.has(link.url)) selected.set(link.url, link)
+    }
+  }
+  return settle([...selected.values()], maximum)
+}
+
+interface EntryOptions {
+  product: Product
+  sites: readonly OfficialSite[]
+  fetch: (url: string) => Promise<WebFetchResult>
+  accept: (link: OfficialLink) => boolean
+  maximumLinks: number
+  visited: Set<string>
+  shouldStop: () => boolean
+}
+
+function visibleText(node: Node): string {
+  if ('value' in node) return node.value
+  if ('tagName' in node && /^(?:script|style|noscript|template|nav|footer|aside|a|head)$/u.test(node.tagName)) return ''
+  if (attr(node, 'aria-hidden') === 'true' || attr(node, 'role') === 'navigation'
+    || 'attrs' in node && node.attrs.some(item => item.name === 'hidden')) return ''
+  return children(node).map(visibleText).join(' ')
+}
+
+/** Inspect body text when only the product family is named in the heading. */
+function modelExcerpt(root: Node, product: Product): string | undefined {
+  const matcher = productModelMatcher(product)
+  if (!matcher) return undefined
+  const body = visibleText(find(root, 'main') ?? find(root, 'article') ?? root).replace(/\s+/gu, ' ').trim()
+  const generation = matcher({ url: '', snippet: body })
+  if (generation === 'unspecified') return undefined
+  for (let start = 0; start < body.length; start += 320) {
+    const snippet = body.slice(start, start + 480)
+    if (matcher({ url: '', snippet }) === generation) return snippet
+  }
+  return undefined
+}
+
+function entryPage(fetched: WebFetchResult, options: EntryOptions) {
+  const content = bodyText(fetched)
+  const base = new URL(fetched.url)
+  const site = matchOfficialSite(base, options.sites)
+  if (fetched.statusCode < 200 || fetched.statusCode >= 300 || !content || !site) {
+    throw new RangeError(`Manufacturer entry returned no usable page in a verified section (HTTP ${fetched.statusCode})`)
+  }
+  const root = parse(content)
+  const heading = find(root, 'title') ?? find(root, 'h1')
+  const title = heading && text(heading)
+  const snippet = site.type === 'specs' && !site.directory ? modelExcerpt(root, options.product) : undefined
+  const self: OfficialLink = { url: fetched.url, ...(title && { title }), ...(snippet && { snippet }) }
+  const anchors: OfficialLink[] = []
+  for (const node of all(root)) {
+    if (!tag(node, 'a')) continue
+    const url = publicLink(attr(node, 'href'), fetched.url)
+    if (!url || url === fetched.url || !matchOfficialSite(new URL(url), options.sites)) continue
+    const label = text(node) || attr(node, 'aria-label')
+    anchors.push({ url, ...(label && { title: label }) })
+  }
+  return { site, base, self, anchors }
+}
+
+function modelCards(base: URL, anchors: OfficialLink[], options: EntryOptions): OfficialLink[] {
+  const prefix = base.pathname.replace(/\/+$/u, '') + '/'
+  const matcher = productModelMatcher(options.product)
+  const models = anchors.filter((anchor) => {
+    const child = new URL(anchor.url)
+    if (!anchor.title || child.origin !== base.origin || !child.pathname.startsWith(prefix)
+      || !/^[\w.-]+\/?$/u.test(child.pathname.slice(prefix.length)) || child.search) return false
+    const metadata = { title: anchor.title, url: '' }
+    return matcher ? matcher(metadata) === 'requested' : namesDistinctProductTerm(metadata, options.product)
+  })
+  // If a device is also named, use its cards in preference to other devices carrying the same chip.
+  const specific = models.filter(model => namesDistinctProductTerm(model, options.product))
+  return settle(specific.length ? specific : models, options.maximumLinks)
+}
+
+/**
+ * Inspect a verified entry and, for a model directory, follow matching model cards once.
+ * The caller records an entry failure. A failed card leaves other cards usable and is recorded separately.
+ * @param url - URL selected from the manufacturer's catalog.
+ * @param options - Approved identity, bounded transport, shared visit set and cancellation check.
+ * @returns Candidate documents, excluding navigation pages, and diagnostics for individual requests.
+ */
+export async function discoverOfficialEntry(url: string, options: EntryOptions): Promise<OfficialFeedResult> {
+  if (options.visited.has(url) || options.shouldStop()) return { links: [], notes: [], probes: [] }
+  options.visited.add(url)
+  const page = entryPage(await options.fetch(url), options)
+  options.visited.add(page.base.href)
+  const { site, base, self, anchors } = page
+  const candidates = [...(!site.directory && (self.title || self.snippet) ? [self] : []), ...anchors]
+  const links = candidates.filter(link => !matchOfficialSite(new URL(link.url), options.sites)?.directory && options.accept(link))
+  const notes: string[] = []
+  const probes: OfficialFeedProbe[] = [{ url: base.href, status: 'success',
+    returnedCount: candidates.length, acceptedCount: settle(links, options.maximumLinks).length }]
+  if (site.directory && site.keywords?.length) {
+    const matcher = productModelMatcher(options.product)
+    for (const model of modelCards(base, anchors, options)) {
+      if (options.shouldStop()) break
+      if (!model.title || options.visited.has(model.url)) continue
+      options.visited.add(model.url)
+      try {
+        const detail = entryPage(await options.fetch(model.url), options)
+        if (detail.base.href !== model.url || detail.site !== site || matcher?.(detail.self) === 'other') {
+          throw new RangeError('The returned page does not match the selected model card')
+        }
+        const documents: OfficialLink[] = []
+        for (const link of detail.anchors) {
+          if (!link.title || !specificationTitle(link.title) || matcher?.(link) === 'other') continue
+          const target = new URL(link.url)
+          const section = matchOfficialSite(target, options.sites)
+          if (target.origin !== base.origin || !section || section.directory || section.type === 'community') continue
+          const document = { url: link.url, title: model.title + ' · ' + link.title }
+          if (options.accept(document)) documents.push(document)
+        }
+        links.push(...documents)
+        probes.push({ url: model.url, status: 'success', returnedCount: detail.anchors.length,
+          acceptedCount: settle(documents, options.maximumLinks).length })
+      } catch (error: unknown) {
+        const reason = error instanceof Error ? error.message.slice(0, 120) : '请求失败'
+        notes.push(`机型资料 ${model.url}：${reason}`)
+        probes.push({ url: model.url, status: 'failed', reason })
+      }
+    }
+  }
+  return { links: settle(links, options.maximumLinks), notes, probes }
+}
+
 /**
  * Discover links an official product site publishes, preferring its feeds over its sitemap.
  *
@@ -351,7 +489,7 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
     }
     const links = settle(accepted, options.maximumLinks)
     notes.push(`订阅源 ${candidate}：${items.length} 条，命中 ${links.length} 条`)
-    return { links, notes, probes }
+    return { links: withProductLinks(links, acceptedPageLinks, options.maximumLinks), notes, probes }
   }
 
   for (const path of ['/sitemap.xml', '/sitemap_index.xml']) {
@@ -375,7 +513,8 @@ export async function discoverOfficialLinks(officialUrl: string, options: Offici
       continue
     }
     notes.push(`站点地图 ${location}：${pages.length} 条，命中 ${accepted.length} 条`)
-    return { links: settle(accepted.map(url => ({ url })), options.maximumLinks), notes, probes }
+    const links = settle(accepted.map(url => ({ url })), options.maximumLinks)
+    return { links: withProductLinks(links, acceptedPageLinks, options.maximumLinks), notes, probes }
   }
   if (acceptedPageLinks.length) {
     const links = settle(acceptedPageLinks, options.maximumLinks)

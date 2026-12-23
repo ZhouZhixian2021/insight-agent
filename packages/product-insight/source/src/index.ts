@@ -3,7 +3,7 @@ import { createProductBatchResult, createProductFailureId,
   isExecutableProductPlan, type CandidatePage, type Product, type ProductBatchResult,
   type ProductFailure, type ProductFailureId, type ProductPlan, type ProductQuestionId,
 } from '@deepseek-ai/dsh-product-insight-model'
-import type { WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
+import type { WebFetchRequest, WebFetchResult, WebSearchRequest, WebSearchResult, WebSearchSource } from '@deepseek-ai/dsh-web'
 import { productQuestionTerms } from './page-content.ts'
 import { namesDistinctProductTerm, productSearchName, questionTermHits, scoreTopicRelevance } from './relevance.ts'
 import { searchProductAlternatives } from './windows-search.ts'
@@ -13,9 +13,12 @@ export { conferenceBrand, conferencePlanOrigin, organiserHost } from './conferen
 import { conferenceIndexQueries, conferenceIndexRecoveryQuery, conferenceRelatedMaterialLink, conferenceMaterialKey,
   conferenceRelatedSourceQuery, conferenceTextMaterialQuery,
   conferenceNavigationSeed, conferenceSearchQuery, conferenceWaypoints, rankConferenceSource } from './conference-sources.ts'
-import type { OfficialFeedProbe, OfficialFeedResult, OfficialLink } from './official-feed.ts'
+import { discoverOfficialEntry, type OfficialFeedProbe, type OfficialFeedResult, type OfficialLink } from './official-feed.ts'
+import { matchOfficialSite, productOfficialSites } from './official-catalog.ts'
+import { matchesOfficialQuery, officialEntryUrls, officialQueries, type OfficialQuery } from './official-search.ts'
 import type { NewsFeedResult } from './news-feed.ts'
 import { newsFeedUrl } from './news-feed.ts'
+import { discoverReviews, type ReviewResult } from './review-discovery.ts'
 import type { TopicReviewLink, TopicSource, TopicSourceLink, TopicSourceResult, TopicSourceScan } from './topic-sources.ts'
 import { GITHUB_MINIMUM_STARS, topicSourceTerms } from './topic-sources.ts'
 
@@ -34,6 +37,10 @@ export { cropProductImageDetail, type FigureDetailRegion } from './article-image
 export { fetchProductPages, PRODUCT_PAGE_FETCH_CONCURRENCY, sameProductPageFacts } from './page-fetch.ts'
 export type { ProductPageFetchAdapters, ProductPageFetchResult } from './page-fetch.ts'
 export { discoverOfficialLinks, parseConferenceNavigationLinks, parseConferenceRelatedLinks, OFFICIAL_FEED_PATHS } from './official-feed.ts'
+export { matchOfficialSite, productOfficialSites } from './official-catalog.ts'
+export { isReviewArticle, matchReviewSite, reviewMatcher } from './review-catalog.ts'
+export { reviewPageReader } from './review-discovery.ts'
+export { productModelMatcher } from './relevance.ts'
 export type { OfficialFeedOptions, OfficialFeedProbe, OfficialFeedResult, OfficialLink } from './official-feed.ts'
 export { MINIMUM_QUESTION_TERM_HITS, relevanceSignals, questionTermHits, scoreCandidateRelevance } from './relevance.ts'
 export type { RelevanceCandidate, RelevanceSignals, RelevanceVerdict } from './relevance.ts'
@@ -52,6 +59,12 @@ export type { NewsFeedOptions, NewsFeedResult } from './news-feed.ts'
 /** One query and its observed outcome, including empty searches and unstarted queries. */
 export interface ProductSearchAttempt {
   readonly questionId: ProductQuestionId
+  /** A dedicated manufacturer query, including overlapping selections attributed to an earlier channel. */
+  readonly officialSearch?: {
+    readonly questionIds: readonly ProductQuestionId[]
+    readonly matchedCount: number
+    readonly selectedPageIds: readonly CandidatePage['candidatePageId'][]
+  }
   readonly query: string
   readonly status: 'success' | 'failed' | 'cancelled' | 'skipped'
   readonly returnedCount?: number
@@ -87,6 +100,12 @@ export interface ProductDiscoveryResult {
   }[]
   /** Product-site and news-feed outcomes before the common candidate allocation. */
   readonly feedAttempts?: readonly ProductFeedAttempt[]
+  /** Previous public links rechecked against this plan, including overlap with new discoveries. */
+  readonly history?: {
+    readonly returnedCount: number
+    readonly acceptedCount: number
+    readonly selectedPageIds: readonly CandidatePage['candidatePageId'][]
+  }
   /** Per-question structured-source results retained in durable investigation checkpoints. */
   readonly topicSourceAttempts?: readonly ProductTopicSourceAttempt[]
   /** Explicitly unsuitable sources on a source-specific approved plan. */
@@ -115,7 +134,7 @@ export interface ProductNewsSearchAttempt {
 
 /** The feed request and its contribution to the investigation reading list. */
 export interface ProductFeedAttempt {
-  readonly source: 'official-feed' | 'news-feed'
+  readonly source: 'official-feed' | 'news-feed' | ReviewResult['source']
   readonly status: 'success' | 'failed'
   readonly requestUrl: string
   readonly probes: readonly OfficialFeedProbe[]
@@ -124,6 +143,8 @@ export interface ProductFeedAttempt {
   readonly pooledCount: number
   readonly selectedCount: number
   readonly attributedCount: number
+  /** Reading-list matches from publisher indexes, including shared URLs. */
+  readonly selectedPageIds?: readonly CandidatePage['candidatePageId'][]
   readonly notes?: readonly string[]
   readonly failureId?: ProductFailureId
 }
@@ -187,7 +208,8 @@ export function isProductGapSearch(search: ProductSearchAttempt): boolean {
  * @returns Whether the question owns this attempt or shares its original discovery query.
  */
 export function searchAppliesToProductQuestion(search: ProductSearchAttempt, question: ProductPlan['questions'][number]): boolean {
-  return search.questionId === question.questionId || (!isProductGapSearch(search)
+  return search.questionId === question.questionId || search.officialSearch?.questionIds.includes(question.questionId) === true
+    || (!isProductGapSearch(search)
     && (question.searchQueries?.some(query => queryKey(query) === queryKey(search.query)) ?? false))
 }
 
@@ -198,6 +220,10 @@ export interface ProductSearchSource extends WebSearchSource {
 
 /** Search provider adapter; a DSH WebRuntime satisfies this interface. */
 export interface ProductSearchAdapter {
+  /** Guarded reader used to inspect the verified entry pages, when available. */
+  fetch?(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>
+  /** Prefer original markup over reader-mode conversions for directories and public APIs. */
+  fetchFullText?(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>
   search(request: WebSearchRequest & { readonly conferenceInsight?: true }, signal?: AbortSignal):
   Promise<WebSearchResult & { readonly sources: readonly ProductSearchSource[]
     /** Offered only by the Windows free provider when its configured rotation returned solely Bing results. */
@@ -207,6 +233,8 @@ export interface ProductSearchAdapter {
 /** Clock injected by the caller so screening times follow the owning run. */
 export interface ProductDiscoveryAdapters {
   readonly web: ProductSearchAdapter
+  /** Public permalinks previously read and cited, subject to fresh screening and acquisition. */
+  readonly historicalSources?: readonly WebSearchSource[]
   /** Optional, separately authorized search when free results miss a question's planned topic words. */
   readonly fallbackWeb?: ProductSearchAdapter
   readonly now: () => string
@@ -357,6 +385,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   const newsSearches: ProductNewsSearchAttempt[] = [...input.existing?.newsSearches ?? []]
   const feedAttempts: ProductFeedAttempt[] = [...input.existing?.feedAttempts ?? []]
   const feedAttemptKeys = new Map<number, Set<string>>()
+  const historyKeys = new Set<string>()
   const topicSourceAttempts: ProductTopicSourceAttempt[] = [...input.existing?.topicSourceAttempts ?? []]
   const topicSourceSkips = [...input.existing?.topicSourceSkips ?? []]
   const topicSourceLinks = [...input.existing?.topicSourceLinks ?? []]
@@ -364,13 +393,19 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   const topicAttemptKeys = new Map<number, Set<string>>()
   const topicSourceCache = new Map<string, Promise<TopicSourceResult>>()
   const topicLinkKeys = new Set(topicSourceLinks.map(({ questionId, link }) => `${questionId}:${candidateKey(link.url)}`))
-  const pool = new ProductCandidatePool(product, plan, adapters.now)
+  const sites = productOfficialSites(product, plan)
+  const pool = new ProductCandidatePool(product, plan, adapters.now, sites)
+  const observed: WebSearchSource[] = [...input.initialSources ?? []]
   const webReviewContexts = new Map<string, {
     question: ProductPlan['questions'][number]
     query: string
     source: WebSearchSource
   }>()
-  const batches: { search: { recordedCount: number; truncated: boolean }; keys: Set<string> }[] = []
+  const batches: {
+    search: { recordedCount: number; truncated: boolean }
+    keys: Set<string>
+    selectedPageIds?: CandidatePage['candidatePageId'][]
+  }[] = []
   const seenSearchKeys = new Set<string>()
   const webTopicHits = new Set<ProductQuestionId>()
   const fallbackKeys = new Set<string>()
@@ -475,12 +510,20 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       return url?.origin === hint.origin && !url.username && !url.password
         && candidateKey(link.url) !== candidateKey(hint.href) && acceptFeedLink(link)
     } : acceptFeedLink
+    const conference = plan.conference
+    const feed = adapters.officialFeed
+    const read = () => feed(requestUrl, accept, signal,
+      conference ? true : undefined,
+      conference ? (links, sourceUrl) => conferenceWaypoints(product, conference, links, sourceUrl) : undefined)
+    await collectOfficial(requestUrl, read, accept, hint ? hintSource : undefined)
+  }
+  async function collectOfficial(requestUrl: string, read: () => Promise<OfficialFeedResult>,
+    accept = acceptFeedLink, hintSource?: string): Promise<void> {
+    if (signal?.aborted || !plan.conference && remainingTimeMs() <= 0) return
     try {
-      const conference = plan.conference
-      const feed = await adapters.officialFeed(requestUrl, accept, signal,
-        conference ? true : undefined,
-        conference ? (links, sourceUrl) => conferenceWaypoints(product, conference, links, sourceUrl) : undefined)
+      const feed = await read()
       const accepted = feed.links.filter(accept)
+      if (!plan.conference) observed.push(...accepted)
       const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, 'official-feed')))
       if (plan.conference) for (const link of accepted) {
         const key = candidateKey(link.url)
@@ -497,17 +540,18 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       const allConferenceProbesFailed = Boolean(plan.conference && feed.probes?.length
         && feed.probes.every(probe => probe.status === 'failed'))
       feedAttempts.push({ source: 'official-feed', status: allConferenceProbesFailed ? 'failed' : 'success', requestUrl,
-        probes: feed.probes ?? [], notes: hint ? [hintSource + '的会议导航入口，仅用于寻找目标届次材料。', ...feed.notes] : feed.notes,
+        probes: feed.probes ?? [], notes: hintSource ? [hintSource + '的会议导航入口，仅用于寻找目标届次材料。', ...feed.notes] : feed.notes,
         ...feed.probes ? { returnedCount: feed.probes.reduce((sum, probe) => sum + (probe.returnedCount ?? 0), 0) } : {},
         acceptedCount: accepted.length, pooledCount: keys.size, selectedCount: 0, attributedCount: 0 })
     } catch (error: unknown) {
+      if (signal?.aborted) return
       const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
       failures.push(failure)
       feedAttempts.push({ source: 'official-feed', status: 'failed', requestUrl,
         probes: [], pooledCount: 0, selectedCount: 0, attributedCount: 0, failureId: failure.failureId })
     }
   }
-  if (gap === undefined && product.officialUrl !== undefined) await readFeed(product.officialUrl)
+  if (gap === undefined && plan.conference && product.officialUrl !== undefined) await readFeed(product.officialUrl)
   // The approved prose and verified cache can bootstrap navigation even when no web provider works.
   if (gap === undefined && plan.conference && !product.officialUrl && !plan.conference.agendaUrl && input.conferenceNavigation) {
     const { origin, source } = input.conferenceNavigation
@@ -517,6 +561,24 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       await readFeed(entry.href, entry, source === 'plan' ? '获批计划正文提及' : '已核验议程缓存提供')
     }
   }
+  const readIndex = adapters.web.fetchFullText?.bind(adapters.web) ?? adapters.web.fetch?.bind(adapters.web)
+  async function readManufacturer(): Promise<void> {
+    if (gap !== undefined || signal?.aborted || plan.conference || !official) return
+    const feed = matchOfficialSite(official, sites)?.directory ? undefined : adapters.officialFeed
+    if (feed) await collectOfficial(official.href, () => feed(official.href, acceptFeedLink, signal))
+    if (!readIndex || !sites.length) return
+    const entries = officialEntryUrls(sites, plan, official.href)
+    if (!feed && matchOfficialSite(official, sites)) entries.unshift(official.href)
+    const visited = new Set<string>()
+    for (const url of entries) {
+      if (signal?.aborted || remainingTimeMs() <= 0) break
+      await collectOfficial(url, () => discoverOfficialEntry(url, { product, sites, accept: acceptFeedLink,
+        maximumLinks: limit, fetch: target => readIndex({ url: target }, signal),
+        shouldStop: () => !!signal?.aborted || remainingTimeMs() <= 0, visited }))
+    }
+  }
+  if (!sites.length) await readManufacturer()
+  const newsLeads: { link: OfficialLink; rank: number }[] = []
   async function searchNews(): Promise<void> {
     if (plan.conference || gap !== undefined || !adapters.newsFeed) return
     const acceptNews = (link: OfficialLink) => pool.matchesNews(link)
@@ -533,7 +595,11 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         lastFailureMs = 0
         const links = 'links' in result ? result.links : result
         const accepted = links.filter(acceptNews)
-        const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, 'news-feed')))
+        const keys = new Set(accepted.map((link, rank) => {
+          if (!sites.length) return pool.observe(link, rank, 'news-feed')
+          newsLeads.push({ link, rank })
+          return candidateKey(link.url)
+        }))
         const returnedCount = observed?.returnedCount ?? ('returnedCount' in result ? result.returnedCount : undefined)
         const counts = returnedCount === undefined ? {} : { returnedCount }
         const acceptedCount = observed?.acceptedCount ?? accepted.length
@@ -692,6 +758,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     alternatives?: readonly ('duckduckgo' | 'yahoo')[]
     indexRecovery?: boolean
     conferenceRecovery?: boolean
+    targeted?: OfficialQuery
   }
   const queryGroups = new Map<string, PlannedSearch>()
   const firstQuestion = plan.questions[0]
@@ -737,7 +804,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   let indexCandidateFound = false
   const webLeads: { source: ProductSearchSource; rank: number; ids: ReadonlySet<ProductQuestionId> }[] = []
   const webFailures: ProductFailure[] = []
-  async function searchWeb({ question, query: firstPassQuery, ids, alternatives, indexRecovery,
+  async function searchWeb({ question, query: firstPassQuery, ids, alternatives, targeted, indexRecovery,
     conferenceRecovery }: PlannedSearch): Promise<void> {
     if (indexRecovery && indexCandidateFound) return
     if (alternatives && (alternativeSearchCount >= 4
@@ -777,8 +844,10 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       ?? gapSearchDomain(eligibleDomains, available, triedDomains)
     if (gap !== undefined && domain === undefined && !focusDriven) return
     if (primaryId !== undefined && primary === undefined) return
-    const reason = conferenceRecovery ? 'conference_source_recovery' : alternatives ? 'product_web_recovery'
+    const reason = targeted ? 'official_site' : conferenceRecovery ? 'conference_source_recovery' : alternatives ? 'product_web_recovery'
       : primaryId === undefined ? 'evidence_gap' : 'corroboration_gap'
+    const selectedPageIds: CandidatePage['candidatePageId'][] = []
+    const attempt = targeted ? { officialSearch: { questionIds: [...ids], matchedCount: 0, selectedPageIds } } : {}
     const terms = domain === undefined ? [] : [...productQuestionTerms(question.text)]
     const topic = plan.conference && gap && input.conferenceGapTopic
       && question.text.normalize('NFKC').includes(input.conferenceGapTopic) ? input.conferenceGapTopic : undefined
@@ -799,7 +868,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     if (signal?.aborted || elapsed || gap !== undefined && !hasProductCandidateCapacity(
       plan.conference ? retained.filter(page => !input.unavailablePages?.has(page.candidatePageId)) : retained,
       candidateLimit)) {
-      searches.push({ questionId: question.questionId, query, status: 'skipped', truncated: true,
+      searches.push({ ...attempt, questionId: question.questionId, query, status: 'skipped', truncated: true,
         reason: signal?.aborted ? 'cancelled' : elapsed ? 'elapsed_limit' : 'candidate_limit' })
       return
     }
@@ -815,13 +884,19 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       } else {
         result = await adapters.web.search({ query, maxResults: limit,
           ...(plan.conference && { conferenceInsight: true }) }, signal)
-        if (gap === undefined && official && result.windowsSearchAlternatives?.length) {
+        if (!targeted && gap === undefined && official && result.windowsSearchAlternatives?.length) {
           queries.push({ question, query, ids, alternatives: result.windowsSearchAlternatives })
         }
       }
       const channels = new Map<string, { returnedCount: number; newDistinctCount: number }>()
       const queryKeys = new Set<string>()
-      for (const source of result.sources) {
+      const sources = targeted ? result.sources.filter((source) => {
+        const url = parseCandidateUrl(source.url)
+        return url !== null && matchesOfficialQuery(url, targeted)
+          && pool.matchesFeed(source)
+      }) : result.sources
+      if (attempt.officialSearch) attempt.officialSearch.matchedCount = sources.length
+      for (const source of sources) {
         const channel = searchChannel(source)
         const counts = channels.get(channel) ?? { returnedCount: 0, newDistinctCount: 0 }
         counts.returnedCount++
@@ -841,14 +916,14 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
           return ranked.editionPage && ranked.agendaPriority > 0
         })
       }
-      const search = { questionId: question.questionId, query, status: 'success' as const,
+      const search = { ...attempt, questionId: question.questionId, query, status: 'success' as const,
         returnedCount: result.sources.length, recordedCount: 0, newDistinctCount,
         sourceChannels: [...channels].map(([channel, counts]) => ({ channel, ...counts })),
         ...(result.content ? { providerStatus: result.content.slice(0, 1200) } : {}),
         truncated: result.truncated,
-        ...gap === undefined && !alternatives ? {} : { reason } }
+        ...gap === undefined && !alternatives && !targeted ? {} : { reason } }
       if (gap === undefined) {
-        const keys = new Set(result.sources.map((source, rank) => {
+        const keys = new Set(sources.map((source, rank) => {
           if (pool.matchesFeed(source, [query]) && scoreTopicRelevance(source, [query]).relevant
             && (official === undefined || namesDistinctProductTerm(source, product))) {
             for (const id of ids) webTopicHits.add(id)
@@ -859,7 +934,7 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
           if (!webReviewContexts.has(key)) webReviewContexts.set(key, { question, query, source })
           return key
         }))
-        batches.push({ search, keys })
+        batches.push({ search, keys, ...(targeted && { selectedPageIds }) })
       } else {
         const pages = result.sources.map(source => pool.screen(source, ids, searchChannel(source)).page)
         const knownMaterials = topic ? new Set([...candidates.keys()].map(conferenceMaterialKey)) : undefined
@@ -894,15 +969,15 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
       }
     } catch (error) {
       if (signal?.aborted) {
-        searches.push({ questionId: question.questionId, query, status: 'cancelled', truncated: false,
-          ...gap === undefined && !alternatives ? {} : { reason } })
+        searches.push({ ...attempt, questionId: question.questionId, query, status: 'cancelled', truncated: false,
+          ...gap === undefined && !alternatives && !targeted ? {} : { reason } })
         return
       }
       const failure = productFailure('discovery', errorCategory(error), errorMessage(error), adapters.now())
       webFailures.push(failure)
-      searches.push({ questionId: question.questionId, query, status: 'failed',
+      searches.push({ ...attempt, questionId: question.questionId, query, status: 'failed',
         truncated: false, failureId: failure.failureId,
-        ...gap === undefined && !alternatives ? {} : { reason } })
+        ...gap === undefined && !alternatives && !targeted ? {} : { reason } })
       if (plan.conference && gap !== undefined && !conferenceRecovery && !alternatives) {
         queries.push({ query: firstPassQuery, question, ids, conferenceRecovery: true })
       }
@@ -911,9 +986,39 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
   async function searchWebQueue(): Promise<void> {
     for (const query of queries) await searchWeb(query)
   }
-  // Fetch one request per channel at a time. Pool in source order so arrival time never decides attribution or a reading slot.
-  await Promise.all([searchWebQueue(), topicFeed ? undefined : searchNews()])
+  // Start independent channels together. Allocate in source order so arrival time never decides a reading slot.
+  const [reviews] = await Promise.all([
+    gap === undefined && sites.length && readIndex ? discoverReviews(product, { fetch: readIndex,
+      maximumLinks: limit, shouldStop: () => !!signal?.aborted || remainingTimeMs() <= 0, ...signal && { signal } }) : [],
+    searchWebQueue(), topicFeed ? undefined : searchNews(), sites.length ? readManufacturer() : undefined,
+  ])
+  for (const { link, rank } of newsLeads) pool.observe(link, rank, 'news-feed')
+  for (const result of reviews) {
+    const { source, requestUrl, returnedCount } = result
+    const accepted = result.links.filter(acceptFeedLink)
+    const keys = new Set(accepted.map((link, rank) => pool.observe(link, rank, source)))
+    const failure = result.failure === undefined ? undefined
+      : productFailure('discovery', errorCategory(result.failure), result.failure.message, adapters.now())
+    if (failure) failures.push(failure)
+    feedAttemptKeys.set(feedAttempts.length, keys)
+    feedAttempts.push({ source, requestUrl, status: failure ? 'failed' : 'success', probes: [],
+      returnedCount, acceptedCount: accepted.length, pooledCount: keys.size, selectedCount: 0, attributedCount: 0,
+      ...failure && { failureId: failure.failureId } })
+  }
+  if (sites.length && gap === undefined && !signal?.aborted) {
+    for (const { source } of webLeads) if (pool.matchesFeed(source)) observed.push(source)
+    for (const { link } of newsLeads) observed.push(link)
+    for (const targeted of officialQueries(product, plan, sites, observed)) {
+      if (signal?.aborted) break
+      await searchWeb({ ...targeted, targeted })
+    }
+  }
   for (const { source, rank, ids } of webLeads) pool.observe(source, rank, searchChannel(source), ids)
+  if (gap === undefined && plan.focus && official && !plan.conference && !signal?.aborted) {
+    adapters.historicalSources?.forEach((source, rank) => {
+      if (pool.matchesFeed(source)) historyKeys.add(pool.observe(source, rank, 'history'))
+    })
+  }
   failures.push(...webFailures)
   if (gap === undefined && adapters.fallbackWeb && !signal?.aborted) {
     let fallbackCount = 0
@@ -1055,8 +1160,13 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
     }
     for (const [index, keys] of feedAttemptKeys) {
       const attempt = feedAttempts[index]
+      const selectedPageIds = [...keys].flatMap((key) => {
+        const page = candidates.get(key)
+        return page?.screening.status === 'selected' ? [page.candidatePageId] : []
+      })
       if (attempt) feedAttempts[index] = { ...attempt,
-        selectedCount: [...keys].filter(key => candidates.get(key)?.screening.status === 'selected').length,
+        selectedCount: selectedPageIds.length,
+        ...attempt.source.startsWith('review-') && { selectedPageIds },
         attributedCount: [...keys].filter(key => candidates.get(key)?.discoveryChannel === attempt.source).length }
     }
     for (const [index, keys] of topicAttemptKeys) {
@@ -1065,13 +1175,20 @@ export async function discoverCandidatePages(input: ProductDiscoveryInput,
         selectedCount: [...keys].filter(key => candidates.get(key)?.screening.status === 'selected').length }
     }
     const counted = new Set<string>()
-    for (const { search, keys } of batches) for (const key of keys) {
-      if (!candidates.has(key)) search.truncated = true
+    for (const { search, keys, selectedPageIds } of batches) for (const key of keys) {
+      const candidate = candidates.get(key)
+      if (candidate?.screening.status === 'selected') selectedPageIds?.push(candidate.candidatePageId)
+      if (!candidate) search.truncated = true
       else if (!counted.has(key)) { search.recordedCount++; counted.add(key) }
     }
   }
   const pages = [...candidates.values()]
+  const history = input.existing?.history ?? (adapters.historicalSources?.length && gap === undefined && plan.focus
+    && official && !plan.conference ? { returnedCount: adapters.historicalSources.length, acceptedCount: historyKeys.size,
+      selectedPageIds: pages.filter(page => page.screening.status === 'selected' && historyKeys.has(candidateKey(page.url)))
+        .map(page => page.candidatePageId) } : undefined)
   return { candidates: createProductBatchResult(gap === undefined ? pages : pages.map(screenNavigation(pages)), failures), searches,
+    ...history && { history },
     ...(newsSearches.length ? { newsSearches } : {}),
     ...(feedAttempts.length ? { feedAttempts } : {}),
     ...(topicSourceAttempts.length ? { topicSourceAttempts, topicSourceLinks } : {}),

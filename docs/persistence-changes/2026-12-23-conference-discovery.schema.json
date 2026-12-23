@@ -1,0 +1,3074 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {
+      "key": "event:product/checkpoint-v1",
+      "kind": "event",
+      "event": "product/checkpoint-v1",
+      "surface": false,
+      "digest": "0188fa1fdee434b859655d4f3200cb619374d5252f5e9006f29fd332bc467e07",
+      "schema": {
+        "root": 0,
+        "nodes": [
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "data",
+                "type": 1,
+                "optional": false
+              },
+              {
+                "name": "ignorable",
+                "type": 149,
+                "optional": true
+              },
+              {
+                "name": "seq",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "time",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "type",
+                "type": 200,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "claims",
+                "type": 2,
+                "optional": false
+              },
+              {
+                "name": "discovery",
+                "type": 26,
+                "optional": false
+              },
+              {
+                "name": "elapsedMilliseconds",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "evidence",
+                "type": 130,
+                "optional": false
+              },
+              {
+                "name": "failures",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "fragmentIndex",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "fragmentOrder",
+                "type": 148,
+                "optional": true
+              },
+              {
+                "name": "fragmentOverlapCharacters",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "gapReadCompleted",
+                "type": 149,
+                "optional": true
+              },
+              {
+                "name": "nextIndex",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "pageSummaries",
+                "type": 150,
+                "optional": true
+              },
+              {
+                "name": "pages",
+                "type": 157,
+                "optional": false
+              },
+              {
+                "name": "planId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "planVersion",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "priorVerifications",
+                "type": 180,
+                "optional": true
+              },
+              {
+                "name": "productId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reviews",
+                "type": 186,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 191,
+                "optional": false
+              },
+              {
+                "name": "stage",
+                "type": 195,
+                "optional": false
+              },
+              {
+                "name": "verifications",
+                "type": 180,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 3
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "claimId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "confidence",
+                "type": 5,
+                "optional": false
+              },
+              {
+                "name": "confidenceReasons",
+                "type": 10,
+                "optional": false
+              },
+              {
+                "name": "evidenceLinks",
+                "type": 11,
+                "optional": false
+              },
+              {
+                "name": "evidenceSnapshot",
+                "type": 17,
+                "optional": false
+              },
+              {
+                "name": "questionIds",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "scope",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "text",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "uncertainty",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "validity",
+                "type": 23,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "string"
+          },
+          {
+            "kind": "union",
+            "types": [
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "high"
+          },
+          {
+            "kind": "literal",
+            "value": "insufficient"
+          },
+          {
+            "kind": "literal",
+            "value": "low"
+          },
+          {
+            "kind": "literal",
+            "value": "medium"
+          },
+          {
+            "kind": "tuple",
+            "elements": [
+              {
+                "type": 4,
+                "optional": false,
+                "rest": false
+              },
+              {
+                "type": 4,
+                "optional": false,
+                "rest": true
+              }
+            ]
+          },
+          {
+            "kind": "array",
+            "element": 12
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "rationale",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "relation",
+                "type": 13,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              14,
+              15,
+              16
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "supports"
+          },
+          {
+            "kind": "literal",
+            "value": "background"
+          },
+          {
+            "kind": "literal",
+            "value": "contradicts"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceItems",
+                "type": 18,
+                "optional": false
+              },
+              {
+                "name": "planId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "planVersion",
+                "type": 20,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 19
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contentHash",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "number"
+          },
+          {
+            "kind": "array",
+            "element": 4
+          },
+          {
+            "kind": "literal",
+            "value": 1
+          },
+          {
+            "kind": "union",
+            "types": [
+              24,
+              25
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "current"
+          },
+          {
+            "kind": "literal",
+            "value": "stale"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "cancelled",
+                "type": 27,
+                "optional": false
+              },
+              {
+                "name": "candidates",
+                "type": 28,
+                "optional": false
+              },
+              {
+                "name": "conferenceChannelOutcomes",
+                "type": 71,
+                "optional": true
+              },
+              {
+                "name": "feedAttempts",
+                "type": 73,
+                "optional": true
+              },
+              {
+                "name": "history",
+                "type": 84,
+                "optional": true
+              },
+              {
+                "name": "newsSearches",
+                "type": 85,
+                "optional": true
+              },
+              {
+                "name": "searches",
+                "type": 92,
+                "optional": false
+              },
+              {
+                "name": "topicRelevanceReviews",
+                "type": 97,
+                "optional": true
+              },
+              {
+                "name": "topicSourceAttempts",
+                "type": 103,
+                "optional": true
+              },
+              {
+                "name": "topicSourceLinks",
+                "type": 125,
+                "optional": true
+              },
+              {
+                "name": "topicSourceSkips",
+                "type": 128,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "boolean"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "failures",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "items",
+                "type": 48,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 67,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 30
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "category",
+                "type": 31,
+                "optional": false
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "message",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "occurredAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "retryable",
+                "type": 27,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "stage",
+                "type": 41,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39,
+              40
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "invalid_request"
+          },
+          {
+            "kind": "literal",
+            "value": "network_error"
+          },
+          {
+            "kind": "literal",
+            "value": "not_found"
+          },
+          {
+            "kind": "literal",
+            "value": "authentication_failed"
+          },
+          {
+            "kind": "literal",
+            "value": "parse_failed"
+          },
+          {
+            "kind": "literal",
+            "value": "rate_limited"
+          },
+          {
+            "kind": "literal",
+            "value": "timeout"
+          },
+          {
+            "kind": "literal",
+            "value": "unknown"
+          },
+          {
+            "kind": "literal",
+            "value": "upstream_error"
+          },
+          {
+            "kind": "union",
+            "types": [
+              42,
+              43,
+              44,
+              45,
+              46,
+              47
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "extraction"
+          },
+          {
+            "kind": "literal",
+            "value": "fetch"
+          },
+          {
+            "kind": "literal",
+            "value": "report"
+          },
+          {
+            "kind": "literal",
+            "value": "screening"
+          },
+          {
+            "kind": "literal",
+            "value": "discovery"
+          },
+          {
+            "kind": "literal",
+            "value": "analysis"
+          },
+          {
+            "kind": "array",
+            "element": 49
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceSupplement",
+                "type": 50,
+                "optional": true
+              },
+              {
+                "name": "discoveredAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "discoveryChannel",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "followedFrom",
+                "type": 55,
+                "optional": true
+              },
+              {
+                "name": "planId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "productId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "publisher",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "questionIds",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "screening",
+                "type": 57,
+                "optional": false
+              },
+              {
+                "name": "sourceType",
+                "type": 62,
+                "optional": false
+              },
+              {
+                "name": "title",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              51,
+              52,
+              53,
+              54
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "preview"
+          },
+          {
+            "kind": "literal",
+            "value": "related"
+          },
+          {
+            "kind": "literal",
+            "value": "baseline"
+          },
+          {
+            "kind": "literal",
+            "value": "documentation"
+          },
+          {
+            "kind": "array",
+            "element": 56
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "screenedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 58,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              59,
+              60,
+              61
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "needs_review"
+          },
+          {
+            "kind": "literal",
+            "value": "selected"
+          },
+          {
+            "kind": "literal",
+            "value": "excluded"
+          },
+          {
+            "kind": "union",
+            "types": [
+              63,
+              64,
+              65,
+              66
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "official_documentation"
+          },
+          {
+            "kind": "literal",
+            "value": "official_product_page"
+          },
+          {
+            "kind": "literal",
+            "value": "official_release_note"
+          },
+          {
+            "kind": "literal",
+            "value": "other"
+          },
+          {
+            "kind": "union",
+            "types": [
+              68,
+              69,
+              70
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "failed"
+          },
+          {
+            "kind": "literal",
+            "value": "partial_success"
+          },
+          {
+            "kind": "literal",
+            "value": "success"
+          },
+          {
+            "kind": "array",
+            "element": 72
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "availableCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "channel",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "failedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "selectedCount",
+                "type": 20,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 74
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "acceptedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "attributedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "notes",
+                "type": 21,
+                "optional": true
+              },
+              {
+                "name": "pooledCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "probes",
+                "type": 75,
+                "optional": false
+              },
+              {
+                "name": "requestUrl",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "selectedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "selectedPageIds",
+                "type": 21,
+                "optional": true
+              },
+              {
+                "name": "source",
+                "type": 78,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 77,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 76
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "acceptedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 77,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              68,
+              70
+            ]
+          },
+          {
+            "kind": "union",
+            "types": [
+              79,
+              80,
+              81,
+              82,
+              83
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "news-feed"
+          },
+          {
+            "kind": "literal",
+            "value": "official-feed"
+          },
+          {
+            "kind": "literal",
+            "value": "review-directory"
+          },
+          {
+            "kind": "literal",
+            "value": "review-rss"
+          },
+          {
+            "kind": "literal",
+            "value": "review-wordpress"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "acceptedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "selectedPageIds",
+                "type": 21,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 86
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "acceptedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "query",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "questionIds",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 87,
+                "optional": true
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 90,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              88,
+              89
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "cancelled"
+          },
+          {
+            "kind": "literal",
+            "value": "elapsed_limit"
+          },
+          {
+            "kind": "union",
+            "types": [
+              68,
+              70,
+              88,
+              91
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "skipped"
+          },
+          {
+            "kind": "array",
+            "element": 93
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "newDistinctCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "officialSearch",
+                "type": 94,
+                "optional": true
+              },
+              {
+                "name": "providerStatus",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "query",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "questionId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "recordedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "sourceChannels",
+                "type": 95,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 90,
+                "optional": false
+              },
+              {
+                "name": "truncated",
+                "type": 27,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "matchedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "questionIds",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "selectedPageIds",
+                "type": 21,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 96
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "channel",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "newDistinctCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 98
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "judgment",
+                "type": 99,
+                "optional": false
+              },
+              {
+                "name": "query",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "questionId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              100,
+              101,
+              102
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "possible"
+          },
+          {
+            "kind": "literal",
+            "value": "unrelated"
+          },
+          {
+            "kind": "literal",
+            "value": "direct"
+          },
+          {
+            "kind": "array",
+            "element": 104
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "acceptedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "error",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "githubParse",
+                "type": 105,
+                "optional": true
+              },
+              {
+                "name": "parsedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "plannedQuery",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "pooledCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "query",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "questionId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "rejections",
+                "type": 114,
+                "optional": true
+              },
+              {
+                "name": "requestUrl",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "returnedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "reviewStatus",
+                "type": 118,
+                "optional": true
+              },
+              {
+                "name": "selectedCount",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "source",
+                "type": 121,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 77,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 106
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "fullName",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "index",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "outcome",
+                "type": 107,
+                "optional": false
+              },
+              {
+                "name": "pushedAt",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "stars",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              108,
+              109,
+              110,
+              111,
+              112,
+              113
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "fork"
+          },
+          {
+            "kind": "literal",
+            "value": "archived"
+          },
+          {
+            "kind": "literal",
+            "value": "low_stars"
+          },
+          {
+            "kind": "literal",
+            "value": "missing_name"
+          },
+          {
+            "kind": "literal",
+            "value": "missing_url"
+          },
+          {
+            "kind": "literal",
+            "value": "accepted"
+          },
+          {
+            "kind": "array",
+            "element": 115
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 116,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              101,
+              117
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "metadata"
+          },
+          {
+            "kind": "union",
+            "types": [
+              68,
+              119,
+              120
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "not_requested"
+          },
+          {
+            "kind": "literal",
+            "value": "completed"
+          },
+          {
+            "kind": "union",
+            "types": [
+              122,
+              123,
+              124
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "github"
+          },
+          {
+            "kind": "literal",
+            "value": "hacker-news"
+          },
+          {
+            "kind": "literal",
+            "value": "arxiv"
+          },
+          {
+            "kind": "array",
+            "element": 126
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "link",
+                "type": 127,
+                "optional": false
+              },
+              {
+                "name": "questionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "publishedAt",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "snippet",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "source",
+                "type": 121,
+                "optional": false
+              },
+              {
+                "name": "sourceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceUrl",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "title",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 129
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "questionId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "source",
+                "type": 121,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 131
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contentHash",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "extractionMethod",
+                "type": 132,
+                "optional": false
+              },
+              {
+                "name": "locator",
+                "type": 133,
+                "optional": false
+              },
+              {
+                "name": "qualityNotes",
+                "type": 21,
+                "optional": true
+              },
+              {
+                "name": "questionIds",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "readingContext",
+                "type": 140,
+                "optional": true
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourcedStatement",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "verbatimExcerpt",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "name",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "version",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              134,
+              136,
+              138
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "end",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 135,
+                "optional": false
+              },
+              {
+                "name": "pdfPage",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "start",
+                "type": 20,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "text_range"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "fragment",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 137,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "url_fragment"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "heading",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 139,
+                "optional": false
+              },
+              {
+                "name": "occurrence",
+                "type": 20,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "heading"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "conditionQuotes",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "origin",
+                "type": 141,
+                "optional": false
+              },
+              {
+                "name": "originQuote",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              39,
+              142,
+              143,
+              144,
+              145,
+              146,
+              147
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "author_measurement"
+          },
+          {
+            "kind": "literal",
+            "value": "reference_summary"
+          },
+          {
+            "kind": "literal",
+            "value": "secondary_reporting"
+          },
+          {
+            "kind": "literal",
+            "value": "user_experience"
+          },
+          {
+            "kind": "literal",
+            "value": "vendor_statement"
+          },
+          {
+            "kind": "literal",
+            "value": "estimate"
+          },
+          {
+            "kind": "array",
+            "element": 20
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "array",
+            "element": 151
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceRelatedLinks",
+                "type": 152,
+                "optional": true
+              },
+              {
+                "name": "contentHash",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "followUpLinks",
+                "type": 154,
+                "optional": true
+              },
+              {
+                "name": "paragraphs",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "partialReview",
+                "type": 156,
+                "optional": true
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 153
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 155
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "questionRefs",
+                "type": 21,
+                "optional": true
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "total",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "unresolved",
+                "type": 148,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "cancelled",
+                "type": 27,
+                "optional": false
+              },
+              {
+                "name": "images",
+                "type": 158,
+                "optional": true
+              },
+              {
+                "name": "snapshots",
+                "type": 160,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 159
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "caption",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "context",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "imageUrl",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "pageUrl",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "failures",
+                "type": 29,
+                "optional": false
+              },
+              {
+                "name": "items",
+                "type": 161,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 67,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 162
+          },
+          {
+            "kind": "union",
+            "types": [
+              163,
+              179
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceFetch",
+                "type": 164,
+                "optional": true
+              },
+              {
+                "name": "contentHash",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contentRef",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "declaredPublisher",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "materialLinks",
+                "type": 169,
+                "optional": true
+              },
+              {
+                "name": "observedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "productVersionLabel",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "sourcePublishedAt",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "sourceRegionLabel",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceUpdatedAt",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 178,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "attempts",
+                "type": 20,
+                "optional": false
+              },
+              {
+                "name": "languageAttempts",
+                "type": 20,
+                "optional": true
+              },
+              {
+                "name": "originalUrl",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "retry",
+                "type": 165,
+                "optional": true
+              },
+              {
+                "name": "transcriptUrl",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "code",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "phase",
+                "type": 166,
+                "optional": false
+              },
+              {
+                "name": "responseStatus",
+                "type": 20,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              167,
+              168
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "full-text"
+          },
+          {
+            "kind": "literal",
+            "value": "request"
+          },
+          {
+            "kind": "array",
+            "element": 170
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "conferencePreview",
+                "type": 171,
+                "optional": true
+              },
+              {
+                "name": "context",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 172,
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "description",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "keywords",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "platform",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "speaker",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "topic",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              173,
+              174,
+              175,
+              176,
+              177
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "document"
+          },
+          {
+            "kind": "literal",
+            "value": "official"
+          },
+          {
+            "kind": "literal",
+            "value": "paper"
+          },
+          {
+            "kind": "literal",
+            "value": "dataset"
+          },
+          {
+            "kind": "literal",
+            "value": "code"
+          },
+          {
+            "kind": "literal",
+            "value": "available"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceFetch",
+                "type": 164,
+                "optional": true
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "observedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 22,
+                "optional": false
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 68,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 181
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "claimId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "complete",
+                "type": 27,
+                "optional": false
+              },
+              {
+                "name": "judgments",
+                "type": 182,
+                "optional": false
+              },
+              {
+                "name": "questionId",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 183
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "rationale",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "relation",
+                "type": 184,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              14,
+              16,
+              101,
+              185
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "uncertain"
+          },
+          {
+            "kind": "array",
+            "element": 187
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "evidenceId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "questionIds",
+                "type": 21,
+                "optional": false
+              },
+              {
+                "name": "rationale",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "verdict",
+                "type": 188,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              185,
+              189,
+              190
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "supported"
+          },
+          {
+            "kind": "literal",
+            "value": "unsupported"
+          },
+          {
+            "kind": "union",
+            "types": [
+              22,
+              192,
+              193,
+              194
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": 2
+          },
+          {
+            "kind": "literal",
+            "value": 3
+          },
+          {
+            "kind": "literal",
+            "value": 4
+          },
+          {
+            "kind": "union",
+            "types": [
+              196,
+              197,
+              198,
+              199
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "pages"
+          },
+          {
+            "kind": "literal",
+            "value": "verification"
+          },
+          {
+            "kind": "literal",
+            "value": "claims"
+          },
+          {
+            "kind": "literal",
+            "value": "evidence"
+          },
+          {
+            "kind": "literal",
+            "value": "product/checkpoint-v1"
+          }
+        ]
+      }
+    },
+    {
+      "key": "event:product/pages-v1",
+      "kind": "event",
+      "event": "product/pages-v1",
+      "surface": false,
+      "digest": "41e01e53338fbf7d462f62d90e5bbd63a1c4e5a73581738eafc7e47692094f11",
+      "schema": {
+        "root": 0,
+        "nodes": [
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "data",
+                "type": 1,
+                "optional": false
+              },
+              {
+                "name": "ignorable",
+                "type": 46,
+                "optional": true
+              },
+              {
+                "name": "seq",
+                "type": 25,
+                "optional": false
+              },
+              {
+                "name": "time",
+                "type": 25,
+                "optional": false
+              },
+              {
+                "name": "type",
+                "type": 47,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidates",
+                "type": 2,
+                "optional": false
+              },
+              {
+                "name": "conferenceRetries",
+                "type": 24,
+                "optional": true
+              },
+              {
+                "name": "planId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "snapshots",
+                "type": 26,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 3
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceSupplement",
+                "type": 5,
+                "optional": true
+              },
+              {
+                "name": "discoveredAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "discoveryChannel",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "followedFrom",
+                "type": 10,
+                "optional": true
+              },
+              {
+                "name": "planId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "productId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "publisher",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "questionIds",
+                "type": 12,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 13,
+                "optional": false
+              },
+              {
+                "name": "screening",
+                "type": 14,
+                "optional": false
+              },
+              {
+                "name": "sourceType",
+                "type": 19,
+                "optional": false
+              },
+              {
+                "name": "title",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "string"
+          },
+          {
+            "kind": "union",
+            "types": [
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "preview"
+          },
+          {
+            "kind": "literal",
+            "value": "related"
+          },
+          {
+            "kind": "literal",
+            "value": "baseline"
+          },
+          {
+            "kind": "literal",
+            "value": "documentation"
+          },
+          {
+            "kind": "array",
+            "element": 11
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "array",
+            "element": 4
+          },
+          {
+            "kind": "literal",
+            "value": 1
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "reason",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "screenedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 15,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              16,
+              17,
+              18
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "selected"
+          },
+          {
+            "kind": "literal",
+            "value": "excluded"
+          },
+          {
+            "kind": "literal",
+            "value": "needs_review"
+          },
+          {
+            "kind": "union",
+            "types": [
+              20,
+              21,
+              22,
+              23
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "official_release_note"
+          },
+          {
+            "kind": "literal",
+            "value": "other"
+          },
+          {
+            "kind": "literal",
+            "value": "official_documentation"
+          },
+          {
+            "kind": "literal",
+            "value": "official_product_page"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "failedAfterRetry",
+                "type": 25,
+                "optional": false
+              },
+              {
+                "name": "recovered",
+                "type": 25,
+                "optional": false
+              },
+              {
+                "name": "retried",
+                "type": 25,
+                "optional": false
+              },
+              {
+                "name": "untracked",
+                "type": 25,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "number"
+          },
+          {
+            "kind": "array",
+            "element": 27
+          },
+          {
+            "kind": "union",
+            "types": [
+              28,
+              44
+            ]
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceFetch",
+                "type": 29,
+                "optional": true
+              },
+              {
+                "name": "contentHash",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "contentRef",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "declaredPublisher",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "materialLinks",
+                "type": 34,
+                "optional": true
+              },
+              {
+                "name": "observedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "productVersionLabel",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "schemaVersion",
+                "type": 13,
+                "optional": false
+              },
+              {
+                "name": "sourcePublishedAt",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "sourceRegionLabel",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "sourceUpdatedAt",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "status",
+                "type": 43,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "attempts",
+                "type": 25,
+                "optional": false
+              },
+              {
+                "name": "languageAttempts",
+                "type": 25,
+                "optional": true
+              },
+              {
+                "name": "originalUrl",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "retry",
+                "type": 30,
+                "optional": true
+              },
+              {
+                "name": "transcriptUrl",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "code",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "phase",
+                "type": 31,
+                "optional": false
+              },
+              {
+                "name": "responseStatus",
+                "type": 25,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              32,
+              33
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "request"
+          },
+          {
+            "kind": "literal",
+            "value": "full-text"
+          },
+          {
+            "kind": "array",
+            "element": 35
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "conferencePreview",
+                "type": 36,
+                "optional": true
+              },
+              {
+                "name": "context",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "kind",
+                "type": 37,
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "url",
+                "type": 4,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "description",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "keywords",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "platform",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "speaker",
+                "type": 4,
+                "optional": true
+              },
+              {
+                "name": "topic",
+                "type": 4,
+                "optional": true
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "union",
+            "types": [
+              38,
+              39,
+              40,
+              41,
+              42
+            ]
+          },
+          {
+            "kind": "literal",
+            "value": "paper"
+          },
+          {
+            "kind": "literal",
+            "value": "code"
+          },
+          {
+            "kind": "literal",
+            "value": "dataset"
+          },
+          {
+            "kind": "literal",
+            "value": "document"
+          },
+          {
+            "kind": "literal",
+            "value": "official"
+          },
+          {
+            "kind": "literal",
+            "value": "available"
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "candidatePageId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "conferenceFetch",
+                "type": 29,
+                "optional": true
+              },
+              {
+                "name": "failureId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "observedAt",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "schemaVersion",
+                "type": 13,
+                "optional": false
+              },
+              {
+                "name": "sourceSnapshotId",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "status",
+                "type": 45,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "literal",
+            "value": "failed"
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "literal",
+            "value": "product/pages-v1"
+          }
+        ]
+      }
+    }
+  ],
+  "types": []
+}

@@ -17,7 +17,7 @@ import { discoverNewsLinks, discoverOfficialLinks, discoverTopicLinks, fetchProd
   parseConferenceRelatedLinks,
   prepareProductPage, productTextRange,
   searchTechnicalDuckDuckGo, searchTechnicalYahoo,
-  resolveProductPageCharacterLimit, sameProductPageFacts,
+  resolveProductPageCharacterLimit, reviewPageReader, sameProductPageFacts,
   type ProductEvidenceDraft, type ProductPageFetchResult, type ProductPageFragment, type TopicReviewLink } from '@deepseek-ai/dsh-product-insight-source'
 import { ExaSearchProvider, EXA_DEFAULT_BASE_URL, EXA_DEFAULT_HIGHLIGHTS_PER_RESULT,
   EXA_DEFAULT_SEARCH_TYPE } from '@deepseek-ai/dsh-web-search-exa'
@@ -29,6 +29,7 @@ import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
 
 import { extractionQuestions, extractionReuseKey, inspectExtraction, readEvidenceContext, type DraftInspection, type DraftIssue } from './extraction-output.ts'
 import { latestApprovedProductPlan, productPlanFromApproval } from './approved-plan.ts'
+import { productSourceHistory } from './source-history.ts'
 import { latestProductBackgroundRun, productSettlementWasCancelled, type ProductBackgroundRunState } from './background-run.ts'
 import type { ProductInvestigationAdapters, ProductInvestigationCheckpoint, ProductInvestigationResult,
   runApprovedProductInvestigation } from './index.ts'
@@ -262,7 +263,8 @@ class RecoverableProductComparisonOutputError extends Error {}
 export function registerProductInvestigationTool(ctx: Context,
   runInvestigation: typeof runApprovedProductInvestigation,
   readWritingReference: (signal?: AbortSignal) => Promise<ProductWritingReference>,
-  exaFallbackEnabled = false, pageReadPolicy: TechnicalPageReadPolicy = technicalPageReadPolicy({})): void {
+  exaFallbackEnabled = false, pageReadPolicy: TechnicalPageReadPolicy = technicalPageReadPolicy({}),
+  sourceHistoryDirectory?: string): void {
   const active = new Set<string>()
   ctx.inject(['jobs'], (scope) => { scope.jobs.attachController('product-investigation') })
   const start = async (agent: NonNullable<ToolExecution['agent']>, signal: AbortSignal, expectedPlanId?: string): Promise<string> => {
@@ -327,7 +329,7 @@ export function registerProductInvestigationTool(ctx: Context,
               if (!agents) throw new Error('Product investigation requires agent attribution')
               const { result } = await agents.withInitiator(agent, () => performProductInvestigation(ctx, session, model, plan, key,
                 events, runInvestigation, readWritingReference, controller.signal, (line) => { job.updateProgress(line) },
-                exaFallbackEnabled, pageReadPolicy))
+                exaFallbackEnabled, pageReadPolicy, sourceHistoryDirectory))
               const cancelled = controller.signal.aborted
               await saveBackgroundState(ctx, session, { planId: plan.planId, jobId: String(job.id),
                 state: cancelled ? 'cancelled' : 'completed', startedAt, updatedAt: new Date().toISOString(),
@@ -544,13 +546,18 @@ async function performProductInvestigation(ctx: Context, session: Session, model
   runInvestigation: typeof runApprovedProductInvestigation,
   readWritingReference: (signal?: AbortSignal) => Promise<ProductWritingReference>, signal: AbortSignal,
   onProgress: (line: string) => void, exaFallbackEnabled: boolean,
-  pageReadPolicy: TechnicalPageReadPolicy): Promise<{ readonly result: ProductInvestigationResult }> {
+  pageReadPolicy: TechnicalPageReadPolicy, sourceHistoryDirectory?: string): Promise<{ readonly result: ProductInvestigationResult }> {
   const sessions = ctx.get('sessions')
   const web = ctx.get('web')
   if (!sessions || !web) throw new Error('Product investigation requires Session storage and Web')
   const approved = latestApprovedProductPlan(events)
-  const topicWithoutSite = plan.conference === undefined && approved !== undefined
-    && productPlanFromApproval({ sessionId: key, ...approved }).product.officialUrl === undefined
+  const product = approved && productPlanFromApproval({ sessionId: key, ...approved }).product
+  const topicWithoutSite = plan.conference === undefined && product !== undefined && product.officialUrl === undefined
+  const catalogProduct = plan.focus && !plan.conference && product?.officialUrl ? product : undefined
+  const warn = (message: string) => { ctx.logger.warn(message) }
+  const history = catalogProduct && sourceHistoryDirectory ? productSourceHistory({
+    directory: sourceHistoryDirectory, cwd: session.header.cwd, product: catalogProduct, plan, warn,
+  }) : undefined
   const priorReport = events.findLast(event => event.type === 'product/report-v1'
     && event.data.planId === plan.planId)
   let reportMarkdown = priorReport?.type === 'product/report-v1' ? priorReport.data.markdown : undefined
@@ -558,6 +565,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     pageReadPolicy, signal, (observation) => {
       ctx.logger.info(`[technical-page-read] ${JSON.stringify({ planId: plan.planId, ...observation })}`)
     }) : (request: { readonly url: string }, active?: AbortSignal) => web.fetch(request, active)
+  const http = (request: { url: string }, active?: AbortSignal) => web.fetch(request, active, { providerId: 'http' })
   const productWeb: ProductInvestigationAdapters['web'] = {
     ...(plan.conference && { onConferenceFetch: (page, detail) => ctx.logger.info(
       '[conference-page-read] ' + JSON.stringify({ planId: plan.planId, candidatePageId: page.candidatePageId, detail })) }),
@@ -587,8 +595,8 @@ async function performProductInvestigation(ctx: Context, session: Session, model
         throw combined
       }
     },
-    fetch: pageReader,
-    fetchFullText: (request, signal) => web.fetch(request, signal, { providerId: 'http' }),
+    fetch: catalogProduct ? reviewPageReader(catalogProduct, http, pageReader, warn) : pageReader,
+    fetchFullText: http,
   }
   const fallbackWeb: ProductInvestigationAdapters['fallbackWeb'] = exaFallbackEnabled ? {
     search: async (request, active) => {
@@ -599,8 +607,8 @@ async function performProductInvestigation(ctx: Context, session: Session, model
         .search({ ...request, maxResults: Math.min(request.maxResults ?? 5, 5) }, active)
     },
   } : undefined
-  /** Official-feed budget: the page, four well-known feed paths, two sitemap probes, and one index child. */
-  const OFFICIAL_FEED_MAXIMUM_PROBES = 8
+  // This budget only covers primary feed and sitemap discovery. Catalog URLs have their own single-page reads.
+  const OFFICIAL_FEED_MAXIMUM_PROBES = plan.focus && !plan.conference ? 16 : 8
   // Transport bounds the leads from each query or feed. Reading slots are assigned across the pooled results.
   const maximumDiscoveryResults = 60
   const officialFeed: ProductInvestigationAdapters['officialFeed'] = (url, accept, signal, conference, waypoints) =>
@@ -764,6 +772,7 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     ...sourceRevalidation === undefined ? {} : { sourceRevalidation } }, {
     web: productWeb, now, saveText, officialFeed, newsFeed, topicFeed, reviewTopicLinks,
     ...(plan.conference && { conferenceNavigationScope: sessions }),
+    ...history && !activeCheckpoint && { historicalSources: await history.read() },
     ...fallbackWeb === undefined ? {} : { fallbackWeb },
     readText: (ref) => {
       const text = texts.get(ref)
@@ -857,7 +866,8 @@ async function performProductInvestigation(ctx: Context, session: Session, model
     if (restored) await persist()
   }
   if (!signal.aborted) {
-    if (topicWithoutSite) {
+    if (topicWithoutSite || result.discovery.searches.some(attempt => attempt.officialSearch)
+      || result.discovery.history || result.discovery.feedAttempts?.some(item => item.selectedPageIds)) {
       session.append('product/source-funnel-v1', productSourceFunnel(plan.planId, result.run.runId,
         result.discovery, result.pages, result.delivery.report === null ? undefined : reportMarkdown))
     }
@@ -867,6 +877,10 @@ async function performProductInvestigation(ctx: Context, session: Session, model
         questionId: gap.questionId, text: gap.missingContent,
       })) })
     await persist()
+    if (history && result.delivery.status === 'final' && reportMarkdown) {
+      await history.record({ markdown: reportMarkdown, candidates: result.discovery.candidates.items,
+        snapshots: result.pages.snapshots.items })
+    }
   }
   return { result }
 }

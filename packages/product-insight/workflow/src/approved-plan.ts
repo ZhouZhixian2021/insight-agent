@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { insightPlanRoute, isProductFocusCategoryId } from '@deepseek-ai/dsh-product-insight-model'
-import { readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
+import { firstRoundPageLimit, readProductPlanBlock } from '@deepseek-ai/dsh-product-insight-model/plan'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type { ConferenceEdition, Product, ProductFocusCategoryId, ProductId, ProductPlan, ProductPlanFocus, ProductPlanId,
   ProductPlanLimits, ProductQuestionId, ProductSourceCriteria, ProductSourcePublisher,
@@ -359,15 +359,15 @@ function parseSourceQueries(value: Record<string, unknown>, questionCount: numbe
   })
 }
 
-function parseLimits(value: Record<string, unknown>, questionCount: number, legacyGapLimits: boolean):
+function parseLimits(value: Record<string, unknown>, questionCount: number, kind: 'product' | 'other' | 'legacy'):
 ProductPlanLimits & { readonly maximumCandidatePages: number } {
+  const legacyGapLimits = kind === 'legacy'
   const requested = value.limits === undefined && !legacyGapLimits ? {} : value.limits
   if (!isRecord(requested)) throw new RangeError('Product plan limits must be an object')
   exactKeys(requested, ['maximumCandidatePages', 'maximumElapsedMinutes',
     'maximumPageCharacters', ...(legacyGapLimits ? ['maximumGapSearches', 'maximumGapReads'] : [])], 'Product plan limits')
   const limits: ProductPlanLimits & { readonly maximumCandidatePages: number } = {
-    maximumCandidatePages: requested.maximumCandidatePages === undefined && !legacyGapLimits
-      ? 30 : positiveInteger(requested.maximumCandidatePages, 'maximumCandidatePages'),
+    maximumCandidatePages: firstRoundPageLimit(kind, questionCount, requested.maximumCandidatePages),
     ...requested.maximumElapsedMinutes === undefined ? {} : {
       maximumElapsedMinutes: positiveNumber(requested.maximumElapsedMinutes, 'maximumElapsedMinutes'),
     },
@@ -380,9 +380,6 @@ ProductPlanLimits & { readonly maximumCandidatePages: number } {
     ...requested.maximumGapReads === undefined ? {} : {
       maximumGapReads: positiveInteger(requested.maximumGapReads, 'maximumGapReads'),
     },
-  }
-  if (limits.maximumCandidatePages > 30) {
-    throw new RangeError('maximumCandidatePages must be at most 30')
   }
   if (limits.maximumGapSearches !== undefined && limits.maximumGapSearches > questionCount) {
     throw new RangeError('maximumGapSearches must not exceed the number of approved questions')
@@ -399,7 +396,7 @@ function parseLegacyPlan(value: Record<string, unknown>): ReviewedProductPlan {
   const { official, ...product } = parseIdentity(value)
   const scope = nonEmpty(value.scope, 'Product scope')
   const questions = parseQuestions(value)
-  const limits = parseLimits(value, questions.length, true)
+  const limits = parseLimits(value, questions.length, 'legacy')
   let sourcePublishers: ProductSourcePublisher[] | undefined
   if (value.sourcePublishers !== undefined) {
     sourcePublishers = parseNamedHosts(value.sourcePublishers, limits.maximumCandidatePages,
@@ -421,7 +418,7 @@ function parseFocusPlan(value: Record<string, unknown>): ReviewedProductPlan {
   const scope = nonEmpty(value.scope, 'Product scope')
   const focus = conference && value.focus === undefined ? undefined : parseFocus(value.focus)
   const questions = parseQuestions(value)
-  const limits = parseLimits(value, questions.length, false)
+  const limits = parseLimits(value, questions.length, official && !conference ? 'product' : 'other')
   let additionalSites: ProductSourcePublisher[] | undefined
   if (value.additionalSites !== undefined) {
     additionalSites = parseNamedHosts(value.additionalSites, limits.maximumCandidatePages,

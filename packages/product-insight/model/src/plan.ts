@@ -47,6 +47,33 @@ export function isExecutableProductPlan(plan: ProductPlan): plan is ExecutablePr
   return plan.approval.status === 'approved' && plan.approval.approvedPlanVersion === plan.version
 }
 
+/**
+ * Resolve the first-round page allowance on the review card and when replaying its approval.
+ * An explicit "auto" selects the question-based schedule. Earlier plans omitted the field for 30 pages.
+ * @param kind - The plan's source policy. Only a named product with an official URL can use "auto".
+ * @param questionCount - Number of distinct questions on the plan.
+ * @param requested - Value of limits.maximumCandidatePages in the submitted plan.
+ * @returns The numeric upper bound on first-round candidates.
+ */
+export function firstRoundPageLimit(kind: 'product' | 'other' | 'legacy', questionCount: number, requested: unknown): number {
+  if (kind !== 'legacy' && requested === undefined) return 30
+  if (kind === 'product' && requested === 'auto') {
+    if (questionCount <= 3) return 30
+    if (questionCount <= 5) return 40
+    if (questionCount <= 7) return 50
+    if (questionCount <= 9) return 65
+    return 80
+  }
+  if (typeof requested !== 'number' || !Number.isSafeInteger(requested) || requested < 1) {
+    throw new RangeError(kind === 'product'
+      ? 'maximumCandidatePages must be "auto" or a positive integer'
+      : 'maximumCandidatePages must be a positive integer')
+  }
+  const maximum = kind === 'product' ? 80 : 30
+  if (requested > maximum) throw new RangeError(`maximumCandidatePages must be at most ${maximum}`)
+  return requested
+}
+
 const PLAN_FENCE = 'product-insight-plan-json'
 
 /**

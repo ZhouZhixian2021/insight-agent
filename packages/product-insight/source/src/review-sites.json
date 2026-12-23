@@ -1,0 +1,584 @@
+[
+  {
+    "name": "3D Printing Industry",
+    "kind": "media",
+    "categories": ["办公硬件/3D打印机","办公硬件/3D打印耗材","办公硬件/3D扫描仪"],
+    "keywords": ["3D打印","3D printer"],
+    "entries": [
+      {"type":"wordpress","url":"https://3dprintingindustry.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "9to5Google",
+    "kind": "media",
+    "categories": ["消费电子","软件/操作系统","智能家居"],
+    "keywords": ["Android","安卓","Pixel","Chromebook","ChromeOS","Google Home"],
+    "brands": ["Google","谷歌"],
+    "entries": [
+      {"type":"wordpress","url":"https://9to5google.com/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://9to5google.com/guides/review/"}
+    ]
+  },
+  {
+    "name": "9to5Mac",
+    "kind": "media",
+    "categories": ["个人计算","消费电子","半导体","软件/操作系统","音频","空间计算"],
+    "keywords": ["Mac","MacBook","iMac","Mac mini","iPhone","iPad","Apple Watch","AirPods","macOS"],
+    "brands": ["Apple","苹果"],
+    "entries": [
+      {"type":"wordpress","url":"https://9to5mac.com/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://9to5mac.com/guides/review/"}
+    ]
+  },
+  {
+    "name": "Android Authority",
+    "kind": "review",
+    "categories": ["消费电子","软件/操作系统","智能家居"],
+    "keywords": ["Android","安卓","手机","耳机","智能手表","平板"],
+    "entries": [
+      {"type":"directory","url":"https://www.androidauthority.com/reviews/"}
+    ]
+  },
+  {
+    "name": "Android Central",
+    "kind": "review",
+    "categories": ["消费电子","软件/操作系统","游戏/游戏手机"],
+    "keywords": ["Android","安卓","智能手表","平板","折叠屏"],
+    "entries": [
+      {"type":"directory","url":"https://www.androidcentral.com/reviews"}
+    ]
+  },
+  {
+    "name": "BenchLife",
+    "kind": "review",
+    "categories": ["个人计算","电脑配件","半导体","存储"],
+    "keywords": ["显卡","显存","顯示卡","處理器","記憶體"],
+    "entries": [
+      {"type":"directory","url":"https://benchlife.info/category/review/"},
+      {"type":"wordpress","url":"https://benchlife.info/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "CameraLabs",
+    "kind": "review",
+    "categories": ["影像设备"],
+    "keywords": ["相机","微单","镜头","camera"],
+    "entries": [
+      {"type":"directory","url":"https://www.cameralabs.com/camera-reviews/"},
+      {"type":"wordpress","url":"https://www.cameralabs.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "Car and Driver",
+    "kind": "review",
+    "categories": ["汽车","汽车电子"],
+    "keywords": ["车型","试驾"],
+    "entries": [
+      {"type":"directory","url":"https://www.caranddriver.com/reviews/"}
+    ]
+  },
+  {
+    "name": "CineD",
+    "kind": "review",
+    "categories": ["影像设备","软件/视频剪辑"],
+    "keywords": ["相机","镜头","摄影机","达芬奇"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.cined.com/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://www.cined.com/reviews/"}
+    ]
+  },
+  {
+    "name": "CleanTechnica",
+    "kind": "media",
+    "categories": ["新能源","充电与储能","汽车"],
+    "keywords": ["EV","纯电","电池","太阳能"],
+    "entries": [
+      {"type":"wordpress","url":"https://cleantechnica.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "CNET",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","智能家居","音频","显示设备"],
+    "keywords": ["笔记本","手机","平板","电视","耳机"],
+    "entries": [
+      {"type":"directory","url":"https://www.cnet.com/reviews/"}
+    ]
+  },
+  {
+    "name": "Creative Bloq",
+    "kind": "review",
+    "categories": ["软件/图像编辑","软件/三维建模","软件/视频剪辑","软件/平面设计","软件/界面设计","显示设备"],
+    "keywords": ["设计","图形","制图","剪辑"],
+    "entries": [
+      {"type":"rss","url":"https://www.creativebloq.com/feeds/articletype/review"}
+    ]
+  },
+  {
+    "name": "Digital Camera World",
+    "kind": "review",
+    "categories": ["影像设备","无人机"],
+    "keywords": ["相机","微单","镜头","稳定器","无人机"],
+    "entries": [
+      {"type":"rss","url":"https://www.digitalcameraworld.com/feeds/articletype/review"}
+    ]
+  },
+  {
+    "name": "Dong Knows Tech",
+    "kind": "review",
+    "categories": ["网络通信","存储"],
+    "keywords": ["路由器","Wi-Fi","NAS","SSD"],
+    "entries": [
+      {"type":"wordpress","url":"https://dongknows.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "DroneDJ",
+    "kind": "review",
+    "categories": ["无人机","影像设备/运动相机"],
+    "keywords": ["无人机","drone","航拍","DJI"],
+    "entries": [
+      {"type":"wordpress","url":"https://dronedj.com/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://dronedj.com/guides/review/"}
+    ]
+  },
+  {
+    "name": "Electrek",
+    "kind": "media",
+    "categories": ["汽车","新能源","充电与储能"],
+    "keywords": ["EV","电动汽车","电池","太阳能"],
+    "entries": [
+      {"type":"wordpress","url":"https://electrek.co/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://electrek.co/guides/review/"}
+    ]
+  },
+  {
+    "name": "Electric Teeth",
+    "kind": "review",
+    "categories": ["个护健康/电动牙刷"],
+    "keywords": ["电动牙刷","牙刷","toothbrush"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.electricteeth.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "eTeknix",
+    "kind": "media",
+    "categories": ["电脑配件","半导体","存储","个人计算"],
+    "keywords": ["CPU","GPU","显卡","主板","内存"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.eteknix.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "Good Housekeeping",
+    "kind": "review",
+    "categories": ["智能家居/厨房电器","智能家居/智能家电","智能家居/洗衣机","智能家居/冰箱"],
+    "keywords": ["洗碗机","空气炸锅","微波炉","冰箱","洗衣机","烤箱"],
+    "entries": [
+      {"type":"directory","url":"https://www.goodhousekeeping.com/appliances/"}
+    ]
+  },
+  {
+    "name": "It's FOSS",
+    "kind": "media",
+    "categories": ["软件/操作系统","开发工具"],
+    "keywords": ["Linux","开源","Ubuntu"],
+    "entries": [
+      {"type":"directory","url":"https://itsfoss.com/tag/review/"}
+    ]
+  },
+  {
+    "name": "ITPro",
+    "kind": "review",
+    "categories": ["软件","企业硬件","网络通信","云计算","办公协作","网络服务","办公硬件/打印机"],
+    "keywords": ["服务器","企业软件","云存储","工作站","DNS","Cloudflare","域名解析"],
+    "entries": [
+      {"type":"directory","url":"https://www.itpro.com/reviews"},
+      {"type":"rss","url":"https://www.itpro.com/feeds/articletype/review"}
+    ]
+  },
+  {
+    "name": "KitGuru",
+    "kind": "review",
+    "categories": ["电脑配件","半导体","存储","个人计算"],
+    "keywords": ["CPU","GPU","显卡","主板","内存"],
+    "entries": [
+      {"type":"directory","url":"https://www.kitguru.net/category/components/"},
+      {"type":"wordpress","url":"https://www.kitguru.net/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "MacRumors",
+    "kind": "media",
+    "categories": ["个人计算","消费电子","半导体","软件/操作系统","音频","空间计算"],
+    "keywords": ["Mac","MacBook","iMac","Mac mini","iPhone","iPad","Apple Watch","AirPods"],
+    "brands": ["Apple","苹果"],
+    "entries": [
+      {"type":"directory","url":"https://www.macrumors.com/guide/reviews/"}
+    ]
+  },
+  {
+    "name": "Macworld",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","半导体","软件/操作系统","音频"],
+    "keywords": ["Mac","MacBook","iMac","Mac mini","iPhone","iPad","Apple Watch","AirPods"],
+    "brands": ["Apple","苹果"],
+    "entries": [
+      {"type":"directory","url":"https://www.macworld.com/reviews"}
+    ]
+  },
+  {
+    "name": "Make:",
+    "kind": "media",
+    "categories": ["办公硬件/3D打印机","个人计算/开发板"],
+    "keywords": ["3D打印机","树莓派"],
+    "entries": [
+      {"type":"wordpress","url":"https://makezine.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "Notebookcheck",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","半导体","电脑配件"],
+    "keywords": ["Mac","MacBook","iMac","Mac mini","CPU","GPU","处理器","笔记本","平板","手机"],
+    "entries": [
+      {"type":"directory","url":"https://www.notebookcheck.net/Reviews.55.0.html"},
+      {"type":"rss","url":"https://www.notebookcheck.net/RSS-Feed-Notebook-Reviews.8156.0.html"}
+    ]
+  },
+  {
+    "name": "OMG! Ubuntu!",
+    "kind": "media",
+    "categories": ["软件/操作系统","开发工具"],
+    "keywords": ["Ubuntu","Linux","开源"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.omgubuntu.co.uk/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "PC Monitors",
+    "kind": "review",
+    "categories": ["显示设备/显示器","显示设备/专业显示器"],
+    "keywords": ["显示器","monitor","HDR"],
+    "entries": [
+      {"type":"directory","url":"https://pcmonitors.info/reviews/"},
+      {"type":"wordpress","url":"https://pcmonitors.info/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "PCMag UK",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","办公协作"],
+    "keywords": ["平板","办公软件","笔记本"],
+    "entries": [
+      {"type":"directory","url":"https://uk.pcmag.com/reviews/"}
+    ]
+  },
+  {
+    "name": "PhoneArena",
+    "kind": "review",
+    "categories": ["消费电子","游戏/游戏手机"],
+    "keywords": ["手机","平板","smartphone","iPhone","Galaxy","Pixel","iPad"],
+    "entries": [
+      {"type":"rss","url":"https://www.phonearena.com/feed/reviews"}
+    ]
+  },
+  {
+    "name": "Phoronix",
+    "kind": "review",
+    "categories": ["半导体","个人计算","企业硬件","软件/操作系统"],
+    "keywords": ["CPU","GPU","Linux","服务器","处理器"],
+    "entries": [
+      {"type":"rss","url":"https://www.phoronix.com/rss.php"}
+    ]
+  },
+  {
+    "name": "ProjectorCentral",
+    "kind": "review",
+    "categories": ["显示设备/投影仪","显示设备/激光电视"],
+    "keywords": ["投影仪","投影机","projector"],
+    "entries": [
+      {"type":"directory","url":"https://www.projectorcentral.com/projector-reviews.cfm"}
+    ]
+  },
+  {
+    "name": "pv magazine",
+    "kind": "media",
+    "categories": ["新能源","充电与储能"],
+    "keywords": ["太阳能","光伏","逆变器"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.pv-magazine.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "Road to VR",
+    "kind": "review",
+    "categories": ["空间计算","游戏"],
+    "keywords": ["VR","XR","AR","头显","眼镜","Vision Pro","Quest"],
+    "entries": [
+      {"type":"wordpress","url":"https://roadtovr.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "RTINGS",
+    "kind": "review",
+    "categories": ["显示设备","音频","个人计算","电脑配件","办公硬件/打印机","智能家居"],
+    "keywords": ["显示器","电视","耳机","音箱","麦克风","打印机","键盘","鼠标","吸尘器"],
+    "entries": [
+      {"type":"directory","url":"https://www.rtings.com/monitor/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/tv/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/headphones/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/laptop/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/printer/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/vacuum/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/keyboard/reviews"},
+      {"type":"directory","url":"https://www.rtings.com/mouse/reviews"}
+    ]
+  },
+  {
+    "name": "ServeTheHome",
+    "kind": "review",
+    "categories": ["企业硬件","半导体","存储","网络通信","个人计算/迷你电脑"],
+    "keywords": ["服务器","工作站","EPYC","NAS","交换机","mini PC"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.servethehome.com/wp-json/wp/v2/posts"},
+      {"type":"rss","url":"https://www.servethehome.com/feed/"}
+    ]
+  },
+  {
+    "name": "ShaverCheck",
+    "kind": "review",
+    "categories": ["个护健康/电动剃须刀"],
+    "keywords": ["剃须刀","shaver"],
+    "entries": [
+      {"type":"directory","url":"https://shavercheck.com/reviews/"},
+      {"type":"wordpress","url":"https://shavercheck.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "Simon Willison",
+    "kind": "media",
+    "categories": ["人工智能","智能体","开发工具"],
+    "keywords": ["LLM","大模型","编程智能体","GPT","ChatGPT","Gemini","Claude","Codex","DeepSeek","Qwen"],
+    "entries": [
+      {"type":"directory","url":"https://simonwillison.net/tags/llms/"}
+    ]
+  },
+  {
+    "name": "Six Colors",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","半导体","软件/操作系统","音频","空间计算"],
+    "keywords": ["Mac","MacBook","iMac","Mac mini","iPhone","iPad","Apple Watch","AirPods","macOS"],
+    "brands": ["Apple","苹果"],
+    "entries": [
+      {"type":"wordpress","url":"https://sixcolors.com/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://sixcolors.com/tag/review/"}
+    ]
+  },
+  {
+    "name": "SoundGuys",
+    "kind": "review",
+    "categories": ["音频","消费电子/真无线耳机"],
+    "keywords": ["耳机","音箱","音响","麦克风","AirPods"],
+    "entries": [
+      {"type":"directory","url":"https://www.soundguys.com/reviews/"}
+    ]
+  },
+  {
+    "name": "StorageReview",
+    "kind": "review",
+    "categories": ["存储","企业硬件","电脑配件","云计算"],
+    "keywords": ["SSD","NAS","服务器","数据中心"],
+    "entries": [
+      {"type":"directory","url":"https://www.storagereview.com/review"}
+    ]
+  },
+  {
+    "name": "TechPowerUp",
+    "kind": "review",
+    "categories": ["个人计算","半导体","电脑配件","存储"],
+    "keywords": ["CPU","GPU","SSD","显卡","主板","处理器"],
+    "entries": [
+      {"type":"directory","url":"https://www.techpowerup.com/review/"},
+      {"type":"rss","url":"https://www.techpowerup.com/rss/reviews"}
+    ]
+  },
+  {
+    "name": "TFTCentral",
+    "kind": "review",
+    "categories": ["显示设备/显示器","显示设备/专业显示器","显示设备/显示面板"],
+    "keywords": ["显示器","monitor","OLED","LCD"],
+    "entries": [
+      {"type":"directory","url":"https://tftcentral.co.uk/category/reviews"},
+      {"type":"wordpress","url":"https://tftcentral.co.uk/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "The Drive",
+    "kind": "review",
+    "categories": ["汽车","汽车电子"],
+    "keywords": ["电动汽车","汽车配件"],
+    "entries": [
+      {"type":"directory","url":"https://www.thedrive.com/category/car-reviews"}
+    ]
+  },
+  {
+    "name": "The Gadgeteer",
+    "kind": "review",
+    "categories": ["智能家居","消费电子","充电与储能","个护健康"],
+    "keywords": ["电池","便携电源","平板","吸尘器"],
+    "entries": [
+      {"type":"directory","url":"https://the-gadgeteer.com/category/reviews/"},
+      {"type":"wordpress","url":"https://the-gadgeteer.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "The Verge",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","智能家居","游戏","音频","空间计算"],
+    "keywords": ["笔记本","手机","手表","耳机","平板","MacBook","iPhone","iPad","Galaxy","Pixel","Switch","PlayStation"],
+    "entries": [
+      {"type":"directory","url":"https://www.theverge.com/reviews"},
+      {"type":"rss","url":"https://www.theverge.com/rss/reviews/index.xml"}
+    ]
+  },
+  {
+    "name": "Tom's Guide",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","智能家居","游戏","音频","显示设备"],
+    "keywords": ["笔记本","手机","电视","游戏机","平板"],
+    "entries": [
+      {"type":"directory","url":"https://www.tomsguide.com/reviews"}
+    ]
+  },
+  {
+    "name": "Tom's Hardware",
+    "kind": "review",
+    "categories": ["个人计算","半导体","电脑配件","存储"],
+    "keywords": ["CPU","GPU","SSD","显卡","主板","处理器","笔记本"],
+    "entries": [
+      {"type":"directory","url":"https://www.tomshardware.com/reviews"}
+    ]
+  },
+  {
+    "name": "Tools in Action",
+    "kind": "review",
+    "categories": ["工业设备/电动工具"],
+    "keywords": ["电钻","电锯","电动工具"],
+    "entries": [
+      {"type":"directory","url":"https://toolsinaction.com/category/power-tool-reviews/"},
+      {"type":"wordpress","url":"https://toolsinaction.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "Top Gear",
+    "kind": "review",
+    "categories": ["汽车","汽车电子"],
+    "keywords": ["车型","试驾"],
+    "entries": [
+      {"type":"directory","url":"https://www.topgear.com/car-reviews"}
+    ]
+  },
+  {
+    "name": "Trusted Reviews",
+    "kind": "review",
+    "categories": ["个人计算","消费电子","智能家居","音频","显示设备"],
+    "keywords": ["笔记本","平板","电视","智能手机"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.trustedreviews.com/wp-json/wp/v2/posts"}
+    ]
+  },
+  {
+    "name": "UL Benchmarks",
+    "kind": "database",
+    "categories": ["半导体","消费电子","电脑配件/显卡"],
+    "keywords": ["CPU","GPU","显卡","处理器","芯片"],
+    "entries": [
+      {"type":"directory","url":"https://benchmarks.ul.com/compare/best-cpus"},
+      {"type":"directory","url":"https://benchmarks.ul.com/compare/best-gpus"}
+    ]
+  },
+  {
+    "name": "UploadVR",
+    "kind": "review",
+    "categories": ["空间计算","游戏"],
+    "keywords": ["VR","XR","AR","头显","眼镜","Vision Pro","Quest"],
+    "entries": [
+      {"type":"directory","url":"https://www.uploadvr.com/reviews/"}
+    ]
+  },
+  {
+    "name": "Vacuum Wars",
+    "kind": "review",
+    "categories": ["机器人/扫地机器人","智能家居/吸尘器","智能家居/洗地机"],
+    "keywords": ["扫地机器人","吸尘器","洗地机"],
+    "entries": [
+      {"type":"wordpress","url":"https://vacuumwars.com/wp-json/wp/v2/posts"},
+      {"type":"directory","url":"https://vacuumwars.com/vacuum-wars-best-robot-vacuums/"}
+    ]
+  },
+  {
+    "name": "WIRED",
+    "kind": "media",
+    "categories": ["消费电子","个人计算","智能家居","机器人"],
+    "keywords": ["手机","笔记本","耳机","智能家居"],
+    "entries": [
+      {"type":"rss","url":"https://www.wired.com/feed/category/gear/latest/rss"}
+    ]
+  },
+  {
+    "name": "ZDNET",
+    "kind": "review",
+    "categories": ["软件","个人计算","消费电子","办公协作"],
+    "keywords": ["笔记本","手机","平板","软件"],
+    "entries": [
+      {"type":"directory","url":"https://www.zdnet.com/reviews/"}
+    ]
+  },
+  {
+    "name": "少数派",
+    "kind": "media",
+    "categories": ["软件","办公协作","消费电子","个人计算"],
+    "keywords": ["应用","App","macOS","iOS"],
+    "entries": [
+      {"type":"directory","url":"https://sspai.com/tag/评测"}
+    ]
+  },
+  {
+    "name": "汽车之家",
+    "kind": "review",
+    "categories": ["汽车","汽车电子"],
+    "keywords": ["试驾","车型","续航"],
+    "entries": [
+      {"type":"directory","url":"https://www.autohome.com.cn/drive/"}
+    ]
+  },
+  {
+    "name": "游民星空",
+    "kind": "review",
+    "categories": ["游戏"],
+    "keywords": ["游戏","掌机","主机游戏"],
+    "entries": [
+      {"type":"directory","url":"https://www.gamersky.com/review/"}
+    ]
+  },
+  {
+    "name": "爱范儿",
+    "kind": "media",
+    "categories": ["消费电子","个人计算","影像设备"],
+    "keywords": ["智能手机","平板","Mac","iPhone","iPad","Pixel","Galaxy","Mate"],
+    "entries": [
+      {"type":"directory","url":"https://www.ifanr.com/category/review"}
+    ]
+  },
+  {
+    "name": "量子位",
+    "kind": "media",
+    "categories": ["人工智能","智能体","机器人"],
+    "keywords": ["大模型","编程智能体","具身智能","GPT","ChatGPT","Gemini","Claude","Codex","DeepSeek","Qwen"],
+    "entries": [
+      {"type":"wordpress","url":"https://www.qbitai.com/wp-json/wp/v2/posts"}
+    ]
+  }
+]
